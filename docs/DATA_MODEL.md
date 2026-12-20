@@ -510,3 +510,135 @@ disponibles et fournies avec PostgreSQL.
 4. **Format de téléphone** `+224` + 9 chiffres **[HYPOTHÈSE]**.
 5. **Date de naissance postérieure à 1950** **[HYPOTHÈSE]**.
 6. **Un élève actif dans deux écoles en même temps** : signalé aux deux écoles, jamais refusé par le cloud (§ 5). Un changement d'école avec exeat reste un cas normal : l'ancienne inscription passe à `transfere`.
+
+---
+
+## 9. Tranche T2 — Évaluations, bulletins, fin d'année (section 9 de la référence)
+
+Principe : **les moyennes ne sont jamais stockées au quotidien** ; elles se calculent à partir
+des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (D43).
+
+### `type_evaluation` et `mention` (nationales) — D28, D45
+- Chargées depuis `referentiels/evaluation.json` comme les autres référentiels (identifiants
+  fixés par le code, identiques au cloud et dans les écoles).
+- `type_evaluation` : `code` unique (INTERRO, DEVOIR, COMPO, EXAMEN_BLANC), `libelle`.
+- `mention` : `code` unique, `libelle`, `seuil_min` (0 à 100, **pourcentage de la base**,
+  unique), `ordre` unique. Une mention de seuil 0 existe toujours (D45).
+
+### `ponderation` (école + année) — D28, D41
+- `calendrier_id`, `type_evaluation_id`, `poids > 0`. Unique `(calendrier, type)`.
+- Poids d'un type d'évaluation dans la moyenne d'une matière, pour un cycle et une année
+  (ex. composition 2, devoir 1). Reconduite à l'ouverture de l'année suivante, comme le
+  programme.
+
+### `evaluation` (école + année) — D30, D109
+- `attribution_id` (donne classe, matière, coefficient), `enseignant_id` (l'auteur, **ne
+  change pas** si l'attribution change, D30), `calendrier_periode_id`, `type_evaluation_id`,
+  `libelle`, `date` (dans la période), `note_sur > 0`, `compte_dans_moyenne` (défaut vrai).
+- Clés composites : la période est celle du calendrier du cycle de la classe, même année.
+- Refus : période clôturée (sauf réouverture en cours pour la classe), date hors période,
+  type sans pondération si l'évaluation compte.
+- Droits : `evaluation.gerer_siennes` (l'enseignant **actuel** de l'attribution) ou
+  `evaluation.gerer_toutes` (directeur, censeur).
+- Supprimable seulement si toutes ses notes sont « non saisie ».
+
+### `note` (école + année) — D27, D31, D32, D53, D54
+- `evaluation_id`, `inscription_id` (la note suit l'inscription, pas l'élève, D27),
+  `statut` (`non_saisie`, `notee`, `absent`, `absent_justifie`, `dispense`), `valeur`
+  (obligatoire si `notee`, vide sinon, entre 0 et `note_sur`). Unique `(evaluation, inscription)`.
+- Effet sur la moyenne : `notee` comptée ; `absent` = 0 ; `absent_justifie`, `dispense`,
+  `non_saisie` exclues (D32).
+- L'élève est dans la classe de l'évaluation et inscrit à sa date.
+- Période clôturée : plus aucune saisie, sauf réouverture pour la classe (DÉCL + CŒUR).
+- Une inscription qui a des notes n'est jamais supprimée ; sa répartition ne se refait plus
+  (D97) : un changement de classe crée une nouvelle inscription reliée (voir plus bas).
+
+### Calcul des moyennes (domaine, D40 à D44)
+1. note ramenée sur la base du calendrier (10 ou 20) ; 2. moyenne simple par type ;
+3. matière : `Σ poids × moyenne_type / Σ poids` (types notés seulement) ; 4. générale :
+`Σ coefficient × moyenne_matière / Σ coefficient` (matières classées seulement) ;
+5. annuelle : pondérée par `poids_moyenne_annuelle` des périodes ; 6. arrondi au centième
+**seulement** à l'affichage et au bulletin.
+- Matière sans note comptée = **non classée** ; élève sans matière classée = sans moyenne ni rang.
+- Rang : ex aequo au même rang, le suivant sauté (1, 2, 2, 4), par classe ; les non classés
+  ne comptent pas (D44). Égalité jugée au centième.
+- Mention : seuil le plus haut atteint, en pourcentage de la base (D45).
+
+### `bulletin` et `bulletin_ligne` (école + année) — D33, D43, D44, D160
+- Créés à la **clôture de la période** (`periode.cloturer`), pour chaque inscription
+  `inscrit` et répartie à la date de fin de la période, dans les classes du cycle.
+- `bulletin` : inscription, période, `statut` (`valide`, `annule`), copies figées
+  (`base_notation`, `moyenne_generale`, `rang`, `effectif_classe`, `moyenne_classe`,
+  `moyenne_max`, `moyenne_min`, `mention_id`, `distinction`), `appreciation`,
+  `date_generation`. Un seul bulletin valide par inscription et période (index partiel).
+- `bulletin_ligne` : une par matière : `matiere_id`, `programme_id`, `coefficient`,
+  `moyenne` (vide = non classée), `compte_dans_moyenne`, `rang_matiere`,
+  `moyenne_classe_matiere`, `enseignant_nom` (texte figé), `appreciation`.
+- Après génération, seules les appréciations changent (`bulletin.apprecier_siennes` pour le
+  titulaire ou l'enseignant de la matière, `bulletin.apprecier_toutes`), tant que l'année
+  n'est pas clôturée. Une appréciation est proposée d'après la mention, jamais imposée.
+- Clôture refusée si des notes sont encore « non saisie » ? **Non** : elles sont **signalées**
+  (nombre par classe et matière), la clôture passe (référence : « signalée à la clôture »).
+
+### `reouverture_periode` (école + année) — D43, D46
+- `calendrier_periode_id`, `classe_id`, `motif` (obligatoire), `ouverte_par`, `ouverte_le`,
+  `fermee_par`, `fermee_le`. Une seule réouverture en cours par classe et période.
+- Ouverture (`reouverture.ouvrir`, **directeur seul**) : période clôturée, année non
+  clôturée ; les bulletins valides de la classe (et des élèves partis de cette classe vers
+  une autre classe de l'école) passent à `annule`.
+- Fermeture (`reouverture.fermer`) : nouveaux bulletins pour ces élèves ; les autres classes
+  du cycle ne bougent pas ; les décisions de fin d'année déjà prises sont signalées.
+
+### `distinction` (école + année) — D160
+- Inscription, période, `type` (`encouragements`, `felicitations`, `tableau_honneur`),
+  `accordee_par` (`distinction.accorder`). Jamais automatique (une liste peut être proposée
+  d'après la moyenne). Figée sur le bulletin.
+
+### `decision_fin_annee` (école + année) — D34
+- `inscription_id` (unique), `decision` (`admis`, `redouble`, `en_attente_examen`),
+  `moyenne_annuelle` et `rang_annuel` figés, `niveau_suivant_id`, `serie_suivante_id`
+  (obligatoire si le niveau suivant a des séries : l'orientation), `date_decision`,
+  `observation`. Permission `decision.gerer`.
+- Seulement pour une inscription `inscrit`. Niveau proposé : le suivant si admis, le même si
+  redouble, rien si en attente d'examen.
+- `en_attente_examen` : **seule écriture permise après la clôture de l'année** (passage à
+  admis ou redouble).
+- À la réinscription : `redoublant` vaut vrai si la décision était `redouble`, et le niveau
+  proposé est `niveau_suivant`.
+- **Clôture de l'année** : refusée tant qu'une inscription en cours n'a pas de décision.
+
+### Changement de classe après des notes — D97, R11
+- Sans note : simple déplacement (déjà fait en S2).
+- Avec des notes : l'ancienne inscription est close (`transfere`, à la date du changement),
+  une nouvelle est créée dans la nouvelle classe, reliée par `inscription_origine_id`. Les
+  notes restent sur l'ancienne ; le bulletin de la nouvelle classe compte les notes de toute
+  la chaîne de l'année (D33). Matricule et tuteurs suivent. Ne compte pas comme un départ.
+
+### Ce qui attend d'autres tranches
+| Élément | Tranche | En attendant |
+|---|---|---|
+| Absence justifiée et dispense exigées pour `absent_justifie` et `dispense` (D53, D54) | T4 | Voir point 1 ci-dessous |
+| Compteurs d'absences et de retards sur le bulletin | T4 | Colonnes vides |
+| Note de conduite (D118) | T7 | Colonne vide, hors moyenne |
+| Blocage de la délivrance pour impayé (D68) | T5 | Bulletin toujours délivrable |
+| Examens blancs, résultats nationaux (D110, D111) | T7 | `compte_dans_moyenne` déjà là ; décision « en attente » tranchée à la main |
+| Transfert entre écoles (notes reçues d'ailleurs) | T7 | Chaîne d'inscriptions de l'école seulement |
+| Impression PDF | Plus tard | Le moteur fournit les données |
+
+### Découpage proposé
+- **E1** : référentiels, pondérations, évaluations, notes (saisie en lot), feuille de notes et
+  moyennes provisoires.
+- **E2** : clôture de période, bulletins figés, rangs, mentions, appréciations, distinctions,
+  réouverture.
+- **E3** : décisions de fin d'année, réinscription guidée, clôture de l'année, changement de
+  classe après notes, critère « niveau scolaire » de la répartition.
+
+### Points T2 à valider par le porteur du projet
+1. **`absent_justifie` et `dispense` avant T4 [HYPOTHÈSE]** : la référence les exige appuyés
+   sur une absence justifiée ou une dispense enregistrée (D53, D54), qui n'existent qu'en T4.
+   Proposition : les **accepter dès maintenant**, saisis par l'enseignant ou la direction ; T4
+   ajoutera la vérification. (Autre choix : les refuser jusqu'à T4, l'élève malade restant
+   « non saisie », qui est aussi exclu de la moyenne mais signalé.)
+2. **Notes non saisies à la clôture [HYPOTHÈSE]** : signalées, sans bloquer la clôture.
+3. **Pondérations reconduites** d'une année à l'autre, comme le programme **[HYPOTHÈSE]**.
+4. **Distinctions incluses en T2** (D160) ; note de conduite en T7.
