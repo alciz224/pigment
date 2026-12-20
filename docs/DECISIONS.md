@@ -96,7 +96,7 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
   seulement les données des documents, testées. La fabrication des PDF vient dans une étape
   à part, une fois les calculs justes ; la bibliothèque PDF sera justifiée à ce moment-là.
 
-## D-010 · 2026-12-20 · PROPOSÉE — conventions du schéma (détail : `DATA_MODEL.md` § 1)
+## D-010 · 2026-12-20 · VALIDÉE — conventions du schéma (détail : `DATA_MODEL.md` § 1)
 - Tables et colonnes en français, au singulier ; UUID v7 générés par l'application.
 - Valeurs énumérées en `text` + `CHECK`, pas en `ENUM` PostgreSQL (évolution entre versions).
 - `ON DELETE RESTRICT` partout ; suppression logique ; unicités en index partiels.
@@ -105,7 +105,7 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
 - Code d'activation stocké haché.
 - **Validés le 2026-12-20 :** `serie`, code d'activation haché, téléphone `+224` + 9 chiffres,
   date de naissance postérieure à 1950. `ecole_id` partout (interne, jamais visible dans les
-  interfaces de l'école). **En attente :** élève actif dans deux écoles.
+  interfaces de l'école). Élève actif dans deux écoles en même temps : signalé, jamais refusé.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

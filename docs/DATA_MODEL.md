@@ -444,7 +444,7 @@ disponibles et fournies avec PostgreSQL.
 
 ## 8. Points à valider par le porteur du projet
 
-> Validés le 2026-12-20 : 1, 2, 3, 4, 5. En attente : 6.
+> **Tous validés le 2026-12-20** (1 à 6).
 > Condition posée sur le point 2 : `ecole_id` et les clés composites sont **internes**. Ils ne
 > sont jamais affichés ni demandés dans les interfaces de l'école : le serveur d'école les
 > remplit lui-même avec sa propre identité, et ses contrats d'API ne les exposent pas.
@@ -453,4 +453,4 @@ disponibles et fournies avec PostgreSQL.
 3. **Code d'activation haché** (§ 3).
 4. **Format de téléphone** `+224` + 9 chiffres **[HYPOTHÈSE]**.
 5. **Date de naissance postérieure à 1950** **[HYPOTHÈSE]**.
-6. **Un élève inscrit dans deux écoles la même année** : signalé, jamais refusé par le cloud (§ 5).
+6. **Un élève actif dans deux écoles en même temps** : signalé aux deux écoles, jamais refusé par le cloud (§ 5). Un changement d'école avec exeat reste un cas normal : l'ancienne inscription passe à `transfere`.

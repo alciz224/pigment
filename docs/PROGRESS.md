@@ -5,7 +5,7 @@
 |---|-------|--------|
 | 0 | Infrastructure de travail | Terminée |
 | 1 | Analyse fonctionnelle | **Validée** (2026-12-20) |
-| 2 | Modélisation | **T0 + T1 rédigée, à valider** |
+| 2 | Modélisation | **T0 + T1 validée** (2026-12-20) |
 | 3 | Architecture technique | À faire |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | À faire |
 | 5 | Domaine | À faire |
@@ -43,5 +43,5 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-1. Validation des 6 points de `DATA_MODEL.md` § 8 et de D-010.
-2. Puis phase 3 : architecture technique (crates, erreurs, transactions, choix pour K12).
+Phase 3 : architecture technique (crates, erreurs, transactions, contrats d'API internes,
+choix de la parade au risque K12) dans `ARCHITECTURE.md`. Sans code.
