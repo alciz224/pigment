@@ -634,6 +634,8 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
   classe après notes, critère « niveau scolaire » de la répartition.
 
 ### Points T2 à valider par le porteur du projet
+
+> **Tous validés le 2026-12-20** (point 1 : option B). D-021.
 1. **`absent_justifie` et `dispense` avant T4 [HYPOTHÈSE]** : la référence les exige appuyés
    sur une absence justifiée ou une dispense enregistrée (D53, D54), qui n'existent qu'en T4.
    - A : les accepter dès maintenant ; T4 ajoutera la vérification. Simple pour l'enseignant,

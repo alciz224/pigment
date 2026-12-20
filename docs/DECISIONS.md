@@ -241,6 +241,14 @@ Adaptations validées le 2026-12-20 :
 - **[HYPOTHÈSE]** Une fusion part toujours d'une paire proposée par la recherche (pas de fusion
   « à la main » de deux fiches quelconques).
 
+## D-021 · 2026-12-20 · VALIDÉE (porteur du projet) — modèle de T2 (évaluations, bulletins, fin d'année)
+- Modèle de `DATA_MODEL.md` § 9 validé, découpé en E1 (notes), E2 (bulletins), E3 (fin d'année).
+- `absent_justifie` et `dispense` **refusés jusqu'à T4** (D53, D54 respectées) : l'élève reste
+  « non saisie », exclu de la moyenne et signalé à la clôture.
+- Notes non saisies **signalées** à la clôture de la période, sans la bloquer.
+- Pondérations **reconduites** à l'ouverture de l'année suivante, comme le programme.
+- Distinctions (D160) en T2 ; note de conduite en T7.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)
