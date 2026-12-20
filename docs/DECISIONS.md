@@ -62,13 +62,13 @@ guinéen (`docs/modele-donnees.md`, décisions D1…D163), en citant le numéro 
 (ex. « reprend D21 »). Toute adaptation est signalée. Sa pile (FastAPI, SQLite, PySide6,
 Flutter) n'est pas reprise : la pile reste celle de `CLAUDE.md`.
 
-## D-005 § 1 · mise à jour · PROPOSÉE
+## D-005 § 1 · mise à jour · VALIDÉE le 2026-12-20
 PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
 - Pour : un seul schéma et un seul jeu de migrations ; les vraies contraintes PostgreSQL
   (EXCLUDE, NULLS NOT DISTINCT, index partiels) partout ; tests identiques ; exigence du prompt.
 - Contre : il faut installer et faire tourner un service PostgreSQL sur un PC d'école modeste
   (installeur Windows, mises à jour, sauvegardes locales).
-- Recommandation : PostgreSQL partout. À revoir si un PC d'école de référence ne le supporte pas.
+- **Validé : PostgreSQL partout**, au cloud et dans chaque école. À revoir seulement si un PC d'école de référence ne le supporte pas.
 
 ## D-008 · 2026-12-20 · VALIDÉE
 **Deux serveurs distincts, un cœur métier commun.**
