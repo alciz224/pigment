@@ -4,7 +4,7 @@
 | # | Phase | Statut |
 |---|-------|--------|
 | 0 | Infrastructure de travail | Terminée |
-| 1 | Analyse fonctionnelle | À faire |
+| 1 | Analyse fonctionnelle | **Rédigée, à valider** |
 | 2 | Modélisation | À faire |
 | 3 | Architecture technique | À faire |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | À faire |
@@ -21,6 +21,12 @@
 - sqlx-cli installé (postgres, rustls).
 - `scripts/dev-db.sh`, `.env.example`, `rust-toolchain.toml`, `CLAUDE.md`, squelette `docs/`.
 
+## Fait (phase 1)
+- `DOMAIN.md` : vision, acteurs, 12 modules + 2 transversaux, interactions, entités pivot,
+  29 règles fondamentales (R1…R29, chacune reliée à sa décision d'origine), 11 risques,
+  8 questions (Q1…Q8), feuille de route en tranches T0…T7, premiers processus P1…P9.
+- `PROJECT.md` : vision et périmètre.
+
 ## Aucun code applicatif écrit à ce stade.
 
 ## Problèmes connus
@@ -32,5 +38,7 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-Phase 1 : analyse fonctionnelle, à partir de `modele-donnees.md` de scolaire-guinee (vision, acteurs, modules, interactions,
-entités, règles, risques, décisions, feuille de route).
+1. Validation par le porteur du projet de `DOMAIN.md`, en particulier les questions Q1…Q8
+   (§ 8) et la feuille de route (§ 9).
+2. Puis phase 2 pour la tranche T0 + T1 : modélisation détaillée des entités et du schéma
+   PostgreSQL dans `DATA_MODEL.md`.
