@@ -124,6 +124,24 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
 - Une ligne `ecole_cycle` retirée se réactive au lieu d'être recréée (contrainte d'unicité
   pleine, car elle sert de cible à une clé composite).
 
+## D-013 · 2026-12-20 · PRISE (choix technique, phase 5)
+- Identifiant d'une ligne de référentiel national = UUID v5 de « table:code » (lien :
+  « table:codeA/codeB ») dans un espace fixe. Le cloud et chaque école obtiennent les mêmes
+  identifiants sans s'être parlé ; la valeur est figée par un test, calculée hors de Rust.
+- Chargement idempotent et atomique : une ligne n'est récrite que si une valeur diffère, donc
+  rien n'est journalisé au rechargement. Code retiré : désactivé (D05). Lien retiré : supprimé
+  logiquement, et revit s'il revient.
+- Le cloud recharge les fichiers embarqués à chaque démarrage. L'école ne les charge qu'à la
+  première installation : ensuite la synchronisation apporte la version du cloud, pour qu'un
+  exécutable d'école plus ancien ne fasse pas reculer les listes.
+- **[ADAPTATION]** Les rôles de `contracts/permissions.json` n'ont pas de libellé : il est déduit
+  du code (« Directeur », « Élève »…), un libellé du fichier l'emportant s'il apparaît.
+- Dépendances ajoutées : `serde_json` (lecture des fichiers de référentiel, dans `coeur`),
+  `unicode-normalization` (comparaison de noms sans accents, D-010, dans `domaine`), fonction
+  `v5` d'`uuid`.
+- Calcul des droits repris de `server/core/droits.py` (D47, D81, D83, D145) en fonctions pures
+  dans `domaine::droits`. Longueur maximale d'un texte : 100 caractères **[HYPOTHÈSE]**.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

@@ -1,0 +1,12 @@
+{
+  "version": "2026.1",
+  "note": "Chaque école choisit ensuite les modes qu'elle accepte (EcoleModePaiement).",
+  "modes_paiement": [
+    { "code": "ESPECES", "libelle": "Espèces", "reference_obligatoire": false },
+    { "code": "ORANGE_MONEY", "libelle": "Orange Money", "reference_obligatoire": true },
+    { "code": "MTN_MOMO", "libelle": "MTN Mobile Money", "reference_obligatoire": true },
+    { "code": "VIREMENT", "libelle": "Virement bancaire", "reference_obligatoire": true },
+    { "code": "CHEQUE", "libelle": "Chèque", "reference_obligatoire": true },
+    { "code": "AUTRE", "libelle": "Autre", "reference_obligatoire": false }
+  ]
+}

@@ -1,3 +1,12 @@
 //! Domaine : types, valeurs validées, invariants et calculs purs.
 //!
-//! Aucune dépendance à la base, au réseau ou à une interface. Rempli en phase 5.
+//! Aucune dépendance à la base, au réseau ou à une interface : tout ici se teste en
+//! quelques millisecondes et n'existe qu'à un seul endroit.
+
+pub mod droits;
+pub mod enums;
+pub mod id;
+pub mod texte;
+pub mod valeurs;
+
+pub use valeurs::ErreurValeur;

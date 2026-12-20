@@ -1,0 +1,53 @@
+//! Chaque énumération du domaine a exactement les valeurs du CHECK de sa colonne.
+
+mod commun;
+
+use coeur::base::Serveur;
+use domaine::enums::*;
+use sqlx::PgPool;
+use std::collections::BTreeSet;
+
+async fn valeurs_du_check(pool: &PgPool, colonne: &str) -> BTreeSet<String> {
+    let (table, champ) = colonne.split_once('.').expect("table.colonne");
+    let nom = format!("{table}_{champ}_valide");
+    let definition: String = sqlx::query_scalar(
+        "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = $1",
+    )
+    .bind(&nom)
+    .fetch_one(pool)
+    .await
+    .unwrap_or_else(|e| panic!("contrainte {nom} : {e}"));
+    // « CHECK ((type = ANY (ARRAY['a'::text, 'b'::text]))) » : les valeurs sont entre apostrophes.
+    definition
+        .split('\'')
+        .skip(1)
+        .step_by(2)
+        .map(str::to_owned)
+        .collect()
+}
+
+macro_rules! verifier {
+    ($pool:expr, $($t:ty),+) => {$(
+        let domaine: BTreeSet<String> = <$t>::TOUTES.iter().map(|v| v.as_str().to_owned()).collect();
+        assert_eq!(domaine, valeurs_du_check($pool, <$t>::COLONNE).await, "{}", stringify!($t));
+    )+};
+}
+
+#[sqlx::test(migrations = false)]
+async fn enumerations_alignees_sur_la_base(pool: PgPool) {
+    commun::migrer(&pool, Serveur::Ecole).await;
+    verifier!(
+        &pool,
+        Sexe,
+        StatutJuridique,
+        TypeEnseignement,
+        TypeSalle,
+        TypeAppareil,
+        PorteeRole,
+        Portail,
+        ModeAcces,
+        TypePrefecture,
+        TypeCommune,
+        TypeLocalite
+    );
+}

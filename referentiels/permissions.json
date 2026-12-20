@@ -1,0 +1,954 @@
+{
+  "source": "docs/modele-donnees.md",
+  "roles": [
+    {
+      "code": "admin_plateforme",
+      "portee": "plateforme",
+      "portail": "plateforme",
+      "mode_acces": "affectation"
+    },
+    {
+      "code": "directeur",
+      "portee": "ecole",
+      "portail": "administration",
+      "mode_acces": "affectation"
+    },
+    {
+      "code": "censeur",
+      "portee": "ecole",
+      "portail": "administration",
+      "mode_acces": "affectation"
+    },
+    {
+      "code": "secretaire",
+      "portee": "ecole",
+      "portail": "administration",
+      "mode_acces": "affectation"
+    },
+    {
+      "code": "surveillant",
+      "portee": "ecole",
+      "portail": "administration",
+      "mode_acces": "affectation"
+    },
+    {
+      "code": "administrateur",
+      "portee": "ecole",
+      "portail": "administration",
+      "mode_acces": "affectation"
+    },
+    {
+      "code": "comptable",
+      "portee": "ecole",
+      "portail": "comptabilite",
+      "mode_acces": "affectation"
+    },
+    {
+      "code": "enseignant",
+      "portee": "ecole",
+      "portail": "enseignant",
+      "mode_acces": "affectation"
+    },
+    {
+      "code": "parent",
+      "portee": "ecole",
+      "portail": "parent",
+      "mode_acces": "tutelle"
+    },
+    {
+      "code": "eleve",
+      "portee": "ecole",
+      "portail": "eleve",
+      "mode_acces": "inscription"
+    }
+  ],
+  "permissions": [
+    {
+      "code": "annee.gerer",
+      "libelle": "Ouvrir, paramétrer et clôturer une année scolaire",
+      "module": "annee",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur"
+      ]
+    },
+    {
+      "code": "calendrier.gerer",
+      "libelle": "Calendriers, périodes et dates, base de notation, pondérations, poids des périodes",
+      "module": "calendrier",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "programme.gerer",
+      "libelle": "Programme : matières, coefficients, heures",
+      "module": "programme",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "classe.gerer",
+      "libelle": "Classes, salles, attributions",
+      "module": "classe",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "enseignant.gerer",
+      "libelle": "Fiches enseignants",
+      "module": "enseignant",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "periode.cloturer",
+      "libelle": "Clôturer une période, confirmer malgré des notes non_saisie",
+      "module": "periode",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "reouverture.ouvrir",
+      "libelle": "Rouvrir une période pour une classe",
+      "module": "reouverture",
+      "portee": "ecole",
+      "verrouillee": true,
+      "roles_par_defaut": [
+        "directeur"
+      ]
+    },
+    {
+      "code": "reouverture.fermer",
+      "libelle": "Fermer une réouverture",
+      "module": "reouverture",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "evaluation.gerer_siennes",
+      "libelle": "Créer et modifier ses évaluations et leurs notes",
+      "module": "evaluation",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "enseignant"
+      ]
+    },
+    {
+      "code": "evaluation.gerer_toutes",
+      "libelle": "Créer et modifier toutes les évaluations et notes de l'école",
+      "module": "evaluation",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "bulletin.apprecier_siennes",
+      "libelle": "Appréciation des matières de ses attributions ; appréciation générale de la classe dont on est titulaire",
+      "module": "bulletin",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "enseignant"
+      ]
+    },
+    {
+      "code": "bulletin.apprecier_toutes",
+      "libelle": "Toutes les appréciations des bulletins de l'école",
+      "module": "bulletin",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "decision.gerer",
+      "libelle": "Décisions de fin d'année, y compris la mise à jour après examen ou après réouverture",
+      "module": "decision",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "eleve.gerer",
+      "libelle": "Élèves, inscriptions, tuteurs, tutelles",
+      "module": "eleve",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "secretaire"
+      ]
+    },
+    {
+      "code": "emploi_du_temps.gerer",
+      "libelle": "Grilles horaires, versions, séances, génération automatique, consultation des enseignants, publication",
+      "module": "emploi_du_temps",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "emploi_du_temps.consulter",
+      "libelle": "Voir l'emploi du temps de toutes les classes, enseignants et salles",
+      "module": "emploi_du_temps",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur",
+        "secretaire",
+        "surveillant",
+        "administrateur"
+      ]
+    },
+    {
+      "code": "emploi_du_temps.consulter_siennes",
+      "libelle": "Voir son propre emploi du temps et celui des classes où l'on a une attribution ; donner son avis sur une version en consultation",
+      "module": "emploi_du_temps",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "enseignant"
+      ]
+    },
+    {
+      "code": "disponibilite.declarer_siennes",
+      "libelle": "Déclarer ses propres indisponibilités",
+      "module": "disponibilite",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "enseignant"
+      ]
+    },
+    {
+      "code": "disponibilite.gerer",
+      "libelle": "Saisir et modifier les indisponibilités de tous les enseignants",
+      "module": "disponibilite",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "seance.modifier",
+      "libelle": "Annuler, faire remplacer, déplacer une séance ou changer sa salle pour une date",
+      "module": "seance",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "jour_sans_cours.gerer",
+      "libelle": "Déclarer les jours fériés, vacances, empêchements et autres jours sans cours",
+      "module": "jour_sans_cours",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "portail.emploi_du_temps_consulter",
+      "libelle": "Voir l'emploi du temps de l'enfant ou de l'élève, avec les séances annulées ou remplacées",
+      "module": "portail",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "parent",
+        "eleve"
+      ]
+    },
+    {
+      "code": "portail.examens_consulter",
+      "libelle": "Voir les résultats des examens blancs et des examens nationaux de l'enfant ou de l'élève",
+      "module": "portail",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "parent",
+        "eleve"
+      ]
+    },
+    {
+      "code": "incident.signaler",
+      "libelle": "Signaler un incident",
+      "module": "incident",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur",
+        "surveillant",
+        "enseignant"
+      ]
+    },
+    {
+      "code": "sanction.prononcer_mineure_siennes",
+      "libelle": "Prononcer une sanction mineure envers un élève d'une classe où l'on a une attribution",
+      "module": "sanction",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "enseignant"
+      ]
+    },
+    {
+      "code": "sanction.prononcer_mineure",
+      "libelle": "Prononcer une sanction mineure envers tout élève",
+      "module": "sanction",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur",
+        "surveillant"
+      ]
+    },
+    {
+      "code": "sanction.prononcer_majeure",
+      "libelle": "Prononcer un blâme ou une exclusion temporaire",
+      "module": "sanction",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "sanction.prononcer_exclusion_definitive",
+      "libelle": "Prononcer une exclusion définitive, après un conseil de discipline",
+      "module": "sanction",
+      "portee": "ecole",
+      "verrouillee": true,
+      "roles_par_defaut": [
+        "directeur"
+      ]
+    },
+    {
+      "code": "sanction.annuler",
+      "libelle": "Annuler une sanction (erreur, recours)",
+      "module": "sanction",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur"
+      ]
+    },
+    {
+      "code": "conseil_discipline.gerer",
+      "libelle": "Convoquer et tenir un conseil de discipline",
+      "module": "conseil_discipline",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "discipline.consulter",
+      "libelle": "Consulter incidents et sanctions de l'école (hors archives)",
+      "module": "discipline",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur",
+        "surveillant"
+      ]
+    },
+    {
+      "code": "discipline.consulter_siennes",
+      "libelle": "Consulter les incidents qu'on a signalés et les sanctions des élèves de ses classes",
+      "module": "discipline",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "enseignant"
+      ]
+    },
+    {
+      "code": "discipline.archives_consulter",
+      "libelle": "Consulter les incidents et sanctions archivés",
+      "module": "discipline",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur"
+      ]
+    },
+    {
+      "code": "discipline.parametrer",
+      "libelle": "Types de faute, types de sanction, seuils d'alerte, note de conduite",
+      "module": "discipline",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "note_conduite.saisir",
+      "libelle": "Saisir les notes de conduite",
+      "module": "note_conduite",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur",
+        "surveillant"
+      ]
+    },
+    {
+      "code": "note_conduite.saisir_siennes",
+      "libelle": "Saisir la note de conduite des élèves de la classe dont on est titulaire",
+      "module": "note_conduite",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "enseignant"
+      ]
+    },
+    {
+      "code": "distinction.accorder",
+      "libelle": "Accorder les encouragements, félicitations et tableaux d'honneur",
+      "module": "distinction",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "portail.discipline_consulter",
+      "libelle": "Voir les sanctions de l'enfant ou de l'élève visibles sur le portail",
+      "module": "portail",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "parent",
+        "eleve"
+      ]
+    },
+    {
+      "code": "communication.parametrer",
+      "libelle": "Canaux, fournisseur, modèles de messages, règles de notification automatiques",
+      "module": "communication",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "administrateur"
+      ]
+    },
+    {
+      "code": "communication.consulter",
+      "libelle": "Historique des messages, statuts d'envoi, crédit",
+      "module": "communication",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur",
+        "secretaire",
+        "administrateur"
+      ]
+    },
+    {
+      "code": "message.envoyer",
+      "libelle": "Écrire à n'importe quel public de l'école (un tuteur, une classe, un niveau, un cycle, toute l'école, les enseignants, le personnel)",
+      "module": "message",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur",
+        "secretaire"
+      ]
+    },
+    {
+      "code": "message.envoyer_siennes",
+      "libelle": "Écrire aux tuteurs des élèves des classes où l'on a une attribution",
+      "module": "message",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "enseignant"
+      ]
+    },
+    {
+      "code": "portail.messages_consulter",
+      "libelle": "Lire sa boîte de réception sur le portail (chaque membre du personnel lit toujours la sienne, sans permission particulière)",
+      "module": "portail",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "parent",
+        "eleve"
+      ]
+    },
+    {
+      "code": "examen_blanc.gerer",
+      "libelle": "Organiser les examens blancs (sessions, épreuves, correcteurs), saisir toutes les notes, publier les résultats",
+      "module": "examen_blanc",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "examen_blanc.noter_siennes",
+      "libelle": "Saisir les notes des épreuves dont on est correcteur",
+      "module": "examen_blanc",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "enseignant"
+      ]
+    },
+    {
+      "code": "examen_national.saisir",
+      "libelle": "Saisir les résultats officiels des examens nationaux à partir des relevés",
+      "module": "examen_national",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur",
+        "secretaire"
+      ]
+    },
+    {
+      "code": "repartition.gerer",
+      "libelle": "Répartir les élèves inscrits dans les classes (individuellement ou massivement), refaire une répartition",
+      "module": "repartition",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur",
+        "secretaire"
+      ]
+    },
+    {
+      "code": "transfert.gerer",
+      "libelle": "Émettre, annuler, recevoir un transfert",
+      "module": "transfert",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "secretaire"
+      ]
+    },
+    {
+      "code": "appareil.gerer",
+      "libelle": "Enregistrer et révoquer des appareils",
+      "module": "appareil",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "conflit.consulter",
+      "libelle": "Consulter les conflits de synchronisation",
+      "module": "conflit",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "conflit.resoudre",
+      "libelle": "Résoudre les conflits sur les tables sensibles",
+      "module": "conflit",
+      "portee": "ecole",
+      "verrouillee": true,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "utilisateur.affecter",
+      "libelle": "Créer et modifier les affectations de l'école (avec les garde-fous de Affectation)",
+      "module": "utilisateur",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "administrateur"
+      ]
+    },
+    {
+      "code": "permission.configurer",
+      "libelle": "Gérer les ajustements de permissions de l'école (avec les garde-fous de AjustementPermission)",
+      "module": "permission",
+      "portee": "ecole",
+      "verrouillee": true,
+      "roles_par_defaut": [
+        "directeur",
+        "administrateur"
+      ]
+    },
+    {
+      "code": "droits.historique_consulter",
+      "libelle": "Consulter l'historique des changements de droits",
+      "module": "droits",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "administrateur"
+      ]
+    },
+    {
+      "code": "referentiel.gerer",
+      "libelle": "Référentiels nationaux (portée plateforme)",
+      "module": "referentiel",
+      "portee": "plateforme",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "admin_plateforme"
+      ]
+    },
+    {
+      "code": "ecole.gerer",
+      "libelle": "Créer et paramétrer les écoles (portée plateforme)",
+      "module": "ecole",
+      "portee": "plateforme",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "admin_plateforme"
+      ]
+    },
+    {
+      "code": "ecole.situer",
+      "libelle": "Situer l'école dans le pays : région, préfecture, commune, quartier",
+      "module": "ecole",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur"
+      ]
+    },
+    {
+      "code": "eleve.fusionner",
+      "libelle": "Fusionner des doublons d'élèves entre écoles, et annuler une fusion (portée plateforme)",
+      "module": "eleve",
+      "portee": "plateforme",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "admin_plateforme"
+      ]
+    },
+    {
+      "code": "eleve.fusionner_local",
+      "libelle": "Fusionner deux fiches créées en double dans l'école (aucune inscription ailleurs, aucun matricule national)",
+      "module": "eleve",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "secretaire"
+      ]
+    },
+    {
+      "code": "compte_portail.gerer",
+      "libelle": "Rattacher ou détacher les comptes des élèves et des parents ; en secours, créer un compte et produire son code d'activation",
+      "module": "compte_portail",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "secretaire",
+        "administrateur"
+      ]
+    },
+    {
+      "code": "demande_portail.traiter",
+      "libelle": "Traiter les demandes des parents",
+      "module": "demande_portail",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur",
+        "secretaire",
+        "surveillant"
+      ]
+    },
+    {
+      "code": "portail.notes_consulter",
+      "libelle": "Voir les notes",
+      "module": "portail",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "parent",
+        "eleve"
+      ]
+    },
+    {
+      "code": "portail.bulletins_consulter",
+      "libelle": "Voir les bulletins délivrables",
+      "module": "portail",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "parent",
+        "eleve"
+      ]
+    },
+    {
+      "code": "portail.absences_consulter",
+      "libelle": "Voir les absences, retards et dispenses",
+      "module": "portail",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "parent",
+        "eleve"
+      ]
+    },
+    {
+      "code": "portail.finances_consulter",
+      "libelle": "Voir les frais, échéances, paiements et reçus",
+      "module": "portail",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "parent"
+      ]
+    },
+    {
+      "code": "portail.demande_envoyer",
+      "libelle": "Envoyer une demande à l'école",
+      "module": "portail",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "parent"
+      ]
+    },
+    {
+      "code": "absence.saisir_siennes",
+      "libelle": "Faire l'appel et saisir les absences et retards des élèves des classes où l'on a une attribution, et pendant les séances que l'on remplace",
+      "module": "absence",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "enseignant"
+      ]
+    },
+    {
+      "code": "absence.saisir",
+      "libelle": "Saisir les absences et retards de tous les élèves",
+      "module": "absence",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur",
+        "surveillant"
+      ]
+    },
+    {
+      "code": "absence.justifier",
+      "libelle": "Accepter ou refuser un justificatif, dans le délai",
+      "module": "absence",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur",
+        "surveillant"
+      ]
+    },
+    {
+      "code": "absence.justifier_hors_delai",
+      "libelle": "Accepter ou refuser un justificatif après le délai",
+      "module": "absence",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur"
+      ]
+    },
+    {
+      "code": "dispense.gerer",
+      "libelle": "Créer et modifier les dispenses",
+      "module": "dispense",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "absence_enseignant.gerer",
+      "libelle": "Saisir et justifier les absences des enseignants",
+      "module": "absence_enseignant",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "censeur"
+      ]
+    },
+    {
+      "code": "finance.parametrer",
+      "libelle": "Types de frais, tarifs, échéanciers, types de réduction, modes de paiement acceptés, politiques d'impayés",
+      "module": "finance",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "comptable"
+      ]
+    },
+    {
+      "code": "frais.gerer",
+      "libelle": "Affecter ou annuler des frais à un élève, ajuster son échéancier",
+      "module": "frais",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "comptable"
+      ]
+    },
+    {
+      "code": "reduction.accorder",
+      "libelle": "Accorder ou annuler une réduction",
+      "module": "reduction",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur"
+      ]
+    },
+    {
+      "code": "paiement.encaisser",
+      "libelle": "Encaisser un paiement et imprimer le reçu",
+      "module": "paiement",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "comptable",
+        "secretaire"
+      ]
+    },
+    {
+      "code": "paiement.annuler",
+      "libelle": "Annuler un paiement",
+      "module": "paiement",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur"
+      ]
+    },
+    {
+      "code": "impaye.consulter",
+      "libelle": "Consulter les comptes des élèves et la liste des impayés",
+      "module": "impaye",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "comptable",
+        "secretaire"
+      ]
+    },
+    {
+      "code": "impaye.deroger",
+      "libelle": "Accorder une dérogation à une conséquence d'impayé",
+      "module": "impaye",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur"
+      ]
+    },
+    {
+      "code": "caisse.arreter",
+      "libelle": "Établir son arrêté de caisse",
+      "module": "caisse",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "comptable",
+        "secretaire"
+      ]
+    },
+    {
+      "code": "caisse.valider",
+      "libelle": "Valider les arrêtés de caisse",
+      "module": "caisse",
+      "portee": "ecole",
+      "verrouillee": false,
+      "roles_par_defaut": [
+        "directeur",
+        "comptable"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+//! Énumérations métier. Chacune a exactement les valeurs du `CHECK` de sa colonne : un
+//! test du cœur compare les deux, pour qu'une valeur ajoutée d'un côté seulement casse
+//! la suite plutôt qu'une école.
+
+use crate::ErreurValeur;
+
+macro_rules! enumeration {
+    ($(#[$doc:meta])* $nom:ident, $champ:literal, $table_colonne:literal { $($variante:ident => $texte:literal),+ $(,)? }) => {
+        $(#[$doc])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+        pub enum $nom {
+            $(#[serde(rename = $texte)] $variante),+
+        }
+
+        impl $nom {
+            /// Toutes les valeurs, dans l'ordre de déclaration.
+            pub const TOUTES: &'static [$nom] = &[$($nom::$variante),+];
+            /// La table et la colonne de la base qui portent ces valeurs.
+            pub const COLONNE: &'static str = $table_colonne;
+
+            pub fn as_str(self) -> &'static str {
+                match self { $($nom::$variante => $texte),+ }
+            }
+        }
+
+        impl std::str::FromStr for $nom {
+            type Err = ErreurValeur;
+            fn from_str(s: &str) -> Result<Self, Self::Err> {
+                match s {
+                    $($texte => Ok($nom::$variante),)+
+                    autre => Err(ErreurValeur::NonAutorisee { champ: $champ, valeur: autre.to_owned() }),
+                }
+            }
+        }
+
+        impl std::fmt::Display for $nom {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str(self.as_str())
+            }
+        }
+    };
+}
+
+enumeration!(Sexe, "sexe", "enseignant.sexe" { Masculin => "M", Feminin => "F" });
+
+enumeration!(
+    /// D162.
+    StatutJuridique, "statut juridique", "ecole.statut_juridique" { Public => "public", Prive => "prive" }
+);
+
+enumeration!(
+    /// Une école propose l'un ou l'autre, jamais les deux (D163).
+    TypeEnseignement, "type d'enseignement", "ecole.type_enseignement" { General => "general", FrancoArabe => "franco_arabe" }
+);
+
+enumeration!(
+    /// D102, D106.
+    TypeSalle, "type de salle", "salle.type" {
+        Ordinaire => "ordinaire", Informatique => "informatique", Laboratoire => "laboratoire",
+        Sport => "sport", Bibliotheque => "bibliotheque", Autre => "autre",
+    }
+);
+
+enumeration!(
+    /// D89 : le serveur d'école est un ordinateur ; tablettes et téléphones sont des clients.
+    TypeAppareil, "type d'appareil", "appareil.type" { ServeurEcole => "serveur_ecole", Poste => "poste", Mobile => "mobile" }
+);
+
+enumeration!(PorteeRole, "portée", "role.portee" { Plateforme => "plateforme", Ecole => "ecole" });
+
+enumeration!(
+    /// D72.
+    Portail, "portail", "role.portail" {
+        Plateforme => "plateforme", Administration => "administration", Enseignant => "enseignant",
+        Comptabilite => "comptabilite", Parent => "parent", Eleve => "eleve",
+    }
+);
+
+enumeration!(
+    /// D73 : le personnel par affectation, l'élève par l'inscription, le parent par la tutelle.
+    ModeAcces, "mode d'accès", "role.mode_acces" { Affectation => "affectation", Inscription => "inscription", Tutelle => "tutelle" }
+);
+
+enumeration!(TypePrefecture, "type de préfecture", "prefecture.type" { Prefecture => "prefecture", Ville => "ville" });
+enumeration!(TypeCommune, "type de commune", "commune.type" { Urbaine => "urbaine", Rurale => "rurale" });
+enumeration!(TypeLocalite, "type de localité", "localite.type" { Quartier => "quartier", District => "district" });
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::str::FromStr;
+
+    #[test]
+    fn aller_retour_texte() {
+        for t in TypeSalle::TOUTES {
+            assert_eq!(TypeSalle::from_str(t.as_str()), Ok(*t));
+        }
+        assert!(matches!(
+            TypeAppareil::from_str("tablette"),
+            Err(ErreurValeur::NonAutorisee { .. })
+        ));
+    }
+}

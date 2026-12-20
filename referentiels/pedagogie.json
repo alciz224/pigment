@@ -1,0 +1,62 @@
+{
+  "version": "2026.2",
+  "note": "Valeurs de départ, à confirmer par le porteur du projet avant le pilote.",
+  "cycles": [
+    { "code": "PRESCOLAIRE", "libelle": "Préscolaire", "ordre": 1 },
+    { "code": "PRIMAIRE", "libelle": "Primaire", "ordre": 2 },
+    { "code": "COLLEGE", "libelle": "Collège", "ordre": 3 },
+    { "code": "LYCEE", "libelle": "Lycée", "ordre": 4 }
+  ],
+  "niveaux": [
+    { "code": "PS", "libelle": "Petite section", "cycle": "PRESCOLAIRE", "ordre": 1 },
+    { "code": "MS", "libelle": "Moyenne section", "cycle": "PRESCOLAIRE", "ordre": 2 },
+    { "code": "GS", "libelle": "Grande section", "cycle": "PRESCOLAIRE", "ordre": 3 },
+
+    { "code": "CP1", "libelle": "CP1", "cycle": "PRIMAIRE", "ordre": 1 },
+    { "code": "CP2", "libelle": "CP2", "cycle": "PRIMAIRE", "ordre": 2 },
+    { "code": "CE1", "libelle": "CE1", "cycle": "PRIMAIRE", "ordre": 3 },
+    { "code": "CE2", "libelle": "CE2", "cycle": "PRIMAIRE", "ordre": 4 },
+    { "code": "CM1", "libelle": "CM1", "cycle": "PRIMAIRE", "ordre": 5 },
+    { "code": "CM2", "libelle": "CM2", "cycle": "PRIMAIRE", "ordre": 6 },
+
+    { "code": "7E", "libelle": "7ème Année", "cycle": "COLLEGE", "ordre": 1 },
+    { "code": "8E", "libelle": "8ème Année", "cycle": "COLLEGE", "ordre": 2 },
+    { "code": "9E", "libelle": "9ème Année", "cycle": "COLLEGE", "ordre": 3 },
+    { "code": "10E", "libelle": "10ème Année", "cycle": "COLLEGE", "ordre": 4 },
+
+    { "code": "11E", "libelle": "11ème Année", "cycle": "LYCEE", "ordre": 1 },
+    { "code": "12E", "libelle": "12ème Année", "cycle": "LYCEE", "ordre": 2 },
+    { "code": "TERMINALE", "libelle": "Terminale", "cycle": "LYCEE", "ordre": 3 }
+  ],
+  "options": [
+    { "code": "SM", "libelle": "Sciences mathématiques" },
+    { "code": "SE", "libelle": "Sciences expérimentales" },
+    { "code": "SS", "libelle": "Sciences sociales" }
+  ],
+  "niveau_options": [
+    { "niveau": "11E", "option": "SM" },
+    { "niveau": "11E", "option": "SE" },
+    { "niveau": "11E", "option": "SS" },
+    { "niveau": "12E", "option": "SM" },
+    { "niveau": "12E", "option": "SE" },
+    { "niveau": "12E", "option": "SS" },
+    { "niveau": "TERMINALE", "option": "SM" },
+    { "niveau": "TERMINALE", "option": "SE" },
+    { "niveau": "TERMINALE", "option": "SS" }
+  ],
+  "matieres": [
+    { "code": "MATH", "libelle": "Mathématiques" },
+    { "code": "FR", "libelle": "Français" },
+    { "code": "ANG", "libelle": "Anglais" },
+    { "code": "PC", "libelle": "Physique-Chimie" },
+    { "code": "SVT", "libelle": "Sciences de la vie et de la terre" },
+    { "code": "HIST", "libelle": "Histoire" },
+    { "code": "GEO", "libelle": "Géographie" },
+    { "code": "PHILO", "libelle": "Philosophie" },
+    { "code": "EPS", "libelle": "Éducation physique et sportive" },
+    { "code": "INFO", "libelle": "Informatique" },
+    { "code": "ECM", "libelle": "Éducation civique et morale" },
+    { "code": "ARABE", "libelle": "Arabe" },
+    { "code": "ER", "libelle": "Éducation religieuse" }
+  ]
+}

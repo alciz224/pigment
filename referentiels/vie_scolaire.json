@@ -1,0 +1,11 @@
+{
+  "version": "2026.1",
+  "motifs_absence": [
+    { "code": "MALADIE", "libelle": "Maladie" },
+    { "code": "DECES", "libelle": "Décès dans la famille" },
+    { "code": "CONVOCATION", "libelle": "Convocation officielle" },
+    { "code": "FAMILLE", "libelle": "Raison familiale" },
+    { "code": "VOYAGE", "libelle": "Voyage" },
+    { "code": "AUTRE", "libelle": "Autre" }
+  ]
+}

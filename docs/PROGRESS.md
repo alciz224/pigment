@@ -8,7 +8,7 @@
 | 2 | Modélisation | **T0 + T1 validée** (2026-12-20) |
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
-| 5 | Domaine | À faire |
+| 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
 | 6 | Services et selectors | À faire |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
@@ -49,7 +49,18 @@
   démarre sur une base vide, crée ses 28 tables et répond `ok`.
 - 19 tests réussis, clippy sans avertissement (`-D warnings`), formatage vérifié.
 
-## Aucune règle métier écrite à ce stade (services : phase 6).
+## Fait (phase 5, T0) — compilé et testé
+- `domaine` : identifiants typés (UUID v7) et identifiants de référentiel déduits du code (D-013) ;
+  valeurs validées (`Texte`, `Telephone` normalisé en +224, `Email`, `CodeAppareil`) ; clé de
+  comparaison des noms sans accents ; 11 énumérations alignées sur les CHECK de la base ;
+  calcul des droits (D47, D81, D83, D145) en fonctions pures.
+- `coeur::referentiels` : chargement des 15 tables nationales depuis les fichiers embarqués
+  (`referentiels/`), idempotent, atomique, avec bilan ajoutées / modifiées / retirées.
+- Serveurs : le cloud charge les référentiels à chaque démarrage, l'école à la première
+  installation. Vérifié sur une base neuve : 81 permissions, 71 localités chargées, `/sante` → `ok`.
+- 42 tests réussis, clippy sans avertissement, formatage vérifié.
+
+## Règles métier écrites : seulement le calcul des droits (fonctions pures). Services : phase 6.
 
 ## Problèmes connus
 - Le conteneur peut arrêter PostgreSQL : relancer `./scripts/dev-db.sh` (vu le 2026-12-20).
@@ -63,6 +74,7 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-Phase 5 pour T0 : domaine — identifiants typés, valeurs validées (`Nom`, `Telephone`,
-`CodeAppareil`…), énumérations (portée, rôle, type de salle…), calcul des droits (D47) en
-fonction pure, avec tests unitaires. Puis chargement des référentiels nationaux.
+Phase 6 pour T0 : services et lectures — installation du serveur d'école (école + appareil
+serveur), comptes utilisateurs, salles, enseignants, fonctions, affectations et ajustements
+(en appelant `domaine::droits`), avec contrôle de version et tests de concurrence ; mise en
+place des requêtes vérifiées à la compilation (`.sqlx`).

@@ -5,6 +5,7 @@
 
 use axum::{Router, routing::get};
 use coeur::base::{self, Serveur};
+use coeur::referentiels;
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -26,10 +27,19 @@ async fn demarrer() -> Result<(), String> {
         .map_err(|_| "Variable DATABASE_URL absente : adresse de la base PostgreSQL.".to_owned())?;
     let adresse = std::env::var("ADRESSE_ECOUTE").unwrap_or_else(|_| "127.0.0.1:8090".to_owned());
 
-    let _pool = base::ouvrir(&url, Serveur::Cloud)
+    let pool = base::ouvrir(&url, Serveur::Cloud)
         .await
         .map_err(|e| format!("Base de données : {}", e.message_utilisateur()))?;
     tracing::info!("base à jour");
+    // Le cloud écrit les référentiels : il les remet à la version de l'exécutable.
+    let mut cx = pool
+        .acquire()
+        .await
+        .map_err(|e| format!("Base de données : {e}"))?;
+    referentiels::charger_embarques(&mut cx)
+        .await
+        .map_err(|e| format!("Référentiels : {}", e.message_utilisateur()))?;
+    drop(cx);
 
     let routes = Router::new().route("/sante", get(|| async { "ok" }));
     let ecoute = tokio::net::TcpListener::bind(&adresse)

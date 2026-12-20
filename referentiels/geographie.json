@@ -1,0 +1,902 @@
+{
+  "version": "2026.1",
+  "note": "Découpage administratif de la Guinée : 8 régions (dont Conakry), 33 préfectures et 38 communes urbaines. Codes ISO 3166-2:GN pour les régions et les préfectures. Les communes rurales (sous-préfectures) et la plupart des quartiers ne sont pas encore saisis : une école qui ne trouve pas son quartier se rattache au centre de sa commune, et la localité reste facultative. Un code retiré d'une version ultérieure est désactivé, jamais supprimé : des écoles le référencent.",
+  "regions": [
+    {
+      "code": "GN-B",
+      "libelle": "Boké"
+    },
+    {
+      "code": "GN-C",
+      "libelle": "Conakry"
+    },
+    {
+      "code": "GN-D",
+      "libelle": "Kindia"
+    },
+    {
+      "code": "GN-F",
+      "libelle": "Faranah"
+    },
+    {
+      "code": "GN-K",
+      "libelle": "Kankan"
+    },
+    {
+      "code": "GN-L",
+      "libelle": "Labé"
+    },
+    {
+      "code": "GN-M",
+      "libelle": "Mamou"
+    },
+    {
+      "code": "GN-N",
+      "libelle": "Nzérékoré"
+    }
+  ],
+  "prefectures": [
+    {
+      "code": "GN-BF",
+      "libelle": "Boffa",
+      "region": "GN-B",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-BK",
+      "libelle": "Boké",
+      "region": "GN-B",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-FR",
+      "libelle": "Fria",
+      "region": "GN-B",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-GA",
+      "libelle": "Gaoual",
+      "region": "GN-B",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-KN",
+      "libelle": "Koundara",
+      "region": "GN-B",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-DB",
+      "libelle": "Dabola",
+      "region": "GN-F",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-DI",
+      "libelle": "Dinguiraye",
+      "region": "GN-F",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-FA",
+      "libelle": "Faranah",
+      "region": "GN-F",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-KS",
+      "libelle": "Kissidougou",
+      "region": "GN-F",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-KA",
+      "libelle": "Kankan",
+      "region": "GN-K",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-KE",
+      "libelle": "Kérouané",
+      "region": "GN-K",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-KO",
+      "libelle": "Kouroussa",
+      "region": "GN-K",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-MD",
+      "libelle": "Mandiana",
+      "region": "GN-K",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-SI",
+      "libelle": "Siguiri",
+      "region": "GN-K",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-CO",
+      "libelle": "Coyah",
+      "region": "GN-D",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-DU",
+      "libelle": "Dubréka",
+      "region": "GN-D",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-FO",
+      "libelle": "Forécariah",
+      "region": "GN-D",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-KD",
+      "libelle": "Kindia",
+      "region": "GN-D",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-TE",
+      "libelle": "Télimélé",
+      "region": "GN-D",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-KB",
+      "libelle": "Koubia",
+      "region": "GN-L",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-LA",
+      "libelle": "Labé",
+      "region": "GN-L",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-LE",
+      "libelle": "Lélouma",
+      "region": "GN-L",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-ML",
+      "libelle": "Mali",
+      "region": "GN-L",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-TO",
+      "libelle": "Tougué",
+      "region": "GN-L",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-DL",
+      "libelle": "Dalaba",
+      "region": "GN-M",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-MM",
+      "libelle": "Mamou",
+      "region": "GN-M",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-PI",
+      "libelle": "Pita",
+      "region": "GN-M",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-BE",
+      "libelle": "Beyla",
+      "region": "GN-N",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-GU",
+      "libelle": "Guékédou",
+      "region": "GN-N",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-LO",
+      "libelle": "Lola",
+      "region": "GN-N",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-MC",
+      "libelle": "Macenta",
+      "region": "GN-N",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-NZ",
+      "libelle": "Nzérékoré",
+      "region": "GN-N",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-YO",
+      "libelle": "Yomou",
+      "region": "GN-N",
+      "type": "prefecture"
+    },
+    {
+      "code": "GN-C-V",
+      "libelle": "Conakry",
+      "region": "GN-C",
+      "type": "ville"
+    }
+  ],
+  "communes": [
+    {
+      "code": "GN-BF-CU",
+      "libelle": "Boffa",
+      "prefecture": "GN-BF",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-BK-CU",
+      "libelle": "Boké",
+      "prefecture": "GN-BK",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-FR-CU",
+      "libelle": "Fria",
+      "prefecture": "GN-FR",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-GA-CU",
+      "libelle": "Gaoual",
+      "prefecture": "GN-GA",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-KN-CU",
+      "libelle": "Koundara",
+      "prefecture": "GN-KN",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-DB-CU",
+      "libelle": "Dabola",
+      "prefecture": "GN-DB",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-DI-CU",
+      "libelle": "Dinguiraye",
+      "prefecture": "GN-DI",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-FA-CU",
+      "libelle": "Faranah",
+      "prefecture": "GN-FA",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-KS-CU",
+      "libelle": "Kissidougou",
+      "prefecture": "GN-KS",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-KA-CU",
+      "libelle": "Kankan",
+      "prefecture": "GN-KA",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-KE-CU",
+      "libelle": "Kérouané",
+      "prefecture": "GN-KE",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-KO-CU",
+      "libelle": "Kouroussa",
+      "prefecture": "GN-KO",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-MD-CU",
+      "libelle": "Mandiana",
+      "prefecture": "GN-MD",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-SI-CU",
+      "libelle": "Siguiri",
+      "prefecture": "GN-SI",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-CO-CU",
+      "libelle": "Coyah",
+      "prefecture": "GN-CO",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-DU-CU",
+      "libelle": "Dubréka",
+      "prefecture": "GN-DU",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-FO-CU",
+      "libelle": "Forécariah",
+      "prefecture": "GN-FO",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-KD-CU",
+      "libelle": "Kindia",
+      "prefecture": "GN-KD",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-TE-CU",
+      "libelle": "Télimélé",
+      "prefecture": "GN-TE",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-KB-CU",
+      "libelle": "Koubia",
+      "prefecture": "GN-KB",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-LA-CU",
+      "libelle": "Labé",
+      "prefecture": "GN-LA",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-LE-CU",
+      "libelle": "Lélouma",
+      "prefecture": "GN-LE",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-ML-CU",
+      "libelle": "Mali",
+      "prefecture": "GN-ML",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-TO-CU",
+      "libelle": "Tougué",
+      "prefecture": "GN-TO",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-DL-CU",
+      "libelle": "Dalaba",
+      "prefecture": "GN-DL",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-MM-CU",
+      "libelle": "Mamou",
+      "prefecture": "GN-MM",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-PI-CU",
+      "libelle": "Pita",
+      "prefecture": "GN-PI",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-BE-CU",
+      "libelle": "Beyla",
+      "prefecture": "GN-BE",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-GU-CU",
+      "libelle": "Guékédou",
+      "prefecture": "GN-GU",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-LO-CU",
+      "libelle": "Lola",
+      "prefecture": "GN-LO",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-MC-CU",
+      "libelle": "Macenta",
+      "prefecture": "GN-MC",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-NZ-CU",
+      "libelle": "Nzérékoré",
+      "prefecture": "GN-NZ",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-YO-CU",
+      "libelle": "Yomou",
+      "prefecture": "GN-YO",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-C-KAL",
+      "libelle": "Kaloum",
+      "prefecture": "GN-C-V",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-C-DIX",
+      "libelle": "Dixinn",
+      "prefecture": "GN-C-V",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-C-MAT",
+      "libelle": "Matam",
+      "prefecture": "GN-C-V",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-C-RAT",
+      "libelle": "Ratoma",
+      "prefecture": "GN-C-V",
+      "type": "urbaine"
+    },
+    {
+      "code": "GN-C-MTO",
+      "libelle": "Matoto",
+      "prefecture": "GN-C-V",
+      "type": "urbaine"
+    }
+  ],
+  "localites": [
+    {
+      "code": "GN-C-KAL-ALMAMYA",
+      "libelle": "Almamya",
+      "commune": "GN-C-KAL",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-KAL-BOULBINET",
+      "libelle": "Boulbinet",
+      "commune": "GN-C-KAL",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-KAL-CORONTHIE",
+      "libelle": "Coronthie",
+      "commune": "GN-C-KAL",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-KAL-KOULEWONDY",
+      "libelle": "Kouléwondy",
+      "commune": "GN-C-KAL",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-KAL-MANQUEPAS",
+      "libelle": "Manquepas",
+      "commune": "GN-C-KAL",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-KAL-SANDERVALIA",
+      "libelle": "Sandervalia",
+      "commune": "GN-C-KAL",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-KAL-TOMBO",
+      "libelle": "Tombo",
+      "commune": "GN-C-KAL",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-DIX-BELLEVUE",
+      "libelle": "Bellevue",
+      "commune": "GN-C-DIX",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-DIX-CAMAYENNE",
+      "libelle": "Camayenne",
+      "commune": "GN-C-DIX",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-DIX-DIXINN-CENTRE",
+      "libelle": "Dixinn-Centre",
+      "commune": "GN-C-DIX",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-DIX-HAFIA",
+      "libelle": "Hafia",
+      "commune": "GN-C-DIX",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-DIX-LANDREAH",
+      "libelle": "Landréah",
+      "commune": "GN-C-DIX",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-DIX-MINIERE",
+      "libelle": "Minière",
+      "commune": "GN-C-DIX",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-MAT-BONFI",
+      "libelle": "Bonfi",
+      "commune": "GN-C-MAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-MAT-BOUSSOURA",
+      "libelle": "Boussoura",
+      "commune": "GN-C-MAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-MAT-COLEAH",
+      "libelle": "Coléah",
+      "commune": "GN-C-MAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-MAT-MADINA",
+      "libelle": "Madina",
+      "commune": "GN-C-MAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-MAT-MATAM-CENTRE",
+      "libelle": "Matam-Centre",
+      "commune": "GN-C-MAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-RAT-BAMBETO",
+      "libelle": "Bambeto",
+      "commune": "GN-C-RAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-RAT-COSA",
+      "libelle": "Cosa",
+      "commune": "GN-C-RAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-RAT-HAMDALLAYE",
+      "libelle": "Hamdallaye",
+      "commune": "GN-C-RAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-RAT-KAPORO",
+      "libelle": "Kaporo",
+      "commune": "GN-C-RAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-RAT-KIPE",
+      "libelle": "Kipé",
+      "commune": "GN-C-RAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-RAT-KOLOMA",
+      "libelle": "Koloma",
+      "commune": "GN-C-RAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-RAT-LAMBANYI",
+      "libelle": "Lambanyi",
+      "commune": "GN-C-RAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-RAT-NONGO",
+      "libelle": "Nongo",
+      "commune": "GN-C-RAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-RAT-RATOMA-CENTRE",
+      "libelle": "Ratoma-Centre",
+      "commune": "GN-C-RAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-RAT-SONFONIA",
+      "libelle": "Sonfonia",
+      "commune": "GN-C-RAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-RAT-TAOUYAH",
+      "libelle": "Taouyah",
+      "commune": "GN-C-RAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-RAT-WANINDARA",
+      "libelle": "Wanindara",
+      "commune": "GN-C-RAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-RAT-YATTAYA",
+      "libelle": "Yattaya",
+      "commune": "GN-C-RAT",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-MTO-DABOMPA",
+      "libelle": "Dabompa",
+      "commune": "GN-C-MTO",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-MTO-GBESSIA",
+      "libelle": "Gbessia",
+      "commune": "GN-C-MTO",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-MTO-KISSOSSO",
+      "libelle": "Kissosso",
+      "commune": "GN-C-MTO",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-MTO-MATOTO-CENTRE",
+      "libelle": "Matoto-Centre",
+      "commune": "GN-C-MTO",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-MTO-SANGOYAH",
+      "libelle": "Sangoyah",
+      "commune": "GN-C-MTO",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-MTO-SIMBAYA",
+      "libelle": "Simbaya",
+      "commune": "GN-C-MTO",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-C-MTO-YIMBAYA",
+      "libelle": "Yimbaya",
+      "commune": "GN-C-MTO",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-BF-CU-CENTRE",
+      "libelle": "Boffa-Centre",
+      "commune": "GN-BF-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-BK-CU-CENTRE",
+      "libelle": "Boké-Centre",
+      "commune": "GN-BK-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-FR-CU-CENTRE",
+      "libelle": "Fria-Centre",
+      "commune": "GN-FR-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-GA-CU-CENTRE",
+      "libelle": "Gaoual-Centre",
+      "commune": "GN-GA-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-KN-CU-CENTRE",
+      "libelle": "Koundara-Centre",
+      "commune": "GN-KN-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-DB-CU-CENTRE",
+      "libelle": "Dabola-Centre",
+      "commune": "GN-DB-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-DI-CU-CENTRE",
+      "libelle": "Dinguiraye-Centre",
+      "commune": "GN-DI-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-FA-CU-CENTRE",
+      "libelle": "Faranah-Centre",
+      "commune": "GN-FA-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-KS-CU-CENTRE",
+      "libelle": "Kissidougou-Centre",
+      "commune": "GN-KS-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-KA-CU-CENTRE",
+      "libelle": "Kankan-Centre",
+      "commune": "GN-KA-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-KE-CU-CENTRE",
+      "libelle": "Kérouané-Centre",
+      "commune": "GN-KE-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-KO-CU-CENTRE",
+      "libelle": "Kouroussa-Centre",
+      "commune": "GN-KO-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-MD-CU-CENTRE",
+      "libelle": "Mandiana-Centre",
+      "commune": "GN-MD-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-SI-CU-CENTRE",
+      "libelle": "Siguiri-Centre",
+      "commune": "GN-SI-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-CO-CU-CENTRE",
+      "libelle": "Coyah-Centre",
+      "commune": "GN-CO-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-DU-CU-CENTRE",
+      "libelle": "Dubréka-Centre",
+      "commune": "GN-DU-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-FO-CU-CENTRE",
+      "libelle": "Forécariah-Centre",
+      "commune": "GN-FO-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-KD-CU-CENTRE",
+      "libelle": "Kindia-Centre",
+      "commune": "GN-KD-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-TE-CU-CENTRE",
+      "libelle": "Télimélé-Centre",
+      "commune": "GN-TE-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-KB-CU-CENTRE",
+      "libelle": "Koubia-Centre",
+      "commune": "GN-KB-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-LA-CU-CENTRE",
+      "libelle": "Labé-Centre",
+      "commune": "GN-LA-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-LE-CU-CENTRE",
+      "libelle": "Lélouma-Centre",
+      "commune": "GN-LE-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-ML-CU-CENTRE",
+      "libelle": "Mali-Centre",
+      "commune": "GN-ML-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-TO-CU-CENTRE",
+      "libelle": "Tougué-Centre",
+      "commune": "GN-TO-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-DL-CU-CENTRE",
+      "libelle": "Dalaba-Centre",
+      "commune": "GN-DL-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-MM-CU-CENTRE",
+      "libelle": "Mamou-Centre",
+      "commune": "GN-MM-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-PI-CU-CENTRE",
+      "libelle": "Pita-Centre",
+      "commune": "GN-PI-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-BE-CU-CENTRE",
+      "libelle": "Beyla-Centre",
+      "commune": "GN-BE-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-GU-CU-CENTRE",
+      "libelle": "Guékédou-Centre",
+      "commune": "GN-GU-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-LO-CU-CENTRE",
+      "libelle": "Lola-Centre",
+      "commune": "GN-LO-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-MC-CU-CENTRE",
+      "libelle": "Macenta-Centre",
+      "commune": "GN-MC-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-NZ-CU-CENTRE",
+      "libelle": "Nzérékoré-Centre",
+      "commune": "GN-NZ-CU",
+      "type": "quartier"
+    },
+    {
+      "code": "GN-YO-CU-CENTRE",
+      "libelle": "Yomou-Centre",
+      "commune": "GN-YO-CU",
+      "type": "quartier"
+    }
+  ]
+}
