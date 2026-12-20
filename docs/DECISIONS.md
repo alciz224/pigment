@@ -55,16 +55,22 @@ Réponses tirées de `docs/architecture-technique.md` de scolaire-guinee :
   paiements…). Aucune synchronisation n'est jamais refusée pour une question de version (T12).
 - Le serveur d'école tourne sur un PC Windows modeste (T4).
 
-## ⚠ INCOHÉRENCE À TRANCHER
-scolaire-guinee existe déjà, avancé à environ 67 % : FastAPI + SQLite à l'école, PostgreSQL
-au Cloud, PySide6/QML pour le bureau, Flutter pour le mobile, 163 décisions métier.
-Le présent projet (Rust + PostgreSQL) contredit T1 (FastAPI) et T5 (SQLite à l'école).
-La proposition D-005 § 1 (PostgreSQL dans chaque école) contredit T5 : **suspendue**.
-Question au porteur du projet : ce projet Rust remplace-t-il le serveur de scolaire-guinee
-(réécriture qui reprend son modèle de données), ou est-ce un projet distinct ?
+## D-007 · 2026-12-20 · VALIDÉE
+**scolaire-guinee est la référence métier, pas la référence technique.** Ce projet Rust
+est un projet distinct. On reprend de scolaire-guinee les règles métier et le contexte
+guinéen (`docs/modele-donnees.md`, décisions D1…D163), en citant le numéro d'origine
+(ex. « reprend D21 »). Toute adaptation est signalée. Sa pile (FastAPI, SQLite, PySide6,
+Flutter) n'est pas reprise : la pile reste celle de `CLAUDE.md`.
+
+## D-005 § 1 · mise à jour · PROPOSÉE
+PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
+- Pour : un seul schéma et un seul jeu de migrations ; les vraies contraintes PostgreSQL
+  (EXCLUDE, NULLS NOT DISTINCT, index partiels) partout ; tests identiques ; exigence du prompt.
+- Contre : il faut installer et faire tourner un service PostgreSQL sur un PC d'école modeste
+  (installeur Windows, mises à jour, sauvegardes locales).
+- Recommandation : PostgreSQL partout. À revoir si un PC d'école de référence ne le supporte pas.
 
 ## En attente
-- Rapport avec scolaire-guinee (voir l'incohérence ci-dessus) : c'est la priorité.
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)
 - Technologie desktop du système local (Tauri envisagé).

@@ -28,9 +28,9 @@
   (et réinstaller sqlx-cli si le script de setup de l'environnement n'est pas en place).
 
 ## Décisions en attente
-Voir `docs/DECISIONS.md` § En attente (rôle des téléphones et écriture dans le cloud en priorité).
+Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-Phase 1 : analyse fonctionnelle (vision, acteurs, modules, interactions,
+Phase 1 : analyse fonctionnelle, à partir de `modele-donnees.md` de scolaire-guinee (vision, acteurs, modules, interactions,
 entités, règles, risques, décisions, feuille de route).
