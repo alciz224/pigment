@@ -142,6 +142,20 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
 - Calcul des droits repris de `server/core/droits.py` (D47, D81, D83, D145) en fonctions pures
   dans `domaine::droits`. Longueur maximale d'un texte : 100 caractères **[HYPOTHÈSE]**.
 
+## D-014 · 2026-12-20 · PRISE (choix technique, phase 6, tranche 6a ; détail : `SERVICES.md`)
+- Droits **recalculés dans la transaction de chaque service**, au lieu d'être figés à la
+  connexion (précise ARCHITECTURE.md § 2) : un droit retiré cesse aussitôt.
+- **Changements de droits sérialisés par école** (verrou consultatif de transaction). Sans lui,
+  deux directeurs qui se destituent au même instant réussissent tous deux : le test de
+  concurrence échoue 3 fois sur 3 quand on retire le verrou.
+- Dépendances ajoutées : `argon2` (empreintes Argon2id, exigées par la référence T13 et
+  DATA_MODEL.md), `getrandom` (tirage des codes d'activation ; déjà présent par `uuid` et
+  `argon2`). `argon2` est compilé optimisé même en développement, sinon chaque test paierait
+  plusieurs secondes par empreinte.
+- Le code d'activation est haché avec Argon2id comme un mot de passe : c'est un secret qui
+  ouvre un compte ([ADAPTATION] déjà actée en phase 2).
+- Messages d'erreur : `Cow<'static, str>` pour qu'une erreur du domaine garde le nom du champ.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

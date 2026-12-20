@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | À faire |
+| 6 | Services et selectors | **En cours** : tranche 6a terminée (2026-12-20), compilée et testée |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -60,10 +60,18 @@
   installation. Vérifié sur une base neuve : 81 permissions, 71 localités chargées, `/sante` → `ok`.
 - 42 tests réussis, clippy sans avertissement, formatage vérifié.
 
-## Règles métier écrites : seulement le calcul des droits (fonctions pures). Services : phase 6.
+## Fait (phase 6, tranche 6a) — compilé et testé
+- `docs/SERVICES.md` : spécification des services, écrite avant le code.
+- Contexte d'appel (école tirée de l'installation, appareil et compte vérifiés) ; droits lus en
+  base et calculés par `domaine::droits` dans chaque transaction ; changements de droits
+  sérialisés par école ; trace `historique_droit` (avant / après) dans la même transaction.
+- Services : `installer_ecole`, `se_connecter`, `activer_compte`, `creer_compte_secours`,
+  `affecter`, `retirer_affectation`, `ajuster_permission`, `annuler_ajustement`.
+- 59 tests réussis (dont 11 sur ces services, 2 de concurrence), clippy et formatage vérifiés.
 
 ## Problèmes connus
 - Le conteneur peut arrêter PostgreSQL : relancer `./scripts/dev-db.sh` (vu le 2026-12-20).
+- Pas encore de rejeu automatique sur interblocage (ARCHITECTURE.md § 3.2) : prévu en 6b.
 - Les requêtes SQL du cœur sont encore vérifiées à l'exécution, pas à la compilation. Le mode
   vérifié (`query!` + dossier `.sqlx` commité) sera mis en place avec les premiers services.
 - Le conteneur est éphémère : relancer `./scripts/dev-db.sh` à chaque session
@@ -74,7 +82,8 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-Phase 6 pour T0 : services et lectures — installation du serveur d'école (école + appareil
-serveur), comptes utilisateurs, salles, enseignants, fonctions, affectations et ajustements
-(en appelant `domaine::droits`), avec contrôle de version et tests de concurrence ; mise en
-place des requêtes vérifiées à la compilation (`.sqlx`).
+Phase 6, tranche 6b : `situer_ecole`, `choisir_cycles`, salles, enseignants (compte lié =
+affectation `enseignant` exigée), fonctions de l'école et leurs permissions, appareils
+(`enregistrer_appareil`, `revoquer_appareil`, code jamais réutilisé) ; verrou optimiste par
+`version` sur les modifications de fiches ; rejeu automatique sur interblocage ; premières
+lectures (personnel de l'école, salles). Puis requêtes vérifiées à la compilation (`.sqlx`).

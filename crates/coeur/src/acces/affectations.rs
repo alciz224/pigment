@@ -1,0 +1,359 @@
+//! Affectations et ajustements de permissions (SERVICES.md, tranche 6a ; D47, D81, D145).
+
+use domaine::droits::{Cible, peut_affecter, peut_ajuster};
+use domaine::id::{AffectationId, UtilisateurId};
+use sqlx::{PgConnection, PgPool};
+use uuid::Uuid;
+
+use super::droits;
+use super::trace::{Action, TableTracee, photo, tracer};
+use crate::Erreur;
+use crate::contexte::Contexte;
+
+/// Ce que l'on donne ou retire : un rôle national ou une fonction de l'école, par son code.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CibleAffectation {
+    Role(String),
+    Fonction(String),
+}
+
+impl CibleAffectation {
+    fn pour_le_domaine(&self) -> Cible<'_> {
+        match self {
+            CibleAffectation::Role(r) => Cible::Role(r),
+            CibleAffectation::Fonction(f) => Cible::Fonction(f),
+        }
+    }
+}
+
+/// L'identifiant de la cible dans la base : `(role_id, fonction_id)`.
+async fn resoudre(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    cible: &CibleAffectation,
+) -> Result<(Option<Uuid>, Option<Uuid>), Erreur> {
+    match cible {
+        CibleAffectation::Role(code) => {
+            let id: Option<Uuid> = sqlx::query_scalar(
+                "SELECT id FROM role WHERE code = $1 AND actif AND deleted_at IS NULL",
+            )
+            .bind(code)
+            .fetch_optional(&mut *cx)
+            .await?;
+            id.map(|i| (Some(i), None))
+                .ok_or(Erreur::Introuvable { entite: "rôle" })
+        }
+        CibleAffectation::Fonction(code) => {
+            let id: Option<Uuid> = sqlx::query_scalar(
+                "SELECT id FROM fonction WHERE ecole_id = $1 AND code = $2 AND actif AND deleted_at IS NULL",
+            )
+            .bind(ctx.ecole_id.0)
+            .bind(code)
+            .fetch_optional(&mut *cx)
+            .await?;
+            id.map(|i| (None, Some(i)))
+                .ok_or(Erreur::Introuvable { entite: "fonction" })
+        }
+    }
+}
+
+/// L'affectation existante (active ou non), verrouillée.
+async fn existante(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    utilisateur: Uuid,
+    (role_id, fonction_id): (Option<Uuid>, Option<Uuid>),
+) -> Result<Option<(Uuid, bool)>, Erreur> {
+    Ok(sqlx::query_as(
+        "SELECT id, actif FROM affectation
+          WHERE utilisateur_id = $1 AND ecole_id = $2
+            AND role_id IS NOT DISTINCT FROM $3 AND fonction_id IS NOT DISTINCT FROM $4
+            AND deleted_at IS NULL
+          FOR UPDATE",
+    )
+    .bind(utilisateur)
+    .bind(ctx.ecole_id.0)
+    .bind(role_id)
+    .bind(fonction_id)
+    .fetch_optional(&mut *cx)
+    .await?)
+}
+
+/// Étape interne, sans contrôle de droits : à appeler après les garde-fous, dans la
+/// transaction du service. Réactive une affectation retirée plutôt que d'en créer une
+/// seconde (référence) ; une affectation déjà active est laissée telle quelle.
+pub(crate) async fn affecter_dans(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    utilisateur: Uuid,
+    cible: &CibleAffectation,
+) -> Result<AffectationId, Erreur> {
+    let ids = resoudre(cx, ctx, cible).await?;
+    match existante(cx, ctx, utilisateur, ids).await? {
+        Some((id, true)) => Ok(AffectationId(id)),
+        Some((id, false)) => {
+            let avant = photo(cx, TableTracee::Affectation, id).await?;
+            sqlx::query("UPDATE affectation SET actif = true, modifie_par = $2, appareil_id = $3 WHERE id = $1")
+                .bind(id)
+                .bind(ctx.utilisateur_id.0)
+                .bind(ctx.appareil_id.0)
+                .execute(&mut *cx)
+                .await?;
+            tracer(
+                cx,
+                ctx,
+                TableTracee::Affectation,
+                id,
+                Action::Modification,
+                avant,
+            )
+            .await?;
+            Ok(AffectationId(id))
+        }
+        None => {
+            let id = Uuid::now_v7();
+            sqlx::query(
+                "INSERT INTO affectation (id, utilisateur_id, ecole_id, role_id, fonction_id, date_debut, modifie_par, appareil_id)
+                 VALUES ($1, $2, $3, $4, $5, current_date, $6, $7)",
+            )
+            .bind(id)
+            .bind(utilisateur)
+            .bind(ctx.ecole_id.0)
+            .bind(ids.0)
+            .bind(ids.1)
+            .bind(ctx.utilisateur_id.0)
+            .bind(ctx.appareil_id.0)
+            .execute(&mut *cx)
+            .await?;
+            tracer(
+                cx,
+                ctx,
+                TableTracee::Affectation,
+                id,
+                Action::Creation,
+                None,
+            )
+            .await?;
+            Ok(AffectationId(id))
+        }
+    }
+}
+
+async fn compte_existe(cx: &mut PgConnection, utilisateur: UtilisateurId) -> Result<(), Erreur> {
+    let existe: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM utilisateur WHERE id = $1 AND deleted_at IS NULL)",
+    )
+    .bind(utilisateur.0)
+    .fetch_one(&mut *cx)
+    .await?;
+    if existe {
+        Ok(())
+    } else {
+        Err(Erreur::Introuvable { entite: "compte" })
+    }
+}
+
+/// Donne un rôle ou une fonction à quelqu'un qui a déjà un compte.
+pub async fn affecter(
+    pool: &PgPool,
+    ctx: &Contexte,
+    utilisateur: UtilisateurId,
+    cible: &CibleAffectation,
+) -> Result<AffectationId, Erreur> {
+    let mut tx = pool.begin().await?;
+    droits::verrouiller(&mut tx, ctx.ecole_id).await?;
+    let d = droits::de(&mut tx, ctx).await?;
+    peut_affecter(
+        &d.catalogue,
+        &d.situation,
+        utilisateur == ctx.utilisateur_id,
+        cible.pour_le_domaine(),
+    )?;
+    compte_existe(&mut tx, utilisateur).await?;
+    let id = affecter_dans(&mut tx, ctx, utilisateur.0, cible).await?;
+    tx.commit().await?;
+    Ok(id)
+}
+
+/// Retire un rôle ou une fonction : l'affectation est désactivée, jamais effacée.
+pub async fn retirer_affectation(
+    pool: &PgPool,
+    ctx: &Contexte,
+    utilisateur: UtilisateurId,
+    cible: &CibleAffectation,
+) -> Result<(), Erreur> {
+    let mut tx = pool.begin().await?;
+    droits::verrouiller(&mut tx, ctx.ecole_id).await?;
+    let d = droits::de(&mut tx, ctx).await?;
+    peut_affecter(
+        &d.catalogue,
+        &d.situation,
+        utilisateur == ctx.utilisateur_id,
+        cible.pour_le_domaine(),
+    )?;
+    let ids = resoudre(&mut tx, ctx, cible).await?;
+    let Some((id, true)) = existante(&mut tx, ctx, utilisateur.0, ids).await? else {
+        return Err(Erreur::metier(
+            "AFFECTATION_ABSENTE",
+            "Cette personne n'a pas cette fonction dans l'école.",
+        ));
+    };
+    let avant = photo(&mut tx, TableTracee::Affectation, id).await?;
+    sqlx::query(
+        "UPDATE affectation SET actif = false, modifie_par = $2, appareil_id = $3 WHERE id = $1",
+    )
+    .bind(id)
+    .bind(ctx.utilisateur_id.0)
+    .bind(ctx.appareil_id.0)
+    .execute(&mut *tx)
+    .await?;
+    tracer(
+        &mut tx,
+        ctx,
+        TableTracee::Affectation,
+        id,
+        Action::Modification,
+        avant,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+async fn ids_ajustement(
+    cx: &mut PgConnection,
+    role: &str,
+    permission: &str,
+) -> Result<(Uuid, Uuid), Erreur> {
+    let ids: Option<(Uuid, Uuid)> = sqlx::query_as(
+        "SELECT r.id, p.id FROM role r, permission p
+          WHERE r.code = $1 AND p.code = $2
+            AND r.actif AND r.deleted_at IS NULL AND p.actif AND p.deleted_at IS NULL",
+    )
+    .bind(role)
+    .bind(permission)
+    .fetch_optional(&mut *cx)
+    .await?;
+    ids.ok_or(Erreur::Introuvable {
+        entite: "rôle ou permission",
+    })
+}
+
+async fn ajustement_existant(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    (role, permission): (Uuid, Uuid),
+) -> Result<Option<(Uuid, bool)>, Erreur> {
+    Ok(sqlx::query_as(
+        "SELECT id, accordee FROM ajustement_permission
+          WHERE ecole_id = $1 AND role_id = $2 AND permission_id = $3 AND deleted_at IS NULL
+          FOR UPDATE",
+    )
+    .bind(ctx.ecole_id.0)
+    .bind(role)
+    .bind(permission)
+    .fetch_optional(&mut *cx)
+    .await?)
+}
+
+/// Accorde (`accordee`) ou retire une permission à un rôle, dans cette école seulement.
+pub async fn ajuster_permission(
+    pool: &PgPool,
+    ctx: &Contexte,
+    role: &str,
+    permission: &str,
+    accordee: bool,
+) -> Result<(), Erreur> {
+    let mut tx = pool.begin().await?;
+    droits::verrouiller(&mut tx, ctx.ecole_id).await?;
+    let d = droits::de(&mut tx, ctx).await?;
+    peut_ajuster(&d.catalogue, &d.situation, role, permission)?;
+    let ids = ids_ajustement(&mut tx, role, permission).await?;
+    match ajustement_existant(&mut tx, ctx, ids).await? {
+        Some((_, deja)) if deja == accordee => {}
+        Some((id, _)) => {
+            let avant = photo(&mut tx, TableTracee::AjustementPermission, id).await?;
+            sqlx::query("UPDATE ajustement_permission SET accordee = $2, modifie_par = $3, appareil_id = $4 WHERE id = $1")
+                .bind(id)
+                .bind(accordee)
+                .bind(ctx.utilisateur_id.0)
+                .bind(ctx.appareil_id.0)
+                .execute(&mut *tx)
+                .await?;
+            tracer(
+                &mut tx,
+                ctx,
+                TableTracee::AjustementPermission,
+                id,
+                Action::Modification,
+                avant,
+            )
+            .await?;
+        }
+        None => {
+            let id = Uuid::now_v7();
+            sqlx::query(
+                "INSERT INTO ajustement_permission (id, ecole_id, role_id, permission_id, accordee, modifie_par, appareil_id)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
+            )
+            .bind(id)
+            .bind(ctx.ecole_id.0)
+            .bind(ids.0)
+            .bind(ids.1)
+            .bind(accordee)
+            .bind(ctx.utilisateur_id.0)
+            .bind(ctx.appareil_id.0)
+            .execute(&mut *tx)
+            .await?;
+            tracer(
+                &mut tx,
+                ctx,
+                TableTracee::AjustementPermission,
+                id,
+                Action::Creation,
+                None,
+            )
+            .await?;
+        }
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Revient au droit par défaut national : l'ajustement est supprimé logiquement.
+pub async fn annuler_ajustement(
+    pool: &PgPool,
+    ctx: &Contexte,
+    role: &str,
+    permission: &str,
+) -> Result<(), Erreur> {
+    let mut tx = pool.begin().await?;
+    droits::verrouiller(&mut tx, ctx.ecole_id).await?;
+    let d = droits::de(&mut tx, ctx).await?;
+    peut_ajuster(&d.catalogue, &d.situation, role, permission)?;
+    let ids = ids_ajustement(&mut tx, role, permission).await?;
+    let Some((id, _)) = ajustement_existant(&mut tx, ctx, ids).await? else {
+        return Err(Erreur::metier(
+            "AJUSTEMENT_ABSENT",
+            "Ce rôle n'a pas d'ajustement pour cette permission.",
+        ));
+    };
+    let avant = photo(&mut tx, TableTracee::AjustementPermission, id).await?;
+    sqlx::query("UPDATE ajustement_permission SET deleted_at = now(), modifie_par = $2, appareil_id = $3 WHERE id = $1")
+        .bind(id)
+        .bind(ctx.utilisateur_id.0)
+        .bind(ctx.appareil_id.0)
+        .execute(&mut *tx)
+        .await?;
+    tracer(
+        &mut tx,
+        ctx,
+        TableTracee::AjustementPermission,
+        id,
+        Action::Suppression,
+        avant,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(())
+}

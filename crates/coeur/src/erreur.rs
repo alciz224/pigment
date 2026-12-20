@@ -4,6 +4,7 @@
 //! des détails techniques, qui ne vont que dans le journal, sous une référence que
 //! l'utilisateur peut transmettre.
 
+use std::borrow::Cow;
 use std::fmt;
 
 /// La famille d'une erreur : elle décide de ce que voit l'utilisateur et de ce qui est journalisé.
@@ -25,13 +26,13 @@ pub enum Erreur {
     #[error("{message}")]
     Validation {
         code: &'static str,
-        message: &'static str,
+        message: Cow<'static, str>,
     },
     /// Une règle métier refuse l'opération.
     #[error("{message}")]
     Metier {
         code: &'static str,
-        message: &'static str,
+        message: Cow<'static, str>,
     },
     /// La donnée demandée n'existe pas (ou n'est pas visible depuis cette école).
     #[error("introuvable : {entite}")]
@@ -43,7 +44,7 @@ pub enum Erreur {
     #[error("{message}")]
     Conflit {
         code: &'static str,
-        message: &'static str,
+        message: Cow<'static, str>,
     },
     /// La base a refusé ce que le cœur aurait dû empêcher : un oubli à corriger.
     #[error("contrainte {contrainte} (référence {reference})")]
@@ -91,7 +92,7 @@ impl Erreur {
         match self {
             Erreur::Validation { message, .. }
             | Erreur::Metier { message, .. }
-            | Erreur::Conflit { message, .. } => (*message).to_owned(),
+            | Erreur::Conflit { message, .. } => message.to_string(),
             Erreur::Introuvable { .. } => "Donnée introuvable.".to_owned(),
             Erreur::Interdit { .. } => {
                 "Vous n'avez pas le droit de faire cette opération.".to_owned()
@@ -99,6 +100,41 @@ impl Erreur {
             Erreur::Integrite { reference, .. } | Erreur::Technique { reference, .. } => {
                 format!("Erreur technique. Référence à transmettre : {reference}.")
             }
+        }
+    }
+
+    pub fn validation(code: &'static str, message: impl Into<Cow<'static, str>>) -> Self {
+        Erreur::Validation {
+            code,
+            message: message.into(),
+        }
+    }
+
+    pub fn metier(code: &'static str, message: impl Into<Cow<'static, str>>) -> Self {
+        Erreur::Metier {
+            code,
+            message: message.into(),
+        }
+    }
+
+    pub fn conflit(code: &'static str, message: impl Into<Cow<'static, str>>) -> Self {
+        Erreur::Conflit {
+            code,
+            message: message.into(),
+        }
+    }
+
+    /// « Modifiée entre-temps » : la version lue n'est plus celle de la base (verrou optimiste).
+    pub fn modifiee_entre_temps() -> Self {
+        Erreur::conflit(
+            "MODIFIEE_ENTRE_TEMPS",
+            "Cette donnée a été modifiée entre-temps par quelqu'un d'autre : rechargez-la.",
+        )
+    }
+
+    pub fn interdit(permission: &str) -> Self {
+        Erreur::Interdit {
+            permission: permission.to_owned(),
         }
     }
 
@@ -459,15 +495,15 @@ fn depuis_traduction(t: &Traduction, nom: &str) -> Erreur {
     match t.famille {
         Famille::Validation => Erreur::Validation {
             code: t.code,
-            message: t.message,
+            message: Cow::Borrowed(t.message),
         },
         Famille::Metier => Erreur::Metier {
             code: t.code,
-            message: t.message,
+            message: Cow::Borrowed(t.message),
         },
         Famille::Conflit => Erreur::Conflit {
             code: t.code,
-            message: t.message,
+            message: Cow::Borrowed(t.message),
         },
         _ => integrite(nom),
     }
@@ -518,6 +554,13 @@ impl fmt::Display for Famille {
     }
 }
 
+/// Une valeur refusée par le domaine devient une erreur de validation, avec son message précis.
+impl From<domaine::ErreurValeur> for Erreur {
+    fn from(e: domaine::ErreurValeur) -> Self {
+        Erreur::validation(e.code(), e.to_string())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -548,7 +591,7 @@ mod tests {
     fn familles_et_codes() {
         let e = Erreur::Metier {
             code: "X",
-            message: "m",
+            message: "m".into(),
         };
         assert_eq!(e.famille(), Famille::Metier);
         assert_eq!(e.code(), "X");

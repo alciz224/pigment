@@ -19,16 +19,19 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 et 5) — 42 tests, tous réussis le 2026-12-20
+## Tests en place (phases 4 à 6a) — 59 tests, tous réussis le 2026-12-20
 
 | Fichier | Ce qui est vérifié |
 |---|---|
 | `coeur/src/erreur.rs` (3) | Traduction exacte avant suffixe ; message technique sans détail ; familles et codes |
 | `coeur/tests/schema.rs` (5) | Chaque serveur a **exactement** ses tables ; toute table a une portée ; migrations rejouables ; **toute contrainte, tout index unique et tout code de déclencheur a sa traduction**, pour chaque serveur |
 | `coeur/tests/journal.rs` (4) | **K12** : le numéro suit l'ordre des validations ; 10 écrivains parallèles × 15 transactions de durées variables, un lecteur qui avance son curseur ne saute rien ; chaque écriture journalisée avec sa version ; version et date de modification tenues par la base ; identifiant immuable |
-| `domaine` (17) | Valeurs : téléphone (formats guinéens), e-mail, code d'appareil, textes vides ou trop longs ; clé de comparaison sans accents ; énumérations ; identifiant de référentiel figé ; **droits** : le directeur a toutes les permissions d'école et ne perd rien par ajustement, ajustement qui ajoute et retire, aucune permission verrouillée par une fonction, garde-fous d'affectation (soi-même, second directeur, rôle non affectable) et d'ajustement (directeur, rôle tenu par soi, permission verrouillée ou de plateforme) |
+| `domaine` (21) | Valeurs : téléphone (formats guinéens), e-mail, code d'appareil, textes vides ou trop longs ; clé de comparaison sans accents ; énumérations ; identifiant de référentiel figé ; **droits** : le directeur a toutes les permissions d'école et ne perd rien par ajustement, ajustement qui ajoute et retire, aucune permission verrouillée par une fonction, garde-fous d'affectation (soi-même, second directeur, rôle non affectable) et d'ajustement (directeur, rôle tenu par soi, permission verrouillée ou de plateforme) |
 | `coeur/tests/enumerations.rs` (1) | Chaque énumération du domaine a exactement les valeurs du CHECK de sa colonne |
 | `coeur/tests/referentiels.rs` (5) | Premier chargement complet (comptes par table) ; rechargement sans aucune écriture ni ligne de journal ; libellé modifié → version 2 ; code retiré désactivé (D05), lien retiré supprimé logiquement, puis retour sous le même identifiant ; chargement refusé = rien d'écrit ; **cloud et école ont les mêmes identifiants** |
+| `domaine/connexion` (4, inclus dans les 21 du domaine) | Ordre des refus de connexion ; inconnu et mot de passe faux indiscernables ; identifiants normalisés ; mot de passe et code d'activation |
+| `coeur/src/securite.rs` (2) | Empreinte Argon2id salée et vérifiable ; codes d'activation de 8 caractères de l'alphabet |
+| `coeur/tests/acces.rs` (11) | Installation complète (référentiels, cycles, appareil `SRV`, directeur et sa trace, droits du directeur) ; **deux installations simultanées : une seule** ; installation refusée = rien d'écrit ; connexion (formats de numéro, refus indiscernables, compte désactivé, sans accès) ; code d'activation (empreinte seule, saisie souple, usage unique) ; contexte (appareil inconnu, compte désactivé) ; compte de secours (identifiant pris, auteur et appareil renseignés) ; garde-fous des affectations, retrait puis retour tracés avec avant / après ; ajustements et leurs garde-fous ; **deux directeurs qui se destituent au même instant : un seul y parvient** (5 répétitions) |
 | `coeur/tests/contraintes.rs` (7) | Téléphone unique et bien formé ; nom de salle libéré après suppression logique ; code d'appareil jamais réutilisé (D148) ; un seul serveur actif ; affectations contrôlées (D145) ; directeur et permissions verrouillées non ajustables (D47) ; fonction confinée à son école (clé composite) ; historique des droits immuable (D81) |
 
 **Contre-épreuve K12 (faite le 2026-12-20) :** en remplaçant temporairement la numérotation à
@@ -37,3 +40,6 @@ sauté des modifications »). Le test détecte donc bien le défaut qu'il doit p
 
 **Contre-épreuve de l'idempotence (faite le 2026-12-20) :** en forçant la récriture de chaque
 ligne au chargement, deux tests de `referentiels.rs` **échouent**.
+
+**Contre-épreuve du verrou des droits (faite le 2026-12-20) :** sans le verrou par école dans
+`retirer_affectation`, le test des deux directeurs **échoue 3 fois sur 3**.

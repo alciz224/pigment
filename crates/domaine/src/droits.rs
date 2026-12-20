@@ -161,6 +161,23 @@ pub enum Refus {
 }
 
 impl Refus {
+    /// Code stable ; le même que celui du déclencheur quand la base porte la même règle.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Refus::PermissionManquante(_) => "PERMISSION_MANQUANTE",
+            Refus::SoiMeme => "AFFECTATION_SOI_MEME",
+            Refus::RoleInconnu(_) => "ROLE_INCONNU",
+            Refus::RoleNonAffectable(_) => "AFFECTATION_ROLE_NON_AFFECTABLE",
+            Refus::ReserveAuDirecteur(_) => "RESERVE_AU_DIRECTEUR",
+            Refus::FonctionInconnue(_) => "FONCTION_INCONNUE",
+            Refus::DirecteurNonAjustable => "AJUSTEMENT_ROLE_INTERDIT",
+            Refus::RoleTenuParSoi(_) => "AJUSTEMENT_ROLE_TENU",
+            Refus::PermissionInconnue(_) => "PERMISSION_INCONNUE",
+            Refus::PermissionVerrouillee(_) => "PERMISSION_NON_ATTRIBUABLE",
+            Refus::HorsEcole(_) => "HORS_ECOLE",
+        }
+    }
+
     pub fn message(&self) -> String {
         match self {
             Refus::PermissionManquante(p) => format!("La permission {p} est nécessaire."),

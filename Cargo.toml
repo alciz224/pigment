@@ -12,3 +12,10 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 unwrap_used = "warn"
+
+# Argon2id coûte volontairement cher : non optimisé, chaque empreinte prendrait des secondes
+# dans les tests et en développement.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3

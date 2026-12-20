@@ -16,6 +16,8 @@ pub enum ErreurValeur {
     Email,
     #[error("Code d'appareil invalide : 1 à 8 lettres majuscules ou chiffres (ex. T03).")]
     CodeAppareil,
+    #[error("Le mot de passe doit faire au moins {0} caractères.")]
+    MotDePasseCourt(usize),
     #[error("Valeur non autorisée pour « {champ} » : {valeur}.")]
     NonAutorisee { champ: &'static str, valeur: String },
 }
@@ -30,6 +32,7 @@ impl ErreurValeur {
                 "FORMAT_INVALIDE"
             }
             ErreurValeur::NonAutorisee { .. } => "VALEUR_NON_AUTORISEE",
+            ErreurValeur::MotDePasseCourt(_) => "MOT_DE_PASSE_TROP_COURT",
         }
     }
 }
