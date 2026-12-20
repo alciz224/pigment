@@ -199,6 +199,7 @@ async fn retirer_affectation_une_fois(
             "Cette personne n'a pas cette fonction dans l'école.",
         ));
     };
+    exiger_sans_fiche_enseignant(&mut tx, id).await?;
     let avant = photo(&mut tx, TableTracee::Affectation, id).await?;
     sqlx::query!(
         "UPDATE affectation SET actif = false, modifie_par = $2, appareil_id = $3 WHERE id = $1",
@@ -361,5 +362,32 @@ async fn annuler_ajustement_une_fois(
     )
     .await?;
     tx.commit().await?;
+    Ok(())
+}
+
+/// **[HYPOTHÈSE]** Le rôle `enseignant` ne se retire pas à un compte lié à une fiche
+/// enseignant active : il se connecterait sans voir ses classes (règle de la référence
+/// `verifier_enseignant`, appliquée dans l'autre sens). L'affectation est déjà verrouillée
+/// (`existante`, `FOR UPDATE`) : une liaison simultanée de la fiche attend, puis voit le rôle
+/// retiré, ou l'inverse.
+async fn exiger_sans_fiche_enseignant(
+    cx: &mut PgConnection,
+    affectation: Uuid,
+) -> Result<(), Erreur> {
+    let liee = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM affectation a
+                            JOIN role r ON r.id = a.role_id AND r.code = 'enseignant'
+                            JOIN enseignant e ON e.utilisateur_id = a.utilisateur_id AND e.ecole_id = a.ecole_id
+                           WHERE a.id = $1 AND e.actif AND e.deleted_at IS NULL) AS "existe!""#,
+        affectation
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    if liee {
+        return Err(Erreur::metier(
+            "ROLE_ENSEIGNANT_LIE",
+            "Ce compte est lié à une fiche enseignant active : retirer d'abord la fiche ou la délier du compte, sinon il se connecterait sans voir ses classes.",
+        ));
+    }
     Ok(())
 }

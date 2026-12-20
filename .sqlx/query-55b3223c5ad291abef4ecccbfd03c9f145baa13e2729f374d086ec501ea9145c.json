@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT annee_scolaire_id, niveau_id, serie_id FROM classe\n              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR SHARE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "niveau_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "niveau_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "serie_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "serie_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "55b3223c5ad291abef4ecccbfd03c9f145baa13e2729f374d086ec501ea9145c"
+}

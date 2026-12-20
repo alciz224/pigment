@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, type_periode_id, ordre FROM periode WHERE code = $1 AND actif AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "type_periode_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "type_periode_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "ordre",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "ordre"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "8360e4b27e8c8b9e99b3e3dbb30895b6ee5f5426b39f98c5aaf9403976a3d0dd"
+}

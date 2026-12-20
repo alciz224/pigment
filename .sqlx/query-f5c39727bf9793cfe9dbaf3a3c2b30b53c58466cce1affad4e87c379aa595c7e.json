@@ -1,0 +1,108 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT cp.id, cp.calendrier_id, p.code, p.libelle, cp.date_debut, cp.date_fin, cp.cloturee,\n                  (cp.poids_moyenne_annuelle * 100)::int8 AS \"poids!\"\n             FROM calendrier_periode cp JOIN periode p ON p.id = cp.periode_id\n            WHERE cp.annee_scolaire_id = $1 AND cp.ecole_id = $2 AND cp.deleted_at IS NULL\n            ORDER BY cp.date_debut",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "calendrier_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "calendrier_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "cloturee",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "cloturee"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "poids!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "f5c39727bf9793cfe9dbaf3a3c2b30b53c58466cce1affad4e87c379aa595c7e"
+}

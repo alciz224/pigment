@@ -1,0 +1,419 @@
+//! Organisation de l'année : année scolaire, calendriers, programme, classes, attributions
+//! (SERVICES.md, tranche T1 ; référence section 7, `server/core/annee.py`).
+//!
+//! Une année clôturée ne reçoit plus aucune écriture : la base le refuse elle-même
+//! (déclencheurs `outil_annee_ouverte`, `annee_scolaire_controler`), et chaque service lit
+//! l'année **en la verrouillant en partage** pour qu'une clôture simultanée attende.
+
+pub mod calendrier;
+pub mod classes;
+pub mod lecture;
+pub mod programme;
+
+use std::borrow::Cow;
+
+use domaine::annee::{RefusAnnee, jours_de_repos, peut_passer, verifier_dates};
+use domaine::enums::StatutAnnee;
+use domaine::id::AnneeScolaireId;
+use sqlx::{PgConnection, PgPool};
+use time::Date;
+use uuid::Uuid;
+
+use crate::Erreur;
+use crate::acces::droits;
+use crate::contexte::Contexte;
+use crate::transaction::rejouer;
+
+impl From<RefusAnnee> for Erreur {
+    fn from(r: RefusAnnee) -> Self {
+        Erreur::Metier {
+            code: r.code,
+            message: Cow::Owned(r.message),
+        }
+    }
+}
+
+/// L'année telle qu'un service annuel la lit.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct AnneeLue {
+    pub debut: Date,
+    pub fin: Date,
+}
+
+/// L'année de l'école, verrouillée en partage jusqu'à la fin de la transaction ; refusée si
+/// elle est clôturée.
+pub(crate) async fn annee_ouverte(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: Uuid,
+) -> Result<AnneeLue, Erreur> {
+    let a = sqlx::query!(
+        "SELECT statut, date_debut, date_fin FROM annee_scolaire
+          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR SHARE",
+        annee,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or(Erreur::Introuvable {
+        entite: "année scolaire",
+    })?;
+    if a.statut == StatutAnnee::Cloturee.as_str() {
+        return Err(Erreur::metier(
+            "ANNEE_CLOTUREE",
+            "Cette année scolaire est clôturée : elle ne se modifie plus.",
+        ));
+    }
+    Ok(AnneeLue {
+        debut: a.date_debut,
+        fin: a.date_fin,
+    })
+}
+
+/// Une valeur référentielle par son code, ou l'erreur `code_erreur`.
+pub(crate) fn inconnu(code_erreur: &'static str, quoi: &str, code: &str) -> Erreur {
+    Erreur::validation(code_erreur, format!("{quoi} inconnu(e) : {code}."))
+}
+
+// --- Ouvrir ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone)]
+pub struct DemandeAnnee {
+    /// Code de l'année du référentiel national, ex. « 2026-2027 ».
+    pub annee: String,
+    pub date_debut: Date,
+    pub date_fin: Date,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct AnneeOuverte {
+    pub id: AnneeScolaireId,
+    /// Lignes de programme reprises de l'année précédente.
+    pub programme_reconduit: u64,
+}
+
+/// Ouvre une année en préparation, même si une autre est en cours (D90). Reprend les réglages
+/// et le programme de la dernière année de l'école (référence `ouvrir_annee`, `reconduire`).
+pub async fn ouvrir_annee(
+    pool: &PgPool,
+    ctx: &Contexte,
+    d: &DemandeAnnee,
+) -> Result<AnneeOuverte, Erreur> {
+    verifier_dates(d.date_debut, d.date_fin)?;
+    rejouer(async || {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("annee.gerer")?;
+        let annee_id = sqlx::query_scalar!(
+            "SELECT id FROM annee WHERE code = $1 AND actif AND deleted_at IS NULL",
+            d.annee
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(|| inconnu("ANNEE_INCONNUE", "Année", &d.annee))?;
+        let precedente = sqlx::query!(
+            "SELECT id, jours_de_repos, delai_abandon_jours FROM annee_scolaire
+              WHERE ecole_id = $1 AND deleted_at IS NULL
+              ORDER BY date_debut DESC LIMIT 1",
+            ctx.ecole_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+        let id = AnneeScolaireId::nouveau();
+        let jours: Option<Vec<i16>> = precedente.as_ref().map(|p| p.jours_de_repos.clone());
+        let delai: Option<i16> = precedente.as_ref().map(|p| p.delai_abandon_jours);
+        sqlx::query!(
+            "INSERT INTO annee_scolaire (id, ecole_id, annee_id, date_debut, date_fin,
+                                         jours_de_repos, delai_abandon_jours, modifie_par, appareil_id)
+             VALUES ($1, $2, $3, $4, $5, coalesce($6::int2[], '{7}'), coalesce($7::int2, 30), $8, $9)",
+            id.0,
+            ctx.ecole_id.0,
+            annee_id,
+            d.date_debut,
+            d.date_fin,
+            jours.as_deref(),
+            delai,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?;
+        // Le programme se reconduit, puis l'école l'ajuste (D13). Identifiants v7 tirés ici.
+        let anciens: Vec<Uuid> = match &precedente {
+            None => Vec::new(),
+            Some(p) => {
+                sqlx::query_scalar!(
+                    "SELECT id FROM programme WHERE annee_scolaire_id = $1 AND deleted_at IS NULL ORDER BY id",
+                    p.id
+                )
+                .fetch_all(&mut *tx)
+                .await?
+            }
+        };
+        let nouveaux: Vec<Uuid> = anciens.iter().map(|_| Uuid::now_v7()).collect();
+        let programme_reconduit = sqlx::query!(
+            "INSERT INTO programme (id, ecole_id, annee_scolaire_id, cycle_id, niveau_id, serie_id,
+                                    matiere_id, coefficient, heures_semaine, type_salle,
+                                    modifie_par, appareil_id)
+             SELECT n.id, p.ecole_id, $3, p.cycle_id, p.niveau_id, p.serie_id, p.matiere_id,
+                    p.coefficient, p.heures_semaine, p.type_salle, $4, $5
+               FROM unnest($1::uuid[], $2::uuid[]) AS n (ancien, id)
+               JOIN programme p ON p.id = n.ancien",
+            &anciens,
+            &nouveaux,
+            id.0,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+        tx.commit().await?;
+        Ok(AnneeOuverte {
+            id,
+            programme_reconduit,
+        })
+    })
+    .await
+}
+
+// --- Paramétrer -----------------------------------------------------------------------
+
+#[derive(Debug, Clone)]
+pub struct ParametresAnnee {
+    pub date_debut: Date,
+    pub date_fin: Date,
+    /// 1 = lundi … 7 = dimanche (D175).
+    pub jours_de_repos: Vec<i16>,
+    /// Jours d'absence sans exeat avant que la direction statue (D156).
+    pub delai_abandon_jours: i16,
+}
+
+/// Renvoie la nouvelle version. Les dates ne peuvent pas laisser une période dehors (BD).
+pub async fn parametrer_annee(
+    pool: &PgPool,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    version: i64,
+    p: &ParametresAnnee,
+) -> Result<i64, Erreur> {
+    verifier_dates(p.date_debut, p.date_fin)?;
+    let jours = jours_de_repos(&p.jours_de_repos)?;
+    if p.delai_abandon_jours < 0 {
+        return Err(Erreur::validation(
+            "VALEUR_NON_POSITIVE",
+            "Le délai d'abandon est un nombre de jours, zéro ou plus.",
+        ));
+    }
+    rejouer(async || {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("annee.gerer")?;
+        let statut = statut_verrouille(&mut tx, ctx, annee, version).await?;
+        if statut == StatutAnnee::Cloturee {
+            return Err(Erreur::metier(
+                "ANNEE_CLOTUREE",
+                "Cette année scolaire est clôturée : elle ne se modifie plus.",
+            ));
+        }
+        let nouvelle = sqlx::query_scalar!(
+            "UPDATE annee_scolaire
+                SET date_debut = $3, date_fin = $4, jours_de_repos = $5, delai_abandon_jours = $6,
+                    modifie_par = $7, appareil_id = $8
+              WHERE id = $1 AND ecole_id = $2 RETURNING version",
+            annee.0,
+            ctx.ecole_id.0,
+            p.date_debut,
+            p.date_fin,
+            &jours,
+            p.delai_abandon_jours,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(nouvelle)
+    })
+    .await
+}
+
+/// Le statut de l'année, ligne verrouillée pour modification ; version contrôlée.
+async fn statut_verrouille(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    version: i64,
+) -> Result<StatutAnnee, Erreur> {
+    let a = sqlx::query!(
+        "SELECT statut, version FROM annee_scolaire
+          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
+        annee.0,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or(Erreur::Introuvable {
+        entite: "année scolaire",
+    })?;
+    if a.version != version {
+        return Err(Erreur::modifiee_entre_temps());
+    }
+    Ok(a.statut.parse()?)
+}
+
+// --- Démarrer, clôturer ---------------------------------------------------------------
+
+/// Préparation → en cours, si aucune autre année de l'école n'est en cours (D90). Deux
+/// démarrages simultanés : la base n'en laisse passer qu'un. Renvoie la nouvelle version.
+pub async fn demarrer_annee(
+    pool: &PgPool,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    version: i64,
+) -> Result<i64, Erreur> {
+    rejouer(async || {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("annee.gerer")?;
+        let statut = statut_verrouille(&mut tx, ctx, annee, version).await?;
+        peut_passer(statut, StatutAnnee::EnCours)?;
+        let en_cours = sqlx::query_scalar!(
+            "SELECT a.code FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id
+              WHERE s.ecole_id = $1 AND s.statut = 'en_cours' AND s.deleted_at IS NULL",
+            ctx.ecole_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(code) = en_cours {
+            return Err(Erreur::metier(
+                "ANNEE_DEJA_EN_COURS",
+                format!("L'année {code} est encore en cours : la clôturer d'abord."),
+            ));
+        }
+        let nouvelle = sqlx::query_scalar!(
+            "UPDATE annee_scolaire SET statut = 'en_cours', modifie_par = $3, appareil_id = $4
+              WHERE id = $1 AND ecole_id = $2 RETURNING version",
+            annee.0,
+            ctx.ecole_id.0,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(nouvelle)
+    })
+    .await
+}
+
+/// En cours → clôturée. Ensuite, plus aucune écriture dans l'année (BD). Les conditions sur
+/// les inscriptions (toutes réparties, avec une décision) s'ajouteront avec leurs tables.
+/// Renvoie la nouvelle version.
+pub async fn cloturer_annee(
+    pool: &PgPool,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    version: i64,
+) -> Result<i64, Erreur> {
+    rejouer(async || {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("annee.gerer")?;
+        let statut = statut_verrouille(&mut tx, ctx, annee, version).await?;
+        peut_passer(statut, StatutAnnee::Cloturee)?;
+        let nouvelle = sqlx::query_scalar!(
+            "UPDATE annee_scolaire
+                SET statut = 'cloturee', cloturee_le = now(), cloturee_par = $3,
+                    modifie_par = $3, appareil_id = $4
+              WHERE id = $1 AND ecole_id = $2 RETURNING version",
+            annee.0,
+            ctx.ecole_id.0,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(nouvelle)
+    })
+    .await
+}
+
+// --- Référentiels utilisés par les services annuels ------------------------------------
+
+/// Le cycle est proposé par l'école (cycle retiré exclu).
+pub(crate) async fn exiger_cycle_propose(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    cycle: Uuid,
+) -> Result<(), Erreur> {
+    let propose = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM ecole_cycle
+                           WHERE ecole_id = $1 AND cycle_id = $2 AND deleted_at IS NULL) AS "existe!""#,
+        ctx.ecole_id.0,
+        cycle
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    if !propose {
+        return Err(Erreur::metier(
+            "CYCLE_NON_PROPOSE",
+            "Cette école ne propose pas ce cycle : le déclarer d'abord.",
+        ));
+    }
+    Ok(())
+}
+
+/// Un niveau du référentiel, avec son cycle et son libellé.
+pub(crate) struct NiveauLu {
+    pub id: Uuid,
+    pub cycle_id: Uuid,
+    pub libelle: String,
+}
+
+pub(crate) async fn niveau(cx: &mut PgConnection, code: &str) -> Result<NiveauLu, Erreur> {
+    sqlx::query_as!(
+        NiveauLu,
+        "SELECT id, cycle_id, libelle FROM niveau WHERE code = $1 AND actif AND deleted_at IS NULL",
+        code
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or_else(|| inconnu("NIVEAU_INCONNU", "Niveau", code))
+}
+
+/// La série demandée, contrôlée pour ce niveau. `obligatoire` : une classe d'un niveau à
+/// séries en a toujours une (D16) ; une ligne de programme peut valoir pour toutes (D13).
+pub(crate) async fn serie(
+    cx: &mut PgConnection,
+    niveau: Uuid,
+    code: Option<&str>,
+    obligatoire: bool,
+) -> Result<Option<Uuid>, Erreur> {
+    let series: Vec<(Uuid, String)> = sqlx::query!(
+        "SELECT s.id, s.code FROM niveau_serie ns JOIN serie s ON s.id = ns.serie_id
+          WHERE ns.niveau_id = $1 AND ns.deleted_at IS NULL AND s.actif AND s.deleted_at IS NULL",
+        niveau
+    )
+    .map(|r| (r.id, r.code))
+    .fetch_all(&mut *cx)
+    .await?;
+    match code.map(str::trim).filter(|c| !c.is_empty()) {
+        None if obligatoire && !series.is_empty() => Err(Erreur::validation(
+            "SERIE_REQUISE",
+            "Ce niveau a des séries : en choisir une pour la classe.",
+        )),
+        None => Ok(None),
+        Some(_) if series.is_empty() => Err(Erreur::validation(
+            "NIVEAU_SANS_SERIE",
+            "Ce niveau n'a pas de séries.",
+        )),
+        Some(c) => series
+            .iter()
+            .find(|(_, code)| code == c)
+            .map(|(id, _)| Some(*id))
+            .ok_or_else(|| {
+                Erreur::validation(
+                    "SERIE_HORS_NIVEAU",
+                    format!("La série {c} n'existe pas pour ce niveau."),
+                )
+            }),
+    }
+}

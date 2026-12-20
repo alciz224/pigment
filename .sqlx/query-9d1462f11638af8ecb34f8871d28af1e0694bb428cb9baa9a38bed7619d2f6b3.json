@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.code, p.ordre, cp.date_debut, cp.date_fin\n               FROM calendrier_periode cp JOIN periode p ON p.id = cp.periode_id\n              WHERE cp.calendrier_id = $1 AND cp.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ordre",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "ordre"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "date_fin"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9d1462f11638af8ecb34f8871d28af1e0694bb428cb9baa9a38bed7619d2f6b3"
+}

@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **En cours** : tranches 6a et 6b terminées (2026-12-20), compilées et testées |
+| 6 | Services et selectors | **En cours** : 6a, 6b et T1 « organisation de l'année » terminées (2026-12-20), compilées et testées |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -86,6 +86,18 @@
 - Skills : `/tranche-service`, `/nouvelle-table`, `/reference`, `/fin-etape`, `/registre-erreurs`
   (voir `CLAUDE.md`). Registre des erreurs : `docs/ERREURS.md` (fiches et règles tirées : voir le fichier).
 
+## Fait (tranche T1, organisation de l'année) — compilé et testé
+- Migration `20261220090500_organisation_annee.sql` : `annee_scolaire`, `calendrier`,
+  `calendrier_periode`, `programme`, `classe`, `attribution` (34 tables par serveur d'école).
+  Année clôturée figée par la base, statut à sens unique, une seule année en cours, périodes
+  sans chevauchement et dans l'année, série obligatoire, clés composites partout.
+- `domaine::annee` : nombres en centièmes, statut, jours de repos, ordre des périodes, nom
+  proposé, programme d'une classe. `coeur::annee` : `ouvrir_annee` (avec reconduction),
+  `parametrer_annee`, `demarrer_annee`, `cloturer_annee`, `ouvrir_calendrier`, `poser_periode`,
+  `poser/modifier/retirer_programme`, `creer/modifier_classe`, `attribuer`,
+  `retirer_attribution`, et les lectures. Garde `ROLE_ENSEIGNANT_LIE` **[HYPOTHÈSE]**.
+- 93 tests (23 ajoutés), 6 contre-épreuves de T1. D-017.
+
 ## Fait — requêtes vérifiées à la compilation (D-016), compilé et testé
 - 62 requêtes du cœur passées aux macros SQLx ; cache `.sqlx/` commité ; compilation sans base.
 - `scripts/sqlx-prepare.sh` (base `school_compile`, toutes migrations) ; `test.sh` vérifie le cache.
@@ -93,8 +105,10 @@
 
 ## Problèmes connus
 - Le conteneur peut arrêter PostgreSQL : relancer `./scripts/dev-db.sh` (vu le 2026-12-20).
-- Retirer le rôle `enseignant` à un compte lié à une fiche enseignant n'est pas encore refusé
-  ni signalé (la référence ne tranche pas) : à traiter avec les attributions (T1).
+- La clôture d'une année ne contrôle pas encore les inscriptions (toutes réparties, avec une
+  décision) : à ajouter avec les tables de la scolarité.
+- Clôture des périodes, réouvertures, retrait d'un cycle et suppression d'un calendrier : pas
+  encore de service (tranches de l'évaluation).
 - Le conteneur est éphémère : relancer `./scripts/dev-db.sh` à chaque session
   (et réinstaller sqlx-cli si le script de setup de l'environnement n'est pas en place).
 
@@ -103,6 +117,7 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**Tranche T1** (organisation de l'année) : migrations `annee_scolaire`, `calendrier`,
-`calendrier_periode`, `programme`, `classe`, `attribution` (DATA_MODEL.md § 4), puis services
-`preparer_annee`, `demarrer_annee`, `cloturer_annee`, calendriers, classes, attributions.
+**Tranche T1, scolarité** (DATA_MODEL § 5) : `eleve` (globale), `matricule_ecole`,
+`compteur_matricule`, `tuteur`, `inscription`, `tutelle`, `doublon_potentiel`, `fusion_eleve` ;
+services d'inscription, de répartition dans les classes, de transfert, de tutelle, de
+détection des doublons ; puis les conditions de clôture de l'année sur les inscriptions.

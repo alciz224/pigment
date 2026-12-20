@@ -20,6 +20,16 @@ pub enum ErreurValeur {
     MotDePasseCourt(usize),
     #[error("Valeur non autorisée pour « {champ} » : {valeur}.")]
     NonAutorisee { champ: &'static str, valeur: String },
+    #[error(
+        "« {champ} » : un nombre positif, deux décimales au plus (ex. 4, 2,5), 999,99 au plus."
+    )]
+    Nombre { champ: &'static str },
+    #[error("« {champ} » doit être plus grand que zéro.")]
+    NonPositif { champ: &'static str },
+    #[error("La date de fin doit venir après la date de début.")]
+    DatesInversees,
+    #[error("Jours de repos : de 1 (lundi) à 7 (dimanche), avec au moins un jour de cours.")]
+    JoursDeRepos,
 }
 
 impl ErreurValeur {
@@ -33,6 +43,10 @@ impl ErreurValeur {
             }
             ErreurValeur::NonAutorisee { .. } => "VALEUR_NON_AUTORISEE",
             ErreurValeur::MotDePasseCourt(_) => "MOT_DE_PASSE_TROP_COURT",
+            ErreurValeur::Nombre { .. } => "NOMBRE_INVALIDE",
+            ErreurValeur::NonPositif { .. } => "VALEUR_NON_POSITIVE",
+            ErreurValeur::DatesInversees => "DATES_INVERSEES",
+            ErreurValeur::JoursDeRepos => "JOURS_DE_REPOS_INVALIDES",
         }
     }
 }

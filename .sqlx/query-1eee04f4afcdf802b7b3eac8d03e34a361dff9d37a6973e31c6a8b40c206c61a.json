@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.code FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id\n              WHERE s.ecole_id = $1 AND s.statut = 'en_cours' AND s.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "code"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1eee04f4afcdf802b7b3eac8d03e34a361dff9d37a6973e31c6a8b40c206c61a"
+}

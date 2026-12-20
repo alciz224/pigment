@@ -228,8 +228,8 @@ tirets, ex. `T03`, référence `appareils.py`), `type IN ('serveur_ecole','poste
 - Les paramètres d'assiduité, de conduite et de bulletins (mode d'appel, délai de
   justification, note de conduite…) **sont ajoutés dans leur tranche** (T2, T4, T7), par
   migration, avec leurs valeurs par défaut de la référence.
-- Passages de statut (CŒUR) : `preparation → en_cours` seulement si l'année précédente de
-  l'école est clôturée ; `en_cours → cloturee` seulement si toutes les inscriptions
+- Passages de statut (BD + CŒUR) : `preparation → en_cours` seulement si aucune autre année de
+  l'école n'est en cours (D90, référence `peut_passer_en_cours`) ; `en_cours → cloturee` seulement si toutes les inscriptions
   `inscrit` sont réparties (et, à partir de T2, ont une décision de fin d'année). Une année
   clôturée refuse toute écriture (DÉCL sur les tables annuelles, testé).
 
@@ -294,6 +294,20 @@ tirets, ex. `T03`, référence `appareils.py`), `type IN ('serveur_ecole','poste
 - Série du programme vide ou égale à celle de la classe : DÉCL.
 - Enseignant de la même école : `(enseignant_id, ecole_id) → enseignant` ; actif : CŒUR.
 - Remplacement en cours d'année : on change `enseignant_id` (D30 garde l'auteur de chaque évaluation).
+
+### Mise en œuvre (migration `20261220090500_organisation_annee.sql`, D-017)
+- `cycle_id` est recopié dans `programme` et `classe`, avec les clés composites
+  `(niveau_id, cycle_id) → niveau`, `(ecole_id, cycle_id) → ecole_cycle` (programme) et
+  `(annee_scolaire_id, cycle_id) → calendrier` (classe) : « cycle proposé » et « calendrier
+  du cycle ouvert » sont garantis par la base (BD au lieu de DÉCL).
+- `calendrier_periode` porte `annee_scolaire_id` (clé composite vers le calendrier) ;
+  `attribution` porte `annee_scolaire_id` et `niveau_id` (clés composites vers classe et programme).
+- `programme.heures_semaine` : `numeric(5,2)` ; `programme.type_salle` (facultatif, valeurs de `salle.type`).
+- Déclencheurs : `outil_annee_ouverte` (toute table annuelle : `ANNEE_CLOTUREE`, ligne de l'année
+  verrouillée en partage), `annee_scolaire_controler` (statut à sens unique, année clôturée figée,
+  dates qui gardent les périodes), `calendrier_periode_controler` (`PERIODE_HORS_ANNEE`),
+  `classe_controler_serie` (`SERIE_REQUISE`), `attribution_controler_serie` (`PROGRAMME_AUTRE_SERIE`).
+- Une série donnée à un niveau sans série est refusée par la clé `(niveau_id, serie_id) → niveau_serie`.
 
 ---
 

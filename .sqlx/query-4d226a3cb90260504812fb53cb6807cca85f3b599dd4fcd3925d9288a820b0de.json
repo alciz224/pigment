@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE annee_scolaire\n                SET date_debut = $3, date_fin = $4, jours_de_repos = $5, delai_abandon_jours = $6,\n                    modifie_par = $7, appareil_id = $8\n              WHERE id = $1 AND ecole_id = $2 RETURNING version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date",
+        "Int2Array",
+        "Int2",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4d226a3cb90260504812fb53cb6807cca85f3b599dd4fcd3925d9288a820b0de"
+}

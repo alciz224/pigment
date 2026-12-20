@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM affectation a\n                            JOIN role r ON r.id = a.role_id AND r.code = 'enseignant'\n                            JOIN enseignant e ON e.utilisateur_id = a.utilisateur_id AND e.ecole_id = a.ecole_id\n                           WHERE a.id = $1 AND e.actif AND e.deleted_at IS NULL) AS \"existe!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "existe!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b0dc1de4628dea6faacc09bb8adae7bea04aec3e2dcd8003d6e5172587819ee2"
+}

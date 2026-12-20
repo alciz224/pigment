@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, a.code, s.date_debut, s.date_fin, s.statut, s.jours_de_repos,\n                s.delai_abandon_jours, s.version\n           FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id\n          WHERE s.ecole_id = $1 AND s.deleted_at IS NULL\n          ORDER BY s.date_debut DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "jours_de_repos",
+        "type_info": "Int2Array",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "jours_de_repos"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "delai_abandon_jours",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "delai_abandon_jours"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "e60bb97e17630565ce97e5a4408bc647dff9b3a265f2f4a07600500c5b662e75"
+}

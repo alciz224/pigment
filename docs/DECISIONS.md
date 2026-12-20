@@ -183,6 +183,22 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
   Les tests d'intégration restent aussi en SQL dynamique (certains envoient exprès du SQL invalide).
 - Aucune dépendance nouvelle (macros de `sqlx`, outil `sqlx-cli` déjà prévu par la pile).
 
+## D-017 · 2026-12-20 · PRISE (tranche T1 ; détail : `SERVICES.md`, `DATA_MODEL.md` § 4)
+- **Dépendance `time`** ajoutée à `domaine` et `coeur` : c'est le type que SQLx associe à `date`
+  (fonction `time` de sqlx, déjà présente) ; aucune nouvelle bibliothèque dans l'arbre.
+- **Nombres décimaux sans dépendance** : coefficients, heures, base de notation et poids gardés
+  en centièmes (`Centiemes`, entier `i64`) ; SQL `$n::int8 / 100.0` à l'écriture,
+  `(x * 100)::int8` à la lecture. Évite `rust_decimal`/`bigdecimal` et tout flottant.
+- **Année clôturée figée par la base**, avec verrou partagé sur la ligne de l'année à chaque
+  écriture annuelle (DATA_MODEL § 6, « clôture pendant une inscription »).
+- D90 repris de la référence : une année démarre si aucune autre n'est en cours (au lieu de
+  « si l'année précédente est clôturée », formulation de DATA_MODEL corrigée).
+- **[HYPOTHÈSE]** Lectures de l'année ouvertes à tout membre de l'école ; rôle `enseignant`
+  non retirable d'un compte lié à une fiche active (`ROLE_ENSEIGNANT_LIE`) ; au moins un jour
+  de cours par semaine.
+- **[ADAPTATION]** `heures_semaine` en `numeric(5,2)` ; `cycle_id` recopié dans programme et
+  classe pour des clés composites (BD plutôt que déclencheur).
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

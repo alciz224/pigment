@@ -136,3 +136,97 @@ quand PostgreSQL signale un interblocage ou un échec de sérialisation (`40P01`
   `appareils.py`) au lieu de 8 sans tiret ; nom unique parmi les appareils actifs seulement.
 - **[CORRECTION de DATA_MODEL]** Matricule et sexe de l'enseignant facultatifs, comme dans
   `creer_enseignant` de la référence (le tableau de la référence ne les dit pas obligatoires).
+
+## Tranche T1 — organisation de l'année (module `coeur::annee`)
+
+Commun à la tranche : mêmes règles qu'en 6b (permission dans la transaction, `ecole_id` du
+contexte, verrou optimiste, rejeu automatique). En plus :
+- **Une année clôturée ne reçoit plus aucune écriture.** La base le garantit : chaque table
+  annuelle a un déclencheur qui lit l'année **en la verrouillant en partage** et lève
+  `ANNEE_CLOTUREE`. Une clôture attend donc la fin des écritures en cours, et une écriture
+  lancée pendant une clôture échoue après elle. Les services lisent aussi l'année ainsi
+  (`annee_ouverte`) pour rendre un message clair avant toute écriture.
+- Nombres (coefficient, heures, base de notation, poids) : texte « 4 », « 2,5 » ou « 2.5 »,
+  deux décimales au plus, 999,99 au plus, gardés en centièmes (`domaine::annee::Centiemes`),
+  jamais en flottant (`NOMBRE_INVALIDE`, `VALEUR_NON_POSITIVE`).
+- Référentiels désignés par leur code (`2026-2027`, `PRIMAIRE`, `11E`, `SM`, `MATH`, `T1`) ;
+  code inconnu : `ANNEE_INCONNUE`, `CYCLE_INCONNU`, `NIVEAU_INCONNU`, `MATIERE_INCONNUE`,
+  `TYPE_PERIODE_INCONNU`, `PERIODE_INCONNUE`.
+
+### `ouvrir_annee` — `annee.gerer` (D90, référence `ouvrir_annee`)
+- Ouvre une année du référentiel en **préparation**, même si une autre est en cours : les
+  réinscriptions et les tarifs se préparent pendant que l'année courante se termine.
+- Une année par code dans l'école (`ANNEE_DEJA_OUVERTE`, BD) ; dates dans l'ordre (`DATES_INVERSEES`).
+- **Reconduction** depuis la dernière année de l'école (par date de début) : jours de repos et
+  délai d'abandon ; **programme** recopié ligne à ligne (lignes retirées exclues), avec de
+  nouveaux identifiants. Renvoie le nombre de lignes reconduites.
+
+### `parametrer_annee` — `annee.gerer` (D156, D175)
+- Dates, jours de repos (1 = lundi … 7 = dimanche, triés, sans doublon, au moins un jour de
+  cours : `JOURS_DE_REPOS_INVALIDES`), délai d'abandon (≥ 0). Version exigée.
+- Des dates qui laisseraient une période dehors : `PERIODE_HORS_ANNEE` (BD).
+
+### `demarrer_annee`, `cloturer_annee` — `annee.gerer` (D90, référence `changer_statut_annee`)
+- Statut : préparation → en cours → clôturée, jamais en arrière (`PASSAGE_DE_STATUT_INTERDIT`,
+  BD et cœur). Ligne de l'année verrouillée, version exigée.
+- Démarrer : aucune autre année en cours (`ANNEE_DEJA_EN_COURS`, avec le code de l'année à
+  clôturer). Deux démarrages simultanés : l'index unique de la base n'en laisse passer qu'un.
+- Clôturer : date et auteur de la clôture enregistrés. Les conditions sur les inscriptions
+  (toutes réparties, avec une décision) viendront avec leurs tables.
+
+### `calendrier::ouvrir_calendrier`, `poser_periode` — `calendrier.gerer` (D11, D12, D40, D42, D158)
+- Un calendrier par cycle et par année (`CALENDRIER_DEJA_OUVERT`, BD) ; cycle proposé par
+  l'école (`CYCLE_NON_PROPOSE`). Base de notation > 0 ; **vide : celle du même cycle l'année
+  précédente, sinon 20** (D40). `afficher_rang` (D158).
+- Période : du type du calendrier (`PERIODE_AUTRE_DECOUPAGE` ; BD par clés composites), dans
+  l'année (`PERIODE_HORS_ANNEE`, BD), sans chevauchement (`PERIODES_CHEVAUCHEES`, BD par
+  contrainte d'exclusion), une seule fois (`PERIODE_DEJA_POSEE`, BD), **dans l'ordre des
+  périodes** (`PERIODES_DESORDONNEES`, cœur : le calendrier est verrouillé pendant le
+  contrôle). Poids dans la moyenne annuelle > 0, 1 par défaut (D42).
+
+### `programme::poser_programme`, `modifier_programme`, `retirer_programme` — `programme.gerer` (D13, D154, D164)
+- Ligne = niveau, série facultative (vide : toutes les séries), matière du catalogue national,
+  coefficient > 0, heures ≥ 0, type de salle exigé facultatif.
+- Cycle du niveau proposé par l'école (BD par clé composite + cœur) ; série du niveau
+  (`SERIE_HORS_NIVEAU`) ; niveau sans série (`NIVEAU_SANS_SERIE`). Une seule ligne par niveau,
+  série et matière (`MATIERE_DEJA_AU_PROGRAMME`, BD).
+- Retirer : refusé si la matière est attribuée dans une classe (`MATIERE_ATTRIBUEE`). La ligne
+  est verrouillée pendant le contrôle ; une attribution simultanée attend puis la voit retirée.
+
+### `classes::creer_classe`, `modifier_classe` — `classe.gerer` (D14, D16, D177)
+- Niveau (cycle proposé), **calendrier du cycle déjà ouvert** (`CALENDRIER_MANQUANT` ; BD par
+  clé composite), série obligatoire si le niveau en a (`SERIE_REQUISE`, BD par déclencheur),
+  interdite sinon. Nom unique dans l'année sans tenir compte des majuscules
+  (`CLASSE_NOM_DEJA_UTILISE`, BD). Salle de l'école (`SALLE_INCONNUE`), titulaire de l'école
+  et actif (`ENSEIGNANT_INCONNU`, `ENSEIGNANT_INACTIF`).
+- Modifier : nom, salle, titulaire, sans recréer la classe. Nom proposé : lecture `nom_propose`.
+
+### `classes::attribuer`, `retirer_attribution` — `classe.gerer` (D15)
+- La ligne de programme est de la même année et du même niveau que la classe
+  (`PROGRAMME_AUTRE_ANNEE`, `PROGRAMME_AUTRE_NIVEAU` ; BD par clés composites), pour toutes les
+  séries ou celle de la classe (`PROGRAMME_AUTRE_SERIE`, BD par déclencheur) ; enseignant actif.
+- Matière déjà attribuée : **remplacement** (même attribution, autre enseignant ; l'historique
+  reste dans l'auteur de chaque évaluation). Deux attributions simultanées n'en créent qu'une.
+- Retirer : suppression logique, version exigée.
+
+### Lectures — `annee::lecture`
+- `annees`, `calendriers` (avec leurs périodes, dans l'ordre), `programme`, `classes`,
+  `nom_propose` (« 11ème Année SM A », D177), `programme_de_la_classe_vue` : une ligne par
+  matière (celle de la série l'emporte, D154), avec l'enseignant attribué, et **les matières
+  sans enseignant**.
+- **[HYPOTHÈSE]** Lisibles par tout membre de l'école (au moins une permission).
+
+### Retrait du rôle enseignant — `acces::retirer_affectation` (point laissé ouvert en 6b)
+- **[HYPOTHÈSE]** Refusé quand le compte est lié à une fiche enseignant active
+  (`ROLE_ENSEIGNANT_LIE`) : il se connecterait sans voir ses classes. Règle de la référence
+  (`verifier_enseignant`) appliquée dans l'autre sens ; retirer ou délier la fiche d'abord.
+
+## Hypothèses et adaptations de T1
+- **[HYPOTHÈSE]** Lectures de l'année ouvertes à tout membre de l'école.
+- **[HYPOTHÈSE]** Rôle enseignant non retirable d'un compte lié à une fiche active.
+- **[HYPOTHÈSE]** Au moins un jour de cours par semaine (6 jours de repos au plus).
+- **[ADAPTATION]** `heures_semaine` en `numeric(5,2)` comme les autres nombres (DATA_MODEL
+  disait `numeric(4,1)`) : un seul type de nombre décimal, sans arrondi silencieux.
+- **[ADAPTATION]** Le cycle est recopié dans le programme et la classe pour que la base
+  garantisse elle-même « cycle proposé par l'école » et « calendrier du cycle ouvert »
+  (clés composites) au lieu d'un déclencheur.

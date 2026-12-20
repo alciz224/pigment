@@ -19,6 +19,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 14. Avant `cargo add`, vérifier les fonctionnalités de la version qui sera prise : elles changent d'une version majeure à l'autre. (E-018)
 15. Requête en macro SQLx : nommer **toute** colonne calculée et toute colonne en double (`AS role_id`) ; `AS "x!"` pour forcer non nul (EXISTS, IS NULL, coalesce, expression), `AS "x?"` pour une colonne de LEFT JOIN. (E-020, E-021, E-022)
 16. Après tout changement de requête ou de migration : `./scripts/sqlx-prepare.sh`, puis commiter `.sqlx/` ; `test.sh` refuse un cache périmé. (E-024)
+17. Migration : une contrainte ou un index qui cite `deleted_at` (ou une autre colonne commune) se pose **après** `outil_preparer_table`, par `ALTER TABLE`. (E-025)
+18. Paramètre SQL dans `coalesce`, `unnest` ou une expression : le caster (`$1::int2[]`, `$1::uuid[]`) pour que la macro connaisse son type. (E-026)
+19. Les futurs des services (`rejouer(async || …)`) ne passent pas à `tokio::spawn` : tester la concurrence avec `tokio::join!` et un drapeau partagé. (E-027)
+20. Une contre-épreuve qui change du SQL du cœur se compile **avec la base** (`SQLX_OFFLINE=false`, `school_compile`) ; une sortie de test vide cache une erreur de compilation : lire la fin de la sortie. (E-028)
+21. Avant d'ajouter un verrou, chercher si la ligne est déjà verrouillée plus haut dans la transaction. (E-029)
 
 ## Journal
 
@@ -156,3 +161,44 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : la compilation lit `.sqlx/`, pas la base (D-016).
 - Correction : `./scripts/sqlx-prepare.sh`.
 - Parade : `./scripts/test.sh` lance `sqlx-prepare.sh --check` ; règle 16 ; `/nouvelle-table` et `/tranche-service`.
+
+### E-025 · 2026-12-20 · PostgreSQL · Contrainte d'exclusion posée avant `deleted_at`
+- Symptôme : `column "deleted_at" does not exist` en appliquant la migration T1.
+- Cause : l'`EXCLUDE … WHERE (deleted_at IS NULL)` était dans le `CREATE TABLE`, avant que `outil_preparer_table` n'ajoute les colonnes communes.
+- Correction : `ALTER TABLE calendrier_periode ADD CONSTRAINT … EXCLUDE …` après la préparation.
+- Parade : règle 17 ; migration appliquée sur une base d'essai avant tout code.
+
+### E-026 · 2026-12-20 · SQLx · Type d'un paramètre deviné de travers
+- Symptôme : `column "jours_de_repos" is of type smallint[] but expression is of type text` sur `coalesce($6, '{7}')`.
+- Cause : dans `coalesce`, PostgreSQL déduit le type du paramètre depuis le littéral texte.
+- Correction : `coalesce($6::int2[], '{7}')`, `coalesce($7::int2, 30)` (`annee/mod.rs`).
+- Parade : règle 18.
+
+### E-027 · 2026-12-20 · Rust · Futur de service refusé par `tokio::spawn`
+- Symptôme : `implementation of Send is not general enough` dans le test de clôture concurrente.
+- Cause : les fermetures `async ||` de `rejouer` donnent des futurs que le compilateur ne prouve pas `Send` pour toute durée de vie.
+- Correction : `tokio::join!` de deux branches et un `AtomicBool` pour vérifier l'attente.
+- Parade : règle 19.
+
+### E-028 · 2026-12-20 · Outils · Contre-épreuve muette
+- Symptôme : la contre-épreuve n'affichait aucun résultat de test.
+- Cause : cache `.sqlx/` pas encore régénéré pour les requêtes de T1 (et toute requête modifiée pour l'épreuve est absente du cache) : la compilation échouait, filtrée par `grep`.
+- Correction : `./scripts/sqlx-prepare.sh`, puis contre-épreuves du code compilées avec la base.
+- Parade : règle 20.
+
+### E-029 · 2026-12-20 · Concurrence · Verrou en double
+- Symptôme : (relecture pendant la contre-épreuve) la garde `ROLE_ENSEIGNANT_LIE` reverrouillait une affectation déjà prise `FOR UPDATE` par `existante`.
+- Cause : le verrou existant n'avait pas été cherché.
+- Correction : verrou retiré de la garde ; la contre-épreuve sur le verrou d'`existante` échoue 3 fois sur 3.
+- Parade : règle 21.
+
+### E-030 · 2026-12-20 · Tests · Nombre « 2, » accepté
+- Symptôme : le test unitaire de `Centiemes::lire` échouait : « 2, » était accepté.
+- Cause : un séparateur sans décimales donnait une partie décimale vide, lue comme zéro.
+- Correction : séparateur sans chiffres derrière refusé (`domaine/annee.rs`).
+- Parade : le test unitaire liste les écritures refusées.
+
+### E-031 · 2026-12-20 · Rust · `unwrap` refusé par clippy dans les tests
+- Symptôme : `used unwrap() on a Result value` (lint du projet `unwrap_used`) dans les tests de `domaine::annee`.
+- Correction : `expect("…")` et `expect_err("…")`.
+- Parade : vigilance ; écrire `expect` d'emblée, comme les autres modules.

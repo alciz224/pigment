@@ -66,6 +66,13 @@ enumeration!(
     TypeAppareil, "type d'appareil", "appareil.type" { ServeurEcole => "serveur_ecole", Poste => "poste", Mobile => "mobile" }
 );
 
+enumeration!(
+    /// D90 : préparation, puis en cours, puis clôturée ; jamais en arrière.
+    StatutAnnee, "statut de l'année", "annee_scolaire.statut" {
+        Preparation => "preparation", EnCours => "en_cours", Cloturee => "cloturee",
+    }
+);
+
 enumeration!(PorteeRole, "portée", "role.portee" { Plateforme => "plateforme", Ecole => "ecole" });
 
 enumeration!(

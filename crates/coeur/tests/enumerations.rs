@@ -42,6 +42,7 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         StatutJuridique,
         TypeEnseignement,
         TypeSalle,
+        StatutAnnee,
         TypeAppareil,
         PorteeRole,
         Portail,
@@ -49,5 +50,19 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         TypePrefecture,
         TypeCommune,
         TypeLocalite
+    );
+}
+
+/// Le type de salle exigé par une matière a les mêmes valeurs que celui des salles.
+#[sqlx::test(migrations = false)]
+async fn type_de_salle_du_programme_aligne(pool: PgPool) {
+    commun::migrer(&pool, Serveur::Ecole).await;
+    let domaine: BTreeSet<String> = TypeSalle::TOUTES
+        .iter()
+        .map(|v| v.as_str().to_owned())
+        .collect();
+    assert_eq!(
+        domaine,
+        valeurs_du_check(&pool, "programme.type_salle").await
     );
 }

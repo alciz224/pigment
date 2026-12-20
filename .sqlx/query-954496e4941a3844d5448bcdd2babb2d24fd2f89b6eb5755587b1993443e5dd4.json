@@ -1,0 +1,120 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.nom, n.code AS niveau, s.code AS \"serie?\", c.salle_id, sa.nom AS \"salle_nom?\",\n                  c.titulaire_id, e.prenom || ' ' || e.nom AS \"titulaire_nom?\", c.version\n             FROM classe c\n             JOIN niveau n ON n.id = c.niveau_id\n             JOIN cycle cy ON cy.id = n.cycle_id\n             LEFT JOIN serie s ON s.id = c.serie_id\n             LEFT JOIN salle sa ON sa.id = c.salle_id\n             LEFT JOIN enseignant e ON e.id = c.titulaire_id\n            WHERE c.annee_scolaire_id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL\n            ORDER BY cy.ordre, n.ordre, lower(c.nom)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "niveau",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "serie?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "salle_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "salle_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "salle_nom?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "titulaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "titulaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "titulaire_nom?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      null,
+      false
+    ]
+  },
+  "hash": "954496e4941a3844d5448bcdd2babb2d24fd2f89b6eb5755587b1993443e5dd4"
+}

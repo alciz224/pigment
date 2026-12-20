@@ -3,6 +3,7 @@
 //! Aucune dépendance à la base, au réseau ou à une interface : tout ici se teste en
 //! quelques millisecondes et n'existe qu'à un seul endroit.
 
+pub mod annee;
 pub mod connexion;
 pub mod droits;
 pub mod enums;

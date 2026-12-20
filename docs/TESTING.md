@@ -21,15 +21,17 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à 6b) — 70 tests, tous réussis le 2026-12-20 (après passage aux macros SQLx, D-016)
+## Tests en place (phases 4 à T1) — 93 tests, tous réussis le 2026-12-20
 
 | Fichier | Ce qui est vérifié |
 |---|---|
 | `coeur/src/erreur.rs` (3) | Traduction exacte avant suffixe ; message technique sans détail ; familles et codes |
 | `coeur/tests/schema.rs` (5) | Chaque serveur a **exactement** ses tables ; toute table a une portée ; migrations rejouables ; **toute contrainte, tout index unique et tout code de déclencheur a sa traduction**, pour chaque serveur |
 | `coeur/tests/journal.rs` (4) | **K12** : le numéro suit l'ordre des validations ; 10 écrivains parallèles × 15 transactions de durées variables, un lecteur qui avance son curseur ne saute rien ; chaque écriture journalisée avec sa version ; version et date de modification tenues par la base ; identifiant immuable |
+| `domaine/annee` (6) | Nombres en centièmes (« 2,5 », bornes, refus de « 2, », « 1e3 »…) ; statut à sens unique ; jours de repos ; périodes dans l'année, sans chevauchement, dans l'ordre ; nom de classe proposé (D177) ; ligne de la série prioritaire (D154) et matières sans enseignant |
+| `coeur/tests/annee.rs` (16) | Cycle de vie de l'année (préparation, démarrage, clôture, D90, versions, clôture signée, **année clôturée figée en base**, statut à sens unique en base) ; paramètres (jours de repos, dates qui gardent les périodes) ; permissions (directeur, censeur, secrétaire ; refusé = rien d'écrit) ; **reconduction** des réglages, du programme (nouveaux identifiants v7, lignes retirées exclues) et de la base de notation ; calendriers et périodes (cycle non proposé, découpage, chevauchement, hors année, ordre, poids) ; refus de la base sur les périodes ; programme par niveau et série ; classes (calendrier manquant, série requise en cœur et en base, nom unique sans majuscules, titulaire inactif, renommage) ; attributions (série, remplacement, matières sans enseignant, retrait du programme refusé, enseignant inactif, refus en base) ; écritures refusées dans une année clôturée ; **concurrence** : deux démarrages, clôture contre écriture (dans les deux ordres), retrait du programme contre attribution, deux attributions, rôle enseignant contre liaison de fiche, deux périodes contradictoires (5 répétitions chacune) |
 | `domaine` (23) | Valeurs : téléphone (formats guinéens), e-mail, code d'appareil, textes vides ou trop longs ; clé de comparaison sans accents ; énumérations ; identifiant de référentiel figé ; **droits** : le directeur a toutes les permissions d'école et ne perd rien par ajustement, ajustement qui ajoute et retire, aucune permission verrouillée par une fonction, garde-fous d'affectation (soi-même, second directeur, rôle non affectable) et d'ajustement (directeur, rôle tenu par soi, permission verrouillée ou de plateforme) |
-| `coeur/tests/enumerations.rs` (1) | Chaque énumération du domaine a exactement les valeurs du CHECK de sa colonne |
+| `coeur/tests/enumerations.rs` (2) | Chaque énumération du domaine a exactement les valeurs du CHECK de sa colonne ; type de salle du programme aligné sur celui des salles |
 | `coeur/tests/referentiels.rs` (5) | Premier chargement complet (comptes par table) ; rechargement sans aucune écriture ni ligne de journal ; libellé modifié → version 2 ; code retiré désactivé (D05), lien retiré supprimé logiquement, puis retour sous le même identifiant ; chargement refusé = rien d'écrit ; **cloud et école ont les mêmes identifiants** |
 | `domaine/connexion` (4, inclus dans les 21 du domaine) | Ordre des refus de connexion ; inconnu et mot de passe faux indiscernables ; identifiants normalisés ; mot de passe et code d'activation |
 | `coeur/src/securite.rs` (2) | Empreinte Argon2id salée et vérifiable ; codes d'activation de 8 caractères de l'alphabet |
@@ -44,6 +46,15 @@ sauté des modifications »). Le test détecte donc bien le défaut qu'il doit p
 
 **Contre-épreuve de l'idempotence (faite le 2026-12-20) :** en forçant la récriture de chaque
 ligne au chargement, deux tests de `referentiels.rs` **échouent**.
+
+**Contre-épreuves de T1 (faites le 2026-12-20)**, chaque test échouant sans sa protection :
+- sans le verrou partagé des déclencheurs annuels, une écriture lancée pendant une clôture passe
+  dans l'année clôturée (`cloture_et_ecriture_simultanees` échoue) ;
+- sans l'index unique de l'année en cours, deux années démarrent (`deux_demarrages_simultanes`) ;
+- sans les verrous de la ligne de programme, une attribution survit à son programme retiré ;
+- sans la garde `ROLE_ENSEIGNANT_LIE`, le rôle est retiré ; sans le verrou de l'affectation, la
+  liaison simultanée d'une fiche laisse un enseignant sans rôle (3 fois sur 3) ;
+- sans le verrou du calendrier, deux périodes contradictoires passent ensemble (3 fois sur 3).
 
 **Contre-épreuve des requêtes vérifiées (D-016, faite le 2026-12-20) :** une colonne mal nommée
 (`idd`) dans `contexte.rs` arrête la compilation : sans base (« no cached data for this query ») et

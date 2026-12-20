@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO annee_scolaire (id, ecole_id, annee_id, date_debut, date_fin,\n                                         jours_de_repos, delai_abandon_jours, modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, coalesce($6::int2[], '{7}'), coalesce($7::int2, 30), $8, $9)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date",
+        "Int2Array",
+        "Int2",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "15b9c8a8b5aa36a1f18d3ff261593bed8382460f45fdd00307c2aa325fd1167d"
+}

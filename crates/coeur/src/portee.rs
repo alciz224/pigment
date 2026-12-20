@@ -80,6 +80,13 @@ pub const TABLES: &[Table] = &[
     t("affectation", Ecole, Partout),
     t("ajustement_permission", Ecole, Partout),
     t("historique_droit", Ecole, Partout),
+    // École et année (tranche T1)
+    t("annee_scolaire", EcoleAnnee, Partout),
+    t("calendrier", EcoleAnnee, Partout),
+    t("calendrier_periode", EcoleAnnee, Partout),
+    t("programme", EcoleAnnee, Partout),
+    t("classe", EcoleAnnee, Partout),
+    t("attribution", EcoleAnnee, Partout),
 ];
 
 /// La déclaration d'une table, si elle existe.

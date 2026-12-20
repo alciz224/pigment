@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO calendrier_periode (id, ecole_id, annee_scolaire_id, calendrier_id, periode_id,\n                                             type_periode_id, date_debut, date_fin, poids_moyenne_annuelle,\n                                             modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::int8 / 100.0, $10, $11)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date",
+        "Int8",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "65663e2c225efc7950a6e2c0083dab4c0ef4f7857d83a8f6a220040c0438895a"
+}

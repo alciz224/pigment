@@ -41,6 +41,12 @@ identifiant!(
     AffectationId,
     RoleId,
     PermissionId,
+    AnneeScolaireId,
+    CalendrierId,
+    CalendrierPeriodeId,
+    ProgrammeId,
+    ClasseId,
+    AttributionId,
 );
 
 /// Espace de noms des identifiants de référentiels (UUID v5). Ne jamais le changer :
