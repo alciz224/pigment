@@ -7,7 +7,7 @@
 | 1 | Analyse fonctionnelle | **Validée** (2026-12-20) |
 | 2 | Modélisation | **T0 + T1 validée** (2026-12-20) |
 | 3 | Architecture technique | **Validée** (2026-12-20) |
-| 4 | Infrastructure code (workspace, SQLx, migrations) | À faire |
+| 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | À faire |
 | 6 | Services et selectors | À faire |
 | 7 | Tests et validation | Continu |
@@ -37,9 +37,24 @@
   verrous, 14 groupes de services T0 + T1, lectures, erreurs, parade K12, serveurs,
   dépendances justifiées, 4 points à valider.
 
-## Aucun code applicatif écrit à ce stade.
+## Fait (phase 4) — compilé et testé
+- Workspace Cargo (édition 2024) : `domaine`, `coeur`, `synchro`, `serveur-ecole`, `serveur-cloud`.
+- Migrations `commun/` (outils, 15 référentiels, identité, école et droits), `ecole/` (installation),
+  `cloud/` (vide en T0). 27 tables dans le cloud, 28 dans l'école.
+- Outils SQL : colonnes communes ajoutées par fonction, version et `updated_at` tenus par la base,
+  identifiant immuable, journal numéroté à la validation (K12), traces immuables.
+- `coeur` : migrations par serveur, portées des tables, erreur centrale en 7 familles avec
+  traduction de chaque contrainte, lecture du journal.
+- Serveurs : démarrage, migrations au démarrage, route `/sante`. Vérifié : le serveur d'école
+  démarre sur une base vide, crée ses 28 tables et répond `ok`.
+- 19 tests réussis, clippy sans avertissement (`-D warnings`), formatage vérifié.
+
+## Aucune règle métier écrite à ce stade (services : phase 6).
 
 ## Problèmes connus
+- Le conteneur peut arrêter PostgreSQL : relancer `./scripts/dev-db.sh` (vu le 2026-12-20).
+- Les requêtes SQL du cœur sont encore vérifiées à l'exécution, pas à la compilation. Le mode
+  vérifié (`query!` + dossier `.sqlx` commité) sera mis en place avec les premiers services.
 - Le conteneur est éphémère : relancer `./scripts/dev-db.sh` à chaque session
   (et réinstaller sqlx-cli si le script de setup de l'environnement n'est pas en place).
 
@@ -48,9 +63,6 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-Phase 4 : infrastructure de code. **Premier code du projet.**
-1. Workspace Cargo et les cinq crates vides.
-2. Migrations `commun/`, `ecole/`, `cloud/` des tables T0, avec conventions et déclencheurs communs.
-3. Erreur centrale et traduction des contraintes nommées.
-4. Journal des modifications numéroté à la validation, avec son test de concurrence.
-5. Tests : chaque serveur a exactement ses tables ; chaque table a sa portée ; chaque contrainte a sa traduction.
+Phase 5 pour T0 : domaine — identifiants typés, valeurs validées (`Nom`, `Telephone`,
+`CodeAppareil`…), énumérations (portée, rôle, type de salle…), calcul des droits (D47) en
+fonction pure, avec tests unitaires. Puis chargement des référentiels nationaux.

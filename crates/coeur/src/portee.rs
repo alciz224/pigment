@@ -1,0 +1,99 @@
+//! La portée de chaque table : dans quel sens elle circule (reprend la section 1.2 de
+//! la référence et `server/data/portees.py` de scolaire-guinee).
+//!
+//! Un test vérifie que **toutes** les tables de chaque base sont déclarées ici, et
+//! seulement elles : une table oubliée ne circulerait nulle part.
+
+/// Sens de circulation d'une table.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Portee {
+    /// Référentiel écrit au cloud, copié dans les écoles.
+    Nationale,
+    /// Commune à la plateforme, visible par liens explicites (élève, utilisateur).
+    Globale,
+    /// Propre à une école, stable d'une année à l'autre.
+    Ecole,
+    /// Propre à une école et à une année scolaire.
+    EcoleAnnee,
+    /// N'a de sens que sur sa machine ; ne circule jamais.
+    Locale,
+}
+
+/// Dans quelles bases la table existe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Presence {
+    Partout,
+    EcoleSeulement,
+    CloudSeulement,
+}
+
+/// Une table déclarée.
+#[derive(Debug, Clone, Copy)]
+pub struct Table {
+    pub nom: &'static str,
+    pub portee: Portee,
+    pub presence: Presence,
+}
+
+const fn t(nom: &'static str, portee: Portee, presence: Presence) -> Table {
+    Table {
+        nom,
+        portee,
+        presence,
+    }
+}
+
+use Portee::*;
+use Presence::*;
+
+/// Toutes les tables du moteur.
+pub const TABLES: &[Table] = &[
+    // Infrastructure
+    t("journal_modification", Locale, Partout),
+    t("installation", Locale, EcoleSeulement),
+    // Référentiels nationaux
+    t("region", Nationale, Partout),
+    t("prefecture", Nationale, Partout),
+    t("commune", Nationale, Partout),
+    t("localite", Nationale, Partout),
+    t("cycle", Nationale, Partout),
+    t("niveau", Nationale, Partout),
+    t("serie", Nationale, Partout),
+    t("niveau_serie", Nationale, Partout),
+    t("matiere", Nationale, Partout),
+    t("annee", Nationale, Partout),
+    t("type_periode", Nationale, Partout),
+    t("periode", Nationale, Partout),
+    t("role", Nationale, Partout),
+    t("permission", Nationale, Partout),
+    t("role_permission", Nationale, Partout),
+    // Globale
+    t("utilisateur", Globale, Partout),
+    // École
+    t("ecole", Ecole, Partout),
+    t("appareil", Ecole, Partout),
+    t("ecole_cycle", Ecole, Partout),
+    t("salle", Ecole, Partout),
+    t("enseignant", Ecole, Partout),
+    t("fonction", Ecole, Partout),
+    t("fonction_permission", Ecole, Partout),
+    t("affectation", Ecole, Partout),
+    t("ajustement_permission", Ecole, Partout),
+    t("historique_droit", Ecole, Partout),
+];
+
+/// La déclaration d'une table, si elle existe.
+pub fn table(nom: &str) -> Option<&'static Table> {
+    TABLES.iter().find(|t| t.nom == nom)
+}
+
+/// Les tables attendues dans la base d'un serveur.
+pub fn tables_de(serveur: crate::base::Serveur) -> impl Iterator<Item = &'static Table> {
+    use crate::base::Serveur as S;
+    TABLES.iter().filter(move |t| {
+        matches!(
+            (t.presence, serveur),
+            (Partout, _) | (EcoleSeulement, S::Ecole) | (CloudSeulement, S::Cloud)
+        )
+    })
+}

@@ -1,0 +1,19 @@
+[package]
+name = "coeur"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+domaine = { version = "0.1.0", path = "../domaine" }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "time", "json", "macros", "migrate"] }
+thiserror = "2.0.21"
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "time"] }
+tracing = "0.1.45"
+uuid = { version = "1.29.3", features = ["v7"] }
+
+[dev-dependencies]
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "sync"] }

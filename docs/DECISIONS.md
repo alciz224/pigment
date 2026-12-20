@@ -115,6 +115,15 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
 - Parade K12 : journal des modifications numéroté à la validation (remplace `seq` par table).
 - `validator` écartée.
 
+## D-012 · 2026-12-20 · VALIDÉE (choix technique, phase 4)
+- Versions retenues : Rust 1.97 (édition 2024), sqlx 0.9.1, axum 0.8, tokio 1.54, thiserror 2,
+  uuid 1.29 (v7). Aucune dépendance hors de la liste d'`ARCHITECTURE.md` § 8.
+- Colonnes communes posées par une fonction SQL (`outil_preparer_table`) plutôt que recopiées
+  dans chaque `CREATE TABLE` : une seule définition, impossible d'en oublier une.
+- Codes d'appareil : majuscules et chiffres, 8 caractères au plus **[HYPOTHÈSE]** (« T03 »).
+- Une ligne `ecole_cycle` retirée se réactive au lieu d'être recréée (contrainte d'unicité
+  pleine, car elle sert de cible à une clé composite).
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

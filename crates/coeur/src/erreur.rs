@@ -1,0 +1,556 @@
+//! L'erreur centrale du moteur (ARCHITECTURE.md § 5).
+//!
+//! Sept familles. Ce que voit l'utilisateur ([`Erreur::message_utilisateur`]) est séparé
+//! des détails techniques, qui ne vont que dans le journal, sous une référence que
+//! l'utilisateur peut transmettre.
+
+use std::fmt;
+
+/// La famille d'une erreur : elle décide de ce que voit l'utilisateur et de ce qui est journalisé.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Famille {
+    Validation,
+    Metier,
+    Introuvable,
+    Interdit,
+    Conflit,
+    Integrite,
+    Technique,
+}
+
+/// Toute erreur que le cœur peut renvoyer.
+#[derive(Debug, thiserror::Error)]
+pub enum Erreur {
+    /// Une valeur saisie ne convient pas.
+    #[error("{message}")]
+    Validation {
+        code: &'static str,
+        message: &'static str,
+    },
+    /// Une règle métier refuse l'opération.
+    #[error("{message}")]
+    Metier {
+        code: &'static str,
+        message: &'static str,
+    },
+    /// La donnée demandée n'existe pas (ou n'est pas visible depuis cette école).
+    #[error("introuvable : {entite}")]
+    Introuvable { entite: &'static str },
+    /// L'utilisateur n'a pas le droit de faire cette opération.
+    #[error("interdit : {permission}")]
+    Interdit { permission: String },
+    /// La donnée a été modifiée entre-temps, ou une autre opération l'occupe.
+    #[error("{message}")]
+    Conflit {
+        code: &'static str,
+        message: &'static str,
+    },
+    /// La base a refusé ce que le cœur aurait dû empêcher : un oubli à corriger.
+    #[error("contrainte {contrainte} (référence {reference})")]
+    Integrite {
+        contrainte: String,
+        reference: String,
+    },
+    /// Panne, configuration, transaction échouée.
+    #[error("erreur technique (référence {reference})")]
+    Technique {
+        reference: String,
+        #[source]
+        source: Box<dyn std::error::Error + Send + Sync>,
+    },
+}
+
+impl Erreur {
+    pub fn famille(&self) -> Famille {
+        match self {
+            Erreur::Validation { .. } => Famille::Validation,
+            Erreur::Metier { .. } => Famille::Metier,
+            Erreur::Introuvable { .. } => Famille::Introuvable,
+            Erreur::Interdit { .. } => Famille::Interdit,
+            Erreur::Conflit { .. } => Famille::Conflit,
+            Erreur::Integrite { .. } => Famille::Integrite,
+            Erreur::Technique { .. } => Famille::Technique,
+        }
+    }
+
+    /// Code stable, pour les clients et les tests.
+    pub fn code(&self) -> &str {
+        match self {
+            Erreur::Validation { code, .. }
+            | Erreur::Metier { code, .. }
+            | Erreur::Conflit { code, .. } => code,
+            Erreur::Introuvable { .. } => "INTROUVABLE",
+            Erreur::Interdit { .. } => "INTERDIT",
+            Erreur::Integrite { .. } => "INTEGRITE",
+            Erreur::Technique { .. } => "TECHNIQUE",
+        }
+    }
+
+    /// Le message destiné à l'utilisateur. Jamais de détail technique.
+    pub fn message_utilisateur(&self) -> String {
+        match self {
+            Erreur::Validation { message, .. }
+            | Erreur::Metier { message, .. }
+            | Erreur::Conflit { message, .. } => (*message).to_owned(),
+            Erreur::Introuvable { .. } => "Donnée introuvable.".to_owned(),
+            Erreur::Interdit { .. } => {
+                "Vous n'avez pas le droit de faire cette opération.".to_owned()
+            }
+            Erreur::Integrite { reference, .. } | Erreur::Technique { reference, .. } => {
+                format!("Erreur technique. Référence à transmettre : {reference}.")
+            }
+        }
+    }
+
+    /// Enveloppe une panne en erreur technique et la journalise avec sa référence.
+    pub fn technique(source: impl std::error::Error + Send + Sync + 'static) -> Self {
+        let reference = nouvelle_reference();
+        tracing::error!(%reference, erreur = %source, "erreur technique");
+        Erreur::Technique {
+            reference,
+            source: Box::new(source),
+        }
+    }
+}
+
+/// Une référence courte, unique, que l'utilisateur peut lire au téléphone.
+fn nouvelle_reference() -> String {
+    let id = uuid::Uuid::now_v7().simple().to_string();
+    id[id.len() - 8..].to_uppercase()
+}
+
+/// Vrai si PostgreSQL demande de rejouer la transaction (sérialisation, interblocage).
+pub fn est_rejouable(erreur: &sqlx::Error) -> bool {
+    matches!(
+        erreur.as_database_error().and_then(|e| e.code()).as_deref(),
+        Some("40001" | "40P01")
+    )
+}
+
+// ---------------------------------------------------------------------------
+// Traduction des refus de PostgreSQL
+// ---------------------------------------------------------------------------
+
+/// Comment reconnaître une contrainte (ou un code levé par un déclencheur).
+#[derive(Debug, Clone, Copy)]
+pub enum Motif {
+    Exact(&'static str),
+    Suffixe(&'static str),
+}
+
+/// La traduction d'une contrainte nommée en erreur métier.
+#[derive(Debug, Clone, Copy)]
+pub struct Traduction {
+    pub motif: Motif,
+    pub famille: Famille,
+    pub code: &'static str,
+    pub message: &'static str,
+}
+
+const fn exact(
+    nom: &'static str,
+    famille: Famille,
+    code: &'static str,
+    message: &'static str,
+) -> Traduction {
+    Traduction {
+        motif: Motif::Exact(nom),
+        famille,
+        code,
+        message,
+    }
+}
+
+const fn suffixe(
+    fin: &'static str,
+    famille: Famille,
+    code: &'static str,
+    message: &'static str,
+) -> Traduction {
+    Traduction {
+        motif: Motif::Suffixe(fin),
+        famille,
+        code,
+        message,
+    }
+}
+
+use Famille::{Integrite, Metier, Validation};
+
+/// Toutes les contraintes nommées et tous les codes levés par les déclencheurs.
+/// Un test échoue si une contrainte de la base n'est pas couverte ici.
+pub const TRADUCTIONS: &[Traduction] = &[
+    // --- Codes levés par les déclencheurs (ERRCODE P0001)
+    exact(
+        "IDENTIFIANT_IMMUABLE",
+        Integrite,
+        "IDENTIFIANT_IMMUABLE",
+        "L'identifiant d'une donnée ne change jamais.",
+    ),
+    exact(
+        "TRACE_IMMUABLE",
+        Metier,
+        "TRACE_IMMUABLE",
+        "Une trace ne se modifie ni ne s'efface.",
+    ),
+    exact(
+        "ROLE_PERMISSION_PORTEE_DIFFERENTE",
+        Metier,
+        "ROLE_PERMISSION_PORTEE_DIFFERENTE",
+        "Un rôle ne reçoit que des permissions de sa portée.",
+    ),
+    exact(
+        "AFFECTATION_ROLE_NON_AFFECTABLE",
+        Metier,
+        "AFFECTATION_ROLE_NON_AFFECTABLE",
+        "Les rôles parent et élève ne s'attribuent pas : ils viennent de la tutelle ou de l'inscription.",
+    ),
+    exact(
+        "AFFECTATION_PORTEE_ECOLE",
+        Metier,
+        "AFFECTATION_PORTEE_ECOLE",
+        "Un rôle d'école s'attribue dans une école, un rôle de plateforme sans école.",
+    ),
+    exact(
+        "PERMISSION_NON_ATTRIBUABLE",
+        Metier,
+        "PERMISSION_NON_ATTRIBUABLE",
+        "Cette permission ne peut pas être attribuée ici (verrouillée ou hors de l'école).",
+    ),
+    exact(
+        "AJUSTEMENT_ROLE_INTERDIT",
+        Metier,
+        "AJUSTEMENT_ROLE_INTERDIT",
+        "Les permissions de ce rôle ne s'ajustent pas.",
+    ),
+    // --- Contraintes nommées une à une
+    exact(
+        "journal_modification_seq_unique",
+        Integrite,
+        "JOURNAL",
+        "Numéro de journal en double.",
+    ),
+    exact(
+        "niveau_id_cycle_unique",
+        Integrite,
+        "CLE_COMPOSITE",
+        "Clé composite.",
+    ),
+    exact(
+        "periode_id_type_unique",
+        Integrite,
+        "CLE_COMPOSITE",
+        "Clé composite.",
+    ),
+    exact(
+        "niveau_serie_unique",
+        Metier,
+        "NIVEAU_SERIE_DEJA_DECLAREE",
+        "Cette série est déjà déclarée pour ce niveau.",
+    ),
+    exact(
+        "appareil_code_jamais_reutilise",
+        Metier,
+        "APPAREIL_CODE_DEJA_UTILISE",
+        "Ce code d'appareil a déjà servi dans l'école ; il ne peut pas être réutilisé.",
+    ),
+    exact(
+        "appareil_un_serveur_actif",
+        Metier,
+        "SERVEUR_ECOLE_DEJA_ACTIF",
+        "L'école a déjà un serveur actif.",
+    ),
+    exact(
+        "appareil_nom_unique",
+        Metier,
+        "APPAREIL_NOM_DEJA_UTILISE",
+        "Un appareil porte déjà ce nom dans l'école.",
+    ),
+    exact(
+        "ecole_cycle_unique",
+        Metier,
+        "CYCLE_DEJA_OFFERT",
+        "L'école propose déjà ce cycle.",
+    ),
+    exact(
+        "salle_nom_unique",
+        Metier,
+        "SALLE_NOM_DEJA_UTILISE",
+        "Une salle porte déjà ce nom dans l'école.",
+    ),
+    exact(
+        "enseignant_matricule_unique",
+        Metier,
+        "ENSEIGNANT_MATRICULE_DEJA_UTILISE",
+        "Un enseignant porte déjà ce matricule dans l'école.",
+    ),
+    exact(
+        "enseignant_utilisateur_unique",
+        Metier,
+        "ENSEIGNANT_COMPTE_DEJA_LIE",
+        "Ce compte est déjà lié à un enseignant de l'école.",
+    ),
+    exact(
+        "fonction_permission_unique",
+        Metier,
+        "PERMISSION_DEJA_ATTRIBUEE",
+        "Cette fonction a déjà cette permission.",
+    ),
+    exact(
+        "role_permission_unique",
+        Metier,
+        "PERMISSION_DEJA_ATTRIBUEE",
+        "Ce rôle a déjà cette permission.",
+    ),
+    exact(
+        "affectation_unique",
+        Metier,
+        "AFFECTATION_DEJA_EXISTANTE",
+        "Cette personne a déjà ce rôle dans l'école.",
+    ),
+    exact(
+        "ajustement_permission_unique",
+        Metier,
+        "AJUSTEMENT_DEJA_EXISTANT",
+        "Cet ajustement existe déjà.",
+    ),
+    exact(
+        "utilisateur_identifiant_unique",
+        Metier,
+        "IDENTIFIANT_DEJA_UTILISE",
+        "Cet identifiant de connexion est déjà utilisé.",
+    ),
+    exact(
+        "utilisateur_telephone_unique",
+        Metier,
+        "TELEPHONE_DEJA_UTILISE",
+        "Ce numéro de téléphone sert déjà à un autre compte.",
+    ),
+    exact(
+        "utilisateur_email_unique",
+        Metier,
+        "EMAIL_DEJA_UTILISE",
+        "Cette adresse e-mail sert déjà à un autre compte.",
+    ),
+    exact(
+        "ecole_code_officiel_unique",
+        Metier,
+        "CODE_OFFICIEL_DEJA_UTILISE",
+        "Une école porte déjà ce code officiel.",
+    ),
+    exact(
+        "utilisateur_moyen_ouverture",
+        Validation,
+        "COMPTE_SANS_MOYEN_OUVERTURE",
+        "Un compte doit avoir un mot de passe ou un code d'activation.",
+    ),
+    exact(
+        "utilisateur_telephone_verifie_renseigne",
+        Validation,
+        "TELEPHONE_ABSENT",
+        "Un téléphone vérifié doit être renseigné.",
+    ),
+    exact(
+        "utilisateur_email_verifie_renseigne",
+        Validation,
+        "EMAIL_ABSENT",
+        "Une adresse vérifiée doit être renseignée.",
+    ),
+    exact(
+        "affectation_role_ou_fonction",
+        Validation,
+        "AFFECTATION_ROLE_OU_FONCTION",
+        "Une affectation porte soit un rôle, soit une fonction d'école.",
+    ),
+    exact(
+        "affectation_dates_ordonnees",
+        Validation,
+        "DATES_ORDONNEES",
+        "La date de fin doit suivre la date de début.",
+    ),
+    exact(
+        "affectation_fonction_avec_ecole",
+        Validation,
+        "FONCTION_SANS_ECOLE",
+        "Une fonction d'école s'attribue dans une école.",
+    ),
+    exact(
+        "installation_ligne_unique",
+        Integrite,
+        "INSTALLATION_UNIQUE",
+        "Une seule installation par serveur.",
+    ),
+    // --- Règles par suffixe (conventions de nommage des migrations)
+    suffixe(
+        "_version_positive",
+        Integrite,
+        "VERSION",
+        "Version invalide.",
+    ),
+    suffixe(
+        "_id_ecole_unique",
+        Integrite,
+        "CLE_COMPOSITE",
+        "Clé composite.",
+    ),
+    suffixe(
+        "_code_unique",
+        Metier,
+        "CODE_DEJA_UTILISE",
+        "Ce code est déjà utilisé.",
+    ),
+    suffixe(
+        "_libelle_unique",
+        Metier,
+        "LIBELLE_DEJA_UTILISE",
+        "Ce libellé est déjà utilisé.",
+    ),
+    suffixe(
+        "_ordre_unique",
+        Metier,
+        "ORDRE_DEJA_UTILISE",
+        "Ce rang d'ordre est déjà utilisé.",
+    ),
+    suffixe(
+        "_non_vide",
+        Validation,
+        "CHAMP_OBLIGATOIRE",
+        "Un champ obligatoire est vide.",
+    ),
+    suffixe(
+        "_valide",
+        Validation,
+        "VALEUR_NON_AUTORISEE",
+        "Cette valeur n'est pas autorisée.",
+    ),
+    suffixe(
+        "_format",
+        Validation,
+        "FORMAT_INVALIDE",
+        "Le format n'est pas valide.",
+    ),
+    suffixe(
+        "_positif",
+        Validation,
+        "VALEUR_NON_POSITIVE",
+        "La valeur doit être positive.",
+    ),
+    suffixe(
+        "_positive",
+        Validation,
+        "VALEUR_NON_POSITIVE",
+        "La valeur doit être positive.",
+    ),
+];
+
+/// La traduction d'un nom de contrainte (ou d'un code de déclencheur), s'il y en a une.
+pub fn traduction(nom: &str) -> Option<&'static Traduction> {
+    TRADUCTIONS
+        .iter()
+        .find(|t| matches!(t.motif, Motif::Exact(n) if n == nom))
+        .or_else(|| {
+            TRADUCTIONS
+                .iter()
+                .find(|t| matches!(t.motif, Motif::Suffixe(fin) if nom.ends_with(fin)))
+        })
+}
+
+fn depuis_traduction(t: &Traduction, nom: &str) -> Erreur {
+    match t.famille {
+        Famille::Validation => Erreur::Validation {
+            code: t.code,
+            message: t.message,
+        },
+        Famille::Metier => Erreur::Metier {
+            code: t.code,
+            message: t.message,
+        },
+        Famille::Conflit => Erreur::Conflit {
+            code: t.code,
+            message: t.message,
+        },
+        _ => integrite(nom),
+    }
+}
+
+fn integrite(nom: &str) -> Erreur {
+    let reference = nouvelle_reference();
+    tracing::error!(%reference, contrainte = nom, "contrainte refusée par la base : oubli dans le cœur");
+    Erreur::Integrite {
+        contrainte: nom.to_owned(),
+        reference,
+    }
+}
+
+impl From<sqlx::Error> for Erreur {
+    fn from(e: sqlx::Error) -> Self {
+        if let sqlx::Error::RowNotFound = e {
+            return Erreur::Introuvable { entite: "donnée" };
+        }
+        let Some(base) = e.as_database_error() else {
+            return Erreur::technique(e);
+        };
+        let code = base.code().map(|c| c.into_owned()).unwrap_or_default();
+        match code.as_str() {
+            "23505" | "23514" | "23P01" => {
+                let nom = base.constraint().unwrap_or_default().to_owned();
+                match traduction(&nom) {
+                    Some(t) => depuis_traduction(t, &nom),
+                    None => integrite(&nom),
+                }
+            }
+            "23503" | "23502" => integrite(base.constraint().unwrap_or("non_nommee")),
+            "P0001" => {
+                let message = base.message().to_owned();
+                match traduction(&message) {
+                    Some(t) => depuis_traduction(t, &message),
+                    None => integrite(&message),
+                }
+            }
+            _ => Erreur::technique(e),
+        }
+    }
+}
+
+impl fmt::Display for Famille {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(self, f)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exact_passe_avant_suffixe() {
+        // « appareil_nom_unique » a sa traduction propre, pas une règle générique.
+        assert_eq!(
+            traduction("appareil_nom_unique").map(|t| t.code),
+            Some("APPAREIL_NOM_DEJA_UTILISE")
+        );
+        assert_eq!(
+            traduction("cycle_code_unique").map(|t| t.code),
+            Some("CODE_DEJA_UTILISE")
+        );
+        assert!(traduction("inconnue").is_none());
+    }
+
+    #[test]
+    fn message_technique_sans_detail() {
+        let e = Erreur::technique(std::io::Error::other("mot de passe = secret"));
+        let message = e.message_utilisateur();
+        assert!(message.starts_with("Erreur technique. Référence"));
+        assert!(!message.contains("secret"));
+    }
+
+    #[test]
+    fn familles_et_codes() {
+        let e = Erreur::Metier {
+            code: "X",
+            message: "m",
+        };
+        assert_eq!(e.famille(), Famille::Metier);
+        assert_eq!(e.code(), "X");
+    }
+}
