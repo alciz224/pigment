@@ -54,6 +54,13 @@ migrations/
   ecole/    tables propres au serveur d'école
   cloud/    tables propres au cloud
 ```
+Ce découpage suit les **portées** de la référence (`server/data/portees.py` de scolaire-guinee) :
+nationale, globale, école, école + année, et **locale**. Une table locale n'a de sens que sur sa
+machine et ne circule jamais : identité de l'installation (`parametre_installation`), clé de
+liaison avec le cloud (`liaison_ecole`), compteurs (`compteur_matricule`, journal de
+synchronisation), photo des élèves (D178). Comme dans la référence, **chaque table déclare sa
+portée**, et un test échoue si une table n'en a pas : une table oubliée ne circulerait nulle part.
+
 Chaque serveur applique `commun` + son dossier. Les migrations sont numérotées par **date et
 heure** (`20261220153000_…`), si bien que deux migrations de dossiers différents n'ont jamais
 le même numéro, et l'ordre d'application reste celui de leur création.
@@ -210,6 +217,7 @@ lente peut valider après une plus rapide qui porte un numéro plus grand, et ê
 
 | | Numéroter à la validation (recommandé) | Lire seulement sous l'horizon des transactions ouvertes |
 |---|---|---|
+| Dans la référence | scolaire-guinee fait déjà la même chose, sans le dire : son compteur unique (`compteur_sequence`) est verrouillé par la mise à jour **jusqu'à la validation**, ce qui fait passer les écritures une par une. On reprend le principe, avec un verrou tenu moins longtemps (seulement pendant la validation) | — |
 | Sûreté | Prouvable par un test de concurrence simple | Subtile : un numéro tiré tôt par une transaction ouverte peut encore être sauté si l'on n'y prend pas garde |
 | Coût | Les validations passent une par une sur un instant très court ; négligeable pour une école, à mesurer au cloud | Aucun verrou |
 

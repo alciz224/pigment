@@ -322,7 +322,7 @@ dans la **même transaction** que le changement de droits qu'elle trace.
 `ecole_id`, `eleve_id`, `matricule`. UNIQUE `(ecole_id, eleve_id)` et UNIQUE `(ecole_id, matricule)`.
 Format par défaut `<année d'entrée>-<numéro>` (ex. `2026-0451`).
 
-**[ADAPTATION] Table `compteur_matricule`** (`ecole_id`, `annee_code`, `dernier_numero` integer,
+**[ADAPTATION] Table `compteur_matricule`** (portée **locale** : elle ne circule pas, comme `compteur_sequence` dans la référence) (`ecole_id`, `annee_code`, `dernier_numero` integer,
 UNIQUE `(ecole_id, annee_code)`). Le numéro est pris par une seule instruction qui incrémente
 et renvoie le compteur, ce qui verrouille la ligne : deux secrétariats qui inscrivent en même
 temps ne peuvent pas obtenir le même numéro. La contrainte UNIQUE reste le dernier rempart.
