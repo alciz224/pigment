@@ -440,6 +440,8 @@ Extensions PostgreSQL requises : `btree_gist` (contrainte d'exclusion des pério
 disponibles et fournies avec PostgreSQL.
 
 ## 8. Points à valider par le porteur du projet
+
+> Validés le 2026-12-20 : 1, 3, 4, 5. En attente : 2 (à réexpliquer), 6.
 1. **`serie` au lieu de `option`** (§ 1.1).
 2. **`ecole_id` sur toutes les tables d'école**, contre D06 (§ 1.4).
 3. **Code d'activation haché** (§ 3).
