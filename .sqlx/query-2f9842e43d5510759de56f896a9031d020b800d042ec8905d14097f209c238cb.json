@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT bulletin_id, matiere_id, appreciation AS \"appreciation!\" FROM bulletin_ligne\n            WHERE bulletin_id = ANY($1) AND appreciation IS NOT NULL AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "bulletin_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bulletin_ligne",
+            "name": "bulletin_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "matiere_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bulletin_ligne",
+            "name": "matiere_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "appreciation!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulletin_ligne",
+            "name": "appreciation"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "2f9842e43d5510759de56f896a9031d020b800d042ec8905d14097f209c238cb"
+}

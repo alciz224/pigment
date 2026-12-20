@@ -103,6 +103,10 @@ pub const TABLES: &[Table] = &[
     t("ponderation", EcoleAnnee, Partout),
     t("evaluation", EcoleAnnee, Partout),
     t("note", EcoleAnnee, Partout),
+    t("reouverture_periode", EcoleAnnee, Partout),
+    t("bulletin", EcoleAnnee, Partout),
+    t("bulletin_ligne", EcoleAnnee, Partout),
+    t("distinction", EcoleAnnee, Partout),
 ];
 
 /// La déclaration d'une table, si elle existe.

@@ -1,0 +1,133 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.id, l.version, l.bulletin_id, l.libelle,\n                  (l.coefficient * 100)::int8 AS \"coefficient?\", (l.moyenne * 100)::int8 AS \"moyenne?\",\n                  l.compte_dans_moyenne, l.rang_matiere,\n                  (l.moyenne_classe_matiere * 100)::int8 AS \"moyenne_classe?\",\n                  l.enseignant_nom, l.appreciation\n             FROM bulletin_ligne l JOIN matiere m ON m.id = l.matiere_id\n            WHERE l.bulletin_id = ANY($1) AND l.deleted_at IS NULL\n            ORDER BY l.bulletin_id, m.code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bulletin_ligne",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bulletin_ligne",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "bulletin_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bulletin_ligne",
+            "name": "bulletin_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulletin_ligne",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "coefficient?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "moyenne?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "compte_dans_moyenne",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "bulletin_ligne",
+            "name": "compte_dans_moyenne"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "rang_matiere",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bulletin_ligne",
+            "name": "rang_matiere"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "moyenne_classe?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "enseignant_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulletin_ligne",
+            "name": "enseignant_nom"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "appreciation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulletin_ligne",
+            "name": "appreciation"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      false,
+      true,
+      null,
+      true,
+      true
+    ]
+  },
+  "hash": "486aeedb9701e4344ddcdca1d917350f4d9ad9ece0bfe57ad9e737a722ea024c"
+}

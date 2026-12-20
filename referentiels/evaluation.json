@@ -1,18 +1,66 @@
 {
   "version": "2026.1",
-  "note": "Les seuils de mention sont en pourcentage de la base de notation (D45) : 70 % vaut 14/20 comme 7/10.",
+  "note": "Les seuils de mention sont en pourcentage de la base de notation (D45) : 70 % vaut 14/20 comme 7/10. Les appréciations proposées sont une [HYPOTHÈSE] de rédaction : toujours modifiables (D160 v0.23).",
   "types_evaluation": [
-    { "code": "INTERRO", "libelle": "Interrogation" },
-    { "code": "DEVOIR", "libelle": "Devoir" },
-    { "code": "COMPO", "libelle": "Composition" },
-    { "code": "EXAMEN_BLANC", "libelle": "Examen blanc" }
+    {
+      "code": "INTERRO",
+      "libelle": "Interrogation"
+    },
+    {
+      "code": "DEVOIR",
+      "libelle": "Devoir"
+    },
+    {
+      "code": "COMPO",
+      "libelle": "Composition"
+    },
+    {
+      "code": "EXAMEN_BLANC",
+      "libelle": "Examen blanc"
+    }
   ],
   "mentions": [
-    { "code": "EXCELLENT", "libelle": "Excellent", "seuil_min": 90, "ordre": 1 },
-    { "code": "TB", "libelle": "Très bien", "seuil_min": 80, "ordre": 2 },
-    { "code": "B", "libelle": "Bien", "seuil_min": 70, "ordre": 3 },
-    { "code": "AB", "libelle": "Assez bien", "seuil_min": 60, "ordre": 4 },
-    { "code": "PASSABLE", "libelle": "Passable", "seuil_min": 50, "ordre": 5 },
-    { "code": "INSUFFISANT", "libelle": "Insuffisant", "seuil_min": 0, "ordre": 6 }
+    {
+      "code": "EXCELLENT",
+      "libelle": "Excellent",
+      "seuil_min": 90,
+      "ordre": 1,
+      "appreciation": "Excellent travail. Félicitations, continuez ainsi."
+    },
+    {
+      "code": "TB",
+      "libelle": "Très bien",
+      "seuil_min": 80,
+      "ordre": 2,
+      "appreciation": "Très bon travail. Continuez ainsi."
+    },
+    {
+      "code": "B",
+      "libelle": "Bien",
+      "seuil_min": 70,
+      "ordre": 3,
+      "appreciation": "Bon travail. Persévérez."
+    },
+    {
+      "code": "AB",
+      "libelle": "Assez bien",
+      "seuil_min": 60,
+      "ordre": 4,
+      "appreciation": "Assez bon travail. Peut mieux faire."
+    },
+    {
+      "code": "PASSABLE",
+      "libelle": "Passable",
+      "seuil_min": 50,
+      "ordre": 5,
+      "appreciation": "Résultats justes. Il faut redoubler d'efforts."
+    },
+    {
+      "code": "INSUFFISANT",
+      "libelle": "Insuffisant",
+      "seuil_min": 0,
+      "ordre": 6,
+      "appreciation": "Résultats insuffisants. Un travail sérieux est nécessaire."
+    }
   ]
 }

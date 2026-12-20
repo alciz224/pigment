@@ -110,6 +110,19 @@ enumeration!(
     }
 );
 
+enumeration!(
+    /// D43 : un bulletin annulé à la réouverture est gardé.
+    StatutBulletin, "statut du bulletin", "bulletin.statut" { Valide => "valide", Annule => "annule" }
+);
+
+enumeration!(
+    /// D160 : décidée par le conseil, jamais automatique.
+    TypeDistinction, "distinction", "distinction.type" {
+        Encouragements => "encouragements", Felicitations => "felicitations",
+        TableauHonneur => "tableau_honneur",
+    }
+);
+
 enumeration!(PorteeRole, "portée", "role.portee" { Plateforme => "plateforme", Ecole => "ecole" });
 
 enumeration!(

@@ -3,9 +3,12 @@
 //! Ordre des verrous : l'attribution (ou l'évaluation) en partage, puis la période en partage,
 //! puis les inscriptions en partage, puis les notes. La clôture d'une période (E2) verrouille
 //! la période pour modification : elle attend les saisies en cours, qui l'attendent ensuite.
+//! Pendant une réouverture (E2), la période reste clôturée mais la classe rouverte saisit.
 
+pub mod bulletins;
 pub mod lecture;
 pub mod notes;
+pub mod periodes;
 
 use domaine::annee::Centiemes;
 use domaine::id::{AnneeScolaireId, AttributionId, EvaluationId, PonderationId};
@@ -309,7 +312,7 @@ pub async fn creer_evaluation(
         .fetch_optional(&mut *tx)
         .await?
         .ok_or_else(hors_periode)?;
-        if p.cloturee {
+        if p.cloturee && !reouverture_en_cours(&mut tx, p.id, a.classe_id).await? {
             return Err(periode_cloturee());
         }
         let t = type_evaluation(&mut tx, &d.type_evaluation).await?;
@@ -362,6 +365,7 @@ struct EvaluationLue {
     annee_scolaire_id: Uuid,
     calendrier_id: Uuid,
     calendrier_periode_id: Uuid,
+    classe_id: Uuid,
     type_evaluation_id: Uuid,
     enseignant_actuel: Uuid,
 }
@@ -372,7 +376,7 @@ async fn evaluation_verrouillee(
     evaluation: EvaluationId,
 ) -> Result<EvaluationLue, Erreur> {
     let e = sqlx::query!(
-        "SELECT e.annee_scolaire_id, e.calendrier_id, e.calendrier_periode_id,
+        "SELECT e.annee_scolaire_id, e.calendrier_id, e.calendrier_periode_id, e.classe_id,
                 e.type_evaluation_id, a.enseignant_id
            FROM evaluation e JOIN attribution a ON a.id = e.attribution_id
           WHERE e.id = $1 AND e.ecole_id = $2 AND e.deleted_at IS NULL FOR UPDATE OF e",
@@ -388,23 +392,46 @@ async fn evaluation_verrouillee(
         annee_scolaire_id: e.annee_scolaire_id,
         calendrier_id: e.calendrier_id,
         calendrier_periode_id: e.calendrier_periode_id,
+        classe_id: e.classe_id,
         type_evaluation_id: e.type_evaluation_id,
         enseignant_actuel: e.enseignant_id,
     })
 }
 
-/// La période de l'évaluation, verrouillée en partage : refusée si elle est clôturée.
-async fn periode_ouverte(cx: &mut PgConnection, periode: Uuid) -> Result<(Date, Date), Erreur> {
+/// La période de l'évaluation, verrouillée en partage : refusée si elle est clôturée, sauf
+/// réouverture en cours pour la classe (D43), lue elle aussi verrouillée en partage.
+pub(crate) async fn periode_ouverte(
+    cx: &mut PgConnection,
+    periode: Uuid,
+    classe: Uuid,
+) -> Result<(Date, Date), Erreur> {
     let p = sqlx::query!(
         "SELECT date_debut, date_fin, cloturee FROM calendrier_periode WHERE id = $1 FOR SHARE",
         periode
     )
     .fetch_one(&mut *cx)
     .await?;
-    if p.cloturee {
+    if p.cloturee && !reouverture_en_cours(cx, periode, classe).await? {
         return Err(periode_cloturee());
     }
     Ok((p.date_debut, p.date_fin))
+}
+
+async fn reouverture_en_cours(
+    cx: &mut PgConnection,
+    periode: Uuid,
+    classe: Uuid,
+) -> Result<bool, Erreur> {
+    Ok(sqlx::query_scalar!(
+        "SELECT id FROM reouverture_periode
+          WHERE calendrier_periode_id = $1 AND classe_id = $2 AND fermee_le IS NULL
+            AND deleted_at IS NULL FOR SHARE",
+        periode,
+        classe
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .is_some())
 }
 
 /// Renvoie la nouvelle version.
@@ -422,7 +449,7 @@ pub async fn modifier_evaluation(
         let e = evaluation_verrouillee(&mut tx, ctx, evaluation).await?;
         exiger_droit_sur(&mut tx, ctx, e.enseignant_actuel).await?;
         annee_ouverte(&mut tx, ctx, e.annee_scolaire_id).await?;
-        let (debut, fin) = periode_ouverte(&mut tx, e.calendrier_periode_id).await?;
+        let (debut, fin) = periode_ouverte(&mut tx, e.calendrier_periode_id, e.classe_id).await?;
         if m.date < debut || m.date > fin {
             return Err(Erreur::validation(
                 "EVALUATION_HORS_PERIODE",
@@ -486,7 +513,7 @@ pub async fn supprimer_evaluation(
         let e = evaluation_verrouillee(&mut tx, ctx, evaluation).await?;
         exiger_droit_sur(&mut tx, ctx, e.enseignant_actuel).await?;
         annee_ouverte(&mut tx, ctx, e.annee_scolaire_id).await?;
-        periode_ouverte(&mut tx, e.calendrier_periode_id).await?;
+        periode_ouverte(&mut tx, e.calendrier_periode_id, e.classe_id).await?;
         let notee = sqlx::query_scalar!(
             r#"SELECT EXISTS (SELECT 1 FROM note WHERE evaluation_id = $1 AND deleted_at IS NULL) AS "existe!""#,
             evaluation.0

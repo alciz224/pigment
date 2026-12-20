@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.classe_id, c.nom, r.motif, u.prenom || ' ' || u.nom AS \"par!\",\n                  r.ouverte_le, r.fermee_le\n             FROM reouverture_periode r\n             JOIN classe c ON c.id = r.classe_id\n             JOIN utilisateur u ON u.id = r.ouverte_par\n            WHERE r.calendrier_periode_id = $1 AND r.ecole_id = $2 AND r.deleted_at IS NULL\n            ORDER BY r.fermee_le IS NOT NULL, r.ouverte_le DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "reouverture_periode",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "reouverture_periode",
+            "name": "classe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "motif",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reouverture_periode",
+            "name": "motif"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "par!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "ouverte_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "reouverture_periode",
+            "name": "ouverte_le"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "fermee_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "reouverture_periode",
+            "name": "fermee_le"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      true
+    ]
+  },
+  "hash": "cefaeffaadf1c54f48c697e5269d7d3c82079903300c3329480e3b40c7052d12"
+}

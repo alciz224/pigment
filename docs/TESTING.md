@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à T2 évaluations E1) — 168 tests, tous réussis le 2026-12-20
+## Tests en place (phases 4 à T2 évaluations E2) — 177 tests, tous réussis le 2026-12-20
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -39,6 +39,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 | `coeur/tests/doublons.rs` (8) | Avertissement `DOUBLON_POSSIBLE` à l'inscription (avec le matricule) ; recherche (homonymes nés un autre jour ignorés, niveau et critères, paire ordonnée, rien de réécrit) ; écart définitif ; **fusion** sur deux années dont une clôturée (inscriptions rattachées, une seule par année, tuteurs recopiés avec un seul contact principal, matricule et compte, choix nettoyés, trace, fiche fusionnée gardée) ; année clôturée fermée hors fusion (autre colonne, insertion, réglage limité à la transaction) ; refus (permissions, matricule national, fiche corrigée, choix vide) sans rien écrire ; secrétariat autorisé ; **concurrence** : deux recherches (3 tours), fusion pendant une réinscription (6 délais), deux fusions sur trois fiches (3 tours) |
 | `domaine/evaluation` (10) | Note vérifiée (valeur requise ou interdite, barème, absent justifié et dispense refusés jusqu'à T4) ; inscrit à la date ; moyenne de matière pondérée ramenée à la base, absent = 0, hors moyenne ignorée ; moyenne générale coefficientée ; moyenne annuelle ; arrondi au centième ; rangs ex æquo jugés sur l'arrondi (1, 2, 2, 4) ; mention sur la moyenne arrondie ; résumé de classe |
 | `coeur/tests/evaluation.rs` (9) | Pondérations (poids positif, changé sur la même ligne, retrait refusé si utilisée) et **reconduction** à l'année suivante ; évaluation : période déduite de la date, hors période, type non pondéré (sauf hors moyenne), type inconnu, auteur et appareil ; modification (version, barème jamais sous une note) ; suppression seulement sans note ; **droits** (ses matières, pas celles du collègue, comptable rien, censeur tout, enseignant remplacé n'écrit plus) ; **saisie** à succès partiel (barème, doublon, autre classe, hors inscription, valeur requise, interdite, invalide, justification et dispense inconnues, version), feuille alphabétique, « non saisie » efface ; **moyennes provisoires calculées à la main** (10 et 13 → 11 ; 16 et absent → 10,67 ; non classé ; rangs, mentions, classe) ; inscription notée : déplacement et retrait refusés (cœur et base), matière évaluée non retirable ; refus de la base (statuts, barème, cohérence, doublon, période, période clôturée) ; **concurrence** : deux saisies de la même note (5 tours), note pendant un déplacement (6 délais) |
+| `coeur/tests/bulletins.rs` (9) | **Clôture** : notes non saisies par matière (élève parti compris), confirmation exigée, bulletins des seuls élèves présents le dernier jour, valeurs figées **calculées à la main** (11 et 10,67 ; rangs, effectif classé, moyennes de classe et par matière, mention, appréciation proposée non écrite, enseignant), non classé sans rang ; figé malgré un changement de coefficient ou de nom ; période fermée (note, évaluation, déclôture, dates) ; refus de la base (figé, annulé, naissance hors période fermée) ; **appréciations** (matière par son enseignant, générale par le titulaire, version, effacement, censeur, lecture refusée hors de ses classes, année clôturée) ; **distinctions** (avant et après clôture, copie suivie, retrait, hors classe, permission) ; **réouverture** (directeur seul, motif, bulletins annulés et gardés, autre classe intacte, saisie permise dans la seule classe rouverte, nouveaux bulletins recalculés à la main : 17,89 très bien, rangs refaits, appréciation reprise, fermeture unique) ; **concurrence** : deux clôtures, note pendant la clôture, note pendant la fermeture (10 tours), appréciation pendant une réouverture (8 tours, deux issues), deux réouvertures (3 tours) |
 | `coeur/tests/enumerations.rs` (3) | Chaque énumération du domaine a exactement les valeurs du CHECK de sa colonne ; type de salle du programme aligné sur celui des salles ; sexe de l'élève aligné sur celui de l'enseignant |
 | `coeur/tests/referentiels.rs` (5) | Premier chargement complet (comptes par table) ; rechargement sans aucune écriture ni ligne de journal ; libellé modifié → version 2 ; code retiré désactivé (D05), lien retiré supprimé logiquement, puis retour sous le même identifiant ; chargement refusé = rien d'écrit ; **cloud et école ont les mêmes identifiants** |
 | `domaine/connexion` (4, inclus dans les 21 du domaine) | Ordre des refus de connexion ; inconnu et mot de passe faux indiscernables ; identifiants normalisés ; mot de passe et code d'activation |
@@ -79,6 +80,17 @@ ligne au chargement, deux tests de `referentiels.rs` **échouent**.
   deux d'écart (test des effectifs égaux) ;
 - sans le verrou des classes dans `placer_plusieurs`, deux homonymes placés en même temps
   restent tous deux sans numéro (3 fois sur 3).
+
+**Contre-épreuves de E2 (faites le 2026-12-20) :**
+- sans le verrou du bulletin dans `apprecier_bulletin`, une appréciation écrite pendant une
+  réouverture rend `MODIFIEE_ENTRE_TEMPS` au lieu de `BULLETIN_ANNULE` (2 fois sur 3) ;
+- sans aucun verrou partagé sur la période et la réouverture (cœur et déclencheur), une note
+  saisie pendant la fermeture manque au nouveau bulletin (3 fois sur 3) ; les verrous du cœur
+  seuls, ou ceux du déclencheur seuls, suffisent (3 fois sur 3) : les deux sont gardés ;
+- **non démontrée** : sans le verrou de la période dans `cloturer_periode`, deux clôtures
+  simultanées restent justes (le verrou de ligne de l'`UPDATE` et le rejeu après interblocage
+  les départagent) ; le verrou est gardé pour que le contrôle « déjà clôturée » et le décompte
+  des notes manquantes lisent l'état verrouillé.
 
 **Contre-épreuves des évaluations E1 (faites le 2026-12-20) :**
 - sans `ON CONFLICT … DO NOTHING` à l'insertion d'une note, deux saisies simultanées font

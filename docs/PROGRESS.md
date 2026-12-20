@@ -98,6 +98,17 @@
   `retirer_attribution`, et les lectures. Garde `ROLE_ENSEIGNANT_LIE` (validée).
 - 93 tests (23 ajoutés), 6 contre-épreuves de T1. D-017.
 
+## Fait (tranche T2 évaluations, sous-étape E2 : clôture, bulletins, réouverture) — compilé et testé
+- Migration `commun/20261220091000_bulletin.sql` : `reouverture_periode`, `bulletin`,
+  `bulletin_ligne`, `distinction` ; période clôturée protégée ; saisie permise pendant une
+  réouverture de la classe ; bulletin figé (seules les appréciations changent).
+- `coeur::evaluation::periodes` : `preparer_cloture`, `cloturer_periode` (bulletins de toutes
+  les classes du cycle), `rouvrir_periode`, `fermer_reouverture`.
+- `coeur::evaluation::bulletins` : `apprecier_bulletin`, `apprecier_matiere`,
+  `accorder_distinction`, `retirer_distinction` ; lectures `bulletins`, `bulletin`,
+  `reouvertures`.
+- 177 tests (9 ajoutés), 2 contre-épreuves démontrées, 1 non démontrée. D-022 à valider.
+
 ## Fait (tranche T2 évaluations, sous-étape E1 : pondérations, évaluations, notes) — compilé et testé
 - Migration `commun/20261220090900_evaluation.sql` : `type_evaluation`, `mention` (référentiels
   nationaux, `referentiels/evaluation.json`), `ponderation`, `evaluation`, `note` ; déclencheurs
@@ -148,8 +159,8 @@
 - Une inscription notée ne change plus de classe : le changement de classe en cours d'année avec notes viendra en E3 (inscription liée).
 - Recherche de tuteurs : sans accents côté saisie, mais les noms en base gardent les leurs
   (« aissatou » ne trouve pas « Aïssatou ») ; à revoir avec S3 (clé de recherche des tuteurs).
-- Clôture des périodes, réouvertures, retrait d'un cycle et suppression d'un calendrier : pas
-  encore de service (tranches de l'évaluation).
+- Retrait d'un cycle et suppression d'un calendrier : pas encore de service.
+- Une réouverture de période ne signale pas encore les décisions de fin d'année à revoir (E3).
 - Le conteneur est éphémère : relancer `./scripts/dev-db.sh` à chaque session
   (et réinstaller sqlx-cli si le script de setup de l'environnement n'est pas en place).
 
@@ -158,6 +169,7 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**T2, sous-étape E2** : clôture d'une période (bulletins figés, lignes de bulletin),
-appréciations, distinctions, réouverture tracée. Puis E3 : décisions de fin d'année,
-réinscription guidée, changement de classe avec notes, critère « niveau scolaire ».
+**T2, sous-étape E3** : décisions de fin d'année (moyenne et rang annuels figés), réinscription
+guidée, clôture de l'année (décisions et périodes clôturées), changement de classe après des
+notes (inscription liée), critère « niveau scolaire » de la répartition. Avant : validation
+de D-022.

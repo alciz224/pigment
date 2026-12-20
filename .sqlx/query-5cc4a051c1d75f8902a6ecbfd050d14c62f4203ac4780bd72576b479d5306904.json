@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE distinction SET type = $2, motif = $3, accordee_par = $4,\n                                            modifie_par = $4, appareil_id = $5\n                      WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5cc4a051c1d75f8902a6ecbfd050d14c62f4203ac4780bd72576b479d5306904"
+}

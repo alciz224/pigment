@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT i.classe_id AS \"classe!\" FROM bulletin b\n                 JOIN inscription i ON i.id = b.inscription_id\n                WHERE b.calendrier_periode_id = $1 AND b.statut = 'annule'\n                  AND i.classe_id IS NOT NULL AND i.deleted_at IS NULL\n                  AND NOT EXISTS (SELECT 1 FROM bulletin v WHERE v.inscription_id = b.inscription_id\n                                    AND v.calendrier_periode_id = $1 AND v.statut = 'valide'\n                                    AND v.deleted_at IS NULL)\n                  AND NOT EXISTS (SELECT 1 FROM reouverture_periode o\n                                   WHERE o.calendrier_periode_id = $1 AND o.classe_id = i.classe_id\n                                     AND o.fermee_le IS NULL AND o.deleted_at IS NULL)\n               UNION SELECT $2::uuid\n               ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "classe!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c4113a1b3147829c17e466fff6356a7d32647b4ba22e22931d907fc49dade1e9"
+}

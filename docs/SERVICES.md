@@ -484,3 +484,70 @@ Modèle : `DATA_MODEL.md` § 9 (D-021). Référence : `core/evaluation.py`, `cor
 #### Hypothèses E1
 - **[HYPOTHÈSE]** `moyennes_provisoires` réservées à `evaluation.gerer_toutes` ; l'enseignant
   voit sa feuille de notes.
+
+### Sous-étape E2 — clôture, bulletins, appréciations, distinctions, réouverture
+
+Verrou commun : tout ce qui change l'état d'une période (clôture, réouverture ouverte ou
+fermée) verrouille la ligne `calendrier_periode` en écriture (`FOR NO KEY UPDATE`) ; toute
+écriture d'évaluation, de note ou de distinction la verrouille en partage. Une clôture attend
+donc les saisies en cours, et les saisies suivantes voient la période clôturée.
+
+#### `preparer_cloture` — `periode.cloturer` (lecture)
+- Entrée : période (du calendrier). Rend les notes « non saisie » par classe et matière, et le
+  nombre d'élèves qui recevront un bulletin. N'écrit rien.
+
+#### `cloturer_periode` — `periode.cloturer` (D43, D44, D45, D-021)
+- Entrée : période, `confirmer` (booléen).
+- Refus : année clôturée (`ANNEE_CLOTUREE`), période déjà clôturée (`PERIODE_CLOTUREE`) ;
+  notes non saisies sans confirmation (`NOTES_NON_SAISIES`, avec le nombre) — la référence
+  demande de « confirmer pour clôturer malgré tout ».
+- Écrit : `cloturee = vrai`, puis pour **chaque classe du cycle** un bulletin par élève
+  présent dans la classe **à la date de fin de la période** (entré au plus tard ce jour, sorti
+  au plus tôt ce jour), avec ses lignes par matière ; valeurs **copiées** (base, moyennes
+  arrondies, rangs, effectif classé, moyennes de classe, mention, distinction, nom de
+  l'enseignant actuel de chaque matière). Même calcul que les moyennes provisoires.
+- Résultat : nombre de bulletins, notes non saisies signalées.
+- **[HYPOTHÈSE]** La clôture est permise avant la date de fin (conseil de classe quelques
+  jours avant) ; l'ordre des périodes n'est pas imposé.
+- **[ADAPTATION]** Les compteurs d'absences, retards, conduite et exclusion du bulletin de la
+  référence viendront avec T4 et T7 (colonnes ajoutées alors, pas d'avance).
+
+#### `apprecier_bulletin`, `apprecier_matiere` — `bulletin.apprecier_siennes` ou `_toutes`
+- Générale : le **titulaire** de la classe du bulletin ; matière : l'enseignant **actuel** de
+  la matière dans cette classe. Texte vide = effacé. Version vérifiée.
+- Refus : bulletin annulé (`BULLETIN_ANNULE`), année clôturée (`ANNEE_CLOTUREE`).
+- Base : seules les appréciations (et la copie de la distinction, le statut valide → annulé)
+  changent sur un bulletin (`BULLETIN_FIGE`).
+- Appréciation **proposée** d'après la mention (champ de lecture), jamais écrite d'office.
+  **[HYPOTHÈSE]** Les phrases sont dans le référentiel national `evaluation.json`.
+
+#### `accorder_distinction`, `retirer_distinction` — `distinction.accorder` (D160)
+- Entrée : inscription, période, type (`encouragements`, `felicitations`,
+  `tableau_honneur`), motif facultatif. Une par élève et période : accorder de nouveau
+  change le type.
+- Élève réparti dans une classe du cycle de la période (`DISTINCTION_HORS_CLASSE`).
+- **[HYPOTHÈSE]** Permise avant ou après la clôture, tant que l'année est ouverte : si un
+  bulletin valide existe, sa copie est mise à jour ; jamais automatique.
+
+#### `rouvrir_periode` — `reouverture.ouvrir`, verrouillée au directeur (D43, D46)
+- Entrée : période, classe, motif (obligatoire).
+- Refus : période non clôturée (`PERIODE_NON_CLOTUREE`), classe d'un autre cycle ou d'une
+  autre année (`CLASSE_AUTRE_CYCLE`), réouverture déjà en cours (`REOUVERTURE_EN_COURS`),
+  année clôturée.
+- Écrit : bulletins valides de la classe pour cette période **annulés** (et ceux des élèves
+  venus de cette classe vers une autre classe de l'école, D46 (2)), puis la réouverture.
+- Pendant la réouverture : évaluations et notes de **cette classe** de nouveau permises.
+
+#### `fermer_reouverture` — `reouverture.fermer` (D46)
+- Refus : déjà fermée (`REOUVERTURE_FERMEE`).
+- Écrit : fermeture, puis **nouveaux bulletins** pour les élèves dont le bulletin a été
+  annulé (rangs recalculés dans leur classe ; les autres classes ne bougent pas).
+- **[HYPOTHÈSE]** Les appréciations du bulletin annulé sont reprises sur le nouveau.
+- Décisions de fin d'année à revoir : signalées en E3 (elles n'existent pas encore).
+
+#### Lectures
+- `bulletins(classe, periode)` : bulletins valides de la classe, ordre alphabétique ;
+  `bulletin(id)` : détail avec lignes et appréciation proposée. **[HYPOTHÈSE]** Lisibles avec
+  `bulletin.apprecier_toutes` ou `periode.cloturer`, ou `bulletin.apprecier_siennes` pour une
+  classe où l'on enseigne ou dont on est titulaire.
+- `reouvertures(periode)` : réouvertures de la période, en cours d'abord.

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bulletin_ligne (id, ecole_id, annee_scolaire_id, bulletin_id, matiere_id,\n                                     programme_id, libelle, coefficient, moyenne, compte_dans_moyenne,\n                                     rang_matiere, moyenne_classe_matiere, enseignant_nom,\n                                     appreciation, modifie_par, appareil_id)\n         SELECT u.id, $1, $2, u.bulletin, u.matiere, u.programme, u.libelle, u.coefficient / 100.0,\n                u.moyenne / 100.0, u.moyenne IS NOT NULL, u.rang, u.moyenne_classe / 100.0,\n                u.enseignant, u.appreciation, $3, $4\n           FROM UNNEST($5::uuid[], $6::uuid[], $7::uuid[], $8::uuid[], $9::text[], $10::int8[],\n                       $11::int8[], $12::int4[], $13::int8[], $14::text[], $15::text[])\n                AS u(id, bulletin, matiere, programme, libelle, coefficient, moyenne, rang,\n                     moyenne_classe, enseignant, appreciation)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "UuidArray",
+        "UuidArray",
+        "UuidArray",
+        "UuidArray",
+        "TextArray",
+        "Int8Array",
+        "Int8Array",
+        "Int4Array",
+        "Int8Array",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5f8cf9ebfb561e773dd3a41247390f03d8ded9482d4a60654542032273f88238"
+}

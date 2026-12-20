@@ -125,6 +125,8 @@ pub struct MentionFichier {
     /// Pourcentage de la base de notation (D45).
     pub seuil_min: f64,
     pub ordre: i16,
+    /// Phrase proposée sur le bulletin, toujours modifiable.
+    pub appreciation: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -601,6 +603,10 @@ async fn charger_dans(cx: &mut PgConnection, r: &Referentiels) -> Result<Bilan, 
             Colonne::Texte("libelle", col(&e.mentions, |x| x.libelle.clone())),
             Colonne::Reel("seuil_min", col(&e.mentions, |x| x.seuil_min)),
             Colonne::Petit("ordre", col(&e.mentions, |x| x.ordre)),
+            Colonne::Texte(
+                "appreciation_proposee",
+                col(&e.mentions, |x| x.appreciation.clone()),
+            ),
         ]
     );
 

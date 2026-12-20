@@ -36,6 +36,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 31. Une trace enregistre la valeur **retenue** (nettoyée), pas la saisie brute. (E-043)
 32. Contre-épreuve compilée avec la base : la même `DATABASE_URL` (`school_compile`) pour compiler **et** lancer ; l'URL d'une base vide recompile les macros contre elle et tout casse. (E-044)
 33. Une table citée dans un test se vérifie dans les migrations avant d'écrire la requête. (E-045)
+34. Contre-épreuve : vérifier que la modification a pris (`assert` sur le texte remplacé, ou `diff`) avant de conclure qu'une protection est inutile ; éditer par script Python, pas par `sed`. (E-047)
+35. Test de concurrence : faire partir **chaque côté le premier** selon les tours, et vérifier (une fois, à la main) que chaque issue se produit ; sinon la course n'est jamais jouée. Quand l'action ne se répète pas (clôture), la rejouer par un cycle (réouverture puis fermeture). (E-048)
 
 ## Journal
 
@@ -298,3 +300,21 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : `the following explicit lifetimes could be elided: 'a` sur `mention_de`, puis `useless use of format!` dans un test.
 - Correction : durée de vie élidée ; `String::from`.
 - Parade : écrire la signature sans durée de vie quand une seule référence entre.
+
+### E-047 · 2026-12-20 · Outils · Contre-épreuve sans effet
+- Symptôme : sans le verrou de clôture, le test passait encore.
+- Cause : le `sed` n'avait rien remplacé (motif avec `$1`) ; le code testé était intact.
+- Correction : remplacement par script Python avec `assert` sur le motif.
+- Parade : règle 34.
+
+### E-048 · 2026-12-20 · Concurrence · Course jamais jouée
+- Symptôme : sans le verrou du bulletin, `appreciation_pendant_une_reouverture` passait ; sans les verrous de la période, `note_pendant_la_cloture` aussi.
+- Cause : l'appréciation (rapide) finissait toujours avant la réouverture ; une clôture ne se joue qu'une fois par période (deux tours seulement).
+- Correction : attentes alternées des deux côtés (les deux issues observées) ; nouveau test `note_pendant_la_fermeture` (10 tours par réouverture et fermeture). Contre-épreuves alors en échec 2 fois sur 3 et 3 fois sur 3.
+- Parade : règle 35.
+
+### E-049 · 2026-12-20 · Tests · Préparation refusée par la base
+- Symptôme : `PASSAGE_DE_STATUT_INTERDIT` en clôturant l'année par SQL dans un test ; `INTEGRITE` attendu `BULLETINS_NON_ANNULES`.
+- Cause : l'année passe par `en_cours` avant `cloturee` ; la famille Intégrité rend toujours le code générique `INTEGRITE`.
+- Correction : deux mises à jour ; attente `INTEGRITE`.
+- Parade : un état de test se construit par les mêmes passages que le vrai.

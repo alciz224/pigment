@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.programme_id, b.annee_scolaire_id, b.classe_id, b.statut\n               FROM bulletin_ligne l JOIN bulletin b ON b.id = l.bulletin_id\n              WHERE l.id = $1 AND l.ecole_id = $2 AND l.deleted_at IS NULL\n                FOR UPDATE OF l FOR SHARE OF b",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "programme_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bulletin_ligne",
+            "name": "programme_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "classe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "statut"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5bf58f38a3097177ea54d9212960f908ca35fa33cf5b17738020bec92c8337d8"
+}

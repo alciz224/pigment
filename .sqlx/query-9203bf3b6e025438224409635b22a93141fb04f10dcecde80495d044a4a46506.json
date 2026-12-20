@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT i.id, e.nom, e.prenom, i.suffixe_homonyme\n           FROM inscription i JOIN eleve e ON e.id = i.eleve_id\n          WHERE i.classe_id = $1 AND i.statut = 'inscrit' AND i.deleted_at IS NULL\n          ORDER BY e.nom_recherche, i.suffixe_homonyme NULLS FIRST, i.id",
+  "query": "SELECT i.id, e.nom, e.prenom, i.suffixe_homonyme\n           FROM inscription i JOIN eleve e ON e.id = i.eleve_id\n          WHERE i.classe_id = $1 AND i.deleted_at IS NULL\n            AND CASE WHEN $2::date IS NULL THEN i.statut = 'inscrit'\n                     ELSE i.date_entree <= $2 AND (i.date_sortie IS NULL OR i.date_sortie >= $2) END\n          ORDER BY e.nom_recherche, i.suffixe_homonyme NULLS FIRST, i.id",
   "describe": {
     "columns": [
       {
@@ -50,7 +50,8 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Date"
       ]
     },
     "nullable": [
@@ -60,5 +61,5 @@
       true
     ]
   },
-  "hash": "38ecb5e7119d99f7b76b199db0edce0347454aea282a22a55d9e2f6b95a700e2"
+  "hash": "9203bf3b6e025438224409635b22a93141fb04f10dcecde80495d044a4a46506"
 }

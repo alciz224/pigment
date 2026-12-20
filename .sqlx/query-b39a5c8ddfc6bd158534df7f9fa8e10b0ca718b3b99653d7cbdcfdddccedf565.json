@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM reouverture_periode\n          WHERE calendrier_periode_id = $1 AND classe_id = $2 AND fermee_le IS NULL\n            AND deleted_at IS NULL FOR SHARE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "reouverture_periode",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b39a5c8ddfc6bd158534df7f9fa8e10b0ca718b3b99653d7cbdcfdddccedf565"
+}

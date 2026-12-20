@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.nom, m.libelle, count(*) AS \"nombre!\"\n             FROM evaluation e\n             JOIN classe c ON c.id = e.classe_id\n             JOIN attribution a ON a.id = e.attribution_id\n             JOIN programme p ON p.id = a.programme_id\n             JOIN matiere m ON m.id = p.matiere_id\n             JOIN inscription i ON i.classe_id = e.classe_id AND i.deleted_at IS NULL\n                               AND e.date >= i.date_entree\n                               AND (i.date_sortie IS NULL OR e.date <= i.date_sortie)\n            WHERE e.calendrier_periode_id = $1 AND e.deleted_at IS NULL\n              AND NOT EXISTS (SELECT 1 FROM note n WHERE n.evaluation_id = e.id\n                                AND n.inscription_id = i.id AND n.deleted_at IS NULL)\n            GROUP BY c.id, c.nom, m.libelle, m.code\n            ORDER BY c.nom, m.code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "nombre!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "435d7cf0d992384974189b225d9d74aad918562cd5ef6cd0cf99883c08c13f35"
+}

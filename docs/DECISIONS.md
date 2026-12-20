@@ -249,6 +249,22 @@ Adaptations validées le 2026-12-20 :
 - Pondérations **reconduites** à l'ouverture de l'année suivante, comme le programme.
 - Distinctions (D160) en T2 ; note de conduite en T7.
 
+## D-022 · 2026-12-20 · PROPOSÉE (à valider) — hypothèses de E2 (clôture et bulletins)
+Règles reprises : D43, D44, D45, D46, D160 (référence). Choix faits faute de règle :
+1. La clôture est permise **avant la date de fin** de la période (conseil de classe quelques
+   jours avant) ; l'ordre des périodes n'est pas imposé.
+2. Le bulletin va aux élèves **présents dans la classe le dernier jour** de la période (entrés
+   au plus tard ce jour, sortis au plus tôt ce jour), même s'ils sont partis depuis.
+3. Une distinction s'accorde **avant ou après** la clôture, tant que l'année est ouverte ; le
+   bulletin valide reçoit la copie.
+4. Après une réouverture, les **appréciations** du bulletin annulé sont **reprises** sur le
+   nouveau.
+5. Lecture des bulletins : direction et censeur (`bulletin.apprecier_toutes`,
+   `periode.cloturer`), l'enseignant pour une classe où il enseigne ou dont il est titulaire.
+6. Phrases d'appréciation proposées par mention dans `referentiels/evaluation.json`
+   (modifiables, jamais imposées).
+7. Compteurs d'absences, retards, conduite et exclusion du bulletin : ajoutés avec T4 et T7.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

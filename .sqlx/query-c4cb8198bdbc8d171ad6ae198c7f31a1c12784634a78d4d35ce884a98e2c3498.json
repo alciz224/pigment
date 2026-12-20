@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE reouverture_periode SET fermee_par = $2, fermee_le = now(), modifie_par = $2,\n                                            appareil_id = $3\n              WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c4cb8198bdbc8d171ad6ae198c7f31a1c12784634a78d4d35ce884a98e2c3498"
+}

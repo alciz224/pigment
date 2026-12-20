@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT inscription_id FROM bulletin\n          WHERE inscription_id = ANY($1) AND calendrier_periode_id = $2\n            AND statut = 'valide' AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "inscription_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4cdad986e9bdb16f22b03620c4ef835fb9425a3cb5e3b696339f13661df44ca0"
+}

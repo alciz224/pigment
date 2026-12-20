@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM attribution a JOIN enseignant n ON n.id = a.enseignant_id\n                                   WHERE a.classe_id = $1 AND a.programme_id = $2\n                                     AND a.deleted_at IS NULL AND n.utilisateur_id = $3)\n                          AS \"oui!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oui!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "41e9e17d02347711a415aa7cc73d57d4591dbcd710e434eff7ce7f678a590886"
+}

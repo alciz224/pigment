@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT calendrier_periode_id, classe_id FROM reouverture_periode\n              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "calendrier_periode_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "reouverture_periode",
+            "name": "calendrier_periode_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "reouverture_periode",
+            "name": "classe_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "156e38888c6588b40aa0339692889b42ad534e27e9d418bf15b33c42bfa74369"
+}

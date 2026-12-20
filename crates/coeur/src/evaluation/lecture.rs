@@ -193,6 +193,8 @@ pub struct ResultatEleve {
     pub moyenne_generale: Option<Centiemes>,
     pub rang: Option<u32>,
     pub mention: Option<String>,
+    #[serde(skip)]
+    pub mention_id: Option<Uuid>,
     /// Évaluations de la classe passées pendant l'inscription de l'élève, sans note.
     pub notes_non_saisies: u32,
 }
@@ -209,7 +211,9 @@ pub struct ResultatsDeClasse {
     pub moyennes_matieres: BTreeMap<Uuid, Option<Centiemes>>,
 }
 
-/// Le calcul complet d'une classe pour une période, sur les élèves inscrits dans la classe.
+/// Le calcul complet d'une classe pour une période, sur les élèves inscrits dans la classe
+/// aujourd'hui, ou présents dans la classe le jour `presents_le` (le bulletin : la fin de la
+/// période).
 /// Les notes sont celles de **toute la chaîne d'inscriptions** de l'année (D33), rattachées
 /// par matière et par période nationale ; coefficients et poids sont ceux de la classe.
 pub(crate) async fn resultats_de_la_classe(
@@ -217,6 +221,7 @@ pub(crate) async fn resultats_de_la_classe(
     ctx: &Contexte,
     classe: ClasseId,
     periode: CalendrierPeriodeId,
+    presents_le: Option<Date>,
 ) -> Result<ResultatsDeClasse, Erreur> {
     let c = sqlx::query!(
         r#"SELECT c.annee_scolaire_id, c.niveau_id, c.serie_id, k.id AS calendrier_id,
@@ -271,24 +276,32 @@ pub(crate) async fn resultats_de_la_classe(
     .into_iter()
     .map(|p| (p.type_evaluation_id, Centiemes::depuis_centiemes(p.poids)))
     .collect();
-    let paliers: Vec<Palier> = sqlx::query!(
-        r#"SELECT code, libelle, (seuil_min * 100)::int8 AS "seuil!" FROM mention
+    let mentions = sqlx::query!(
+        r#"SELECT id, code, libelle, (seuil_min * 100)::int8 AS "seuil!" FROM mention
             WHERE actif AND deleted_at IS NULL ORDER BY ordre"#
     )
-    .map(|m| Palier {
-        code: m.code,
-        libelle: m.libelle,
-        seuil_min: Centiemes::depuis_centiemes(m.seuil),
-    })
     .fetch_all(&mut *cx)
     .await?;
+    let id_mention: BTreeMap<String, Uuid> =
+        mentions.iter().map(|m| (m.code.clone(), m.id)).collect();
+    let paliers: Vec<Palier> = mentions
+        .into_iter()
+        .map(|m| Palier {
+            code: m.code,
+            libelle: m.libelle,
+            seuil_min: Centiemes::depuis_centiemes(m.seuil),
+        })
+        .collect();
 
     let eleves = sqlx::query!(
         "SELECT i.id, e.nom, e.prenom, i.suffixe_homonyme
            FROM inscription i JOIN eleve e ON e.id = i.eleve_id
-          WHERE i.classe_id = $1 AND i.statut = 'inscrit' AND i.deleted_at IS NULL
+          WHERE i.classe_id = $1 AND i.deleted_at IS NULL
+            AND CASE WHEN $2::date IS NULL THEN i.statut = 'inscrit'
+                     ELSE i.date_entree <= $2 AND (i.date_sortie IS NULL OR i.date_sortie >= $2) END
           ORDER BY e.nom_recherche, i.suffixe_homonyme NULLS FIRST, i.id",
-        classe.0
+        classe.0,
+        presents_le as Option<Date>
     )
     .fetch_all(&mut *cx)
     .await?;
@@ -390,6 +403,8 @@ pub(crate) async fn resultats_de_la_classe(
                 moyenne_generale: g.map(arrondir),
                 rang: None,
                 mention: mention_de(g, base, &paliers).map(|p| p.libelle.clone()),
+                mention_id: mention_de(g, base, &paliers)
+                    .and_then(|p| id_mention.get(&p.code).copied()),
                 notes_non_saisies: manquantes.get(&e.id).copied().unwrap_or(0) as u32,
             }
         })
@@ -452,5 +467,5 @@ pub async fn moyennes_provisoires(
     droits::de(&mut cx, ctx)
         .await?
         .exiger("evaluation.gerer_toutes")?;
-    resultats_de_la_classe(&mut cx, ctx, classe, periode).await
+    resultats_de_la_classe(&mut cx, ctx, classe, periode, None).await
 }

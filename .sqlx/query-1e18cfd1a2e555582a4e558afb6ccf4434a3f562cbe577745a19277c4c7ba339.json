@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.cycle_id AS \"cycle?\" FROM inscription i\n                 LEFT JOIN classe c ON c.id = i.classe_id\n                WHERE i.id = $1 AND i.ecole_id = $2 AND i.annee_scolaire_id = $3\n                  AND i.deleted_at IS NULL FOR SHARE OF i",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cycle?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "cycle_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1e18cfd1a2e555582a4e558afb6ccf4434a3f562cbe577745a19277c4c7ba339"
+}

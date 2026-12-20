@@ -1,10 +1,21 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT code, libelle, (seuil_min * 100)::int8 AS \"seuil!\" FROM mention\n            WHERE actif AND deleted_at IS NULL ORDER BY ordre",
+  "query": "SELECT id, code, libelle, (seuil_min * 100)::int8 AS \"seuil!\" FROM mention\n            WHERE actif AND deleted_at IS NULL ORDER BY ordre",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "mention",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
         "name": "code",
         "type_info": "Text",
         "origin": {
@@ -15,7 +26,7 @@
         }
       },
       {
-        "ordinal": 1,
+        "ordinal": 2,
         "name": "libelle",
         "type_info": "Text",
         "origin": {
@@ -26,7 +37,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "seuil!",
         "type_info": "Int8",
         "origin": "Expression"
@@ -38,8 +49,9 @@
     "nullable": [
       false,
       false,
+      false,
       null
     ]
   },
-  "hash": "cf51a40259534456f09443164bcfcd616de8a6b6f16871f0db497266c1248581"
+  "hash": "a4f589331c85a8b81a88dc423c5ffd72308457ea89f512fabef8e83e3b63b011"
 }

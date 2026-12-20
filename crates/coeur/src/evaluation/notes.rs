@@ -82,7 +82,7 @@ pub async fn saisir_notes(
         })?;
         exiger_droit_sur(&mut tx, ctx, e.enseignant_id).await?;
         annee_ouverte(&mut tx, ctx, e.annee_scolaire_id).await?;
-        periode_ouverte(&mut tx, e.calendrier_periode_id).await?;
+        periode_ouverte(&mut tx, e.calendrier_periode_id, e.classe_id).await?;
         let note_sur = Centiemes::depuis_centiemes(e.note_sur);
 
         let demandees: Vec<Uuid> = lignes.iter().map(|l| l.inscription.0).collect();

@@ -660,3 +660,22 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
   `attribution_evaluations`, `ponderation_evaluations` (codes dans `erreur.rs`).
 - Portée : `type_evaluation`, `mention` nationales ; `ponderation`, `evaluation`, `note`
   école-année ; envoyées partout.
+
+### Mise en œuvre de E2 (migration `commun/20261220091000_bulletin.sql`)
+- `mention.appreciation_proposee` (référentiel national).
+- `calendrier_periode_cloture` : une période clôturée ne se déclôture pas, ne change pas de
+  dates, ne se supprime pas.
+- `reouverture_periode` : classe du cycle et de l'année (clés composites), motif non vide,
+  `reouverture_periode_en_cours` (une en cours par classe et période) ; insertion refusée si
+  la période n'est pas clôturée ou si des bulletins valides de la classe restent ; fermée,
+  elle ne change plus.
+- `outil_periode_fermee(periode, classe)` : clôturée et sans réouverture en cours, lue
+  verrouillée en partage ; utilisée par `evaluation_controle` et `note_controle` (remplacés).
+- `bulletin` : classe, cycle, calendrier et période copiés ; `bulletin_valide_unique` ;
+  `bulletin_classement_coherent` (sans moyenne : ni rang ni mention) ; naît d'une période
+  fermée pour sa classe ; seuls `statut` (valide → annulé), `appreciation` et `distinction`
+  changent ; annulé, il ne change plus.
+- `bulletin_ligne` : `bulletin_ligne_unique`, `_classement_coherent` ; seule l'appréciation
+  change.
+- `distinction` : `distinction_unique` ; élève dans une classe du cycle.
+- Portée : les quatre tables école-année, envoyées partout.
