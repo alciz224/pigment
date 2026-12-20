@@ -73,6 +73,21 @@ enumeration!(
     }
 );
 
+enumeration!(
+    /// D22 : on ne revient pas d'un départ ; pour un retour, on réinscrit.
+    StatutInscription, "statut d'inscription", "inscription.statut" {
+        Inscrit => "inscrit", Transfere => "transfere", Abandon => "abandon", Exclu => "exclu",
+    }
+);
+
+enumeration!(
+    /// D23.
+    LienTutelle, "lien", "tutelle.lien" {
+        Pere => "pere", Mere => "mere", Oncle => "oncle", Tante => "tante",
+        Frere => "frere", Soeur => "soeur", Tuteur => "tuteur", Autre => "autre",
+    }
+);
+
 enumeration!(PorteeRole, "portée", "role.portee" { Plateforme => "plateforme", Ecole => "ecole" });
 
 enumeration!(

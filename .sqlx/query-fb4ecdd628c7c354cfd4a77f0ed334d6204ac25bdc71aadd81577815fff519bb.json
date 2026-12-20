@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tutelle SET contact_principal = true, modifie_par = $2, appareil_id = $3\n                  WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fb4ecdd628c7c354cfd4a77f0ed334d6204ac25bdc71aadd81577815fff519bb"
+}

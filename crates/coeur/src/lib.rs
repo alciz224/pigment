@@ -12,6 +12,7 @@ pub mod etablissement;
 pub mod journal;
 pub mod portee;
 pub mod referentiels;
+pub mod scolarite;
 pub mod securite;
 pub mod transaction;
 

@@ -43,6 +43,8 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         TypeEnseignement,
         TypeSalle,
         StatutAnnee,
+        StatutInscription,
+        LienTutelle,
         TypeAppareil,
         PorteeRole,
         Portail,
@@ -65,4 +67,12 @@ async fn type_de_salle_du_programme_aligne(pool: PgPool) {
         domaine,
         valeurs_du_check(&pool, "programme.type_salle").await
     );
+}
+
+/// Le sexe d'un élève a les mêmes valeurs que celui d'un enseignant.
+#[sqlx::test(migrations = false)]
+async fn sexe_de_l_eleve_aligne(pool: PgPool) {
+    commun::migrer(&pool, Serveur::Ecole).await;
+    let domaine: BTreeSet<String> = Sexe::TOUTES.iter().map(|v| v.as_str().to_owned()).collect();
+    assert_eq!(domaine, valeurs_du_check(&pool, "eleve.sexe").await);
 }

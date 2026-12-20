@@ -230,3 +230,99 @@ contexte, verrou optimiste, rejeu automatique). En plus :
 - **[ADAPTATION]** Le cycle est recopié dans le programme et la classe pour que la base
   garantisse elle-même « cycle proposé par l'école » et « calendrier du cycle ouvert »
   (clés composites) au lieu d'un déclencheur.
+
+## Tranche T1 — scolarité (module `coeur::scolarite`)
+
+Commun : mêmes règles que l'organisation de l'année (année lue et verrouillée en partage,
+`ANNEE_CLOTUREE` en base, rejeu, `ecole_id` du contexte). **Une école ne voit un élève que par
+une inscription chez elle, et jamais les tuteurs d'une autre école** (D19, D24) : toutes les
+lectures et recherches partent des inscriptions de l'école.
+
+### `inscrire` — `eleve.gerer` (D17, D85, D86, D96, D97, D25 ; référence `inscrire`)
+- Élève **nouveau** (état civil : nom, prénom, sexe obligatoires ; date et lieu de naissance,
+  noms du père et de la mère facultatifs, D20) ou **déjà connu de l'école** (une inscription
+  chez elle, toute année : `ELEVE_INCONNU` sinon ; fiche fusionnée : `ELEVE_FUSIONNE`).
+- Sans date de naissance : inscrit quand même, avec l'avertissement « à compléter pour les
+  examens ». Date dans le futur : `DATE_NAISSANCE_FUTURE` ; avant 1950 : refusée (point 5 validé).
+- Niveau (cycle proposé par l'école), série obligatoire si le niveau en a (D16), date d'entrée
+  dans l'année (début de l'année par défaut ; `DATE_HORS_ANNEE`, BD), redoublant.
+- **Une seule inscription en cours par élève et par année dans l'école** (`ELEVE_DEJA_INSCRIT`,
+  BD). Entre deux écoles, ce sera détecté par le cloud (T3), pas refusé (D-009).
+- **Matricule d'école** (D85, D86) : celui que l'élève a déjà dans l'école, sinon
+  `<année d'entrée>-<numéro sur 4 chiffres>` (`2026-0451`), pris par un compteur que la base
+  verrouille : deux secrétariats n'obtiennent jamais le même numéro. Jamais réutilisé.
+- Élève connu : ses **tutelles de la dernière inscription dans l'école sont reconduites** (D25).
+- Pas de classe : elle vient à la répartition (D96).
+
+### `modifier_eleve` — `eleve.gerer`
+- État civil corrigé (version exigée), clé de recherche recalculée. Élève connu de l'école seulement.
+
+### `quitter` — `eleve.gerer` (D22 ; référence `changer_le_statut`)
+- Inscription en cours → `transfere` (départ vers une autre école), `abandon` ou `exclu`, **daté**
+  (`DATE_SORTIE_MANQUANTE`), dans l'année et pas avant l'entrée. Rien ne s'efface : la classe et
+  les notes restent. Une inscription close ne change plus (`INSCRIPTION_CLOSE` : « pour un retour,
+  réinscrire l'élève »). Les numéros d'homonymes de sa classe sont recalculés.
+- **Sans version attendue** [ADAPTATION] : le recalcul des homonymes change la version des autres
+  élèves de la classe ; exiger la version ferait refuser à tort le second de deux départs
+  simultanés. L'état suffit (seule une inscription en cours part).
+- Verrous : la classe (`FOR UPDATE`), puis l'inscription, puis l'année en partage. Cet ordre est
+  le même partout ; sans le verrou de classe, deux départs simultanés laissent un numéro faux
+  (contre-épreuve).
+
+### Tuteurs et tutelles — `eleve.gerer` (D23, D24, D25, D75, D146)
+- `creer_tuteur`, `modifier_tuteur` : nom, prénom, téléphone guinéen, profession ; propre à l'école.
+- `rattacher_tuteur` (inscription, tuteur, lien, contact principal, accès au portail) : un tuteur
+  une fois par inscription (`TUTEUR_DEJA_RATTACHE`, BD) ; **un seul contact principal**
+  (`CONTACT_PRINCIPAL_DEJA_DESIGNE`, BD). Accès au portail : par défaut, celui du contact principal.
+- `designer_contact_principal` : change le contact principal en une opération.
+- `regler_acces_portail` : ouvre ou ferme le portail à un tuteur pour cette inscription (D75).
+- `detacher_tuteur` **[HYPOTHÈSE]** : retire un tuteur rattaché par erreur (marqué supprimé) ; le
+  contact principal d'un élève déjà placé ne se retire pas (`CONTACT_PRINCIPAL_REQUIS`, D146).
+- Toutes : inscription verrouillée, année ouverte, élève encore inscrit (`ELEVE_PARTI`) ; tuteur
+  de l'école (`INTROUVABLE` sinon) ; tutelle existante (`TUTELLE_INCONNUE`).
+
+### Répartition — `repartition.gerer` (D87, D88, D96, D97, D146 ; référence `repartition.py`) — sous-étape S2, à venir
+- `placer` (une inscription) et `placer_plusieurs` (une classe, une liste) : inscription en cours
+  (`ELEVE_PARTI`), classe de la même année, du même niveau et de la même série
+  (`CLASSE_AUTRE_ANNEE`, `CLASSE_AUTRE_NIVEAU`, `CLASSE_AUTRE_SERIE` ; BD par clé composite et
+  déclencheur), **contact principal désigné** (`CONTACT_PRINCIPAL_MANQUANT`, D146), pas déjà dans
+  la classe (`DEJA_DANS_LA_CLASSE`). Placer ailleurs un élève déjà réparti le déplace (la
+  répartition se refait tant qu'il n'y a ni note ni absence, D97).
+- `placer_plusieurs` place ce qui peut l'être et rend les refus, élève par élève.
+- **Homonymes** (D87, D88) : même nom et même prénom dans la classe, sans majuscules ni accents
+  → **chacun** reçoit un numéro, dans l'ordre de répartition ; recalculés à chaque arrivée et
+  chaque départ. La classe est verrouillée pendant le calcul.
+- Salle dépassée : avertissement, jamais un refus.
+- `retirer_de_la_classe` : l'inscription redevient non répartie.
+- `proposer_repartition` (lecture) : les non-répartis d'un niveau et d'une série, vers la classe la
+  moins remplie, par ordre alphabétique ou en alternant filles et garçons. N'écrit rien.
+- **[ADAPTATION]** Le changement de classe **après des notes** (nouvelle inscription reliée à la
+  première, D21) viendra avec les notes (T2) : avant, un déplacement suffit.
+
+### Clôture de l'année (complément de `cloturer_annee`)
+- Refusée tant qu'une inscription en cours n'est dans aucune classe (`INSCRIPTIONS_NON_REPARTIES`,
+  avec le nombre). La condition sur les décisions de fin d'année viendra avec T2.
+
+### Lectures — `scolarite::lecture`
+- `inscriptions` (année ; toutes, non réparties, ou une classe ; liste de classe par ordre
+  alphabétique), `rechercher_eleves` (nom sans accents ni majuscules, ou matricule ; élèves de
+  l'école seulement), `tuteurs` (recherche dans l'école), `tutelles` (d'une inscription),
+  `effectifs` (inscrits, répartis, non répartis, filles, garçons, par classe avec dépassement,
+  départs par motif sans compter les changements de classe) — `effectifs` avec S2.
+- **[HYPOTHÈSE]** Lectures nominatives réservées à `eleve.gerer` ou `repartition.gerer` ; les
+  listes des enseignants (classes de leurs attributions) viendront avec T2.
+
+## Hypothèses et adaptations de la scolarité
+- **[HYPOTHÈSE]** Un élève « connu » s'inscrit s'il a déjà une inscription dans l'école ; un élève
+  venu d'une autre école arrivera par la synchronisation (T3) ou est saisi comme nouveau, puis
+  rapproché par la détection des doublons.
+- **[HYPOTHÈSE]** Lectures nominatives : `eleve.gerer` ou `repartition.gerer`.
+- **[ADAPTATION]** `inscription.reparti_le` (date de répartition, à la microseconde) fixe l'ordre
+  des numéros d'homonymes « dans l'ordre de répartition » (D88) ; la référence prenait la date
+  d'inscription.
+- **[ADAPTATION]** `inscription.cycle_id` recopié, pour que « cycle proposé » soit une clé composite.
+- **[ADAPTATION]** Changement de classe après des notes : en T2.
+- **[ADAPTATION]** `quitter` sans version attendue (voir plus haut).
+- **[HYPOTHÈSE]** `detacher_tuteur` (absent de la référence).
+- **[HYPOTHÈSE]** `designer_contact_principal` en une opération (la référence dit « le changer
+  d'abord » sans service dédié).

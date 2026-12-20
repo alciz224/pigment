@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO compteur_matricule (ecole_id, annee_code, dernier_numero) VALUES ($1, $2, 1)\n         ON CONFLICT (ecole_id, annee_code)\n           DO UPDATE SET dernier_numero = compteur_matricule.dernier_numero + 1\n         RETURNING dernier_numero",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "dernier_numero",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "compteur_matricule",
+            "name": "dernier_numero"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "26edfc52dbca181e8f91a8aa5659d0bf832c834c86a49203648eeed5f850840a"
+}

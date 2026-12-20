@@ -24,6 +24,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 19. Les futurs des services (`rejouer(async || …)`) ne passent pas à `tokio::spawn` : tester la concurrence avec `tokio::join!` et un drapeau partagé. (E-027)
 20. Une contre-épreuve qui change du SQL du cœur se compile **avec la base** (`SQLX_OFFLINE=false`, `school_compile`) ; une sortie de test vide cache une erreur de compilation : lire la fin de la sortie. (E-028)
 21. Avant d'ajouter un verrou, chercher si la ligne est déjà verrouillée plus haut dans la transaction. (E-029)
+22. Un calcul automatique qui écrit d'autres lignes (numéros d'homonymes) change leur version : ne pas exiger de version pour une action que l'état protège déjà. (E-032)
+23. Ordre des verrous : la ligne « parente » que le calcul réécrit (la classe) **avant** la ligne visée (l'inscription), partout. (E-033)
+24. Une contre-épreuve de concurrence qui passe encore : chercher le cas où le résultat est **faux** (pas seulement bloqué), le rejeu masque les interblocages. (E-033)
+25. Code attendu d'un refus de la base : un déclencheur `BEFORE` passe avant les CHECK et les clés étrangères ; une traduction de famille Intégrité rend le code `INTEGRITE`. (E-034)
 
 ## Journal
 
@@ -202,3 +206,26 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : `used unwrap() on a Result value` (lint du projet `unwrap_used`) dans les tests de `domaine::annee`.
 - Correction : `expect("…")` et `expect_err("…")`.
 - Parade : vigilance ; écrire `expect` d'emblée, comme les autres modules.
+
+### E-032 · 2026-12-20 · Métier · Second départ simultané refusé à tort
+- Symptôme : `deux_departs_simultanes_dans_une_classe` : le second départ rendait `MODIFIEE_ENTRE_TEMPS`.
+- Cause : le premier départ renumérote les homonymes, donc change la version de l'inscription du second élève.
+- Correction : `quitter` n'exige plus de version ; l'état « inscrit » protège (`INSCRIPTION_CLOSE`).
+- Parade : règle 22.
+
+### E-033 · 2026-12-20 · Concurrence · Ordre des verrous et contre-épreuve trop faible
+- Symptôme : (relecture) l'inscription était verrouillée avant la classe ; deux départs pouvaient s'attendre en croix. La contre-épreuve sans verrou de classe passait encore.
+- Cause : le recalcul écrit les inscriptions des autres élèves ; l'interblocage était rejoué par `rejouer`, donc invisible.
+- Correction : classe puis inscription (`inscription_et_classe_verrouillees`) ; test refait avec trois homonymes dont le premier et le dernier partent : il échoue 3 fois sur 3 sans le verrou.
+- Parade : règles 23 et 24.
+
+### E-034 · 2026-12-20 · Tests · Codes attendus des refus de la base
+- Symptôme : `la_base_refuse` attendait `REPARTITION_INCOHERENTE`, `SORTIE_AVANT_ENTREE` et une clé étrangère ; la base rendait `INTEGRITE`, `DATE_HORS_ANNEE`, `CLASSE_AUTRE_SERIE`.
+- Cause : famille Intégrité → code générique ; le déclencheur passe avant CHECK et clés étrangères.
+- Correction : attentes corrigées ; chaque cas ne viole qu'une règle.
+- Parade : règle 25.
+
+### E-035 · 2026-12-20 · Tests · Entier `int4` lu en `i64`
+- Symptôme : `mismatched types; Rust type i64 (INT8) is not compatible with SQL type INT4` dans `compter`.
+- Correction : `dernier_numero::int8` dans la requête du test.
+- Parade : règle 4 (même famille : caster avant de lire).

@@ -304,8 +304,8 @@ pub async fn demarrer_annee(
     .await
 }
 
-/// En cours → clôturée. Ensuite, plus aucune écriture dans l'année (BD). Les conditions sur
-/// les inscriptions (toutes réparties, avec une décision) s'ajouteront avec leurs tables.
+/// En cours → clôturée, si chaque élève inscrit est dans une classe. Ensuite, plus aucune
+/// écriture dans l'année (BD). La condition sur les décisions de fin d'année viendra avec T2.
 /// Renvoie la nouvelle version.
 pub async fn cloturer_annee(
     pool: &PgPool,
@@ -318,6 +318,23 @@ pub async fn cloturer_annee(
         droits::de(&mut tx, ctx).await?.exiger("annee.gerer")?;
         let statut = statut_verrouille(&mut tx, ctx, annee, version).await?;
         peut_passer(statut, StatutAnnee::Cloturee)?;
+        // Tout élève encore inscrit est dans une classe : sinon il n'aurait ni notes ni
+        // décision. Une répartition simultanée écrit une inscription, donc attend la clôture
+        // (verrou partagé sur l'année) puis est refusée.
+        let non_reparties = sqlx::query_scalar!(
+            r#"SELECT count(*) AS "n!" FROM inscription
+                WHERE annee_scolaire_id = $1 AND statut = 'inscrit' AND classe_id IS NULL
+                  AND deleted_at IS NULL"#,
+            annee.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if non_reparties > 0 {
+            return Err(Erreur::metier(
+                "INSCRIPTIONS_NON_REPARTIES",
+                format!("{non_reparties} élève(s) inscrit(s) dans aucune classe : les répartir avant de clôturer."),
+            ));
+        }
         let nouvelle = sqlx::query_scalar!(
             "UPDATE annee_scolaire
                 SET statut = 'cloturee', cloturee_le = now(), cloturee_par = $3,

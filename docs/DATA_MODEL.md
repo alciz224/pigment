@@ -412,6 +412,27 @@ plateforme viendra avec la synchronisation (T3).
 - Une fusion se fait dans **une seule transaction** : rattachement des inscriptions et des
   matricules, `fusionnee_dans_id`, trace.
 
+### Mise en œuvre de la scolarité (migrations `20261220090600_scolarite.sql`, `ecole/20261220090700_compteur_matricule.sql`)
+Écarts et précisions par rapport à la spécification ci-dessus :
+- **[ADAPTATION]** `inscription.cycle_id` recopié, pour que « cycle proposé par l'école » et
+  « niveau du cycle » soient des clés composites (`ecole_cycle`, `niveau (id, cycle_id)`).
+- **[ADAPTATION]** `inscription.reparti_le` : date de répartition ; fixe l'ordre des numéros
+  d'homonymes (D88). CHECK `inscription_repartition_coherente` : classe et date ensemble, numéro
+  seulement dans une classe.
+- `tutelle.annee_scolaire_id` recopié : la tutelle est protégée par le déclencheur d'année
+  close et sa clé vers l'inscription est `(inscription_id, ecole_id, annee_scolaire_id)`.
+- `annee_scolaire` reçoit `UNIQUE (id, ecole_id, annee_id)`, cible de la recopie de l'année.
+- Index uniques de `matricule_ecole` sans condition sur `deleted_at` : un matricule n'est
+  jamais rendu.
+- `compteur_matricule` : clé primaire `(ecole_id, annee_code)` (au lieu d'un UNIQUE), table
+  locale sans colonnes communes (comme `installation`).
+- Déclencheurs : `inscription_controler` (dates dans l'année `DATE_HORS_ANNEE`, série requise,
+  série de la classe `CLASSE_AUTRE_SERIE`, classe lue `FOR SHARE`) ;
+  `annee_scolaire_garder_inscriptions` (`INSCRIPTION_HORS_ANNEE`) ; `classe_garder_serie`
+  (`CLASSE_NON_VIDE` : une classe qui a des élèves ne change pas de série).
+- Un déclencheur `BEFORE` passe avant les CHECK : une ligne fausse sur deux points rend le code
+  du déclencheur.
+
 ### Tables de la référence volontairement hors de T0 et T1
 `ReouverturePeriode`, `Mention`, `TypeDEvaluation` (T2) ; `ConflitSync` (T3) ; `PhotoEleve`
 (plus tard) ; `Transfert` entre écoles (T7, la référence le place aussi après le pilote).

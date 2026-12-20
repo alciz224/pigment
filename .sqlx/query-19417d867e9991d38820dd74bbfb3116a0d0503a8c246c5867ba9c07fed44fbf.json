@@ -1,0 +1,101 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id, u.nom, u.prenom, u.telephone, t.lien, t.contact_principal, t.acces_portail\n           FROM tutelle t JOIN tuteur u ON u.id = t.tuteur_id\n          WHERE t.inscription_id = $1 AND t.ecole_id = $2 AND t.deleted_at IS NULL\n          ORDER BY t.contact_principal DESC, lower(u.nom), u.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "telephone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "lien",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tutelle",
+            "name": "lien"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "contact_principal",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tutelle",
+            "name": "contact_principal"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "acces_portail",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tutelle",
+            "name": "acces_portail"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "19417d867e9991d38820dd74bbfb3116a0d0503a8c246c5867ba9c07fed44fbf"
+}

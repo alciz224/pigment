@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tutelle SET acces_portail = $2, modifie_par = $3, appareil_id = $4\n              WHERE id = $1 AND acces_portail <> $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d9f736ad1bcc62fac5b5b4ee98fca0b03c7720db78a1e2b7e9af66c507ebc306"
+}

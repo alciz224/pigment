@@ -47,6 +47,10 @@ identifiant!(
     ProgrammeId,
     ClasseId,
     AttributionId,
+    EleveId,
+    TuteurId,
+    InscriptionId,
+    TutelleId,
 );
 
 /// Espace de noms des identifiants de référentiels (UUID v5). Ne jamais le changer :

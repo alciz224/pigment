@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tuteur SET nom = $4, prenom = $5, telephone = $6, profession = $7,\n                               modifie_par = $8, appareil_id = $9\n              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL\n              RETURNING version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "140e76dc4880c9c7ce715631ab954a0cd4be2b3d0b43663ed3f6e5c6bb68f0e4"
+}

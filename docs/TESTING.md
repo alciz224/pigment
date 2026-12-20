@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à T1) — 93 tests, tous réussis le 2026-12-20
+## Tests en place (phases 4 à T1 scolarité S1) — 116 tests, tous réussis le 2026-12-20
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -30,8 +30,10 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 | `coeur/tests/journal.rs` (4) | **K12** : le numéro suit l'ordre des validations ; 10 écrivains parallèles × 15 transactions de durées variables, un lecteur qui avance son curseur ne saute rien ; chaque écriture journalisée avec sa version ; version et date de modification tenues par la base ; identifiant immuable |
 | `domaine/annee` (6) | Nombres en centièmes (« 2,5 », bornes, refus de « 2, », « 1e3 »…) ; statut à sens unique ; jours de repos ; périodes dans l'année, sans chevauchement, dans l'ordre ; nom de classe proposé (D177) ; ligne de la série prioritaire (D154) et matières sans enseignant |
 | `coeur/tests/annee.rs` (16) | Cycle de vie de l'année (préparation, démarrage, clôture, D90, versions, clôture signée, **année clôturée figée en base**, statut à sens unique en base) ; paramètres (jours de repos, dates qui gardent les périodes) ; permissions (directeur, censeur, secrétaire ; refusé = rien d'écrit) ; **reconduction** des réglages, du programme (nouveaux identifiants v7, lignes retirées exclues) et de la base de notation ; calendriers et périodes (cycle non proposé, découpage, chevauchement, hors année, ordre, poids) ; refus de la base sur les périodes ; programme par niveau et série ; classes (calendrier manquant, série requise en cœur et en base, nom unique sans majuscules, titulaire inactif, renommage) ; attributions (série, remplacement, matières sans enseignant, retrait du programme refusé, enseignant inactif, refus en base) ; écritures refusées dans une année clôturée ; **concurrence** : deux démarrages, clôture contre écriture (dans les deux ordres), retrait du programme contre attribution, deux attributions, rôle enseignant contre liaison de fiche, deux périodes contradictoires (5 répétitions chacune) |
+| `domaine/scolarite` (7) | Date de naissance (manquante = avertissement, future, avant 1950) ; matricule `2026-0451` ; départ (daté, dans l'année, pas avant l'entrée, inscription close, statut) ; date d'entrée ; **homonymes tous numérotés dans l'ordre**, sans accents ni majuscules, le dernier restant perd son numéro ; contact principal exigé |
+| `coeur/tests/scolarite.rs` (15) | Inscrire un nouvel élève (matricules qui se suivent, avertissement sans date, sans classe, auteur et appareil, clé de recherche ; 11 refus sans rien écrire ; série au lycée) ; **réinscrire** (même matricule, tutelles reconduites avec contact et portail, compteur par année d'entrée, retour après un départ) ; fiche (version, élève inconnu, clé recalculée) ; départs (date, statut, hors année, inscription close) ; départ qui renumérote les homonymes ; tuteurs et tutelles (téléphone, version, déjà rattaché, deux contacts principaux, changement de contact, portail, retrait refusé du contact d'un élève placé, élève parti) ; lectures (alphabétique, non répartis, classe, recherche par nom sans accents et par matricule, `%` sans effet, tuteurs par téléphone) ; permissions (comptable, censeur lecteur, secrétaire) ; **clôture refusée tant qu'un élève inscrit n'a pas de classe** puis écritures refusées ; 13 refus de la base ; **concurrence** : deux inscriptions → deux matricules, une seule réinscription du même élève, un seul contact principal, deux départs d'homonymes, clôture contre inscription (3 à 5 répétitions) |
 | `domaine` (23) | Valeurs : téléphone (formats guinéens), e-mail, code d'appareil, textes vides ou trop longs ; clé de comparaison sans accents ; énumérations ; identifiant de référentiel figé ; **droits** : le directeur a toutes les permissions d'école et ne perd rien par ajustement, ajustement qui ajoute et retire, aucune permission verrouillée par une fonction, garde-fous d'affectation (soi-même, second directeur, rôle non affectable) et d'ajustement (directeur, rôle tenu par soi, permission verrouillée ou de plateforme) |
-| `coeur/tests/enumerations.rs` (2) | Chaque énumération du domaine a exactement les valeurs du CHECK de sa colonne ; type de salle du programme aligné sur celui des salles |
+| `coeur/tests/enumerations.rs` (3) | Chaque énumération du domaine a exactement les valeurs du CHECK de sa colonne ; type de salle du programme aligné sur celui des salles ; sexe de l'élève aligné sur celui de l'enseignant |
 | `coeur/tests/referentiels.rs` (5) | Premier chargement complet (comptes par table) ; rechargement sans aucune écriture ni ligne de journal ; libellé modifié → version 2 ; code retiré désactivé (D05), lien retiré supprimé logiquement, puis retour sous le même identifiant ; chargement refusé = rien d'écrit ; **cloud et école ont les mêmes identifiants** |
 | `domaine/connexion` (4, inclus dans les 21 du domaine) | Ordre des refus de connexion ; inconnu et mot de passe faux indiscernables ; identifiants normalisés ; mot de passe et code d'activation |
 | `coeur/src/securite.rs` (2) | Empreinte Argon2id salée et vérifiable ; codes d'activation de 8 caractères de l'alphabet |
@@ -55,6 +57,16 @@ ligne au chargement, deux tests de `referentiels.rs` **échouent**.
 - sans la garde `ROLE_ENSEIGNANT_LIE`, le rôle est retiré ; sans le verrou de l'affectation, la
   liaison simultanée d'une fiche laisse un enseignant sans rôle (3 fois sur 3) ;
 - sans le verrou du calendrier, deux périodes contradictoires passent ensemble (3 fois sur 3).
+
+**Contre-épreuves de la scolarité S1 (faites le 2026-12-20)**, chaque test échouant sans sa protection :
+- compteur de matricule lu puis écrit (au lieu d'une seule instruction) : deux inscriptions
+  simultanées tombent sur le même matricule (`MATRICULE_DEJA_UTILISE`) ;
+- sans l'index unique de l'inscription en cours, le même élève est inscrit deux fois ;
+- sans le verrou de la classe, deux départs simultanés laissent au seul homonyme restant un
+  numéro « 1 » (3 fois sur 3). Un premier test (deux homonymes voisins) passait sans le verrou :
+  l'interblocage était rejoué ; le cas qui échoue est celui où un départ ne touche aucune ligne.
+- Non contre-éprouvé : le verrou de l'inscription dans `rattacher_tuteur` (l'index unique rend le
+  même code ; le verrou évite seulement l'erreur de la base).
 
 **Contre-épreuve des requêtes vérifiées (D-016, faite le 2026-12-20) :** une colonne mal nommée
 (`idd`) dans `contexte.rs` arrête la compilation : sans base (« no cached data for this query ») et

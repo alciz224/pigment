@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE inscription i SET suffixe_homonyme = n.suffixe, modifie_par = $3, appareil_id = $4\n           FROM unnest($1::uuid[], $2::int2[]) AS n (id, suffixe)\n          WHERE i.id = n.id AND i.suffixe_homonyme IS DISTINCT FROM n.suffixe",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Int2Array",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b5c38732136811a4763215af48b217440cf1e67bc763e12ad033d0e7bfd80be3"
+}

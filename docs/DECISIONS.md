@@ -199,6 +199,21 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
 - **[ADAPTATION]** `heures_semaine` en `numeric(5,2)` ; `cycle_id` recopié dans programme et
   classe pour des clés composites (BD plutôt que déclencheur).
 
+## D-018 · 2026-12-20 · PRISE (tranche T1 scolarité, sous-étape S1 ; détail : `SERVICES.md`, `DATA_MODEL.md` § 5)
+- **Aucune nouvelle dépendance.** La clé de recherche des noms vient de `domaine::texte`
+  (déjà là) ; `pg_trgm` était déjà installée (outils).
+- **Matricule** : compteur local par année d'entrée, incrémenté en une instruction (verrou de
+  ligne) ; contre-épreuve : un compteur lu puis écrit donne deux fois le même numéro.
+- **Ordre des verrous** de la scolarité : classe, puis inscription, puis année en partage.
+  Raison : le recalcul des homonymes (D87, D88) écrit les inscriptions des autres élèves.
+- **`quitter` sans version attendue** [ADAPTATION] (même raison) ; l'état « inscrit » protège.
+- Reprises de la référence : D17, D19, D20, D22, D23, D24, D25, D75, D85, D86, D87, D88, D96, D146.
+- **Hypothèses ouvertes** (à valider) : élève « connu » = déjà inscrit dans l'école ;
+  lectures nominatives réservées à `eleve.gerer` ou `repartition.gerer` ; `detacher_tuteur` ;
+  `designer_contact_principal`.
+- Clôture de l'année : refusée tant qu'un élève inscrit n'a pas de classe
+  (`INSCRIPTIONS_NON_REPARTIES`).
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

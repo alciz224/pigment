@@ -98,6 +98,16 @@
   `retirer_attribution`, et les lectures. Garde `ROLE_ENSEIGNANT_LIE` (validée).
 - 93 tests (23 ajoutés), 6 contre-épreuves de T1. D-017.
 
+## Fait (tranche T1 scolarité, sous-étape S1) — compilé et testé
+- Migrations `20261220090600_scolarite.sql` (`eleve`, `matricule_ecole`, `tuteur`, `inscription`,
+  `tutelle`) et `ecole/20261220090700_compteur_matricule.sql`.
+- `domaine::scolarite` : naissance, matricule, départ, homonymes, contact principal.
+- `coeur::scolarite` : `inscrire` (nouvel élève ou élève connu, matricule, tutelles reconduites),
+  `modifier_eleve`, `quitter`, `creer/modifier_tuteur`, `rattacher_tuteur`,
+  `designer_contact_principal`, `regler_acces_portail`, `detacher_tuteur` ; lectures
+  `inscriptions`, `rechercher_eleves`, `tuteurs`, `tutelles`. Clôture : élèves tous répartis.
+- 116 tests (23 ajoutés), 3 contre-épreuves. D-018.
+
 ## Fait — requêtes vérifiées à la compilation (D-016), compilé et testé
 - 62 requêtes du cœur passées aux macros SQLx ; cache `.sqlx/` commité ; compilation sans base.
 - `scripts/sqlx-prepare.sh` (base `school_compile`, toutes migrations) ; `test.sh` vérifie le cache.
@@ -105,8 +115,9 @@
 
 ## Problèmes connus
 - Le conteneur peut arrêter PostgreSQL : relancer `./scripts/dev-db.sh` (vu le 2026-12-20).
-- La clôture d'une année ne contrôle pas encore les inscriptions (toutes réparties, avec une
-  décision) : à ajouter avec les tables de la scolarité.
+- La clôture d'une année ne contrôle pas encore les décisions de fin d'année (T2).
+- Recherche de tuteurs : sans accents côté saisie, mais les noms en base gardent les leurs
+  (« aissatou » ne trouve pas « Aïssatou ») ; à revoir avec S3 (clé de recherche des tuteurs).
 - Clôture des périodes, réouvertures, retrait d'un cycle et suppression d'un calendrier : pas
   encore de service (tranches de l'évaluation).
 - Le conteneur est éphémère : relancer `./scripts/dev-db.sh` à chaque session
@@ -117,7 +128,7 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**Tranche T1, scolarité** (DATA_MODEL § 5) : `eleve` (globale), `matricule_ecole`,
-`compteur_matricule`, `tuteur`, `inscription`, `tutelle`, `doublon_potentiel`, `fusion_eleve` ;
-services d'inscription, de répartition dans les classes, de transfert, de tutelle, de
-détection des doublons ; puis les conditions de clôture de l'année sur les inscriptions.
+**Tranche T1 scolarité, sous-étape S2 : la répartition** (`repartition.gerer`) : `placer`,
+`placer_plusieurs` (succès partiel, avertissement de capacité), `retirer_de_la_classe`,
+numéros d'homonymes (D87, D88), contact principal exigé (D146), `proposer_repartition`,
+`effectifs`. Puis S3 : doublons et fusion (portée école).
