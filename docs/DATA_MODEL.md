@@ -636,9 +636,11 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
 ### Points T2 à valider par le porteur du projet
 1. **`absent_justifie` et `dispense` avant T4 [HYPOTHÈSE]** : la référence les exige appuyés
    sur une absence justifiée ou une dispense enregistrée (D53, D54), qui n'existent qu'en T4.
-   Proposition : les **accepter dès maintenant**, saisis par l'enseignant ou la direction ; T4
-   ajoutera la vérification. (Autre choix : les refuser jusqu'à T4, l'élève malade restant
-   « non saisie », qui est aussi exclu de la moyenne mais signalé.)
+   - A : les accepter dès maintenant ; T4 ajoutera la vérification. Simple pour l'enseignant,
+     mais des notes saisies avant T4 ne seront appuyées sur rien (contraire à D53).
+   - B (**recommandé**) : les refuser jusqu'à T4 ; l'élève malade reste « non saisie », qui
+     est **aussi exclu** de la moyenne (même effet), et la note est signalée à la clôture.
+     D53 reste respectée.
 2. **Notes non saisies à la clôture [HYPOTHÈSE]** : signalées, sans bloquer la clôture.
 3. **Pondérations reconduites** d'une année à l'autre, comme le programme **[HYPOTHÈSE]**.
 4. **Distinctions incluses en T2** (D160) ; note de conduite en T7.
