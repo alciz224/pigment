@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM doublon_potentiel\n                          WHERE eleve_a_id = $1 AND eleve_b_id = $2 AND ecole_id = $3\n                            AND statut = 'a_examiner' AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "doublon_potentiel",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3c99a73f5a8338fe4c0563678636c8d5587a57dc3662a61399eefe294c3790cc"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE doublon_potentiel SET statut = 'ecarte', examine_par = $2, examine_le = now(),\n                    modifie_par = $2, appareil_id = $3\n              WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "78e3b62f201fd09b6267a3702175937c687b764b616e440e6fe4b3a63eec6eb6"
+}

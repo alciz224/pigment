@@ -30,6 +30,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 25. Code attendu d'un refus de la base : un déclencheur `BEFORE` passe avant les CHECK et les clés étrangères ; une traduction de famille Intégrité rend le code `INTEGRITE`. (E-034)
 26. Une règle « la moins remplie d'abord » annule les critères qui regroupent ; une limite « part égale » ne garantit pas seule l'écart d'un : limiter aussi le nombre de classes qui l'atteignent. Vérifier un algorithme par un test de propriété sur des données variées. (E-037)
 27. Une ligne qui a bougé entre sa lecture et son verrou : verrouiller aussi sa nouvelle dépendance et continuer, plutôt que refuser un utilisateur qui n'a rien fait de mal. (E-038)
+28. Une ligne verrouillée après une attente est relue, mais une sous-requête (`EXISTS`) de la même instruction peut voir l'état d'avant : verrouiller la ligne seule, puis vérifier le reste par une autre requête. (E-040)
+29. Une opération qui fait pointer une fiche vers une autre (fusion, remplacement) : rediriger ce qui pointait déjà vers la fiche qui disparaît, sinon des chaînes se forment. Le tester avec trois fiches. (E-041)
+30. « Année clôturée » ne veut pas dire « inscriptions closes » : une inscription garde son statut `inscrit` dans une année clôturée. (E-042)
+31. Une trace enregistre la valeur **retenue** (nettoyée), pas la saisie brute. (E-043)
 
 ## Journal
 
@@ -253,3 +257,26 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : `this function has too many arguments (8/7)`.
 - Correction : niveau et série passés ensemble.
 - Parade : regrouper les paramètres liés dès l'écriture.
+
+### E-040 · 2026-12-20 · Concurrence · Réinscription attendue puis refusée avec le mauvais code
+- Symptôme : `fusion_pendant_une_reinscription` : `ELEVE_INCONNU` au lieu de `ELEVE_FUSIONNE`.
+- Cause : `SELECT … WHERE EXISTS (inscriptions) FOR SHARE` : après l'attente, PostgreSQL relit la fiche mais revérifie la condition ; les inscriptions étaient parties avec la fiche gardée.
+- Correction : `exiger_eleve_de_l_ecole` verrouille la fiche seule, dit si elle est fusionnée, puis cherche ses inscriptions.
+- Parade : règle 28.
+
+### E-041 · 2026-12-20 · Métier · Chaîne de fusions
+- Symptôme : `deux_fusions_simultanees` : une fiche fusionnée pointait vers une fiche elle-même fusionnée.
+- Cause : Z fusionnée dans Y, puis Y dans X ; Z restait sur Y.
+- Correction : à la fusion, les fiches déjà fusionnées dans la fiche qui disparaît sont redirigées vers la fiche gardée (`fiches_redirigees` dans la trace). [ADAPTATION]
+- Parade : règle 29.
+
+### E-042 · 2026-12-20 · Tests · Attente fausse sur une année clôturée
+- Symptôme : `fusion_rattache_tout` : 2 inscriptions mises de côté au lieu de 1.
+- Cause : les deux fiches avaient chacune une inscription en cours dans l'année clôturée ; il fallait en garder une seule là aussi (l'index de l'inscription en cours l'exige).
+- Correction : attente du test corrigée (le code était juste).
+- Parade : règle 30.
+
+### E-043 · 2026-12-20 · Métier · Trace de fusion avec la saisie brute
+- Symptôme : `valeurs_choisies ->> 'lieu_naissance'` valait `"  Kindia "`.
+- Correction : la trace reçoit les choix nettoyés.
+- Parade : règle 31.

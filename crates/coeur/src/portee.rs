@@ -94,6 +94,9 @@ pub const TABLES: &[Table] = &[
     t("tuteur", Ecole, Partout),
     t("inscription", EcoleAnnee, Partout),
     t("tutelle", EcoleAnnee, Partout),
+    // Doublons et fusions : suivent la fiche élève (référence `portees.py`).
+    t("doublon_potentiel", Globale, Partout),
+    t("fusion_eleve", Globale, Partout),
 ];
 
 /// La déclaration d'une table, si elle existe.

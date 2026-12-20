@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id FROM tutelle t\n          WHERE t.inscription_id = $1 AND t.deleted_at IS NULL\n            AND NOT EXISTS (SELECT 1 FROM tutelle g WHERE g.inscription_id = $2\n                              AND g.tuteur_id = t.tuteur_id AND g.deleted_at IS NULL)\n          ORDER BY t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tutelle",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "91844fb5e64d01cd6b11f30b7ef342750775db3a3101bdf51200271017288f9d"
+}

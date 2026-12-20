@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT i.classe_id AS \"classe_id!\" FROM inscription i\n                 JOIN annee_scolaire s ON s.id = i.annee_scolaire_id\n                WHERE i.eleve_id IN ($1, $2) AND i.ecole_id = $3 AND i.classe_id IS NOT NULL\n                  AND i.deleted_at IS NULL AND s.statut <> 'cloturee'\n                ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "classe_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "classe_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "14ac511f2200d9c66b5b12bc6bed138b7e735a6b4b9bcd1b969e4e66f5d56d11"
+}

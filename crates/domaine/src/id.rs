@@ -51,6 +51,8 @@ identifiant!(
     TuteurId,
     InscriptionId,
     TutelleId,
+    DoublonId,
+    FusionId,
 );
 
 /// Espace de noms des identifiants de référentiels (UUID v5). Ne jamais le changer :

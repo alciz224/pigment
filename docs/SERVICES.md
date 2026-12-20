@@ -337,6 +337,62 @@ lectures et recherches partent des inscriptions de l'école.
 - Par année : inscrits, répartis, non répartis, filles, garçons ; par classe (effectif, filles,
   garçons, capacité de la salle, dépassement) ; départs par motif.
 
+### Doublons et fusion, portée école — `eleve.fusionner_local` (D91 à D95bis ; référence `core/doublons.py`, `data/doublons.py`) — sous-étape S3
+
+Le logiciel **propose**, une personne décide : jamais de fusion automatique (D94).
+
+#### Ressemblance (domaine, D94, D95bis)
+- Nom **et** prénom identiques (sans accents ni majuscules), **plus** au moins un autre élément
+  concordant : date de naissance, lieu de naissance, nom du père, nom de la mère. Le nom seul ne
+  propose rien (homonymes, D87).
+- Deux dates de naissance renseignées et **différentes** : deux enfants, la paire n'est jamais
+  proposée. Une fiche sans date reste comparable.
+- `quasi_certain` : même date **et** un autre élément ; sinon `possible`.
+- Une paire s'écrit toujours dans le même ordre (plus petit identifiant d'abord).
+
+#### `inscrire` (complément)
+- Un nouvel élève qui ressemble à un élève de l'école : avertissement `DOUBLON_POSSIBLE` avec le
+  matricule de l'autre fiche. L'inscription passe : c'est l'école qui juge.
+
+#### `rechercher_doublons`
+- Compare les élèves de l'école (toutes années), écrit les paires nouvelles `a_examiner`, met à
+  jour le niveau d'une paire encore à examiner. Une paire **écartée** ou **fusionnée** ne revient
+  jamais. Deux recherches simultanées n'écrivent pas deux fois la même paire (index unique,
+  `ON CONFLICT`). Rend les paires à examiner, les quasi certaines d'abord.
+
+#### `ecarter_doublon`
+- Deux enfants différents : `ecarte`, avec qui et quand. Déjà tranchée : `DOUBLON_DEJA_TRANCHE`.
+
+#### `fusionner_eleves` (D92, D94, D95)
+- Possible sur place seulement si **aucune des deux fiches n'a de matricule national**
+  (`MATRICULE_NATIONAL_PRESENT`, l'administrateur de la plateforme, D91) ni d'inscription dans
+  une autre école (`INSCRIT_AILLEURS`) ; fiches qui se ressemblent (`FICHES_DIFFERENTES`) ; pas
+  déjà fusionnées (`ELEVE_FUSIONNE`) ; deux fiches distinctes (`MEME_FICHE`).
+- Fiche gardée : celle qui a le matricule national, sinon la plus ancienne.
+- État civil : ce que la personne choisit l'emporte ; sinon la valeur de la fiche gardée ; sinon
+  celle de l'autre (un trou rempli vaut mieux qu'un trou).
+- Les inscriptions de la fiche fusionnée passent sur la fiche gardée (toutes les années).
+  **[ADAPTATION]** Si les deux fiches ont une inscription **en cours** la même année (année
+  clôturée comprise), une seule reste : celle qui a une classe, sinon la plus ancienne ; l'autre est marquée supprimée, ses
+  tuteurs absents de l'inscription gardée y sont recopiés (le contact principal seulement si la
+  gardée n'en a pas). Un départ suivi d'une réinscription reste de l'historique.
+- **[ADAPTATION]** Années clôturées : la base n'y accepte, pendant une fusion seulement
+  (`pigment.fusion`, local à la transaction), que le changement d'élève et la suppression
+  logique d'une inscription en double. Toute autre écriture reste refusée.
+- Matricule : celui de la fiche gardée reste ; sans matricule, elle prend celui de l'autre ; le
+  second est marqué supprimé, sa valeur dans la trace (D95).
+- Compte élève : celui de la fiche gardée reste ; l'autre est détaché et nommé dans la trace (D95).
+- La fiche fusionnée n'est jamais effacée : `fusionnee_dans_id` (D94). **[ADAPTATION]** Les
+  fiches déjà fusionnées dans celle qui disparaît sont redirigées vers la fiche gardée : jamais
+  de chaîne.
+- **[HYPOTHÈSE]** La fusion part d'une paire proposée (`doublon`), avec les choix de la personne. Trace `fusion_eleve`
+  (valeurs choisies, éléments rattachés) ; la paire passe à `fusionne`.
+- Verrous : les deux fiches (`FOR UPDATE`, dans l'ordre des identifiants), puis les classes de
+  leurs inscriptions, puis les inscriptions. `inscrire` un élève connu verrouille sa fiche en
+  partage : une inscription simultanée attend la fusion, puis est refusée (`ELEVE_FUSIONNE`). La
+  base refuse aussi une inscription sur une fiche fusionnée.
+- L'annulation d'une fusion revient à l'administrateur de la plateforme (D93) : avec le cloud (T3).
+
 ### Clôture de l'année (complément de `cloturer_annee`)
 - Refusée tant qu'une inscription en cours n'est dans aucune classe (`INSCRIPTIONS_NON_REPARTIES`,
   avec le nombre). La condition sur les décisions de fin d'année viendra avec T2.

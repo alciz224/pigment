@@ -5,6 +5,7 @@
 
 pub mod annee;
 pub mod connexion;
+pub mod doublons;
 pub mod droits;
 pub mod enums;
 pub mod id;

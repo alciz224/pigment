@@ -1,5 +1,6 @@
 //! Fiche de l'élève, inscription, départ (D17, D19, D20, D22, D25, D85, D86, D96).
 
+use domaine::doublons::Fiche;
 use domaine::enums::{Sexe, StatutInscription};
 use domaine::id::{AnneeScolaireId, EleveId, InscriptionId};
 use domaine::scolarite::{
@@ -12,6 +13,7 @@ use sqlx::{PgConnection, PgPool};
 use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
+use super::doublons::avertir_si_doublon;
 use super::{
     facultatif, inscription_et_classe_verrouillees, recalculer_suffixes, verrouiller_classe,
 };
@@ -60,33 +62,45 @@ fn verifier(e: &EtatCivil) -> Result<EtatCivilVerifie, Erreur> {
     })
 }
 
-/// L'élève est connu de l'école : il y a au moins une inscription, toute année (D19).
+/// L'élève est connu de l'école : il y a au moins une inscription, toute année (D19). La fiche
+/// est verrouillée en partage : une fusion en cours se termine d'abord, puis la fiche fusionnée
+/// est refusée.
 async fn exiger_eleve_de_l_ecole(
     cx: &mut PgConnection,
     ctx: &Contexte,
     eleve: EleveId,
 ) -> Result<(), Erreur> {
-    let e = sqlx::query!(
-        "SELECT e.fusionnee_dans_id FROM eleve e
-          WHERE e.id = $1 AND e.deleted_at IS NULL
-            AND EXISTS (SELECT 1 FROM inscription i
-                         WHERE i.eleve_id = e.id AND i.ecole_id = $2 AND i.deleted_at IS NULL)",
-        eleve.0,
-        ctx.ecole_id.0
-    )
-    .fetch_optional(&mut *cx)
-    .await?
-    .ok_or_else(|| {
+    let inconnu = || {
         Erreur::metier(
             "ELEVE_INCONNU",
             "Cet élève n'a jamais été inscrit dans l'école : le saisir comme nouvel élève.",
         )
-    })?;
-    if e.fusionnee_dans_id.is_some() {
+    };
+    // La fiche seule d'abord : relue après une fusion attendue, elle dit qu'elle est fusionnée
+    // (ses inscriptions sont parties avec la fiche gardée).
+    let fusionnee = sqlx::query_scalar!(
+        "SELECT fusionnee_dans_id FROM eleve WHERE id = $1 AND deleted_at IS NULL FOR SHARE",
+        eleve.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or_else(inconnu)?;
+    if fusionnee.is_some() {
         return Err(Erreur::metier(
             "ELEVE_FUSIONNE",
             "Cette fiche a été fusionnée dans une autre : inscrire l'élève sous la fiche gardée.",
         ));
+    }
+    let connu = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM inscription
+                           WHERE eleve_id = $1 AND ecole_id = $2 AND deleted_at IS NULL) AS "existe!""#,
+        eleve.0,
+        ctx.ecole_id.0
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    if !connu {
+        return Err(inconnu());
     }
     Ok(())
 }
@@ -174,6 +188,18 @@ pub async fn inscrire(
                 .execute(&mut *tx)
                 .await?;
                 avertissements.extend(v.avertissement.clone());
+                let fiche = Fiche {
+                    eleve: id.0,
+                    nom: v.nom.as_str().to_owned(),
+                    prenom: v.prenom.as_str().to_owned(),
+                    date_naissance: e.date_naissance,
+                    lieu_naissance: v.lieu_naissance.clone(),
+                    nom_pere: v.nom_pere.clone(),
+                    nom_mere: v.nom_mere.clone(),
+                    ..Fiche::default()
+                };
+                avertissements
+                    .extend(avertir_si_doublon(&mut tx, ctx, &fiche, &v.nom_recherche).await?);
                 id
             }
             (EleveAInscrire::Connu(id), _) => {

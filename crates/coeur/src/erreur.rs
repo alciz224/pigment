@@ -688,6 +688,61 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CONTACT_PRINCIPAL_DEJA_DESIGNE",
         "L'élève a déjà un contact principal : le changer plutôt.",
     ),
+    // --- Doublons et fusion (tranche T1)
+    exact(
+        "ELEVE_FUSIONNE",
+        Metier,
+        "ELEVE_FUSIONNE",
+        "Cette fiche a été fusionnée dans une autre : utiliser la fiche gardée.",
+    ),
+    exact(
+        "doublon_potentiel_paire_ordonnee",
+        Integrite,
+        "PAIRE_NON_ORDONNEE",
+        "Paire non ordonnée.",
+    ),
+    exact(
+        "doublon_potentiel_portee_coherente",
+        Integrite,
+        "PORTEE_INCOHERENTE",
+        "Portée incohérente.",
+    ),
+    exact(
+        "doublon_potentiel_examen_coherent",
+        Integrite,
+        "EXAMEN_INCOHERENT",
+        "Examen incohérent.",
+    ),
+    exact(
+        "doublon_potentiel_paire_unique",
+        Metier,
+        "DOUBLON_DEJA_CONNU",
+        "Cette paire est déjà connue.",
+    ),
+    exact(
+        "fusion_eleve_fiches_distinctes",
+        Validation,
+        "MEME_FICHE",
+        "C'est deux fois la même fiche.",
+    ),
+    exact(
+        "fusion_eleve_portee_coherente",
+        Integrite,
+        "PORTEE_INCOHERENTE",
+        "Portée incohérente.",
+    ),
+    exact(
+        "fusion_eleve_annulation_coherente",
+        Integrite,
+        "ANNULATION_INCOHERENTE",
+        "Annulation incohérente.",
+    ),
+    exact(
+        "fusion_eleve_fusionne_unique",
+        Metier,
+        "ELEVE_FUSIONNE",
+        "Cette fiche a déjà été fusionnée dans une autre.",
+    ),
     // --- Règles par suffixe (conventions de nommage des migrations)
     suffixe(
         "_version_positive",

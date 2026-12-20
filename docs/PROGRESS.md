@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **En cours** : 6a, 6b et T1 « organisation de l'année » terminées (2026-12-20), compilées et testées |
+| 6 | Services et selectors | **En cours** : 6a, 6b et T1 (organisation de l’année, scolarité S1 à S3) terminées (2026-12-20), compilées et testées |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -98,6 +98,15 @@
   `retirer_attribution`, et les lectures. Garde `ROLE_ENSEIGNANT_LIE` (validée).
 - 93 tests (23 ajoutés), 6 contre-épreuves de T1. D-017.
 
+## Fait (tranche T1 scolarité, sous-étape S3 : doublons et fusion) — compilé et testé
+- Migration `20261220090800_doublons.sql` (`doublon_potentiel`, `fusion_eleve`, fiche fusionnée
+  protégée, exception de fusion dans une année clôturée).
+- `domaine::doublons` : ressemblance, paire ordonnée, recherche, fusion sur place, fiche gardée,
+  état civil fusionné.
+- `coeur::scolarite::doublons` : `rechercher_doublons`, `ecarter_doublon`, `fusionner_eleves`
+  (`eleve.fusionner_local`) ; `inscrire` avertit `DOUBLON_POSSIBLE`.
+- 149 tests (16 ajoutés), 3 contre-épreuves. D-020 à valider.
+
 ## Fait (tranche T1 scolarité, sous-étape S2 : répartition) — compilé et testé
 - `domaine::repartition` : proposition à critères combinables classés par priorité (D-019) :
   filles-garçons, redoublants, âge, ancienne classe, fratrie ; choix imposés ; effectif maximum ;
@@ -136,7 +145,5 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**Tranche T1 scolarité, sous-étape S3 : doublons et fusion** (portée école, D91 à D95bis) :
-`doublon_potentiel`, `fusion_eleve`, détection à l'inscription, examen, fusion en une
-transaction (`eleve.fusionner_local`). Puis T2 (évaluation) : le critère « niveau scolaire »
-de la répartition s'y ajoutera.
+**Valider D-020** (adaptations de la fusion). Puis **T2 (évaluation)** : notes, périodes,
+moyennes, décisions de fin d'année ; le critère « niveau scolaire » de la répartition s'y ajoutera.

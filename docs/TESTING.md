@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à T1 scolarité S2) — 133 tests, tous réussis le 2026-12-20
+## Tests en place (phases 4 à T1 scolarité S3) — 149 tests, tous réussis le 2026-12-20
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -35,6 +35,8 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 | `domaine/repartition` (8) | **Alphabétique « un par ci, un par là »** ; filles-garçons ; redoublants ; **priorité entre deux critères contraires** ; âge, ancienne classe, fratrie (mélanger et regrouper) ; choix imposés (classe, ensemble, jamais ensemble, contradictions) ; effectif maximum ; élèves déjà placés comptés ; **effectifs égaux à un près** pour 2 à 6 classes et trois jeux de critères (47 élèves pseudo-aléatoires) |
 | `coeur/tests/repartition.rs` (9) | Placer (contact principal exigé, niveau, série, inconnus, déjà dans la classe, auteur, date de répartition, homonymes numérotés puis dénumérotés au déplacement, élève parti) ; salle trop petite signalée sans refus ; **placer plusieurs avec succès partiel** (refus élève par élève, doublon, ordre de la demande = ordre des homonymes) ; retirer puis replacer ; **proposer** (aucune classe, alphabétique, sans contact non proposé, rien d'écrit, filles-garçons avec élève imposé, confirmation, élèves déjà placés, effectif maximum, série exigée) ; effectifs et départs ; permissions (comptable, censeur) ; **concurrence** : deux homonymes placés en même temps, placer et quitter en même temps (5 répétitions) |
 | `domaine` (23) | Valeurs : téléphone (formats guinéens), e-mail, code d'appareil, textes vides ou trop longs ; clé de comparaison sans accents ; énumérations ; identifiant de référentiel figé ; **droits** : le directeur a toutes les permissions d'école et ne perd rien par ajustement, ajustement qui ajoute et retire, aucune permission verrouillée par une fonction, garde-fous d'affectation (soi-même, second directeur, rôle non affectable) et d'ajustement (directeur, rôle tenu par soi, permission verrouillée ou de plateforme) |
+| `domaine/doublons` (8) | Le nom seul ne propose rien ; même date = possible, plus un élément = quasi certain ; deux dates différentes tranchent ; champ vide sans effet ; paire ordonnée ; paires tranchées et fiches fusionnées exclues ; refus de la fusion sur place (même fiche, déjà fusionnée, matricule national, inscrit ailleurs, fiches différentes) ; fiche gardée (matricule national, puis la plus ancienne) ; état civil (choix, fiche gardée, trou rempli) |
+| `coeur/tests/doublons.rs` (8) | Avertissement `DOUBLON_POSSIBLE` à l'inscription (avec le matricule) ; recherche (homonymes nés un autre jour ignorés, niveau et critères, paire ordonnée, rien de réécrit) ; écart définitif ; **fusion** sur deux années dont une clôturée (inscriptions rattachées, une seule par année, tuteurs recopiés avec un seul contact principal, matricule et compte, choix nettoyés, trace, fiche fusionnée gardée) ; année clôturée fermée hors fusion (autre colonne, insertion, réglage limité à la transaction) ; refus (permissions, matricule national, fiche corrigée, choix vide) sans rien écrire ; secrétariat autorisé ; **concurrence** : deux recherches (3 tours), fusion pendant une réinscription (6 délais), deux fusions sur trois fiches (3 tours) |
 | `coeur/tests/enumerations.rs` (3) | Chaque énumération du domaine a exactement les valeurs du CHECK de sa colonne ; type de salle du programme aligné sur celui des salles ; sexe de l'élève aligné sur celui de l'enseignant |
 | `coeur/tests/referentiels.rs` (5) | Premier chargement complet (comptes par table) ; rechargement sans aucune écriture ni ligne de journal ; libellé modifié → version 2 ; code retiré désactivé (D05), lien retiré supprimé logiquement, puis retour sous le même identifiant ; chargement refusé = rien d'écrit ; **cloud et école ont les mêmes identifiants** |
 | `domaine/connexion` (4, inclus dans les 21 du domaine) | Ordre des refus de connexion ; inconnu et mot de passe faux indiscernables ; identifiants normalisés ; mot de passe et code d'activation |
@@ -75,6 +77,14 @@ ligne au chargement, deux tests de `referentiels.rs` **échouent**.
   deux d'écart (test des effectifs égaux) ;
 - sans le verrou des classes dans `placer_plusieurs`, deux homonymes placés en même temps
   restent tous deux sans numéro (3 fois sur 3).
+
+**Contre-épreuves des doublons S3 (faites le 2026-12-20) :**
+- sans le réglage `pigment.fusion`, la fusion qui touche une année clôturée est refusée
+  (`fusion_rattache_tout` échoue) ;
+- sans le verrou partagé de la fiche dans `inscrire`, une réinscription simultanée laisse une
+  inscription sur la fiche fusionnée (3 fois sur 3) ;
+- sans la redirection des fiches déjà fusionnées, deux fusions sur trois fiches laissent une
+  chaîne (`deux_fusions_simultanees` échouait avant la correction, E-041).
 
 **Contre-épreuve des requêtes vérifiées (D-016, faite le 2026-12-20) :** une colonne mal nommée
 (`idd`) dans `contexte.rs` arrête la compilation : sans base (« no cached data for this query ») et

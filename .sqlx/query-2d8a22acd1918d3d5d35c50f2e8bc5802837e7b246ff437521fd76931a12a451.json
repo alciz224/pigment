@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO doublon_potentiel (id, eleve_a_id, eleve_b_id, niveau, criteres, portee,\n                                                ecole_id, modifie_par, appareil_id)\n                 VALUES ($1, $2, $3, $4, $5, 'ecole', $6, $7, $8)\n                 ON CONFLICT (eleve_a_id, eleve_b_id, ecole_id) WHERE deleted_at IS NULL\n                   DO UPDATE SET niveau = EXCLUDED.niveau, criteres = EXCLUDED.criteres,\n                                 modifie_par = EXCLUDED.modifie_par,\n                                 appareil_id = EXCLUDED.appareil_id\n                   WHERE doublon_potentiel.statut = 'a_examiner'\n                     AND (doublon_potentiel.niveau, doublon_potentiel.criteres)\n                         IS DISTINCT FROM (EXCLUDED.niveau, EXCLUDED.criteres)\n                 RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "doublon_potentiel",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Jsonb",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2d8a22acd1918d3d5d35c50f2e8bc5802837e7b246ff437521fd76931a12a451"
+}

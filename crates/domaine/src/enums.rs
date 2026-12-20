@@ -88,6 +88,20 @@ enumeration!(
     }
 );
 
+enumeration!(
+    /// D95 : quasi certain (même date de naissance et un autre élément), ou possible.
+    NiveauDoublon, "niveau de doublon", "doublon_potentiel.niveau" {
+        QuasiCertain => "quasi_certain", Possible => "possible",
+    }
+);
+
+enumeration!(
+    /// D95 : une paire écartée ou fusionnée n'est jamais reproposée.
+    StatutDoublon, "statut du doublon", "doublon_potentiel.statut" {
+        AExaminer => "a_examiner", Fusionne => "fusionne", Ecarte => "ecarte",
+    }
+);
+
 enumeration!(PorteeRole, "portée", "role.portee" { Plateforme => "plateforme", Ecole => "ecole" });
 
 enumeration!(

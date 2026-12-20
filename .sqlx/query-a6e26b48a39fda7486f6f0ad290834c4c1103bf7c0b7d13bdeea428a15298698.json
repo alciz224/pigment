@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT e.fusionnee_dans_id FROM eleve e\n          WHERE e.id = $1 AND e.deleted_at IS NULL\n            AND EXISTS (SELECT 1 FROM inscription i\n                         WHERE i.eleve_id = e.id AND i.ecole_id = $2 AND i.deleted_at IS NULL)",
+  "query": "SELECT fusionnee_dans_id FROM eleve WHERE id = $1 AND deleted_at IS NULL FOR SHARE",
   "describe": {
     "columns": [
       {
@@ -17,7 +17,6 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid",
         "Uuid"
       ]
     },
@@ -25,5 +24,5 @@
       true
     ]
   },
-  "hash": "e17ba7db92046df6503b4acf0520a4923e3df99a87824c06eb097bda0075613a"
+  "hash": "a6e26b48a39fda7486f6f0ad290834c4c1103bf7c0b7d13bdeea428a15298698"
 }

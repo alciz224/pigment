@@ -433,6 +433,19 @@ plateforme viendra avec la synchronisation (T3).
 - Un déclencheur `BEFORE` passe avant les CHECK : une ligne fausse sur deux points rend le code
   du déclencheur.
 
+### Mise en œuvre des doublons (migration `20261220090800_doublons.sql`)
+- `doublon_potentiel` : unicité `(eleve_a_id, eleve_b_id, ecole_id) NULLS NOT DISTINCT` parmi
+  les lignes non supprimées (une même paire peut être examinée par deux écoles) ; CHECK
+  `doublon_potentiel_paire_ordonnee`, `_portee_coherente`, `_examen_coherent`.
+- `fusion_eleve` : `doublon_potentiel_id` ; une fiche n'est fusionnée activement qu'une fois
+  (`fusion_eleve_fusionne_unique`).
+- Déclencheur `inscription_eleve` : aucune inscription créée ou déplacée sur une fiche
+  fusionnée (`ELEVE_FUSIONNE`).
+- `outil_annee_ouverte()` remplacée : dans une année clôturée, seule une transaction de fusion
+  (`set_config('pigment.fusion', 'on', true)`) peut changer `eleve_id` ou `deleted_at` (plus les
+  colonnes de suivi) ; toute autre colonne, toute insertion reste `ANNEE_CLOTUREE`.
+- Portée globale, envoyée partout : doublons et fusions suivent la fiche élève.
+
 ### Tables de la référence volontairement hors de T0 et T1
 `ReouverturePeriode`, `Mention`, `TypeDEvaluation` (T2) ; `ConflitSync` (T3) ; `PhotoEleve`
 (plus tard) ; `Transfert` entre écoles (T7, la référence le place aussi après le pilote).
@@ -449,6 +462,9 @@ plateforme viendra avec la synchronisation (T3).
 | Deux personnes répartissent dans la même classe | Suffixes d'homonymes en double | La répartition verrouille la ligne de la classe (`SELECT … FOR UPDATE`) pendant le calcul | CŒUR (verrou BD) |
 | Deux personnes modifient la même fiche | Une modification en écrase une autre sans le savoir | **Verrou optimiste** : la modification ne s'applique que si `version` n'a pas changé depuis la lecture ; sinon l'erreur « modifiée entre-temps » est renvoyée | BD + CŒUR |
 | Deux contacts principaux posés en même temps | Deux contacts principaux | Index unique partiel | BD |
+| Fusion pendant une réinscription de la fiche fusionnée | Inscription sur une fiche fusionnée | La fusion verrouille les deux fiches ; l'inscription d'un élève connu verrouille sa fiche en partage ; déclencheur `inscription_eleve` | CŒUR (verrou BD) + BD |
+| Deux fusions qui touchent la même fiche | Chaîne de fusions, inscriptions perdues | Fiches verrouillées dans l'ordre des identifiants ; redirection des fiches déjà fusionnées | CŒUR (verrou BD) |
+| Deux recherches de doublons | Même paire écrite deux fois | Index unique + `ON CONFLICT` | BD |
 | Clôture de l'année pendant une inscription | Inscription dans une année close | Verrou sur la ligne de l'année pendant la clôture et pendant chaque écriture annuelle | CŒUR (verrou BD) |
 
 Tous ces cas auront un **test de concurrence** qui lance réellement deux transactions en

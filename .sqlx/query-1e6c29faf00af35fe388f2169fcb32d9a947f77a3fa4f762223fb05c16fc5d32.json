@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO fusion_eleve (id, eleve_garde_id, eleve_fusionne_id, doublon_potentiel_id,\n                                       portee, ecole_id, valeurs_choisies, elements_rattaches,\n                                       realisee_par, modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, 'ecole', $5, $6, $7, $8, $8, $9)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Jsonb",
+        "Jsonb",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1e6c29faf00af35fe388f2169fcb32d9a947f77a3fa4f762223fb05c16fc5d32"
+}
