@@ -1,7 +1,7 @@
 //! Cœur métier : services (écritures) et lectures, sur PostgreSQL.
 //!
 //! Phase 4 : infrastructure (migrations, portées, erreur centrale, journal).
-//! Phase 5 : chargement des référentiels nationaux. Les services arrivent en phase 6.
+//! Phase 5 : référentiels nationaux. Phase 6 : services et lectures, tranche par tranche.
 
 pub mod acces;
 pub mod base;
@@ -12,5 +12,6 @@ pub mod journal;
 pub mod portee;
 pub mod referentiels;
 pub mod securite;
+pub mod transaction;
 
 pub use erreur::{Erreur, Famille};

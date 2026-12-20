@@ -321,6 +321,12 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "Un enseignant porte déjà ce matricule dans l'école.",
     ),
     exact(
+        "fonction_code_unique",
+        Metier,
+        "FONCTION_CODE_DEJA_UTILISE",
+        "Une fonction porte déjà ce code dans l'école.",
+    ),
+    exact(
         "enseignant_utilisateur_unique",
         Metier,
         "ENSEIGNANT_COMPTE_DEJA_LIE",

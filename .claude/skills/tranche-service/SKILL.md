@@ -26,7 +26,7 @@ Forme fixe d'un service public = **une transaction** :
    ou `domaine::droits::peut_*`. Si le service **change des droits** : `droits::verrouiller` d'abord.
 3. Valeurs vérifiées par les types du domaine (`Texte`, `Telephone`, énumérations…) — avant la transaction si possible.
 4. Verrous explicites (`FOR UPDATE`, `FOR SHARE` sur l'année) ; modification de fiche = **verrou
-   optimiste** : `UPDATE … WHERE id = $1 AND version = $2`, 0 ligne → `Erreur::modifiee_entre_temps()`.
+   optimiste** : `UPDATE … WHERE id = … AND ecole_id = … AND version = <version lue>`, 0 ligne → `Erreur::modifiee_entre_temps()`.
 5. Écritures : toujours `modifie_par` et `appareil_id` depuis le `Contexte` ; `ecole_id` depuis le
    contexte, **jamais** depuis la demande. Changement de droits → `trace::tracer` dans la même transaction.
 6. `tx.commit()` ; résultat typé (identifiants typés de `domaine::id`).

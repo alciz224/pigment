@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **En cours** : tranche 6a terminée (2026-12-20), compilée et testée |
+| 6 | Services et selectors | **En cours** : tranches 6a et 6b terminées (2026-12-20), compilées et testées |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -69,6 +69,16 @@
   `affecter`, `retirer_affectation`, `ajuster_permission`, `annuler_ajustement`.
 - 59 tests réussis (dont 11 sur ces services, 2 de concurrence), clippy et formatage vérifiés.
 
+## Fait (phase 6, tranche 6b) — compilé et testé
+- Services : `situer_ecole`, `ajouter_cycles`, `creer_salle`, `modifier_salle`, `creer_enseignant`,
+  `modifier_enseignant`, `retirer_enseignant`, `creer_fonction` (avec rôle modèle),
+  `definir_permissions_fonction`, `desactiver_fonction`, `enregistrer_appareil`, `revoquer_appareil`.
+- Lectures : salles, enseignants, appareils (révoqués compris), personnel de l'école.
+- Verrou optimiste sur les fiches ; rejeu automatique sur interblocage (tous les services).
+- Corrections alignées sur la référence (D-015) : format du code d'appareil, matricule et sexe
+  de l'enseignant facultatifs.
+- 70 tests réussis, clippy et formatage vérifiés.
+
 ## Outillage de session (2026-12-20)
 - Hook de démarrage cloud (`.claude/hooks/session-start.sh`) : installe PostgreSQL 16 s'il manque,
   compile dépendances et tests seulement si `Cargo.lock` ou un manifeste a changé, démarre la base,
@@ -77,7 +87,8 @@
 
 ## Problèmes connus
 - Le conteneur peut arrêter PostgreSQL : relancer `./scripts/dev-db.sh` (vu le 2026-12-20).
-- Pas encore de rejeu automatique sur interblocage (ARCHITECTURE.md § 3.2) : prévu en 6b.
+- Retirer le rôle `enseignant` à un compte lié à une fiche enseignant n'est pas encore refusé
+  ni signalé (la référence ne tranche pas) : à traiter avec les attributions (T1).
 - Les requêtes SQL du cœur sont encore vérifiées à l'exécution, pas à la compilation. Le mode
   vérifié (`query!` + dossier `.sqlx` commité) sera mis en place avec les premiers services.
 - Le conteneur est éphémère : relancer `./scripts/dev-db.sh` à chaque session
@@ -88,8 +99,9 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-Phase 6, tranche 6b : `situer_ecole`, `choisir_cycles`, salles, enseignants (compte lié =
-affectation `enseignant` exigée), fonctions de l'école et leurs permissions, appareils
-(`enregistrer_appareil`, `revoquer_appareil`, code jamais réutilisé) ; verrou optimiste par
-`version` sur les modifications de fiches ; rejeu automatique sur interblocage ; premières
-lectures (personnel de l'école, salles). Puis requêtes vérifiées à la compilation (`.sqlx`).
+Fin de la tranche T0. Au choix :
+1. **Requêtes vérifiées à la compilation** (`query!` + dossier `.sqlx`) sur tout le cœur, avant que
+   le SQL ne grossisse avec T1 ;
+2. **Tranche T1** (organisation de l'année) : migrations `annee_scolaire`, `calendrier`,
+   `calendrier_periode`, `programme`, `classe`, `attribution` (DATA_MODEL.md § 4), puis services
+   `preparer_annee`, `demarrer_annee`, `cloturer_annee`, calendriers, classes, attributions.

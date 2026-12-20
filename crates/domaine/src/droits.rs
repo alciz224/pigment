@@ -158,6 +158,8 @@ pub enum Refus {
     PermissionInconnue(String),
     PermissionVerrouillee(String),
     HorsEcole(String),
+    FonctionOccupeeParSoi(String),
+    FonctionCodeReserve(String),
 }
 
 impl Refus {
@@ -175,6 +177,8 @@ impl Refus {
             Refus::PermissionInconnue(_) => "PERMISSION_INCONNUE",
             Refus::PermissionVerrouillee(_) => "PERMISSION_NON_ATTRIBUABLE",
             Refus::HorsEcole(_) => "HORS_ECOLE",
+            Refus::FonctionOccupeeParSoi(_) => "FONCTION_OCCUPEE_PAR_SOI",
+            Refus::FonctionCodeReserve(_) => "FONCTION_CODE_RESERVE",
         }
     }
 
@@ -197,6 +201,14 @@ impl Refus {
             Refus::PermissionInconnue(p) => format!("Permission inconnue : {p}."),
             Refus::PermissionVerrouillee(p) => format!("La permission {p} est verrouillée."),
             Refus::HorsEcole(x) => format!("{x} n'appartient pas à l'école."),
+            Refus::FonctionOccupeeParSoi(f) => {
+                format!("Personne ne modifie une fonction qu'il occupe lui-même ({f}).")
+            }
+            Refus::FonctionCodeReserve(f) => {
+                format!(
+                    "Le code {f} est celui d'un rôle national : choisir un autre code de fonction."
+                )
+            }
         }
     }
 }
@@ -276,6 +288,84 @@ pub fn peut_ajuster(
         Some(r) if r.portee == PorteeRole::Ecole => Ok(()),
         _ => Err(Refus::HorsEcole(role_cible.into())),
     }
+}
+
+/// Garde-fous des fonctions d'école (D81, D83) : `permission.configurer`, et personne ne
+/// modifie une fonction qu'il occupe. `fonction` vide : création (personne ne l'occupe encore).
+pub fn peut_configurer_fonction(
+    c: &Catalogue,
+    acteur: &Situation,
+    fonction: Option<&str>,
+) -> Result<(), Refus> {
+    if !a_permission(c, acteur, PERMISSION_CONFIGURER) {
+        return Err(Refus::PermissionManquante(PERMISSION_CONFIGURER));
+    }
+    if let Some(f) = fonction
+        && acteur.affectations.contains(&Tenu::Fonction(f.to_owned()))
+    {
+        return Err(Refus::FonctionOccupeeParSoi(f.to_owned()));
+    }
+    Ok(())
+}
+
+/// Le code d'une fonction ne reprend jamais celui d'un rôle national (référence § 10).
+pub fn verifier_code_fonction(c: &Catalogue, code: &str) -> Result<(), Refus> {
+    if c.roles.contains_key(code) {
+        return Err(Refus::FonctionCodeReserve(code.to_owned()));
+    }
+    Ok(())
+}
+
+/// Les permissions qu'une école choisit pour une fonction : connues, d'école, non verrouillées.
+pub fn permissions_attribuables<'a>(
+    c: &Catalogue,
+    choisies: impl IntoIterator<Item = &'a str>,
+) -> Result<BTreeSet<String>, Refus> {
+    let mut retenues = BTreeSet::new();
+    for code in choisies {
+        let p = c
+            .permissions
+            .get(code)
+            .ok_or_else(|| Refus::PermissionInconnue(code.into()))?;
+        if p.portee != PorteeRole::Ecole {
+            return Err(Refus::HorsEcole(code.into()));
+        }
+        if p.verrouillee {
+            return Err(Refus::PermissionVerrouillee(code.into()));
+        }
+        retenues.insert(code.to_owned());
+    }
+    Ok(retenues)
+}
+
+/// Les permissions d'un rôle national pris comme **modèle** d'une fonction : ses permissions
+/// effectives dans l'école (défauts et ajustements), moins celles qu'une fonction ne peut pas
+/// recevoir. La copie ne crée aucun lien (référence § 10).
+pub fn permissions_du_modele(
+    c: &Catalogue,
+    ajustements: &[Ajustement],
+    role: &str,
+) -> Result<BTreeSet<String>, Refus> {
+    if !c
+        .roles
+        .get(role)
+        .is_some_and(|r| r.portee == PorteeRole::Ecole)
+    {
+        return Err(Refus::RoleInconnu(role.into()));
+    }
+    let tient = Situation {
+        affectations: vec![Tenu::Role(role.into())],
+        ajustements: ajustements.to_vec(),
+        ..Default::default()
+    };
+    Ok(permissions_effectives(c, &tient)
+        .into_iter()
+        .filter(|p| {
+            c.permissions
+                .get(p)
+                .is_some_and(|p| p.portee == PorteeRole::Ecole && !p.verrouillee)
+        })
+        .collect())
 }
 
 #[cfg(test)]
@@ -481,5 +571,64 @@ mod tests {
             peut_ajuster(&c, &admin, "secretaire", "periode.cloturer"),
             Ok(())
         );
+    }
+
+    #[test]
+    fn fonctions_d_ecole() {
+        let c = catalogue();
+        let admin = role("administrateur");
+        assert_eq!(peut_configurer_fonction(&c, &admin, None), Ok(()));
+        let mut occupe = admin.clone();
+        occupe.affectations.push(Tenu::Fonction("econome".into()));
+        assert_eq!(
+            peut_configurer_fonction(&c, &occupe, Some("econome")),
+            Err(Refus::FonctionOccupeeParSoi("econome".into()))
+        );
+        assert_eq!(
+            peut_configurer_fonction(&c, &role("secretaire"), None),
+            Err(Refus::PermissionManquante(PERMISSION_CONFIGURER))
+        );
+        assert_eq!(
+            verifier_code_fonction(&c, "censeur"),
+            Err(Refus::FonctionCodeReserve("censeur".into()))
+        );
+        assert_eq!(verifier_code_fonction(&c, "econome"), Ok(()));
+    }
+
+    #[test]
+    fn permissions_choisies_et_modele() {
+        let c = catalogue();
+        assert_eq!(
+            permissions_attribuables(&c, ["eleve.gerer"]).map(|p| p.len()),
+            Ok(1)
+        );
+        assert_eq!(
+            permissions_attribuables(&c, ["reouverture.ouvrir"]),
+            Err(Refus::PermissionVerrouillee("reouverture.ouvrir".into()))
+        );
+        assert_eq!(
+            permissions_attribuables(&c, ["ecole.gerer"]),
+            Err(Refus::HorsEcole("ecole.gerer".into()))
+        );
+        assert_eq!(
+            permissions_attribuables(&c, ["x.y"]),
+            Err(Refus::PermissionInconnue("x.y".into()))
+        );
+
+        // Modèle : le directeur a tout, mais la copie écarte les permissions verrouillées.
+        let modele = permissions_du_modele(&c, &[], "directeur").expect("modèle");
+        assert!(modele.contains("eleve.gerer") && !modele.contains("reouverture.ouvrir"));
+        // Les ajustements de l'école comptent.
+        let ajuste = [Ajustement {
+            role: "secretaire".into(),
+            permission: "periode.cloturer".into(),
+            accordee: true,
+        }];
+        let modele = permissions_du_modele(&c, &ajuste, "secretaire").expect("modèle");
+        assert_eq!(
+            modele,
+            ["eleve.gerer".to_owned(), "periode.cloturer".to_owned()].into()
+        );
+        assert!(permissions_du_modele(&c, &[], "admin_plateforme").is_err());
     }
 }

@@ -154,8 +154,9 @@ composite `(ecole_id, cycle_id)` des calendriers.
 `partageable` bool `DEFAULT false`. UNIQUE `(id, ecole_id)`.
 
 ### `enseignant` — D10, D152
-`ecole_id` ; `utilisateur_id` facultatif ; `matricule` (unique par école) ; `nom`, `prenom` ;
-`sexe` `IN ('M','F')` ; `telephone` ; `actif`. UNIQUE `(ecole_id, utilisateur_id)` si renseigné ;
+`ecole_id` ; `utilisateur_id` facultatif ; `matricule` facultatif, unique par école ; `nom`, `prenom` ;
+`sexe` facultatif, `IN ('M','F')` ; `telephone` ; `actif`. (Matricule et sexe facultatifs depuis la
+tranche 6b, comme dans la référence.) UNIQUE `(ecole_id, utilisateur_id)` si renseigné ;
 UNIQUE `(id, ecole_id)`.
 Règle CŒUR : si `utilisateur_id` est renseigné, l'utilisateur a une affectation active avec le
 rôle `enseignant` dans cette école.
@@ -195,7 +196,8 @@ permission vérifiés par DÉCL.
 dans la **même transaction** que le changement de droits qu'elle trace.
 
 ### `appareil` — D89, D148, D173
-`ecole_id`, `nom` (unique par école), `code` (court, ex. `T03`), `type IN ('serveur_ecole','poste','mobile')`,
+`ecole_id`, `nom` (unique parmi les appareils actifs de l'école), `code` (1 à 10 majuscules, chiffres ou
+tirets, ex. `T03`, référence `appareils.py`), `type IN ('serveur_ecole','poste','mobile')`,
 `derniere_sync` timestamptz, `actif`.
 - `UNIQUE (ecole_id, code)` **sans condition**, même pour les lignes supprimées : un code n'est
   jamais réutilisé, car il entre dans les numéros de reçus (D148).

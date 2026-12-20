@@ -9,6 +9,7 @@ use super::droits;
 use super::trace::{Action, TableTracee, photo, tracer};
 use crate::Erreur;
 use crate::contexte::Contexte;
+use crate::transaction::rejouer;
 
 /// Ce que l'on donne ou retire : un rôle national ou une fonction de l'école, par son code.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -160,6 +161,15 @@ pub async fn affecter(
     utilisateur: UtilisateurId,
     cible: &CibleAffectation,
 ) -> Result<AffectationId, Erreur> {
+    rejouer(async || affecter_une_fois(pool, ctx, utilisateur, cible).await).await
+}
+
+async fn affecter_une_fois(
+    pool: &PgPool,
+    ctx: &Contexte,
+    utilisateur: UtilisateurId,
+    cible: &CibleAffectation,
+) -> Result<AffectationId, Erreur> {
     let mut tx = pool.begin().await?;
     droits::verrouiller(&mut tx, ctx.ecole_id).await?;
     let d = droits::de(&mut tx, ctx).await?;
@@ -177,6 +187,15 @@ pub async fn affecter(
 
 /// Retire un rôle ou une fonction : l'affectation est désactivée, jamais effacée.
 pub async fn retirer_affectation(
+    pool: &PgPool,
+    ctx: &Contexte,
+    utilisateur: UtilisateurId,
+    cible: &CibleAffectation,
+) -> Result<(), Erreur> {
+    rejouer(async || retirer_affectation_une_fois(pool, ctx, utilisateur, cible).await).await
+}
+
+async fn retirer_affectation_une_fois(
     pool: &PgPool,
     ctx: &Contexte,
     utilisateur: UtilisateurId,
@@ -264,6 +283,16 @@ pub async fn ajuster_permission(
     permission: &str,
     accordee: bool,
 ) -> Result<(), Erreur> {
+    rejouer(async || ajuster_permission_une_fois(pool, ctx, role, permission, accordee).await).await
+}
+
+async fn ajuster_permission_une_fois(
+    pool: &PgPool,
+    ctx: &Contexte,
+    role: &str,
+    permission: &str,
+    accordee: bool,
+) -> Result<(), Erreur> {
     let mut tx = pool.begin().await?;
     droits::verrouiller(&mut tx, ctx.ecole_id).await?;
     let d = droits::de(&mut tx, ctx).await?;
@@ -322,6 +351,15 @@ pub async fn ajuster_permission(
 
 /// Revient au droit par défaut national : l'ajustement est supprimé logiquement.
 pub async fn annuler_ajustement(
+    pool: &PgPool,
+    ctx: &Contexte,
+    role: &str,
+    permission: &str,
+) -> Result<(), Erreur> {
+    rejouer(async || annuler_ajustement_une_fois(pool, ctx, role, permission).await).await
+}
+
+async fn annuler_ajustement_une_fois(
     pool: &PgPool,
     ctx: &Contexte,
     role: &str,

@@ -14,7 +14,7 @@ pub enum ErreurValeur {
     Telephone,
     #[error("Adresse e-mail invalide.")]
     Email,
-    #[error("Code d'appareil invalide : 1 à 8 lettres majuscules ou chiffres (ex. T03).")]
+    #[error("Code d'appareil invalide : 1 à 10 lettres, chiffres ou tirets (ex. T03).")]
     CodeAppareil,
     #[error("Le mot de passe doit faire au moins {0} caractères.")]
     MotDePasseCourt(usize),
@@ -131,12 +131,15 @@ impl Email {
 #[serde(transparent)]
 pub struct CodeAppareil(String);
 
+/// Le code entre dans les numéros de reçus : court (référence `appareils.py`, D148).
+pub const LONGUEUR_MAX_CODE_APPAREIL: usize = 10;
+
 impl CodeAppareil {
     pub fn nouveau(valeur: &str) -> Result<Self, ErreurValeur> {
         let v = valeur.trim().to_uppercase();
-        if (1..=8).contains(&v.len())
+        if (1..=LONGUEUR_MAX_CODE_APPAREIL).contains(&v.len())
             && v.bytes()
-                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'-')
         {
             Ok(Self(v))
         } else {
@@ -216,7 +219,11 @@ mod tests {
     #[test]
     fn code_appareil() {
         assert_eq!(CodeAppareil::nouveau("t03").map(|c| c.0), Ok("T03".into()));
-        for faux in ["", "T-03", "TROPLONG9", "é1"] {
+        assert_eq!(
+            CodeAppareil::nouveau(" t-03 ").map(|c| c.0),
+            Ok("T-03".into())
+        );
+        for faux in ["", "TROPLONG-10", "é1", "T 03"] {
             assert_eq!(
                 CodeAppareil::nouveau(faux),
                 Err(ErreurValeur::CodeAppareil),

@@ -156,6 +156,20 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
   ouvre un compte ([ADAPTATION] déjà actée en phase 2).
 - Messages d'erreur : `Cow<'static, str>` pour qu'une erreur du domaine garde le nom du champ.
 
+## D-015 · 2026-12-20 · PRISE (phase 6, tranche 6b ; détail : `SERVICES.md`)
+- **Correction de D-012**, alignée sur la référence (`server/core/appareils.py`) : code d'appareil
+  de 1 à 10 lettres majuscules, chiffres ou tirets ; le nom d'un appareil révoqué peut resservir
+  (son code, jamais : D148). Migration `20261220090400_corrections_t0.sql`.
+- **Correction du modèle** : matricule et sexe de l'enseignant facultatifs, comme dans
+  `creer_enseignant` de la référence.
+- **[HYPOTHÈSE]** Ajouter des cycles à l'école exige `ecole.situer` (par défaut le directeur) :
+  la référence ne rattache cette opération à aucune permission.
+- Rejeu automatique de chaque service (3 essais) sur interblocage ou échec de sérialisation,
+  appliqué aussi aux services de 6a.
+- Unicités (nom de salle, matricule, code et nom d'appareil, code de fonction, serveur actif) :
+  laissées à la base, sans vérification préalable en Rust, pour qu'aucune course entre deux postes
+  ne passe ; la base rend un code et un message précis.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

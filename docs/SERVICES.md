@@ -76,3 +76,63 @@ Repris de `creer_compte_du_personnel` (D77, D84) : chemin de secours d'une écol
   référence garde l'identifiant tel quel.
 - **[HYPOTHÈSE]** Réglages Argon2id de la référence (2 passes, 64 Mio, 2 fils) : tenables sur
   un PC d'entrée de gamme.
+
+## Tranche 6b — structure de l'école, personnel, fonctions, appareils
+
+Commun à la tranche : permission vérifiée dans la transaction ; `ecole_id` du contexte ;
+**verrou optimiste** sur chaque modification de fiche (la demande porte la `version` lue ;
+sinon `MODIFIEE_ENTRE_TEMPS`) ; jamais de suppression physique ; **rejeu automatique** (3 essais)
+quand PostgreSQL signale un interblocage ou un échec de sérialisation (`40P01`, `40001`).
+
+### `etablissement::situer_ecole` — `ecole.situer` (référence § 3, D166)
+- Choisit (ou retire) la localité de l'école dans le référentiel national ; l'école ne crée
+  jamais de localité. Code inconnu ou désactivé : `LOCALITE_INCONNUE`. Version exigée.
+
+### `etablissement::ajouter_cycles` — `ecole.situer` **[HYPOTHÈSE sur la permission]**
+- Reprend `declarer_cycles` : ajoute les cycles demandés, ignore ceux déjà proposés, **ne retire
+  jamais** un cycle (un cycle retiré qui revient est réactivé, D-012). Cycle inconnu :
+  `CYCLE_INCONNU`. La référence n'attache cette opération à aucune permission ; on retient celle
+  qui règle l'identité de l'école (par défaut, le directeur). Le retrait d'un cycle viendra avec
+  les calendriers (T1), seuls à pouvoir dire s'il est utilisé.
+
+### `etablissement::creer_salle`, `modifier_salle` — `classe.gerer` (D102, référence `structure.py`)
+- Nom obligatoire, unique dans l'école sans tenir compte des majuscules (`SALLE_NOM_DEJA_UTILISE`, BD) ;
+  capacité facultative, > 0 ; type de salle ; partageable.
+
+### `etablissement::creer_enseignant`, `modifier_enseignant`, `retirer_enseignant` — `enseignant.gerer` (D10, D152)
+- Nom, prénom obligatoires ; matricule (unique dans l'école), sexe, téléphone facultatifs.
+- **Compte lié** : le compte doit tenir une affectation active `enseignant` dans l'école, sinon
+  `ENSEIGNANT_SANS_ROLE` (« sinon il se connectera sans voir ses classes ») ; une seule fiche
+  par compte et par école (BD).
+- Retirer = désactiver ; la fiche reste citée par les classes passées.
+
+### `acces::creer_fonction`, `definir_permissions_fonction`, `desactiver_fonction` — `permission.configurer` (D82, D83, D81)
+- Code unique dans l'école et **différent des codes des rôles nationaux** (`FONCTION_CODE_RESERVE`),
+  libellé, portail `administration` | `enseignant` | `comptabilite`.
+- Permissions **choisies directement** ; on peut partir d'un rôle national comme **modèle** : ses
+  permissions effectives dans l'école sont copiées, sans lien ensuite (référence § 10). Jamais
+  de permission verrouillée ni de plateforme (`PERMISSION_NON_ATTRIBUABLE`, BD et cœur) : les
+  permissions verrouillées d'un modèle sont écartées.
+- **Personne ne modifie une fonction qu'il occupe** (`FONCTION_OCCUPEE_PAR_SOI`, D81).
+- Changements de droits : verrou de l'école, trace `historique_droit` de la fonction et de chaque
+  permission ajoutée ou retirée. Désactiver : la fonction ne donne plus aucun droit, les
+  affectations passées restent.
+
+### `acces::enregistrer_appareil`, `revoquer_appareil` — `appareil.gerer` (D89, D148, D173, référence `appareils.py`)
+- Code : 1 à 10 lettres majuscules, chiffres ou tirets, saisi en minuscules accepté ; **jamais
+  réutilisé**, même révoqué (`APPAREIL_CODE_DEJA_UTILISE`, BD). Nom unique parmi les appareils
+  **actifs**. Un seul serveur d'école actif (BD).
+- Révoquer : un appareil déjà révoqué (`APPAREIL_DEJA_REVOQUE`) ; le seul serveur actif ne se
+  révoque pas (`SERVEUR_SEUL`, « enregistrer d'abord la nouvelle machine »). Ce qu'il a envoyé reste.
+
+### Lectures — `etablissement::lecture`, `acces::lecture`
+- `salles` (`classe.gerer`), `enseignants` (`enseignant.gerer`), `appareils`, révoqués compris
+  (`appareil.gerer`), `personnel` : comptes affectés à l'école, avec leurs rôles et fonctions
+  actifs (`utilisateur.affecter`). Une requête par liste, filtrée sur l'école du contexte, triée.
+  Aucune lecture n'expose `ecole_id`.
+
+## Corrections apportées en 6b, alignées sur la référence
+- **[CORRECTION de D-012]** Code d'appareil : 10 caractères au plus, tiret permis (référence
+  `appareils.py`) au lieu de 8 sans tiret ; nom unique parmi les appareils actifs seulement.
+- **[CORRECTION de DATA_MODEL]** Matricule et sexe de l'enseignant facultatifs, comme dans
+  `creer_enseignant` de la référence (le tableau de la référence ne les dit pas obligatoires).

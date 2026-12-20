@@ -11,6 +11,9 @@ use crate::acces::trace::{Action, TableTracee, tracer};
 use crate::contexte::Contexte;
 use crate::{Erreur, referentiels};
 
+pub mod lecture;
+pub mod structure;
+
 /// Code de l'appareil serveur, comme dans la référence. Il entre dans les numéros de reçus.
 pub const CODE_SERVEUR: &str = "SRV";
 

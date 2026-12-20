@@ -79,3 +79,66 @@ pub async fn utilisateur(pool: &PgPool) -> Uuid {
     .await;
     u
 }
+
+pub const MOT_DE_PASSE: &str = "rentree2026";
+
+pub async fn compter(pool: &PgPool, sql: &str) -> i64 {
+    sqlx::query_scalar(sqlx::AssertSqlSafe(sql.to_owned()))
+        .fetch_one(pool)
+        .await
+        .unwrap_or_else(|e| panic!("{sql} : {e}"))
+}
+
+/// Un serveur d'école installé ; renvoie le contexte du directeur sur l'appareil serveur.
+pub async fn installer(pool: &PgPool) -> coeur::contexte::Contexte {
+    use coeur::etablissement::{DemandeInstallation, installer_ecole};
+    use domaine::enums::{StatutJuridique, TypeEnseignement};
+    migrer(pool, Serveur::Ecole).await;
+    let i = installer_ecole(
+        pool,
+        &DemandeInstallation {
+            nom_ecole: "Groupe scolaire Kaloum".into(),
+            statut_juridique: StatutJuridique::Prive,
+            type_enseignement: TypeEnseignement::General,
+            cycles: vec!["PRIMAIRE".into()],
+            localite: None,
+            directeur_nom: "Bah".into(),
+            directeur_prenom: "Mamadou".into(),
+            directeur_identifiant: "622000111".into(),
+            directeur_mot_de_passe: Some(MOT_DE_PASSE.into()),
+        },
+    )
+    .await
+    .expect("installation");
+    coeur::contexte::Contexte {
+        ecole_id: i.ecole_id,
+        utilisateur_id: i.directeur_id,
+        appareil_id: i.appareil_id,
+    }
+}
+
+/// Un membre du personnel créé par `ctx` avec ce rôle ; renvoie son contexte.
+pub async fn membre(
+    pool: &PgPool,
+    ctx: &coeur::contexte::Contexte,
+    identifiant: &str,
+    role: &str,
+) -> coeur::contexte::Contexte {
+    let cree = coeur::acces::creer_compte_secours(
+        pool,
+        ctx,
+        &coeur::acces::DemandeCompte {
+            nom: "Camara".into(),
+            prenom: identifiant.into(),
+            identifiant: identifiant.into(),
+            role: role.into(),
+            mot_de_passe: Some(MOT_DE_PASSE.into()),
+        },
+    )
+    .await
+    .unwrap_or_else(|e| panic!("compte {identifiant} : {e:?}"));
+    coeur::contexte::Contexte {
+        utilisateur_id: cree.utilisateur_id,
+        ..*ctx
+    }
+}

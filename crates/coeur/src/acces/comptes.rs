@@ -13,6 +13,7 @@ use uuid::Uuid;
 use super::affectations::{CibleAffectation, affecter_dans};
 use super::droits;
 use crate::contexte::{self, Contexte};
+use crate::transaction::rejouer;
 use crate::{Erreur, securite};
 
 /// Comment le compte s'ouvrira : un mot de passe déjà choisi, ou un code d'activation remis
@@ -230,6 +231,14 @@ pub struct CompteCree {
 
 /// Ouvre un compte à un membre du personnel et lui donne son rôle.
 pub async fn creer_compte_secours(
+    pool: &PgPool,
+    ctx: &Contexte,
+    demande: &DemandeCompte,
+) -> Result<CompteCree, Erreur> {
+    rejouer(async || creer_compte_secours_une_fois(pool, ctx, demande).await).await
+}
+
+async fn creer_compte_secours_une_fois(
     pool: &PgPool,
     ctx: &Contexte,
     demande: &DemandeCompte,
