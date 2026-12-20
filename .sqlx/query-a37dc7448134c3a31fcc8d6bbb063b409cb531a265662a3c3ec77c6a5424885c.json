@@ -1,0 +1,74 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.nom, s.capacite AS \"capacite?\",\n                  count(i.id) AS \"effectif!\",\n                  count(i.id) FILTER (WHERE e.sexe = 'F') AS \"filles!\",\n                  count(i.id) FILTER (WHERE e.sexe = 'M') AS \"garcons!\"\n             FROM classe c\n             LEFT JOIN salle s ON s.id = c.salle_id\n             LEFT JOIN inscription i ON i.classe_id = c.id AND i.statut = 'inscrit' AND i.deleted_at IS NULL\n             LEFT JOIN eleve e ON e.id = i.eleve_id\n            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL\n            GROUP BY c.id, c.nom, s.capacite\n            ORDER BY lower(c.nom), c.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "capacite?",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "capacite"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "effectif!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "filles!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "garcons!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a37dc7448134c3a31fcc8d6bbb063b409cb531a265662a3c3ec77c6a5424885c"
+}

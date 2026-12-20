@@ -216,6 +216,16 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
 - Clôture de l'année : refusée tant qu'un élève inscrit n'a pas de classe
   (`INSCRIPTIONS_NON_REPARTIES`).
 
+## D-019 · 2026-12-20 · VALIDÉE (porteur du projet) — options de répartition
+- Le porteur du projet veut **plus d'options** que la référence (alphabétique, filles-garçons) :
+  redoublants, âge, ancienne classe, fratrie, choix imposés (élève dans une classe, ensemble,
+  jamais ensemble), effectif maximum ; niveau scolaire avec les notes (T2).
+- **Plusieurs critères à la fois**, classés par priorité par la direction.
+- **Alphabétique = distribution « un par ci, un par là »** (comme des cartes), pas remplissage
+  d'une classe après l'autre ; avec d'autres critères, **l'alphabétique passe en dernier**.
+- Repris de la référence : la classe la moins remplie d'abord, puis les critères départagent.
+- Une proposition n'écrit rien : la direction ajuste puis confirme.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

@@ -10,6 +10,7 @@
 
 pub mod eleves;
 pub mod lecture;
+pub mod repartition;
 pub mod tuteurs;
 
 use std::borrow::Cow;
@@ -93,9 +94,7 @@ pub(crate) async fn classe_actuelle(
     .flatten())
 }
 
-/// L'inscription et sa classe, verrouillées dans l'ordre classe puis inscription. Si la
-/// classe a changé entre la lecture et le verrou (répartition simultanée), la donnée a été
-/// modifiée entre-temps.
+/// L'inscription et sa classe, verrouillées dans l'ordre classe puis inscription.
 pub(crate) async fn inscription_et_classe_verrouillees(
     cx: &mut PgConnection,
     ctx: &Contexte,
@@ -106,8 +105,13 @@ pub(crate) async fn inscription_et_classe_verrouillees(
         verrouiller_classe(cx, c).await?;
     }
     let i = inscription_verrouillee(cx, ctx, inscription).await?;
-    if i.classe_id != classe {
-        return Err(Erreur::modifiee_entre_temps());
+    // Déplacé entre la lecture et le verrou : l'inscription, verrouillée, ne bougera plus ; on
+    // verrouille aussi sa nouvelle classe. Hors de l'ordre habituel : un interblocage éventuel
+    // est rejoué par `rejouer`.
+    if let Some(c) = i.classe_id
+        && Some(c) != classe
+    {
+        verrouiller_classe(cx, c).await?;
     }
     Ok(i)
 }

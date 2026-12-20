@@ -1,0 +1,120 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, e.nom, e.prenom, e.sexe, extract(year FROM e.date_naissance)::int4 AS \"annee_naissance?\",\n                  i.redoublant, i.classe_id,\n                  EXISTS (SELECT 1 FROM tutelle t WHERE t.inscription_id = i.id\n                             AND t.contact_principal AND t.deleted_at IS NULL) AS \"contact!\",\n                  (SELECT p.classe_id FROM inscription p\n                     JOIN annee_scolaire s ON s.id = p.annee_scolaire_id\n                    WHERE p.eleve_id = i.eleve_id AND p.ecole_id = i.ecole_id AND p.deleted_at IS NULL\n                      AND p.classe_id IS NOT NULL\n                      AND s.date_debut < (SELECT date_debut FROM annee_scolaire WHERE id = i.annee_scolaire_id)\n                    ORDER BY s.date_debut DESC, p.reparti_le DESC LIMIT 1) AS \"ancienne_classe?\",\n                  coalesce((SELECT array_agg(t.tuteur_id ORDER BY t.tuteur_id) FROM tutelle t\n                             WHERE t.inscription_id = i.id AND t.deleted_at IS NULL), '{}') AS \"tuteurs!\"\n             FROM inscription i JOIN eleve e ON e.id = i.eleve_id\n            WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.niveau_id = $3\n              AND i.serie_id IS NOT DISTINCT FROM $4 AND i.statut = 'inscrit' AND i.deleted_at IS NULL\n              AND (i.classe_id IS NULL OR i.classe_id = ANY($5))\n            ORDER BY i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "annee_naissance?",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "redoublant",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "redoublant"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "classe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "contact!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "ancienne_classe?",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "tuteurs!",
+        "type_info": "UuidArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      true,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "23d45022178d0770c7f0eddcbdc569a6c090b7f1469b0717d9a6564a4bf8c287"
+}

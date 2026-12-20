@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM classe\n          WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND niveau_id = $3\n            AND serie_id IS NOT DISTINCT FROM $4 AND deleted_at IS NULL\n            AND (cardinality($5::uuid[]) = 0 OR id = ANY($5))\n          ORDER BY lower(nom), id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f1a19c8068d00298fd99125633bdfa40c5a8613a176e83643955dd879c14f9ff"
+}

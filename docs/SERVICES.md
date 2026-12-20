@@ -281,23 +281,61 @@ lectures et recherches partent des inscriptions de l'école.
 - Toutes : inscription verrouillée, année ouverte, élève encore inscrit (`ELEVE_PARTI`) ; tuteur
   de l'école (`INTROUVABLE` sinon) ; tutelle existante (`TUTELLE_INCONNUE`).
 
-### Répartition — `repartition.gerer` (D87, D88, D96, D97, D146 ; référence `repartition.py`) — sous-étape S2, à venir
-- `placer` (une inscription) et `placer_plusieurs` (une classe, une liste) : inscription en cours
-  (`ELEVE_PARTI`), classe de la même année, du même niveau et de la même série
-  (`CLASSE_AUTRE_ANNEE`, `CLASSE_AUTRE_NIVEAU`, `CLASSE_AUTRE_SERIE` ; BD par clé composite et
-  déclencheur), **contact principal désigné** (`CONTACT_PRINCIPAL_MANQUANT`, D146), pas déjà dans
-  la classe (`DEJA_DANS_LA_CLASSE`). Placer ailleurs un élève déjà réparti le déplace (la
-  répartition se refait tant qu'il n'y a ni note ni absence, D97).
-- `placer_plusieurs` place ce qui peut l'être et rend les refus, élève par élève.
-- **Homonymes** (D87, D88) : même nom et même prénom dans la classe, sans majuscules ni accents
-  → **chacun** reçoit un numéro, dans l'ordre de répartition ; recalculés à chaque arrivée et
-  chaque départ. La classe est verrouillée pendant le calcul.
-- Salle dépassée : avertissement, jamais un refus.
-- `retirer_de_la_classe` : l'inscription redevient non répartie.
-- `proposer_repartition` (lecture) : les non-répartis d'un niveau et d'une série, vers la classe la
-  moins remplie, par ordre alphabétique ou en alternant filles et garçons. N'écrit rien.
-- **[ADAPTATION]** Le changement de classe **après des notes** (nouvelle inscription reliée à la
-  première, D21) viendra avec les notes (T2) : avant, un déplacement suffit.
+### Répartition — `repartition.gerer` (D87, D88, D96, D97, D146 ; référence `repartition.py`) — sous-étape S2
+
+#### `placer` et `placer_plusieurs`
+- `placer` (une inscription, une classe) ; `placer_plusieurs` (une liste de couples inscription →
+  classe, par exemple une proposition confirmée) : **une transaction, succès partiel** : ce qui
+  peut être placé l'est, les autres reviennent avec leur refus, élève par élève.
+- Garde-fous : inscription de l'école, en cours (`ELEVE_PARTI`) ; classe de l'école
+  (`INTROUVABLE`), de la même année (`CLASSE_AUTRE_ANNEE`), du même niveau
+  (`CLASSE_AUTRE_NIVEAU`), de la même série (`CLASSE_AUTRE_SERIE`) — la base les tient aussi ;
+  **contact principal désigné** (`CONTACT_PRINCIPAL_MANQUANT`, D146) ; pas déjà dans cette classe
+  (`DEJA_DANS_LA_CLASSE`). Placer ailleurs un élève déjà réparti le déplace (D97 : tant qu'il n'y
+  a ni note ni absence ; ce contrôle viendra avec T2 et T4).
+- Salle trop petite pour l'effectif : **avertissement**, jamais un refus (D97).
+- Numéros d'homonymes recalculés dans la nouvelle classe et dans l'ancienne (D87, D88).
+- Verrous : toutes les classes touchées (nouvelles et anciennes), dans l'ordre des identifiants,
+  puis les inscriptions, puis l'année en partage. Un élève déplacé entre la lecture et le verrou : sa
+  nouvelle classe est verrouillée à son tour et l'opération continue (pas de refus « modifiée
+  entre-temps » ; un interblocage éventuel est rejoué). De même pour `quitter`.
+- L'ordre de la demande fixe l'ordre de répartition (numéros d'homonymes, D88).
+
+#### `retirer_de_la_classe`
+- L'inscription redevient non répartie ; numéros de l'ancienne classe recalculés.
+
+#### `proposer_repartition` (lecture : n'écrit rien) — **règles du porteur du projet, 2026-12-20**
+- Pour un niveau (et une série) : les inscrits non répartis, vers les classes de ce niveau (toutes,
+  ou celles choisies). Les élèves déjà placés comptent dans les classes.
+- **Effectifs égaux à un près** : aucune classe ne dépasse sa part égale (élèves déjà placés et
+  à placer, divisés par le nombre de classes, arrondi au-dessus). Dans cette limite, les critères
+  choisissent la classe ; à égalité, la moins remplie, puis l'ordre des classes.
+  **[ADAPTATION]** la référence prend toujours la moins remplie d'abord : les critères qui
+  regroupent n'auraient presque jamais d'effet.
+- **Critères combinables, classés par priorité** par la direction :
+  1. `filles_garcons` : autant de filles que de garçons ;
+  2. `redoublants` : redoublants répartis entre les classes ;
+  3. `age_melanger` ou `age_regrouper` (année de naissance ; sans date : non compté) ;
+  4. `ancienne_classe_melanger` ou `ancienne_classe_garder` (classe de l'année précédente dans
+     l'école) ;
+  5. `fratrie_separer` ou `fratrie_regrouper` (frères et sœurs : un tuteur en commun cette année).
+- **Alphabétique** : toujours **en dernier**. Les élèves sont pris par ordre alphabétique et
+  distribués **un par ci, un par là** (comme des cartes) : sans autre critère, A va en classe 1,
+  B en 2, C en 3, D en 1…
+- **Choix imposés** (appliqués avant tout) : tel élève dans telle classe ; deux élèves ensemble ;
+  deux élèves jamais ensemble.
+- **Effectif maximum** facultatif par classe : un élève qui ne trouve plus de place reste non
+  réparti, avec la raison (`PLUS_DE_PLACE`). Un « jamais ensemble » impossible à tenir : la raison
+  `SEPARATION_IMPOSSIBLE`.
+- Élèves sans contact principal : non proposés (`CONTACT_PRINCIPAL_MANQUANT`, D146).
+- Aucune classe du niveau (ou une classe choisie d'un autre niveau) : `AUCUNE_CLASSE`.
+- Résultat : les couples proposés, et les élèves non placés avec leur raison. La direction
+  ajuste, puis confirme avec `placer_plusieurs`.
+- Plus tard (T2) : `niveau_scolaire` (moyennes de l'année précédente).
+
+#### `effectifs` (lecture)
+- Par année : inscrits, répartis, non répartis, filles, garçons ; par classe (effectif, filles,
+  garçons, capacité de la salle, dépassement) ; départs par motif.
 
 ### Clôture de l'année (complément de `cloturer_annee`)
 - Refusée tant qu'une inscription en cours n'est dans aucune classe (`INSCRIPTIONS_NON_REPARTIES`,

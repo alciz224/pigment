@@ -15,7 +15,7 @@ use crate::Erreur;
 use crate::acces::droits;
 use crate::contexte::Contexte;
 
-async fn exiger_lecteur(cx: &mut PgConnection, ctx: &Contexte) -> Result<(), Erreur> {
+pub(crate) async fn exiger_lecteur(cx: &mut PgConnection, ctx: &Contexte) -> Result<(), Erreur> {
     let d = droits::de(cx, ctx).await?;
     if d.exiger("eleve.gerer").is_err() {
         d.exiger("repartition.gerer")?;

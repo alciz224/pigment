@@ -98,6 +98,14 @@
   `retirer_attribution`, et les lectures. Garde `ROLE_ENSEIGNANT_LIE` (validée).
 - 93 tests (23 ajoutés), 6 contre-épreuves de T1. D-017.
 
+## Fait (tranche T1 scolarité, sous-étape S2 : répartition) — compilé et testé
+- `domaine::repartition` : proposition à critères combinables classés par priorité (D-019) :
+  filles-garçons, redoublants, âge, ancienne classe, fratrie ; choix imposés ; effectif maximum ;
+  alphabétique « un par ci, un par là » en dernier ; effectifs égaux à un près.
+- `coeur::scolarite::repartition` : `placer`, `placer_plusieurs` (succès partiel),
+  `retirer_de_la_classe`, `proposer_repartition` (n'écrit rien), `effectifs`.
+- 133 tests (17 ajoutés), 2 contre-épreuves.
+
 ## Fait (tranche T1 scolarité, sous-étape S1) — compilé et testé
 - Migrations `20261220090600_scolarite.sql` (`eleve`, `matricule_ecole`, `tuteur`, `inscription`,
   `tutelle`) et `ecole/20261220090700_compteur_matricule.sql`.
@@ -128,7 +136,7 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**Tranche T1 scolarité, sous-étape S2 : la répartition** (`repartition.gerer`) : `placer`,
-`placer_plusieurs` (succès partiel, avertissement de capacité), `retirer_de_la_classe`,
-numéros d'homonymes (D87, D88), contact principal exigé (D146), `proposer_repartition`,
-`effectifs`. Puis S3 : doublons et fusion (portée école).
+**Tranche T1 scolarité, sous-étape S3 : doublons et fusion** (portée école, D91 à D95bis) :
+`doublon_potentiel`, `fusion_eleve`, détection à l'inscription, examen, fusion en une
+transaction (`eleve.fusionner_local`). Puis T2 (évaluation) : le critère « niveau scolaire »
+de la répartition s'y ajoutera.

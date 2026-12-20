@@ -1,0 +1,45 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"inscrits!\",\n                  count(*) FILTER (WHERE i.classe_id IS NOT NULL) AS \"repartis!\",\n                  count(*) FILTER (WHERE e.sexe = 'F') AS \"filles!\",\n                  count(*) FILTER (WHERE e.sexe = 'M') AS \"garcons!\"\n             FROM inscription i JOIN eleve e ON e.id = i.eleve_id\n            WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.statut = 'inscrit'\n              AND i.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inscrits!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "repartis!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "filles!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "garcons!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "2c8082dfb2cc04fe05596b5cab183c8ea609a466a71992e6588bf4b6278344a1"
+}

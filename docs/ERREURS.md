@@ -28,6 +28,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 23. Ordre des verrous : la ligne « parente » que le calcul réécrit (la classe) **avant** la ligne visée (l'inscription), partout. (E-033)
 24. Une contre-épreuve de concurrence qui passe encore : chercher le cas où le résultat est **faux** (pas seulement bloqué), le rejeu masque les interblocages. (E-033)
 25. Code attendu d'un refus de la base : un déclencheur `BEFORE` passe avant les CHECK et les clés étrangères ; une traduction de famille Intégrité rend le code `INTEGRITE`. (E-034)
+26. Une règle « la moins remplie d'abord » annule les critères qui regroupent ; une limite « part égale » ne garantit pas seule l'écart d'un : limiter aussi le nombre de classes qui l'atteignent. Vérifier un algorithme par un test de propriété sur des données variées. (E-037)
+27. Une ligne qui a bougé entre sa lecture et son verrou : verrouiller aussi sa nouvelle dépendance et continuer, plutôt que refuser un utilisateur qui n'a rien fait de mal. (E-038)
 
 ## Journal
 
@@ -229,3 +231,25 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : `mismatched types; Rust type i64 (INT8) is not compatible with SQL type INT4` dans `compter`.
 - Correction : `dernier_numero::int8` dans la requête du test.
 - Parade : règle 4 (même famille : caster avant de lire).
+
+### E-036 · 2026-12-20 · SQLx · Paramètre `timestamptz` pris pour un intervalle
+- Symptôme : `column "reparti_le" is of type timestamp with time zone but expression is of type interval`.
+- Cause : `$3 + n.rang * interval '…'` : sans cast, PostgreSQL devine `interval` pour `$3`.
+- Correction : `$3::timestamptz`.
+- Parade : règle 18 (caster tout paramètre pris dans une expression).
+
+### E-037 · 2026-12-20 · Métier · Critères « regrouper » sans effet, puis écart de deux
+- Symptôme : (relecture avant tests) avec « la classe la moins remplie d'abord » strict, regrouper par âge ne regroupait rien ; avec la seule limite de la part égale, on pouvait finir à 13, 13, 13, 11.
+- Correction : part égale, et nombre de classes qui l'atteignent limité ; test de propriété (2 à 6 classes, trois jeux de critères) ; contre-épreuve : sans la limite, le test échoue.
+- Parade : règle 26. [ADAPTATION] notée dans SERVICES et le module.
+
+### E-038 · 2026-12-20 · Concurrence · Départ refusé si l'élève est déplacé au même instant
+- Symptôme : `placer_et_quitter_simultanes` : `quitter` rendait `MODIFIEE_ENTRE_TEMPS`.
+- Cause : la classe lue puis verrouillée n'était plus celle de l'inscription verrouillée.
+- Correction : la nouvelle classe est verrouillée à son tour (`inscription_et_classe_verrouillees`, `placer_plusieurs`, `retirer_de_la_classe`).
+- Parade : règle 27.
+
+### E-039 · 2026-12-20 · Rust · Fonction de test à 8 arguments refusée par clippy
+- Symptôme : `this function has too many arguments (8/7)`.
+- Correction : niveau et série passés ensemble.
+- Parade : regrouper les paramètres liés dès l'écriture.
