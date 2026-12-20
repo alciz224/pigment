@@ -95,7 +95,7 @@
   proposé, programme d'une classe. `coeur::annee` : `ouvrir_annee` (avec reconduction),
   `parametrer_annee`, `demarrer_annee`, `cloturer_annee`, `ouvrir_calendrier`, `poser_periode`,
   `poser/modifier/retirer_programme`, `creer/modifier_classe`, `attribuer`,
-  `retirer_attribution`, et les lectures. Garde `ROLE_ENSEIGNANT_LIE` **[HYPOTHÈSE]**.
+  `retirer_attribution`, et les lectures. Garde `ROLE_ENSEIGNANT_LIE` (validée).
 - 93 tests (23 ajoutés), 6 contre-épreuves de T1. D-017.
 
 ## Fait — requêtes vérifiées à la compilation (D-016), compilé et testé

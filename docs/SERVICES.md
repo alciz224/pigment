@@ -214,17 +214,17 @@ contexte, verrou optimiste, rejeu automatique). En plus :
   `nom_propose` (« 11ème Année SM A », D177), `programme_de_la_classe_vue` : une ligne par
   matière (celle de la série l'emporte, D154), avec l'enseignant attribué, et **les matières
   sans enseignant**.
-- **[HYPOTHÈSE]** Lisibles par tout membre de l'école (au moins une permission).
+- **[VALIDÉE le 2026-12-20]** Lisibles par tout membre de l'école (au moins une permission).
 
 ### Retrait du rôle enseignant — `acces::retirer_affectation` (point laissé ouvert en 6b)
-- **[HYPOTHÈSE]** Refusé quand le compte est lié à une fiche enseignant active
+- **[VALIDÉE le 2026-12-20]** Refusé quand le compte est lié à une fiche enseignant active
   (`ROLE_ENSEIGNANT_LIE`) : il se connecterait sans voir ses classes. Règle de la référence
   (`verifier_enseignant`) appliquée dans l'autre sens ; retirer ou délier la fiche d'abord.
 
-## Hypothèses et adaptations de T1
-- **[HYPOTHÈSE]** Lectures de l'année ouvertes à tout membre de l'école.
-- **[HYPOTHÈSE]** Rôle enseignant non retirable d'un compte lié à une fiche active.
-- **[HYPOTHÈSE]** Au moins un jour de cours par semaine (6 jours de repos au plus).
+## Hypothèses et adaptations de T1 (hypothèses validées par le porteur du projet le 2026-12-20)
+- **[VALIDÉE le 2026-12-20]** Lectures de l'année ouvertes à tout membre de l'école.
+- **[VALIDÉE le 2026-12-20]** Rôle enseignant non retirable d'un compte lié à une fiche active.
+- **[VALIDÉE le 2026-12-20]** Au moins un jour de cours par semaine (6 jours de repos au plus).
 - **[ADAPTATION]** `heures_semaine` en `numeric(5,2)` comme les autres nombres (DATA_MODEL
   disait `numeric(4,1)`) : un seul type de nombre décimal, sans arrondi silencieux.
 - **[ADAPTATION]** Le cycle est recopié dans le programme et la classe pour que la base

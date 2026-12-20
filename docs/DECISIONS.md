@@ -193,7 +193,7 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
   écriture annuelle (DATA_MODEL § 6, « clôture pendant une inscription »).
 - D90 repris de la référence : une année démarre si aucune autre n'est en cours (au lieu de
   « si l'année précédente est clôturée », formulation de DATA_MODEL corrigée).
-- **[HYPOTHÈSE]** Lectures de l'année ouvertes à tout membre de l'école ; rôle `enseignant`
+- **[VALIDÉE le 2026-12-20]** Lectures de l'année ouvertes à tout membre de l'école ; rôle `enseignant`
   non retirable d'un compte lié à une fiche active (`ROLE_ENSEIGNANT_LIE`) ; au moins un jour
   de cours par semaine.
 - **[ADAPTATION]** `heures_semaine` en `numeric(5,2)` ; `cycle_id` recopié dans programme et

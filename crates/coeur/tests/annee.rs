@@ -1262,7 +1262,7 @@ async fn deux_attributions_simultanees(pool: PgPool) {
     }
 }
 
-/// **[HYPOTHÈSE]** Le rôle enseignant ne se retire pas à un compte lié à une fiche active ;
+/// **[VALIDÉE le 2026-12-20]** Le rôle enseignant ne se retire pas à un compte lié à une fiche active ;
 /// lier la fiche et retirer le rôle au même instant ne laisse jamais une fiche active liée à
 /// un compte sans le rôle.
 #[sqlx::test(migrations = false)]

@@ -1,6 +1,6 @@
 //! Lectures de l'organisation de l'année. Aucune n'expose `ecole_id`.
 //!
-//! **[HYPOTHÈSE]** Années, calendriers, programme et classes se lisent par tout membre de
+//! **[VALIDÉE le 2026-12-20]** Années, calendriers, programme et classes se lisent par tout membre de
 //! l'école (toute personne qui y a au moins une permission) : chacun en a besoin pour son
 //! travail, et rien de cela n'est confidentiel.
 

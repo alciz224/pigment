@@ -365,7 +365,7 @@ async fn annuler_ajustement_une_fois(
     Ok(())
 }
 
-/// **[HYPOTHÈSE]** Le rôle `enseignant` ne se retire pas à un compte lié à une fiche
+/// **[VALIDÉE le 2026-12-20]** Le rôle `enseignant` ne se retire pas à un compte lié à une fiche
 /// enseignant active : il se connecterait sans voir ses classes (règle de la référence
 /// `verifier_enseignant`, appliquée dans l'autre sens). L'affectation est déjà verrouillée
 /// (`existante`, `FOR UPDATE`) : une liaison simultanée de la fiche attend, puis voit le rôle
