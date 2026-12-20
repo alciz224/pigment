@@ -63,6 +63,9 @@ synchronisation) est **à fixer en phase 3** : voir le risque K12 au § 6.
      `FOREIGN KEY (salle_id, ecole_id) REFERENCES salle (id, ecole_id)` empêche une classe
      d'occuper la salle d'une autre école.
   Pour cela, chaque table référencée de cette façon porte un `UNIQUE (id, ecole_id)`.
+- **Ce mécanisme est interne** (condition du porteur du projet, 2026-12-20) : `ecole_id` n'est
+  jamais saisi, choisi ni affiché dans les interfaces de l'école. Le serveur d'école le remplit
+  avec sa propre identité ; ses contrats d'API ne le demandent ni ne le renvoient.
 - Même procédé pour l'année : `annee_scolaire_id` et, si besoin, `annee_id` sont recopiés
   dans les tables annuelles, protégés par des clés composites.
 
@@ -441,7 +444,10 @@ disponibles et fournies avec PostgreSQL.
 
 ## 8. Points à valider par le porteur du projet
 
-> Validés le 2026-12-20 : 1, 3, 4, 5. En attente : 2 (à réexpliquer), 6.
+> Validés le 2026-12-20 : 1, 2, 3, 4, 5. En attente : 6.
+> Condition posée sur le point 2 : `ecole_id` et les clés composites sont **internes**. Ils ne
+> sont jamais affichés ni demandés dans les interfaces de l'école : le serveur d'école les
+> remplit lui-même avec sa propre identité, et ses contrats d'API ne les exposent pas.
 1. **`serie` au lieu de `option`** (§ 1.1).
 2. **`ecole_id` sur toutes les tables d'école**, contre D06 (§ 1.4).
 3. **Code d'activation haché** (§ 3).

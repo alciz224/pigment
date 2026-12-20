@@ -104,8 +104,8 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
 - `option` renommée `serie` (collision avec le type `Option` de Rust).
 - Code d'activation stocké haché.
 - **Validés le 2026-12-20 :** `serie`, code d'activation haché, téléphone `+224` + 9 chiffres,
-  date de naissance postérieure à 1950. **En attente :** `ecole_id` partout, élève inscrit
-  dans deux écoles.
+  date de naissance postérieure à 1950. `ecole_id` partout (interne, jamais visible dans les
+  interfaces de l'école). **En attente :** élève actif dans deux écoles.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
