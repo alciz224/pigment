@@ -20,6 +20,10 @@ description: Clôturer une étape du projet — vérifications complètes, docum
   dépendance ajoutée (justifiée), toute **[HYPOTHÈSE]** ou **[ADAPTATION]**.
 - `SERVICES.md`, `DATA_MODEL.md`, `ARCHITECTURE.md` si le travail les a fait évoluer.
 
+## 2 bis. Registre des erreurs
+Toute erreur rencontrée pendant l'étape est dans `docs/ERREURS.md` (skill `/registre-erreurs`) ;
+les parades générales sont promues en « Règles tirées » ou dans le skill concerné.
+
 ## 3. Commit et push
 - Branche de travail indiquée par la session (jamais `main`, jamais de pull request sans demande).
 - `git add -A`, message en français : titre « Phase N… : résumé », puis une liste courte de ce qui

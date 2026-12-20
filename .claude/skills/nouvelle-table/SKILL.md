@@ -5,6 +5,9 @@ description: Ajouter ou modifier une table PostgreSQL du moteur (migration SQLx)
 
 # Ajouter une table
 
+## Avant
+Relire « Règles tirées » de `docs/ERREURS.md`.
+
 ## Où
 - Nouvelle migration (ne **jamais** modifier une migration déjà commitée) :
   `migrations/<commun|ecole|cloud>/<AAAAMMJJHHMMSS>_<sujet>.sql`, horodatage postérieur au dernier.

@@ -33,5 +33,6 @@ fi
 cat <<'MSG'
 Rappel (CLAUDE.md) : lire docs/PROGRESS.md (état, prochaine tâche) puis docs/DECISIONS.md.
 Référence métier : alciz224/scolaire-guinee (règles métier seulement, D-007) — skill /reference.
-Skills du projet : /tranche-service, /nouvelle-table, /reference, /fin-etape.
+Avant de coder : « Règles tirées » de docs/ERREURS.md.
+Skills du projet : /tranche-service, /nouvelle-table, /reference, /fin-etape, /registre-erreurs.
 MSG

@@ -23,6 +23,7 @@ description: Consulter le dépôt de référence alciz224/scolaire-guinee pour u
 - Citer le numéro repris (« D81 ») dans la spécification, le commentaire SQL ou le test.
 - Une décision plus récente l'emporte ; une **incohérence** de la référence est signalée par écrit
   (ex. D166 contre le tableau `Ecole`) et la règle suivie est dite.
+- Avant toute hypothèse, chercher aussi dans `server/core`, `server/data` et `server/tests` (E-014).
 - Rien trouvé : ne pas inventer en silence — marquer **[HYPOTHÈSE]**, l'inscrire dans `docs/DECISIONS.md`
   et le signaler dans le compte rendu. S'écarter volontairement : **[ADAPTATION]** avec la raison.
 - Question qui change le métier (et que la référence ne tranche pas) : la poser au porteur du projet,

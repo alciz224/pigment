@@ -1,0 +1,126 @@
+# ERREURS — Registre des erreurs et de leurs parades
+
+Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles tirées ».**
+
+## Règles tirées
+1. SQL construit dans le code (nom de table constant) : `sqlx::AssertSqlSafe(sql)`, jamais `&str` d'un `format!`. (E-001)
+2. Test qui échoue sur `PoolTimedOut` : PostgreSQL est arrêté → `./scripts/dev-db.sh`. (E-002)
+3. Une valeur figée dans un test se calcule **hors du code testé** (autre outil, autre langage). (E-004)
+4. `sum()`, `avg()` en PostgreSQL rendent `numeric` : caster (`::bigint`) avant de lire en `i64`. (E-005)
+5. Dans `tokio::join!`, ne passer que des références à des variables déjà liées, pas à des temporaires. (E-006)
+6. Rien après le module `#[cfg(test)]` d'un fichier ; `if let` imbriqués → chaîne `if let … && …`. (E-007, E-009)
+7. Tout service qui **change des droits** prend le verrou de l'école puis relit les droits de l'auteur **dans** la transaction. (E-010)
+8. Chaque protection (verrou, version, garde-fou) a un test qui échoue quand on la retire : faire la contre-épreuve. (E-010, E-013)
+9. Jamais `$1`, `$2`… ni `$ARGUMENTS` dans un `SKILL.md` : ils sont remplacés par les arguments d'appel. (E-011)
+10. Une contrainte qu'un utilisateur peut heurter a une traduction **exacte** (code et message précis), pas seulement une règle par suffixe. (E-012)
+11. Avant de poser une **[HYPOTHÈSE]**, chercher aussi dans le code et les tests de la référence (`server/core`, `server/data`, `server/tests`), pas seulement dans `modele-donnees.md`. (E-014)
+12. Une seule question à la fois au porteur du projet, sans « ou » : une réponse « Oui » doit être sans ambiguïté. (E-016)
+13. Expliquer une notion technique par son effet concret pour l'école, avec un exemple, avant le vocabulaire. (E-017)
+14. Avant `cargo add`, vérifier les fonctionnalités de la version qui sera prise : elles changent d'une version majeure à l'autre. (E-018)
+
+## Journal
+
+### E-001 · 2026-12-20 · SQLx · SQL dynamique refusé à la compilation
+- Symptôme : `E0521 borrowed data escapes` sur `sqlx::query(&sql)`.
+- Cause : sqlx 0.9 exige une requête `'static` ; un `String` construit ne l'est pas.
+- Correction : `sqlx::query(sqlx::AssertSqlSafe(sql))` (tests, référentiels, traces).
+- Parade : règle 1 ; noms de tables pris dans des énumérations fermées (`TableTracee`).
+
+### E-002 · 2026-12-20 · Environnement · Tests bloqués, base arrêtée
+- Symptôme : `failed to connect to setup test database: PoolTimedOut`.
+- Cause : le conteneur avait arrêté PostgreSQL.
+- Correction : `./scripts/dev-db.sh`.
+- Parade : hook de démarrage `.claude/hooks/session-start.sh` ; règle 2 ; `TESTING.md`.
+
+### E-003 · 2026-12-20 · Rust · Avertissement clippy `match_like_matches_macro`
+- Symptôme : clippy `-D warnings` refuse un `match` qui rend un booléen (`portee.rs`).
+- Correction : `matches!`.
+- Parade : `./scripts/test.sh` lance clippy à chaque étape.
+
+### E-004 · 2026-12-20 · Tests · Test tautologique sur l'identifiant de référentiel
+- Symptôme : le test « valeur figée » comparait la fonction à elle-même : il ne pouvait pas échouer.
+- Correction : valeur calculée avec Python (`uuid.uuid5`) puis figée (`domaine/src/id.rs`).
+- Parade : règle 3.
+
+### E-005 · 2026-12-20 · PostgreSQL · `sum()` lu en `i64`
+- Symptôme : `mismatched types; Rust type i64 (INT8) is not compatible with SQL type NUMERIC`.
+- Cause : `sum(bigint)` rend `numeric`.
+- Correction : `sum(version)::bigint` (`tests/referentiels.rs`).
+- Parade : règle 4.
+
+### E-006 · 2026-12-20 · Rust · Temporaire détruit dans `tokio::join!`
+- Symptôme : `E0716 temporary value dropped while borrowed` (deux fois : `acces.rs`, `etablissement.rs`).
+- Cause : `&demande(None)` ou `&salle(…)` créés dans l'appel ; le futur vit plus longtemps.
+- Correction : lier la demande à une variable avant `tokio::join!`.
+- Parade : règle 5.
+
+### E-007 · 2026-12-20 · Rust · Code placé après le module de tests
+- Symptôme : clippy `items_after_test_module` (`erreur.rs`).
+- Correction : `impl From<ErreurValeur>` déplacé avant `#[cfg(test)]`.
+- Parade : règle 6.
+
+### E-008 · 2026-12-20 · Rust · Emprunt inutile dans `format!`
+- Symptôme : clippy `useless_borrows_in_formatting` (`&code[..4].to_lowercase()`).
+- Correction : retirer le `&`.
+- Parade : clippy à chaque étape.
+
+### E-009 · 2026-12-20 · Rust · `if` imbriqués
+- Symptôme : clippy `collapsible_if` (`domaine/src/droits.rs`).
+- Correction : `if let Some(f) = fonction && …` (édition 2024).
+- Parade : règle 6.
+
+### E-010 · 2026-12-20 · Concurrence · Deux directeurs se destituaient en même temps
+- Symptôme : sans protection, les deux retraits réussissaient : école sans directeur (3 sur 3).
+- Cause : chacun vérifiait les droits de l'autre avant que l'autre n'ait validé.
+- Correction : verrou consultatif par école + droits relus dans la transaction (`acces/droits.rs`).
+- Parade : test `deux_directeurs_ne_se_destituent_pas_en_meme_temps` ; règles 7 et 8 ; skill `/tranche-service`.
+
+### E-011 · 2026-12-20 · Outils · Exemple SQL abîmé dans un skill
+- Symptôme : le skill affichait « `id = 6b AND version = :` ».
+- Cause : `$1` et `$2` d'un `SKILL.md` sont remplacés par les arguments d'appel du skill.
+- Correction : exemple réécrit sans `$n` (`tranche-service/SKILL.md`).
+- Parade : règle 9.
+
+### E-012 · 2026-12-20 · PostgreSQL · Code d'erreur trop vague
+- Symptôme : `CODE_DEJA_UTILISE` au lieu d'un message sur la fonction.
+- Cause : `fonction_code_unique` n'était couverte que par la règle par suffixe `_code_unique`.
+- Correction : traduction exacte `FONCTION_CODE_DEJA_UTILISE` (`erreur.rs`).
+- Parade : règle 10 ; skill `/nouvelle-table`.
+
+### E-013 · 2026-12-20 · Concurrence · Verrou optimiste et garde-fous vérifiés par contre-épreuve
+- Symptôme : (préventif) un test de concurrence peut passer sans tester la protection.
+- Correction : contre-épreuves faites (K12, verrou des droits, version des salles, fonction occupée).
+- Parade : règle 8 ; étape 5 de `/tranche-service`.
+
+### E-014 · 2026-12-20 · Métier · Hypothèse contredite par la référence
+- Symptôme : code d'appareil fixé à 8 caractères sans tiret (D-012) ; enseignant à matricule et sexe obligatoires.
+- Cause : seule la table de `modele-donnees.md` avait été lue ; la référence le précise dans `server/core/appareils.py` et `creer_enseignant`.
+- Correction : migration `20261220090400_corrections_t0.sql`, D-015.
+- Parade : règle 11 ; skill `/reference`.
+
+### E-015 · 2026-12-20 · Métier · Incohérence dans la référence
+- Symptôme : `Ecole.localite_id` « obligatoire » dans le tableau, « facultative » dans D166.
+- Correction : D166 suivie (plus récente), incohérence écrite dans `DATA_MODEL.md`.
+- Parade : skill `/reference` (« une décision plus récente l'emporte ; signaler »).
+
+### E-016 · 2026-12-20 · Méthode · Question à choix avec une réponse « Oui »
+- Symptôme : à « cloud pour toutes les écoles, ou par école ? », le porteur a répondu « Oui ».
+- Correction : question reposée avec des options à choisir.
+- Parade : règle 12.
+
+### E-017 · 2026-12-20 · Méthode · Notion de clé composite mal comprise
+- Symptôme : le point 2 de la modélisation (`ecole_id` partout) incompris plusieurs fois.
+- Correction : explication par l'exemple (tampon de l'école, liste générale du cloud) ; condition du
+  porteur : `ecole_id` jamais visible dans les interfaces de l'école.
+- Parade : règle 13.
+
+### E-018 · 2026-12-20 · Outils · Fonctionnalité de dépendance inexistante
+- Symptôme : `cargo add argon2 --features std` → `unrecognized feature … std` (argon2 0.6).
+- Correction : ajout sans fonctionnalité (les défauts suffisent).
+- Parade : règle 14.
+
+### E-019 · 2026-12-20 · Environnement · Envoi refusé par GitHub
+- Symptôme : `git push` → 403, trois fois.
+- Cause : l'application GitHub n'avait pas accès au dépôt.
+- Correction : accès accordé par le porteur du projet.
+- Parade : vigilance ; en cas de 403, lire la documentation d'accès GitHub avant de réessayer.

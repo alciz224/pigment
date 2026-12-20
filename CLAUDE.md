@@ -39,6 +39,7 @@ Pas d'abstraction (trait de repository, etc.) sans besoin réel.
 - `/nouvelle-table` : toute migration (conventions, contraintes nommées et traduites, portée).
 - `/reference` : consulter scolaire-guinee (métier seulement, décisions citées, hypothèses marquées).
 - `/fin-etape` : vérifications, documents, commit, push, compte rendu.
+- `/registre-erreurs` : inscrire chaque erreur corrigée dans `docs/ERREURS.md` ; relire ses « Règles tirées » avant de coder.
 
 ## Méthode
 - Travail par phases (voir `docs/PROGRESS.md`) et par tranches de modules.

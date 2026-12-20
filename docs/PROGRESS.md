@@ -83,7 +83,8 @@
 - Hook de démarrage cloud (`.claude/hooks/session-start.sh`) : installe PostgreSQL 16 s'il manque,
   compile dépendances et tests seulement si `Cargo.lock` ou un manifeste a changé, démarre la base,
   exporte `DATABASE_URL`, rappelle la méthode. Synchrone.
-- Skills : `/tranche-service`, `/nouvelle-table`, `/reference`, `/fin-etape` (voir `CLAUDE.md`).
+- Skills : `/tranche-service`, `/nouvelle-table`, `/reference`, `/fin-etape`, `/registre-erreurs`
+  (voir `CLAUDE.md`). Registre des erreurs : `docs/ERREURS.md` (19 fiches, 14 règles tirées).
 
 ## Problèmes connus
 - Le conteneur peut arrêter PostgreSQL : relancer `./scripts/dev-db.sh` (vu le 2026-12-20).

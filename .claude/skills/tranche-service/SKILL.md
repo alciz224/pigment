@@ -8,6 +8,7 @@ description: Implémenter un ou plusieurs services (écritures) ou lectures du m
 Suivre les étapes **dans l'ordre**. Ne pas passer à la suivante tant que la précédente n'est pas faite.
 
 ## 1. Situer
+- Relire « Règles tirées » de `docs/ERREURS.md`.
 - Lire `docs/PROGRESS.md` (prochaine tâche) et les décisions concernées dans `docs/DECISIONS.md`.
 - Lire la partie de `docs/DATA_MODEL.md` et la ligne de `docs/ARCHITECTURE.md` § 3.3 du service.
 - Chercher la règle dans scolaire-guinee avec le skill `/reference` (décision D…, `server/core/*.py`,
@@ -49,4 +50,4 @@ temporairement (copie de sauvegarde dans le scratchpad), vérifier que le test *
 `cmp` pour confirmer. Noter le résultat dans `docs/TESTING.md`.
 
 ## 6. Clôturer
-Utiliser le skill `/fin-etape`.
+Toute erreur corrigée en route est inscrite avec `/registre-erreurs` ; puis utiliser le skill `/fin-etape`.
