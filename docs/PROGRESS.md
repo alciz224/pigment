@@ -105,7 +105,7 @@
   état civil fusionné.
 - `coeur::scolarite::doublons` : `rechercher_doublons`, `ecarter_doublon`, `fusionner_eleves`
   (`eleve.fusionner_local`) ; `inscrire` avertit `DOUBLON_POSSIBLE`.
-- 149 tests (16 ajoutés), 3 contre-épreuves. D-020 à valider.
+- 149 tests (16 ajoutés), 3 contre-épreuves. D-020 validée.
 
 ## Fait (tranche T1 scolarité, sous-étape S2 : répartition) — compilé et testé
 - `domaine::repartition` : proposition à critères combinables classés par priorité (D-019) :
@@ -145,5 +145,5 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**Valider D-020** (adaptations de la fusion). Puis **T2 (évaluation)** : notes, périodes,
+**T2 (évaluation)** : notes, périodes,
 moyennes, décisions de fin d'année ; le critère « niveau scolaire » de la répartition s'y ajoutera.

@@ -372,20 +372,20 @@ Le logiciel **propose**, une personne décide : jamais de fusion automatique (D9
 - État civil : ce que la personne choisit l'emporte ; sinon la valeur de la fiche gardée ; sinon
   celle de l'autre (un trou rempli vaut mieux qu'un trou).
 - Les inscriptions de la fiche fusionnée passent sur la fiche gardée (toutes les années).
-  **[ADAPTATION]** Si les deux fiches ont une inscription **en cours** la même année (année
+  **[VALIDÉE le 2026-12-20]** Si les deux fiches ont une inscription **en cours** la même année (année
   clôturée comprise), une seule reste : celle qui a une classe, sinon la plus ancienne ; l'autre est marquée supprimée, ses
   tuteurs absents de l'inscription gardée y sont recopiés (le contact principal seulement si la
   gardée n'en a pas). Un départ suivi d'une réinscription reste de l'historique.
-- **[ADAPTATION]** Années clôturées : la base n'y accepte, pendant une fusion seulement
+- **[VALIDÉE le 2026-12-20]** Années clôturées : la base n'y accepte, pendant une fusion seulement
   (`pigment.fusion`, local à la transaction), que le changement d'élève et la suppression
   logique d'une inscription en double. Toute autre écriture reste refusée.
 - Matricule : celui de la fiche gardée reste ; sans matricule, elle prend celui de l'autre ; le
   second est marqué supprimé, sa valeur dans la trace (D95).
 - Compte élève : celui de la fiche gardée reste ; l'autre est détaché et nommé dans la trace (D95).
-- La fiche fusionnée n'est jamais effacée : `fusionnee_dans_id` (D94). **[ADAPTATION]** Les
+- La fiche fusionnée n'est jamais effacée : `fusionnee_dans_id` (D94). **[VALIDÉE le 2026-12-20]** Les
   fiches déjà fusionnées dans celle qui disparaît sont redirigées vers la fiche gardée : jamais
   de chaîne.
-- **[HYPOTHÈSE]** La fusion part d'une paire proposée (`doublon`), avec les choix de la personne. Trace `fusion_eleve`
+- **[VALIDÉE le 2026-12-20]** La fusion part d'une paire proposée (`doublon`), avec les choix de la personne. Trace `fusion_eleve`
   (valeurs choisies, éléments rattachés) ; la paire passe à `fusionne`.
 - Verrous : les deux fiches (`FOR UPDATE`, dans l'ordre des identifiants), puis les classes de
   leurs inscriptions, puis les inscriptions. `inscrire` un élève connu verrouille sa fiche en

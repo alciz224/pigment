@@ -226,10 +226,10 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
 - Repris de la référence : la classe la moins remplie d'abord, puis les critères départagent.
 - Une proposition n'écrit rien : la direction ajuste puis confirme.
 
-## D-020 · 2026-12-20 · À VALIDER — doublons et fusion, portée école (S3)
+## D-020 · 2026-12-20 · VALIDÉE (porteur du projet) — doublons et fusion, portée école (S3)
 Repris de la référence : D91 à D95bis (ressemblance, paire ordonnée, fiche gardée, choix de
 l'état civil, matricule et compte, trace, fiche jamais effacée ; `eleve.fusionner_local`).
-Adaptations à valider :
+Adaptations validées le 2026-12-20 :
 - **[ADAPTATION]** Deux inscriptions en cours la même année (année clôturée comprise) : une
   seule reste, celle qui a une classe, sinon la plus ancienne ; l'autre est marquée supprimée.
   Dans une année ouverte, ses tuteurs manquants sont recopiés (contact principal seulement si
