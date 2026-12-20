@@ -41,13 +41,30 @@ Développement par tranches de modules plutôt qu'en cascade stricte sur les 10 
 Inconvénient : la synchronisation est un sous-système à part entière. Elle sera
 conçue dès la modélisation (colonnes, journal), mais implémentée après le socle.
 
+## D-006 · 2026-12-20 · VALIDÉE (reprise du projet `alciz224/scolaire-guinee`)
+Réponses tirées de `docs/architecture-technique.md` de scolaire-guinee :
+- **Hors ligne d'abord** : une école travaille une semaine sans Internet.
+- **Téléphones** : l'application enseignant (notes, appel, appréciations) parle au
+  **serveur d'école** par le réseau local, ou par clé USB. Elle garde une base locale et une
+  file d'attente de « gestes » rejoués sur l'API (T9, T17).
+- **Cloud** : il reçoit, sauvegarde et consolide ; il **n'écrit jamais** dans les données
+  d'école (D39), sauf trois tables tracées (`DemandePortail`, `StatutEnvoi`,
+  `MouvementCreditMessage`, T18). Portails parents et élèves : en ligne, lecture seule (T10).
+- Synchronisation par numéros de séquence ; « le dernier reçu gagne » sur les tables
+  ordinaires ; refus et résolution humaine sur les tables sensibles (notes, inscriptions,
+  paiements…). Aucune synchronisation n'est jamais refusée pour une question de version (T12).
+- Le serveur d'école tourne sur un PC Windows modeste (T4).
+
+## ⚠ INCOHÉRENCE À TRANCHER
+scolaire-guinee existe déjà, avancé à environ 67 % : FastAPI + SQLite à l'école, PostgreSQL
+au Cloud, PySide6/QML pour le bureau, Flutter pour le mobile, 163 décisions métier.
+Le présent projet (Rust + PostgreSQL) contredit T1 (FastAPI) et T5 (SQLite à l'école).
+La proposition D-005 § 1 (PostgreSQL dans chaque école) contredit T5 : **suspendue**.
+Question au porteur du projet : ce projet Rust remplace-t-il le serveur de scolaire-guinee
+(réécriture qui reprend son modèle de données), ou est-ce un projet distinct ?
+
 ## En attente
-- **Téléphones** : se connectent-ils au système local (Wi-Fi de l'école), au cloud, ou aux deux ?
-  Doivent-ils fonctionner hors connexion ?
-- **Écriture dans le cloud** : en dehors des référentiels, quelqu'un modifie-t-il des
-  données directement dans le cloud (direction centrale, parents, ministère) ?
-- **Saisie mobile** : quelles données (présences, notes, paiements…) et par qui
-  (enseignants, surveillants, comptables, parents) ?
+- Rapport avec scolaire-guinee (voir l'incohérence ci-dessus) : c'est la priorité.
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)
 - Technologie desktop du système local (Tauri envisagé).
