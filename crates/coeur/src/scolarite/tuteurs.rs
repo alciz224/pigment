@@ -304,7 +304,7 @@ pub async fn regler_acces_portail(
     .await
 }
 
-/// **[HYPOTHÈSE]** Retire un tuteur rattaché par erreur. Le contact principal d'un élève déjà
+/// **[VALIDÉE le 2026-12-20]** Retire un tuteur rattaché par erreur. Le contact principal d'un élève déjà
 /// placé dans une classe ne se retire pas : en désigner un autre d'abord (D146).
 pub async fn detacher_tuteur(
     pool: &PgPool,

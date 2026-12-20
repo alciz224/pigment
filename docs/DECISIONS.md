@@ -208,9 +208,11 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
   Raison : le recalcul des homonymes (D87, D88) écrit les inscriptions des autres élèves.
 - **`quitter` sans version attendue** [ADAPTATION] (même raison) ; l'état « inscrit » protège.
 - Reprises de la référence : D17, D19, D20, D22, D23, D24, D25, D75, D85, D86, D87, D88, D96, D146.
-- **Hypothèses ouvertes** (à valider) : élève « connu » = déjà inscrit dans l'école ;
-  lectures nominatives réservées à `eleve.gerer` ou `repartition.gerer` ; `detacher_tuteur` ;
-  `designer_contact_principal`.
+- **Hypothèses validées le 2026-12-20** par le porteur du projet : élève « connu » = déjà
+  inscrit dans l'école ; lectures nominatives réservées à `eleve.gerer` ou `repartition.gerer` ;
+  `detacher_tuteur` ; `designer_contact_principal` en une opération.
+- Rappel du parcours (D96) : on inscrit **sans classe**, puis la répartition (S2) place les
+  élèves selon les besoins de l'école.
 - Clôture de l'année : refusée tant qu'un élève inscrit n'a pas de classe
   (`INSCRIPTIONS_NON_REPARTIES`).
 

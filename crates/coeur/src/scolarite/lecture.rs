@@ -2,7 +2,7 @@
 //! élève n'apparaît que par une inscription de l'école (D19), un tuteur que s'il est de
 //! l'école (D24).
 //!
-//! **[HYPOTHÈSE]** Ces listes sont nominatives : elles se lisent avec `eleve.gerer` ou
+//! **[VALIDÉE le 2026-12-20]** Ces listes sont nominatives : elles se lisent avec `eleve.gerer` ou
 //! `repartition.gerer`. Les listes des enseignants (leurs classes) viendront avec T2.
 
 use domaine::enums::{LienTutelle, Sexe, StatutInscription};

@@ -276,7 +276,7 @@ lectures et recherches partent des inscriptions de l'école.
   (`CONTACT_PRINCIPAL_DEJA_DESIGNE`, BD). Accès au portail : par défaut, celui du contact principal.
 - `designer_contact_principal` : change le contact principal en une opération.
 - `regler_acces_portail` : ouvre ou ferme le portail à un tuteur pour cette inscription (D75).
-- `detacher_tuteur` **[HYPOTHÈSE]** : retire un tuteur rattaché par erreur (marqué supprimé) ; le
+- `detacher_tuteur` **[VALIDÉE le 2026-12-20]** : retire un tuteur rattaché par erreur (marqué supprimé) ; le
   contact principal d'un élève déjà placé ne se retire pas (`CONTACT_PRINCIPAL_REQUIS`, D146).
 - Toutes : inscription verrouillée, année ouverte, élève encore inscrit (`ELEVE_PARTI`) ; tuteur
   de l'école (`INTROUVABLE` sinon) ; tutelle existante (`TUTELLE_INCONNUE`).
@@ -309,20 +309,20 @@ lectures et recherches partent des inscriptions de l'école.
   l'école seulement), `tuteurs` (recherche dans l'école), `tutelles` (d'une inscription),
   `effectifs` (inscrits, répartis, non répartis, filles, garçons, par classe avec dépassement,
   départs par motif sans compter les changements de classe) — `effectifs` avec S2.
-- **[HYPOTHÈSE]** Lectures nominatives réservées à `eleve.gerer` ou `repartition.gerer` ; les
+- **[VALIDÉE le 2026-12-20]** Lectures nominatives réservées à `eleve.gerer` ou `repartition.gerer` ; les
   listes des enseignants (classes de leurs attributions) viendront avec T2.
 
 ## Hypothèses et adaptations de la scolarité
-- **[HYPOTHÈSE]** Un élève « connu » s'inscrit s'il a déjà une inscription dans l'école ; un élève
+- **[VALIDÉE le 2026-12-20]** Un élève « connu » s'inscrit s'il a déjà une inscription dans l'école ; un élève
   venu d'une autre école arrivera par la synchronisation (T3) ou est saisi comme nouveau, puis
   rapproché par la détection des doublons.
-- **[HYPOTHÈSE]** Lectures nominatives : `eleve.gerer` ou `repartition.gerer`.
+- **[VALIDÉE le 2026-12-20]** Lectures nominatives : `eleve.gerer` ou `repartition.gerer`.
 - **[ADAPTATION]** `inscription.reparti_le` (date de répartition, à la microseconde) fixe l'ordre
   des numéros d'homonymes « dans l'ordre de répartition » (D88) ; la référence prenait la date
   d'inscription.
 - **[ADAPTATION]** `inscription.cycle_id` recopié, pour que « cycle proposé » soit une clé composite.
 - **[ADAPTATION]** Changement de classe après des notes : en T2.
 - **[ADAPTATION]** `quitter` sans version attendue (voir plus haut).
-- **[HYPOTHÈSE]** `detacher_tuteur` (absent de la référence).
-- **[HYPOTHÈSE]** `designer_contact_principal` en une opération (la référence dit « le changer
+- **[VALIDÉE le 2026-12-20]** `detacher_tuteur` (absent de la référence).
+- **[VALIDÉE le 2026-12-20]** `designer_contact_principal` en une opération (la référence dit « le changer
   d'abord » sans service dédié).
