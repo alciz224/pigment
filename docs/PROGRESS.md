@@ -4,7 +4,7 @@
 | # | Phase | Statut |
 |---|-------|--------|
 | 0 | Infrastructure de travail | Terminée |
-| 1 | Analyse fonctionnelle | **Rédigée, à valider** |
+| 1 | Analyse fonctionnelle | **Validée** (2026-12-20) |
 | 2 | Modélisation | À faire |
 | 3 | Architecture technique | À faire |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | À faire |
@@ -38,7 +38,5 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-1. Validation par le porteur du projet de `DOMAIN.md`, en particulier les questions Q1…Q8
-   (§ 8) et la feuille de route (§ 9).
-2. Puis phase 2 pour la tranche T0 + T1 : modélisation détaillée des entités et du schéma
-   PostgreSQL dans `DATA_MODEL.md`.
+Phase 2 pour les tranches T0 + T1 : modélisation détaillée des entités et du schéma
+PostgreSQL dans `DATA_MODEL.md` (sans code ni migration).

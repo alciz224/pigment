@@ -91,7 +91,10 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
 - **Q5** : l'import Excel/CSV des élèves fait partie du moteur (tranche T1).
 - **Q7** : technologie du bureau et du mobile : hors de cette phase.
 - **Q8** : mêmes sujets écartés pour la v1 que la référence (D161).
-- **Q6** (impressions) : **en attente**, le porteur du projet hésite.
+- **Q6** (impressions) : **option C**. Les documents (listes, fiches, bulletins, reçus) sont
+  fabriqués **par le serveur**, pour être identiques partout. En T1 et T2, le moteur fournit
+  seulement les données des documents, testées. La fabrication des PDF vient dans une étape
+  à part, une fois les calculs justes ; la bibliothèque PDF sera justifiée à ce moment-là.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

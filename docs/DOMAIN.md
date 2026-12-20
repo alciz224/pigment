@@ -227,7 +227,7 @@ la référence ; les entités pivot :
 
 ## 8. Décisions à prendre
 
-> Q1 à Q5, Q7 et Q8 validées (D-009). Q6 en attente.
+> Toutes validées (D-009). Q6 : option C, PDF produits par le serveur dans une étape à part.
 
 | # | Question | Quand | Recommandation |
 |---|---|---|---|
