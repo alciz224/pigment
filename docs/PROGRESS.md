@@ -6,7 +6,7 @@
 | 0 | Infrastructure de travail | Terminée |
 | 1 | Analyse fonctionnelle | **Validée** (2026-12-20) |
 | 2 | Modélisation | **T0 + T1 validée** (2026-12-20) |
-| 3 | Architecture technique | **Rédigée, à valider** |
+| 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | À faire |
 | 5 | Domaine | À faire |
 | 6 | Services et selectors | À faire |
@@ -48,6 +48,9 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-1. Validation des 4 points de `ARCHITECTURE.md` § 9.
-2. Puis phase 4 : infrastructure de code (workspace, migrations T0, erreurs, tests de base).
-   **Premier code du projet.**
+Phase 4 : infrastructure de code. **Premier code du projet.**
+1. Workspace Cargo et les cinq crates vides.
+2. Migrations `commun/`, `ecole/`, `cloud/` des tables T0, avec conventions et déclencheurs communs.
+3. Erreur centrale et traduction des contraintes nommées.
+4. Journal des modifications numéroté à la validation, avec son test de concurrence.
+5. Tests : chaque serveur a exactement ses tables ; chaque table a sa portée ; chaque contrainte a sa traduction.

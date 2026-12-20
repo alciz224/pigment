@@ -1,6 +1,6 @@
 # ARCHITECTURE — Organisation technique du moteur
 
-> **Phase 3**, rédigée le 2026-12-20, **à valider**. Aucun code n'est écrit.
+> **Phase 3**, **validée le 2026-12-20** (D-011). Aucun code n'est écrit.
 > Couvre le moteur seulement : **aucune interface graphique** (bureau, mobile, portails) n'est
 > concernée. Les « contrats d'API » décrits ici sont la porte par laquelle elles se brancheront
 > plus tard (phase 9).
@@ -266,7 +266,7 @@ endroit ; des annotations `validator` le répéteraient ailleurs.
 
 ---
 
-## 9. Points à valider
+## 9. Points validés le 2026-12-20
 1. **Chaque serveur n'a que ses tables** : migrations communes + propres à chaque serveur (§ 1).
 2. **Parade K12 :** numérotation au moment de la validation, dans un journal, qui remplace la
    colonne `seq` de chaque table (§ 6).

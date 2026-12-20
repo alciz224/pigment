@@ -36,7 +36,7 @@
 Les référentiels ont en plus `code` (`text`, identifiant métier stable, unique) et `actif`
 (`boolean NOT NULL DEFAULT true`) (D05).
 
-> **Proposé en phase 3 (à valider) :** `seq` quitte les tables et passe dans un journal des
+> **Validé en phase 3 (D-011) :** `seq` quitte les tables et passe dans un journal des
 > modifications numéroté à la validation (`ARCHITECTURE.md` § 6).
 
 Le mécanisme exact de `seq` et de `version` (en particulier à la réception d'une
