@@ -5,7 +5,7 @@
 |---|-------|--------|
 | 0 | Infrastructure de travail | Terminée |
 | 1 | Analyse fonctionnelle | **Validée** (2026-12-20) |
-| 2 | Modélisation | À faire |
+| 2 | Modélisation | **T0 + T1 rédigée, à valider** |
 | 3 | Architecture technique | À faire |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | À faire |
 | 5 | Domaine | À faire |
@@ -27,6 +27,11 @@
   8 questions (Q1…Q8), feuille de route en tranches T0…T7, premiers processus P1…P9.
 - `PROJECT.md` : vision et périmètre.
 
+## Fait (phase 2, T0 + T1)
+- `DATA_MODEL.md` : conventions, 40 tables spécifiées (colonnes, types, unicités, clés
+  composites, CHECK, contrainte d'exclusion, index), 7 points chauds de concurrence,
+  nouveau risque K12 (séquence de synchronisation), 6 points à valider.
+
 ## Aucun code applicatif écrit à ce stade.
 
 ## Problèmes connus
@@ -38,5 +43,5 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-Phase 2 pour les tranches T0 + T1 : modélisation détaillée des entités et du schéma
-PostgreSQL dans `DATA_MODEL.md` (sans code ni migration).
+1. Validation des 6 points de `DATA_MODEL.md` § 8 et de D-010.
+2. Puis phase 3 : architecture technique (crates, erreurs, transactions, choix pour K12).

@@ -1,12 +1,448 @@
 # DATA_MODEL — Entités et schéma PostgreSQL
 
-_(Phase 2 — non commencée.)_ Regroupe aussi DATABASE.md.
+> **Phase 2, tranches T0 (socle) et T1 (année et scolarité).** C'est une spécification :
+> aucune migration n'est écrite et aucune table n'est créée. Les expressions SQL
+> ci-dessous décrivent des contraintes ; elles seront écrites en migrations en phase 4.
+>
+> Source métier : scolaire-guinee, `docs/modele-donnees.md` (« Dxx »). Ce qui diffère est
+> marqué **[ADAPTATION]** avec sa raison, et ce qui est supposé **[HYPOTHÈSE]**.
+> Légende de la colonne « Garantie » : **BD** = garanti par PostgreSQL ; **DÉCL** = déclencheur
+> PostgreSQL ; **CŒUR** = vérifié par le cœur métier Rust, dans la transaction.
 
-Pour chaque entité : responsabilité, attributs et types, obligatoires/facultatifs,
-valeurs par défaut, relations et cardinalités, unicité, FK, CHECK, index,
-règles ON DELETE / ON UPDATE.
+---
 
-## Conventions (proposées)
-- Identifiants : UUID (à valider selon le mode de déploiement).
-- Horodatages `timestamptz`, fuseau métier Africa/Conakry (UTC+0).
-- Montants : `BIGINT` en GNF.
+## 1. Conventions
+
+### 1.1 Nommage
+- Tables et colonnes en **français**, `snake_case`, au singulier, avec le nom du concept
+  métier (reprend D06) : `eleve`, `inscription`, `annee_scolaire`.
+- **[ADAPTATION]** `Option` (série du lycée) devient **`serie`**, et `NiveauOption` devient
+  **`niveau_serie`**. Raison : `Option` est un type de base de Rust, et le confondre serait
+  une source d'erreurs permanente. Le sens métier est inchangé (SM, SE, SS, D165).
+
+### 1.2 Colonnes communes à toutes les tables (reprend § 1.3 de la référence)
+
+| Colonne | Type | Règle | Garantie |
+|---|---|---|---|
+| `id` | `uuid` | Clé primaire. **UUID v7**, généré par l'application (triable dans le temps, créé hors ligne sans collision, D02) | BD (PK) |
+| `created_at` | `timestamptz` | `NOT NULL DEFAULT now()`. Information seulement | BD |
+| `updated_at` | `timestamptz` | `NOT NULL DEFAULT now()`. Information seulement | DÉCL |
+| `version` | `bigint` | `NOT NULL DEFAULT 1`, `CHECK (version >= 1)`. +1 à chaque modification. Sert au contrôle de concurrence et aux conflits (D37) | DÉCL |
+| `deleted_at` | `timestamptz` | Vide par défaut. Suppression logique : « n'aurait jamais dû exister » | BD |
+| `appareil_id` | `uuid` → `appareil` | Dernier appareil qui a modifié la ligne ; vide si la modification vient du cloud | BD (FK) |
+| `modifie_par` | `uuid` → `utilisateur` | Dernier utilisateur qui a modifié la ligne | BD (FK) |
+| `seq` | `bigint` | `NOT NULL`. Numéro de séquence **local** à chaque base, croissant, attribué à chaque écriture ; jamais transmis comme donnée métier (D37) | DÉCL |
+
+Les référentiels ont en plus `code` (`text`, identifiant métier stable, unique) et `actif`
+(`boolean NOT NULL DEFAULT true`) (D05).
+
+Le mécanisme exact de `seq` et de `version` (en particulier à la réception d'une
+synchronisation) est **à fixer en phase 3** : voir le risque K12 au § 6.
+
+### 1.3 Types
+- **Texte :** `text` avec des `CHECK` de longueur, plutôt que `varchar(n)` (même coût dans
+  PostgreSQL, plus simple à faire évoluer). Champ obligatoire = `NOT NULL CHECK (btrim(x) <> '')`.
+- **Identifiants de connexion et e-mails :** `citext` (comparaison sans tenir compte des
+  majuscules).
+- **Dates scolaires** (début d'année, entrée, sortie) : `date`, sans fuseau. **Événements**
+  (clôture, fusion) : `timestamptz`. Fuseau métier : Africa/Conakry (UTC+0).
+- **Valeurs énumérées :** `text` + `CHECK (x IN (...))`, et non les types `ENUM` de
+  PostgreSQL. Raison : on ne retire jamais une valeur d'un `ENUM`, et la synchronisation entre
+  versions différentes (D-009, Q1) demande de pouvoir faire évoluer ces listes.
+- **Coefficients, poids, base de notation :** `numeric(5,2)`, jamais de flottant.
+- **Montants (à partir de T5) :** `bigint` en GNF (D67).
+
+### 1.4 Clés étrangères
+- **`ON DELETE RESTRICT`** partout : aucune ligne n'est jamais effacée physiquement (D05,
+  suppression logique). **`ON UPDATE NO ACTION`** : un UUID ne change jamais.
+- **[ADAPTATION] `ecole_id` sur toutes les tables de portée école ou école + année**, alors que
+  la référence ne répète pas une clé qu'on peut déduire (D06). Deux raisons :
+  1. dans le cloud, chaque ligne porte la colonne de son école (D-009, Q3) ;
+  2. elle permet des **clés étrangères composites** qui garantissent dans la base que deux
+     lignes liées appartiennent à la même école. Exemple :
+     `FOREIGN KEY (salle_id, ecole_id) REFERENCES salle (id, ecole_id)` empêche une classe
+     d'occuper la salle d'une autre école.
+  Pour cela, chaque table référencée de cette façon porte un `UNIQUE (id, ecole_id)`.
+- Même procédé pour l'année : `annee_scolaire_id` et, si besoin, `annee_id` sont recopiés
+  dans les tables annuelles, protégés par des clés composites.
+
+### 1.5 Unicité et suppression logique
+- Toute règle d'unicité métier devient un **index unique partiel `WHERE deleted_at IS NULL`** :
+  une ligne marquée supprimée ne bloque pas une nouvelle saisie correcte.
+- Exception : ce qui ne doit **jamais** être réutilisé (code d'appareil, D148) est unique sans
+  condition.
+- Colonnes facultatives dans une clé unique : `NULLS NOT DISTINCT` (PostgreSQL 15+).
+
+---
+
+## 2. Tranche T0 — Référentiels nationaux (écrits au cloud, copiés dans les écoles)
+
+Toutes ces tables ont `code` unique et `actif` (§ 1.2).
+
+| Table | Colonnes propres | Contraintes | Source |
+|---|---|---|---|
+| `region` | `libelle` text NOT NULL | UNIQUE `libelle` | D07 |
+| `prefecture` | `region_id` → region NOT NULL ; `libelle` ; `type` | `type IN ('prefecture','ville')` (Conakry = `ville`) ; UNIQUE `(region_id, libelle)` | D07, D151 |
+| `commune` | `prefecture_id` NOT NULL ; `libelle` ; `type` | `type IN ('urbaine','rurale')` ; UNIQUE `(prefecture_id, libelle)` | D07 |
+| `localite` | `commune_id` NOT NULL ; `libelle` ; `type` | `type IN ('quartier','district')` ; UNIQUE `(commune_id, libelle)` | D07, D166 |
+| `cycle` | `libelle` ; `ordre` smallint NOT NULL | UNIQUE `ordre` | § 4 |
+| `niveau` | `cycle_id` NOT NULL ; `libelle` ; `ordre` smallint | UNIQUE `(cycle_id, ordre)` ; UNIQUE `(id, cycle_id)` (cible de clés composites) | § 4, D177 |
+| `serie` | `libelle` | — | D08, D165 **[ADAPTATION]** nom |
+| `niveau_serie` | `niveau_id` NOT NULL ; `serie_id` NOT NULL | UNIQUE `(niveau_id, serie_id)` | D08, D165 |
+| `matiere` | `libelle` | — | D164 (catalogue sans lien avec un niveau) |
+| `annee` | `libelle` (ex. `2026-2027`) | UNIQUE `libelle` | D09 |
+| `type_periode` | `libelle` (trimestriel, semestriel) | — | D09 |
+| `periode` | `type_periode_id` NOT NULL ; `libelle` ; `ordre` smallint | UNIQUE `(type_periode_id, ordre)` ; UNIQUE `(id, type_periode_id)` | § 5 |
+| `role` | `libelle` ; `portee` ; `portail` ; `mode_acces` | `portee IN ('plateforme','ecole')` ; `portail IN ('plateforme','administration','enseignant','comptabilite','parent','eleve')` ; `mode_acces IN ('affectation','inscription','tutelle')` | D72, D73 |
+| `permission` | `libelle` ; `module` ; `portee` ; `verrouillee` bool | `code` de la forme `domaine.action` : `CHECK (code ~ '^[a-z_]+\.[a-z_]+$')` | D47, D48 |
+| `role_permission` | `role_id` ; `permission_id` | UNIQUE `(role_id, permission_id)` ; même portée des deux côtés (DÉCL) | D47 |
+
+Logique : le référentiel n'est **jamais écrit dans une école** ; l'école choisit, elle ne
+crée pas (§ 3 de la référence). Un code retiré est désactivé, jamais supprimé (D05).
+Le contenu initial (8 régions, 33 préfectures, cycles, niveaux…) viendra des fichiers de
+`referentiels/` de scolaire-guinee, chargés par une migration de données en phase 4.
+
+---
+
+## 3. Tranche T0 — Identité et accès
+
+### `utilisateur` (globale) — D35, D76, D77
+
+| Colonne | Type | Règle | Garantie |
+|---|---|---|---|
+| `nom`, `prenom` | text | Obligatoires | BD |
+| `identifiant` | citext | Obligatoire, unique : téléphone, e-mail, ou identifiant fourni par l'école pour un compte de secours | BD |
+| `telephone` | text | Facultatif, **unique si renseigné** (D76) ; format `+224` suivi de 9 chiffres **[HYPOTHÈSE]** : `CHECK (telephone ~ '^\+224[0-9]{9}$')` | BD |
+| `telephone_verifie` | bool | `DEFAULT false` | BD |
+| `email` | citext | Facultatif, unique si renseigné | BD |
+| `email_verifie` | bool | `DEFAULT false` | BD |
+| `mot_de_passe_hash` | text | Facultatif tant que le compte n'est pas activé ; **Argon2id** (T13 de la référence) ; jamais le mot de passe en clair | BD + CŒUR |
+| `code_activation_hash` | text | Facultatif. **[ADAPTATION]** stocké haché, et non en clair comme dans la référence : c'est un secret qui ouvre un compte | CŒUR |
+| `actif` | bool | `DEFAULT true` | BD |
+
+Contraintes : `CHECK (mot_de_passe_hash IS NOT NULL OR code_activation_hash IS NOT NULL)`
+(un compte a toujours un moyen d'être ouvert).
+
+### `ecole` (école) — D162, D163, D166
+
+| Colonne | Type | Règle | Garantie |
+|---|---|---|---|
+| `localite_id` | uuid → localite | **Facultatif** (D166) | BD |
+| `code_officiel` | text | Unique si renseigné | BD |
+| `nom` | text | Obligatoire | BD |
+| `statut_juridique` | text | `IN ('public','prive')` | BD |
+| `type_enseignement` | text | `IN ('general','franco_arabe')` ; une école ne propose jamais les deux (D163) | BD |
+| `actif` | bool | | BD |
+
+> **Incohérence de la référence signalée :** sa table `Ecole` dit `localite_id` « obligatoire »,
+> mais D166 la rend facultative tant que le référentiel est incomplet. On suit **D166**, plus récente.
+
+### `ecole_cycle` — cycles offerts
+`ecole_id`, `cycle_id` NOT NULL ; UNIQUE `(ecole_id, cycle_id)` ; sert de cible à la clé
+composite `(ecole_id, cycle_id)` des calendriers.
+
+### `salle` — D102
+`ecole_id` ; `nom` (unique par école, sans tenir compte des majuscules : index unique sur
+`(ecole_id, lower(nom))`) ; `capacite` smallint `CHECK (capacite > 0)`, facultative ; `type`
+`IN ('ordinaire','informatique','laboratoire','sport','bibliotheque','autre') DEFAULT 'ordinaire'` ;
+`partageable` bool `DEFAULT false`. UNIQUE `(id, ecole_id)`.
+
+### `enseignant` — D10, D152
+`ecole_id` ; `utilisateur_id` facultatif ; `matricule` (unique par école) ; `nom`, `prenom` ;
+`sexe` `IN ('M','F')` ; `telephone` ; `actif`. UNIQUE `(ecole_id, utilisateur_id)` si renseigné ;
+UNIQUE `(id, ecole_id)`.
+Règle CŒUR : si `utilisateur_id` est renseigné, l'utilisateur a une affectation active avec le
+rôle `enseignant` dans cette école.
+
+### `fonction` et `fonction_permission` — D82, D83
+`fonction` : `ecole_id`, `code` (unique par école, différent des codes des rôles nationaux,
+CŒUR), `libelle`, `portail IN ('administration','enseignant','comptabilite')`, `actif`.
+`fonction_permission` : UNIQUE `(fonction_id, permission_id)` ; la permission est de portée
+`ecole` et **non verrouillée** (DÉCL : refus à l'insertion).
+
+### `affectation` — D35, D45, D81, D145
+
+| Colonne | Règle | Garantie |
+|---|---|---|
+| `utilisateur_id` | Obligatoire | BD |
+| `ecole_id` | Obligatoire si le rôle est de portée école, vide pour la plateforme | DÉCL |
+| `role_id` / `fonction_id` | **Exactement un des deux** : `CHECK (num_nonnulls(role_id, fonction_id) = 1)` | BD |
+| `date_debut`, `date_fin` | `CHECK (date_fin IS NULL OR date_fin > date_debut)` | BD |
+| `actif` | | BD |
+
+Unicité : `UNIQUE NULLS NOT DISTINCT (utilisateur_id, ecole_id, role_id, fonction_id)`, lignes
+non supprimées. La fonction est de la même école : clé composite `(fonction_id, ecole_id)`.
+Le rôle est de `mode_acces = 'affectation'` : jamais `parent` ni `eleve` (D145, DÉCL).
+Garde-fous de D81 (personne ne modifie ses propres affectations ; directeur et administrateur
+nommés seulement par un directeur) : CŒUR, testés.
+
+### `ajustement_permission` — D47
+`ecole_id`, `role_id` (portée école, **jamais `directeur`**), `permission_id` (portée école,
+non verrouillée), `accordee` bool. UNIQUE `(ecole_id, role_id, permission_id)`. Rôle et
+permission vérifiés par DÉCL.
+
+### `historique_droit` — D81
+`ecole_id`, `table_nom IN ('affectation','ajustement_permission','fonction','fonction_permission')`,
+`ligne_id`, `action IN ('creation','modification','suppression')`, `avant` jsonb, `apres` jsonb,
+`auteur_id` NOT NULL, `date` timestamptz NOT NULL.
+**Jamais modifiée ni supprimée** : un déclencheur refuse `UPDATE` et `DELETE`. Elle est écrite
+dans la **même transaction** que le changement de droits qu'elle trace.
+
+### `appareil` — D89, D148, D173
+`ecole_id`, `nom` (unique par école), `code` (court, ex. `T03`), `type IN ('serveur_ecole','poste','mobile')`,
+`derniere_sync` timestamptz, `actif`.
+- `UNIQUE (ecole_id, code)` **sans condition**, même pour les lignes supprimées : un code n'est
+  jamais réutilisé, car il entre dans les numéros de reçus (D148).
+- Un seul serveur d'école actif : index unique partiel sur `ecole_id`
+  `WHERE type = 'serveur_ecole' AND actif AND deleted_at IS NULL`.
+
+---
+
+## 4. Tranche T1 — Organisation de l'année
+
+### `annee_scolaire` — D90, D175, D156
+
+| Colonne | Type | Règle | Garantie |
+|---|---|---|---|
+| `ecole_id` | uuid | Obligatoire | BD |
+| `annee_id` | uuid → annee | Obligatoire | BD |
+| `date_debut`, `date_fin` | date | `CHECK (date_fin > date_debut)` | BD |
+| `statut` | text | `IN ('preparation','en_cours','cloturee') DEFAULT 'preparation'` | BD |
+| `jours_de_repos` | smallint[] | `DEFAULT '{7}'` ; `CHECK (jours_de_repos <@ '{1,2,3,4,5,6,7}')` (D175) | BD |
+| `delai_abandon_jours` | smallint | `DEFAULT 30`, `CHECK (>= 0)` (D156) | BD |
+| `cloturee_le`, `cloturee_par` | | Obligatoires si et seulement si `statut = 'cloturee'` | BD (CHECK) |
+
+- UNIQUE `(ecole_id, annee_id)`.
+- **Une seule année en cours par école** (D90) : index unique partiel sur `ecole_id`
+  `WHERE statut = 'en_cours' AND deleted_at IS NULL`. C'est la base, et non le code, qui empêche
+  deux postes de mettre deux années en cours en même temps.
+- UNIQUE `(id, ecole_id)` et UNIQUE `(id, ecole_id, annee_id)` : cibles des clés composites.
+- Les paramètres d'assiduité, de conduite et de bulletins (mode d'appel, délai de
+  justification, note de conduite…) **sont ajoutés dans leur tranche** (T2, T4, T7), par
+  migration, avec leurs valeurs par défaut de la référence.
+- Passages de statut (CŒUR) : `preparation → en_cours` seulement si l'année précédente de
+  l'école est clôturée ; `en_cours → cloturee` seulement si toutes les inscriptions
+  `inscrit` sont réparties (et, à partir de T2, ont une décision de fin d'année). Une année
+  clôturée refuse toute écriture (DÉCL sur les tables annuelles, testé).
+
+### `calendrier` — D11, D40, D158
+`ecole_id`, `annee_scolaire_id`, `cycle_id`, `type_periode_id`, `base_notation numeric(5,2) CHECK (> 0)`,
+`afficher_rang` bool `DEFAULT true`.
+- UNIQUE `(annee_scolaire_id, cycle_id)`.
+- Le cycle est offert par l'école : clé composite `(ecole_id, cycle_id) → ecole_cycle`.
+- L'année est de la même école : `(annee_scolaire_id, ecole_id) → annee_scolaire`.
+- UNIQUE `(id, type_periode_id)`, UNIQUE `(id, ecole_id, annee_scolaire_id, cycle_id)`.
+
+### `calendrier_periode` — D12, D42
+
+| Colonne | Règle | Garantie |
+|---|---|---|
+| `ecole_id`, `calendrier_id`, `periode_id` | Obligatoires | BD |
+| `type_periode_id` | Recopié du calendrier. Clés composites `(calendrier_id, type_periode_id) → calendrier` et `(periode_id, type_periode_id) → periode` : **pas de semestre dans un calendrier trimestriel** | BD |
+| `date_debut`, `date_fin` | `CHECK (date_fin > date_debut)` | BD |
+| `cloturee` | `DEFAULT false` | BD |
+| `poids_moyenne_annuelle` | `numeric(5,2) DEFAULT 1 CHECK (> 0)` (D42) | BD |
+
+- UNIQUE `(calendrier_id, periode_id)`.
+- **Les périodes d'un calendrier ne se chevauchent pas** : contrainte d'exclusion
+  `EXCLUDE USING gist (calendrier_id WITH =, daterange(date_debut, date_fin, '[]') WITH &&) WHERE (deleted_at IS NULL)`
+  (extension `btree_gist`). BD.
+- Les dates sont dans celles de l'année : DÉCL.
+- L'ordre des périodes suit leurs dates : CŒUR, vérifié sur l'ensemble du calendrier dans
+  la transaction (la base ne vérifie pas facilement une règle qui porte sur plusieurs lignes).
+
+### `programme` — D13, D154, D164
+`ecole_id`, `annee_scolaire_id`, `niveau_id`, `serie_id` (facultatif : vide = toutes les séries),
+`matiere_id`, `coefficient numeric(5,2) CHECK (> 0)`, `heures_semaine numeric(4,1) CHECK (>= 0)`.
+- Unicité : `UNIQUE NULLS NOT DISTINCT (annee_scolaire_id, niveau_id, serie_id, matiere_id)`,
+  lignes non supprimées.
+- Série autorisée pour le niveau : clé composite `(niveau_id, serie_id) → niveau_serie`. Quand
+  `serie_id` est vide, PostgreSQL ne vérifie pas la clé (comportement `MATCH SIMPLE`), ce qui
+  correspond à « toutes les séries ».
+- Le cycle du niveau est offert par l'école : DÉCL.
+- Une ligne « toutes séries » et une ligne par série peuvent coexister ; la plus précise
+  l'emporte (D154) : CŒUR, dans le selector qui donne le programme d'une classe.
+
+### `classe` — D14, D16, D177
+
+| Colonne | Règle | Garantie |
+|---|---|---|
+| `ecole_id`, `annee_scolaire_id`, `niveau_id` | Obligatoires | BD |
+| `serie_id` | Obligatoire si le niveau a des séries, vide sinon (D16) | BD (clé composite vers `niveau_serie`) + DÉCL (obligatoire quand le niveau en a) |
+| `nom` | Unique dans l'année, sans tenir compte des majuscules ; proposé « 8ème Année A » (D177) | BD |
+| `salle_id` | Facultatif ; **même école** : `(salle_id, ecole_id) → salle` | BD |
+| `titulaire_id` | Facultatif ; **même école** : `(titulaire_id, ecole_id) → enseignant` ; actif (CŒUR) | BD + CŒUR |
+
+- Un calendrier existe pour le cycle du niveau dans cette année : DÉCL.
+- UNIQUE `(id, ecole_id, annee_scolaire_id, niveau_id)` : cible des clés composites des
+  inscriptions et des attributions.
+
+### `attribution` — D15
+`ecole_id`, `classe_id`, `programme_id`, `enseignant_id`.
+- UNIQUE `(classe_id, programme_id)` : un seul enseignant par matière et par classe.
+- Même année et même niveau des deux côtés : clés composites
+  `(classe_id, ecole_id, annee_scolaire_id, niveau_id) → classe` et
+  `(programme_id, ecole_id, annee_scolaire_id, niveau_id) → programme`. BD.
+- Série du programme vide ou égale à celle de la classe : DÉCL.
+- Enseignant de la même école : `(enseignant_id, ecole_id) → enseignant` ; actif : CŒUR.
+- Remplacement en cours d'année : on change `enseignant_id` (D30 garde l'auteur de chaque évaluation).
+
+---
+
+## 5. Tranche T1 — Scolarité
+
+### `eleve` (globale) — D17, D20, D85, D94
+
+| Colonne | Type | Règle | Garantie |
+|---|---|---|---|
+| `matricule_national` | text | Facultatif ; **unique si renseigné** ; attribué par le cloud seulement (D85) | BD + CŒUR |
+| `nom`, `prenom` | text | Obligatoires | BD |
+| `nom_recherche` | text | Nom et prénom sans accents ni majuscules, calculé par le cœur à chaque écriture ; index `pg_trgm` pour la recherche approchée | CŒUR + BD (index) |
+| `sexe` | text | `IN ('M','F')` | BD |
+| `date_naissance` | date | **Facultative** : un élève sans acte de naissance s'inscrit quand même, avec un signalement | BD |
+| `lieu_naissance`, `nom_pere`, `nom_mere` | text | Facultatifs ; état civil, pas des contacts (D20) | BD |
+| `utilisateur_id` | uuid | Facultatif, unique : compte du portail élève | BD |
+| `fusionnee_dans_id` | uuid → eleve | Facultatif ; `CHECK (fusionnee_dans_id <> id)` | BD |
+
+- **Pas d'`ecole_id`** : l'élève est global (D17). Une école ne le voit qu'à travers une
+  inscription (D19) : ce sont les selectors qui l'appliquent.
+- `CHECK (date_naissance IS NULL OR date_naissance > DATE '1950-01-01')` **[HYPOTHÈSE]** :
+  garde-fou contre les fautes de frappe ; à confirmer.
+- Pourquoi `nom_recherche` est calculé par le cœur et non par PostgreSQL : la fonction
+  `unaccent` n'est pas déclarée immuable, donc PostgreSQL ne l'accepte pas dans une colonne
+  calculée.
+
+### `matricule_ecole` — D85, D86
+`ecole_id`, `eleve_id`, `matricule`. UNIQUE `(ecole_id, eleve_id)` et UNIQUE `(ecole_id, matricule)`.
+Format par défaut `<année d'entrée>-<numéro>` (ex. `2026-0451`).
+
+**[ADAPTATION] Table `compteur_matricule`** (`ecole_id`, `annee_code`, `dernier_numero` integer,
+UNIQUE `(ecole_id, annee_code)`). Le numéro est pris par une seule instruction qui incrémente
+et renvoie le compteur, ce qui verrouille la ligne : deux secrétariats qui inscrivent en même
+temps ne peuvent pas obtenir le même numéro. La contrainte UNIQUE reste le dernier rempart.
+
+### `tuteur` (école) — D23, D24
+`ecole_id`, `nom`, `prenom`, `telephone` (même format que `utilisateur`), `profession`,
+`utilisateur_id` (facultatif, unique par école). UNIQUE `(id, ecole_id)`.
+Les colonnes de messagerie (canal préféré, consentement WhatsApp…) arrivent avec T6.
+Pas de tuteur global (D24) : une recherche par téléphone ne sort jamais de l'école.
+
+### `inscription` (école + année) — D21, D22, D96, D97
+
+| Colonne | Type | Règle | Garantie |
+|---|---|---|---|
+| `ecole_id`, `annee_scolaire_id` | uuid | Obligatoires | BD |
+| `annee_id` | uuid | Recopiée de l'année scolaire, protégée par `(annee_scolaire_id, ecole_id, annee_id) → annee_scolaire` | BD |
+| `eleve_id` | uuid | Obligatoire | BD |
+| `niveau_id` | uuid | Obligatoire : fixé à l'inscription | BD |
+| `serie_id` | uuid | Obligatoire si le niveau a des séries ; `(niveau_id, serie_id) → niveau_serie` | BD + DÉCL |
+| `classe_id` | uuid | **Vide jusqu'à la répartition** ; ensuite une classe de la même école, de la même année et du même niveau : `(classe_id, ecole_id, annee_scolaire_id, niveau_id) → classe` | BD |
+| `date_entree` | date | Obligatoire | BD |
+| `date_sortie` | date | `CHECK (date_sortie IS NULL OR date_sortie >= date_entree)` | BD |
+| `statut` | text | `IN ('inscrit','transfere','abandon','exclu') DEFAULT 'inscrit'` | BD |
+| `redoublant` | bool | `DEFAULT false` ; déduit de la décision de l'année précédente (T2) | CŒUR |
+| `suffixe_homonyme` | smallint | `CHECK (suffixe_homonyme > 0)` ; attribué à la répartition (D87, D88) | CŒUR |
+| `inscription_origine_id` | uuid | Inscription précédente de la **même année** et du **même élève** : `(inscription_origine_id, eleve_id, annee_id) → inscription (id, eleve_id, annee_id)` | BD |
+
+Contraintes :
+- **Sortie cohérente avec le statut :**
+  `CHECK ((statut = 'inscrit') = (date_sortie IS NULL))`. Un départ a toujours une date ;
+  une inscription active n'en a jamais (l'annulation d'un transfert la vide). BD.
+- **Une seule inscription active par élève et par année, dans une école :** index unique
+  partiel `(ecole_id, eleve_id, annee_id) WHERE statut = 'inscrit' AND deleted_at IS NULL`. BD.
+- **[ADAPTATION] Entre deux écoles, ce n'est pas une contrainte de la base.** Deux écoles hors
+  ligne peuvent inscrire le même enfant la même année ; si le cloud refusait la seconde ligne,
+  la synchronisation de cette école serait bloquée, ce que D-009 (Q1) interdit. Le cloud le
+  **détecte et le signale** aux deux écoles (étape 6 de la fusion dans la référence).
+- Une inscription n'a qu'une suivante : index unique partiel sur `inscription_origine_id`.
+  L'origine est au statut `transfere` : CŒUR.
+- Dates d'entrée et de sortie dans celles de l'année : DÉCL.
+- Série de la classe égale à celle de l'inscription : DÉCL (une clé composite ne sait pas
+  comparer deux valeurs vides).
+- Une inscription qui a des notes n'est jamais marquée supprimée (D22) : DÉCL à partir de T2.
+- `classe_id` ne change plus dès qu'il existe une note ou une absence par cours (D21, D97) :
+  CŒUR + DÉCL à partir de T2 et T4.
+
+### `tutelle` (école + année) — D23, D25, D75, D146
+`ecole_id`, `inscription_id`, `tuteur_id`,
+`lien IN ('pere','mere','oncle','tante','frere','soeur','tuteur','autre')`,
+`contact_principal` bool `DEFAULT false`, `acces_portail` bool.
+- UNIQUE `(inscription_id, tuteur_id)`.
+- **Au plus un contact principal par inscription** : index unique partiel sur `inscription_id`
+  `WHERE contact_principal AND deleted_at IS NULL`. BD.
+- Tuteur et inscription de la même école : `(tuteur_id, ecole_id) → tuteur` et
+  `(inscription_id, ecole_id) → inscription`. BD.
+- Un contact principal est exigé au plus tard à la répartition (D146) : CŒUR, dans le service
+  de répartition.
+
+### `doublon_potentiel` et `fusion_eleve` — D91 à D95bis
+En T1, seulement la portée **école** (doublon créé dans une même école, D92). La portée
+plateforme viendra avec la synchronisation (T3).
+- `doublon_potentiel` : `eleve_a_id`, `eleve_b_id` avec `CHECK (eleve_a_id < eleve_b_id)` (paire
+  dans un ordre fixe), `niveau IN ('quasi_certain','possible')`, `criteres` jsonb,
+  `portee IN ('plateforme','ecole')`, `ecole_id` (obligatoire si portée école : CHECK),
+  `statut IN ('a_examiner','fusionne','ecarte')`, `examine_par` et `examine_le` (obligatoires
+  si le statut n'est pas `a_examiner` : CHECK). UNIQUE `(eleve_a_id, eleve_b_id)`.
+- `fusion_eleve` : comme la référence (`eleve_garde_id`, `eleve_fusionne_id`, `valeurs_choisies`
+  jsonb, `elements_rattaches` jsonb, `realisee_par`, `realisee_le`, `statut IN ('active','annulee')`,
+  colonnes d'annulation obligatoires si `annulee` : CHECK).
+  `CHECK (eleve_garde_id <> eleve_fusionne_id)`.
+- Une fusion se fait dans **une seule transaction** : rattachement des inscriptions et des
+  matricules, `fusionnee_dans_id`, trace.
+
+### Tables de la référence volontairement hors de T0 et T1
+`ReouverturePeriode`, `Mention`, `TypeDEvaluation` (T2) ; `ConflitSync` (T3) ; `PhotoEleve`
+(plus tard) ; `Transfert` entre écoles (T7, la référence le place aussi après le pilote).
+
+---
+
+## 6. Concurrence : les points chauds de T0 et T1
+
+| Situation | Risque | Parade | Garantie |
+|---|---|---|---|
+| Deux postes inscrivent le même élève en même temps | Deux inscriptions actives | Index unique partiel sur l'inscription active | BD |
+| Deux secrétariats inscrivent deux élèves en même temps | Même matricule | Compteur verrouillé + UNIQUE | BD |
+| Deux postes passent une année « en cours » | Deux années en cours | Index unique partiel | BD |
+| Deux personnes répartissent dans la même classe | Suffixes d'homonymes en double | La répartition verrouille la ligne de la classe (`SELECT … FOR UPDATE`) pendant le calcul | CŒUR (verrou BD) |
+| Deux personnes modifient la même fiche | Une modification en écrase une autre sans le savoir | **Verrou optimiste** : la modification ne s'applique que si `version` n'a pas changé depuis la lecture ; sinon l'erreur « modifiée entre-temps » est renvoyée | BD + CŒUR |
+| Deux contacts principaux posés en même temps | Deux contacts principaux | Index unique partiel | BD |
+| Clôture de l'année pendant une inscription | Inscription dans une année close | Verrou sur la ligne de l'année pendant la clôture et pendant chaque écriture annuelle | CŒUR (verrou BD) |
+
+Tous ces cas auront un **test de concurrence** qui lance réellement deux transactions en
+parallèle sur PostgreSQL (voir `TESTING.md`, phase 7).
+
+### K12 — Risque nouveau : la séquence de synchronisation et l'ordre de validation
+Si `seq` est tiré d'une séquence PostgreSQL au moment de l'écriture, une transaction longue
+peut prendre le numéro 100 et **valider après** une transaction qui a pris 101. Un lecteur qui
+a déjà demandé « tout depuis 100 » ne reverrait jamais la ligne 100 : **une modification
+serait perdue en silence**. C'est un piège classique de ce type de synchronisation.
+Parades possibles, à choisir en phase 3 :
+1. ne servir que les numéros inférieurs à la plus ancienne transaction encore ouverte
+   (`pg_snapshot_xmin(pg_current_snapshot())`) ;
+2. attribuer `seq` dans un journal unique, sous verrou, au moment de la validation.
+Ce risque est ajouté à `DOMAIN.md` § 7.
+
+---
+
+## 7. Récapitulatif T0 + T1
+
+| Portée | Tables |
+|---|---|
+| Nationale (15) | region, prefecture, commune, localite, cycle, niveau, serie, niveau_serie, matiere, annee, type_periode, periode, role, permission, role_permission |
+| Globale (4) | utilisateur, eleve, doublon_potentiel, fusion_eleve |
+| École (13) | ecole, ecole_cycle, salle, enseignant, fonction, fonction_permission, affectation, ajustement_permission, historique_droit, appareil, matricule_ecole, compteur_matricule, tuteur |
+| École + année (8) | annee_scolaire, calendrier, calendrier_periode, programme, classe, attribution, inscription, tutelle |
+
+Total : **40 tables** (dont 1 ajoutée : `compteur_matricule`).
+
+Extensions PostgreSQL requises : `btree_gist` (contrainte d'exclusion des périodes),
+`citext` (identifiants), `pg_trgm` (recherche approchée des élèves). Toutes trois sont
+disponibles et fournies avec PostgreSQL.
+
+## 8. Points à valider par le porteur du projet
+1. **`serie` au lieu de `option`** (§ 1.1).
+2. **`ecole_id` sur toutes les tables d'école**, contre D06 (§ 1.4).
+3. **Code d'activation haché** (§ 3).
+4. **Format de téléphone** `+224` + 9 chiffres **[HYPOTHÈSE]**.
+5. **Date de naissance postérieure à 1950** **[HYPOTHÈSE]**.
+6. **Un élève inscrit dans deux écoles la même année** : signalé, jamais refusé par le cloud (§ 5).

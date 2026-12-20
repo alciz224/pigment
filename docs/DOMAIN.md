@@ -221,6 +221,7 @@ la référence ; les entités pivot :
 | K8 | **Versions d'école en retard** sur le cloud | Synchronisation refusée, école bloquée | Garder la règle « aucun blocage pour cause de version » de la référence (à confirmer, § 8) |
 | K9 | **Données de mineurs** (notes, discipline, contacts) | Fuite de données personnelles | Visibilité par lien explicite uniquement (D19) ; discipline jamais transmise (D121) |
 | K10 | **Référentiel géographique incomplet** | Écoles impossibles à installer | Localité facultative (D166) |
+| K12 | **Séquence de synchronisation et ordre de validation** : une transaction qui prend un numéro puis valide après une autre peut être sautée par le lecteur | Modification perdue en silence | À trancher en phase 3 (voir `DATA_MODEL.md` § 6) |
 | K11 | Calculs de moyennes et de rangs coûteux sur de grandes classes | Lenteur des bulletins | Requêtes agrégées en SQL, sans N+1 ; mesurer avant d'optimiser |
 
 ---

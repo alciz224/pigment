@@ -96,6 +96,14 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
   seulement les données des documents, testées. La fabrication des PDF vient dans une étape
   à part, une fois les calculs justes ; la bibliothèque PDF sera justifiée à ce moment-là.
 
+## D-010 · 2026-12-20 · PROPOSÉE — conventions du schéma (détail : `DATA_MODEL.md` § 1)
+- Tables et colonnes en français, au singulier ; UUID v7 générés par l'application.
+- Valeurs énumérées en `text` + `CHECK`, pas en `ENUM` PostgreSQL (évolution entre versions).
+- `ON DELETE RESTRICT` partout ; suppression logique ; unicités en index partiels.
+- `ecole_id` sur toutes les tables d'école, avec clés étrangères composites (contre D06).
+- `option` renommée `serie` (collision avec le type `Option` de Rust).
+- Code d'activation stocké haché.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)
