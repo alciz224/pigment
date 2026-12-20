@@ -19,6 +19,8 @@ migrations), Tokio, Serde, Tracing, Axum (API uniquement), thiserror.
 ## Architecture visée (à valider en phase 3)
 - `domain` : entités, value objects, invariants, erreurs métier. Aucune dépendance à SQLx/Axum.
 - `core` : services (écritures, transactions) et selectors (lectures), sur PostgreSQL.
+- `sync` : synchronisation école ↔ cloud.
+- Deux exécutables (D-008) : `serveur-ecole` (une école, hors ligne) et `serveur-cloud` (global).
 - `api` : Axum, frontière HTTP mince. Plus tard : desktop (Tauri envisagé).
 Pas d'abstraction (trait de repository, etc.) sans besoin réel.
 

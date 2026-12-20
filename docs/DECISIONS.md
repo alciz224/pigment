@@ -70,6 +70,18 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
   (installeur Windows, mises à jour, sauvegardes locales).
 - Recommandation : PostgreSQL partout. À revoir si un PC d'école de référence ne le supporte pas.
 
+## D-008 · 2026-12-20 · VALIDÉE
+**Deux serveurs distincts, un cœur métier commun.**
+- `serveur-cloud` : **global**, toutes les écoles. Il reçoit, sauvegarde et consolide, sans
+  écrire dans les données d'école (reprend D39, sauf les exceptions de T18). Il tient les
+  référentiels nationaux, les portails, les fournisseurs de SMS et la vue sur toutes les écoles.
+- `serveur-ecole` : **un par école**, une seule école. Il pilote les opérations, fonctionne
+  hors ligne et sert le bureau et les téléphones.
+- Les crates partagées (`domain`, `core`, `sync`) portent les règles métier, écrites une seule fois.
+- Les tables communes ont la même structure des deux côtés ; chaque serveur a en plus ses
+  tables propres. Le détail sera fixé en phase 3.
+- Diffère de scolaire-guinee (D36 : un seul programme à deux modes), ce qui est un choix technique (D-007).
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)
