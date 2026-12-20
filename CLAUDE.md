@@ -8,7 +8,7 @@ consommera le moteur ; elle ne contiendra aucune règle métier.
 1. Lancer `./scripts/dev-db.sh` (démarre PostgreSQL, crée les bases si besoin).
 2. Lire `docs/PROGRESS.md` (état, prochaine tâche) puis `docs/DECISIONS.md`.
 3. Référence métier : le dépôt `alciz224/scolaire-guinee` (à attacher à la session),
-   surtout `docs/modele-donnees.md` et ses décisions D1…D163. On y reprend les règles
+   surtout `docs/modele-donnees.md` et ses décisions D01…D178. On y reprend les règles
    métier, pas la pile technique (D-007). Citer le numéro de la décision reprise.
 4. Ne jamais contredire une décision validée sans le signaler explicitement.
 

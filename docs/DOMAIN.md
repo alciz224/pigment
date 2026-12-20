@@ -227,6 +227,8 @@ la référence ; les entités pivot :
 
 ## 8. Décisions à prendre
 
+> Q1 à Q5, Q7 et Q8 validées (D-009). Q6 en attente.
+
 | # | Question | Quand | Recommandation |
 |---|---|---|---|
 | Q1 | Garder la règle « aucun blocage pour cause de version » (la synchronisation n'est jamais refusée pour une question de version) ? | Avant la tranche synchronisation | **Oui** : c'est une exigence métier du porteur dans la référence |

@@ -82,6 +82,17 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
   tables propres. Le détail sera fixé en phase 3.
 - Diffère de scolaire-guinee (D36 : un seul programme à deux modes), ce qui est un choix technique (D-007).
 
+## D-009 · 2026-12-20 · VALIDÉE — réponses aux questions de `DOMAIN.md` § 8
+- **Q1** : aucune synchronisation n'est refusée pour une question de version.
+- **Q2** : l'échange par clé USB est gardé en plus du réseau, avec le même contenu.
+- **Q3** : dans le cloud, chaque ligne porte la colonne de son école, et le cœur métier contrôle
+  l'accès. Le Row-Level Security sera étudié en phase 3.
+- **Q4** : le cloud expose une API seulement dans cette phase ; les portails viendront avec l'interface.
+- **Q5** : l'import Excel/CSV des élèves fait partie du moteur (tranche T1).
+- **Q7** : technologie du bureau et du mobile : hors de cette phase.
+- **Q8** : mêmes sujets écartés pour la v1 que la référence (D161).
+- **Q6** (impressions) : **en attente**, le porteur du projet hésite.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)
