@@ -1,0 +1,38 @@
+# CLAUDE.md — Règles de travail du projet
+
+Projet : moteur métier de gestion scolaire (contexte guinéen), **sans interface
+graphique** dans cette phase. Une application desktop viendra plus tard et
+consommera le moteur ; elle ne contiendra aucune règle métier.
+
+## Au début de chaque session
+1. Lancer `./scripts/dev-db.sh` (démarre PostgreSQL, crée les bases si besoin).
+2. Lire `docs/PROGRESS.md` (état, prochaine tâche) puis `docs/DECISIONS.md`.
+3. Ne jamais contredire une décision validée sans le signaler explicitement.
+
+## Stack (toute nouvelle dépendance doit être justifiée dans DECISIONS.md)
+Rust stable, Cargo workspace, PostgreSQL 16, SQLx (+ sqlx-cli pour les
+migrations), Tokio, Serde, Tracing, Axum (API uniquement), thiserror.
+
+## Architecture visée (à valider en phase 3)
+- `domain` : entités, value objects, invariants, erreurs métier. Aucune dépendance à SQLx/Axum.
+- `core` : services (écritures, transactions) et selectors (lectures), sur PostgreSQL.
+- `api` : Axum, frontière HTTP mince. Plus tard : desktop (Tauri envisagé).
+Pas d'abstraction (trait de repository, etc.) sans besoin réel.
+
+## Règles non négociables
+- Tout est organisé autour de **l'établissement** et de **l'année scolaire**.
+- Élève (identité durable) ≠ Inscription (annuelle) ≠ compte utilisateur.
+- Les invariants essentiels sont garantis par PostgreSQL (FK, UNIQUE, CHECK, EXCLUDE),
+  pas seulement par Rust.
+- Pas d'écrasement d'historique : transferts, changements de classe, corrections = opérations tracées.
+- Montants en GNF stockés en entiers (`BIGINT`), jamais en flottants.
+- Toute opération multi-tables est atomique (transaction).
+
+## Méthode
+- Travail par phases (voir `docs/PROGRESS.md`) et par tranches de modules.
+- Ne pas inventer de règle métier sans la marquer **[HYPOTHÈSE]**.
+- Présenter avantages/inconvénients quand plusieurs options existent, puis recommander.
+- Toujours dire si le code a été **compilé et testé** ou seulement rédigé.
+- Rien n'est terminé sans tests exécutés (`cargo test`, tests d'intégration PostgreSQL).
+- Mettre à jour les documents de `docs/` après chaque étape importante.
+- Avancer de façon autonome ; ne poser une question que pour une décision métier essentielle.
