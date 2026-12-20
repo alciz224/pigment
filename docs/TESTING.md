@@ -11,7 +11,9 @@ Unitaires (domaine), services, selectors, contraintes SQL, transactions,
 concurrence (opérations simultanées de plusieurs administrateurs), cas limites.
 
 ## Commandes
-`./scripts/test.sh` lance tout : PostgreSQL, formatage, clippy, tests.
+`./scripts/test.sh` lance tout : PostgreSQL, formatage, clippy, cache SQLx à jour, tests.
+Après tout changement de requête ou de migration : `./scripts/sqlx-prepare.sh` (D-016), puis
+commiter `.sqlx/`.
 Les tests d'intégration utilisent `#[sqlx::test(migrations = false)]` : chaque test reçoit une
 base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `ecole/` ou
 `cloud/`), et la base est supprimée si le test réussit.
@@ -19,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à 6b) — 70 tests, tous réussis le 2026-12-20
+## Tests en place (phases 4 à 6b) — 70 tests, tous réussis le 2026-12-20 (après passage aux macros SQLx, D-016)
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -42,6 +44,10 @@ sauté des modifications »). Le test détecte donc bien le défaut qu'il doit p
 
 **Contre-épreuve de l'idempotence (faite le 2026-12-20) :** en forçant la récriture de chaque
 ligne au chargement, deux tests de `referentiels.rs` **échouent**.
+
+**Contre-épreuve des requêtes vérifiées (D-016, faite le 2026-12-20) :** une colonne mal nommée
+(`idd`) dans `contexte.rs` arrête la compilation : sans base (« no cached data for this query ») et
+avec base (« column "idd" does not exist »).
 
 **Contre-épreuve du verrou des droits (faite le 2026-12-20) :** sans le verrou par école dans
 `retirer_affectation`, le test des deux directeurs **échoue 3 fois sur 3**.

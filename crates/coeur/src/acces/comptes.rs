@@ -72,10 +72,7 @@ pub(crate) async fn inserer_compte(
     appareil: Option<Uuid>,
 ) -> Result<UtilisateurId, Erreur> {
     let id = Uuid::now_v7();
-    let deja: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM utilisateur WHERE identifiant = $1 AND deleted_at IS NULL)",
-    )
-    .bind(compte.identifiant.as_str())
+    let deja: bool = sqlx::query_scalar!("SELECT EXISTS (SELECT 1 FROM utilisateur WHERE identifiant = $1 AND deleted_at IS NULL) AS \"existe!\"", compte.identifiant.as_str())
     .fetch_one(&mut *cx)
     .await?;
     if deja {
@@ -84,21 +81,21 @@ pub(crate) async fn inserer_compte(
             "Cet identifiant est déjà utilisé. Si la personne a déjà un compte, la rattacher plutôt que d'en créer un second.",
         ));
     }
-    sqlx::query(
+    sqlx::query!(
         "INSERT INTO utilisateur (id, nom, prenom, identifiant, telephone, email,
                                   mot_de_passe_hash, code_activation_hash, modifie_par, appareil_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+        id,
+        compte.nom.as_str(),
+        compte.prenom.as_str(),
+        compte.identifiant.as_str(),
+        compte.identifiant.telephone().map(|t| t.as_str()),
+        compte.identifiant.email().map(|e| e.as_str()),
+        ouverture.mot_de_passe_hash.as_deref(),
+        ouverture.code_activation_hash.as_deref(),
+        auteur.map_or(id, |a| a.0),
+        appareil
     )
-    .bind(id)
-    .bind(compte.nom.as_str())
-    .bind(compte.prenom.as_str())
-    .bind(compte.identifiant.as_str())
-    .bind(compte.identifiant.telephone().map(|t| t.as_str()))
-    .bind(compte.identifiant.email().map(|e| e.as_str()))
-    .bind(&ouverture.mot_de_passe_hash)
-    .bind(&ouverture.code_activation_hash)
-    .bind(auteur.map_or(id, |a| a.0))
-    .bind(appareil)
     .execute(&mut *cx)
     .await?;
     Ok(UtilisateurId(id))
@@ -117,17 +114,13 @@ pub async fn se_connecter(
     {
         Err(_) => None,
         Ok(i) => {
-            sqlx::query_as(
-                "SELECT u.id, u.actif, u.mot_de_passe_hash,
+            sqlx::query!("SELECT u.id, u.actif, u.mot_de_passe_hash,
                         EXISTS (SELECT 1 FROM affectation a
                                  WHERE a.utilisateur_id = u.id AND a.ecole_id = $2
                                    AND a.actif AND a.deleted_at IS NULL
                                    AND a.date_debut <= current_date
-                                   AND (a.date_fin IS NULL OR a.date_fin > current_date))
-                   FROM utilisateur u WHERE u.identifiant = $1 AND u.deleted_at IS NULL",
-            )
-            .bind(i.as_str())
-            .bind(ecole.0)
+                                   AND (a.date_fin IS NULL OR a.date_fin > current_date)) AS \"a_un_acces!\"
+                   FROM utilisateur u WHERE u.identifiant = $1 AND u.deleted_at IS NULL", i.as_str(), ecole.0).map(|r| (r.id, r.actif, r.mot_de_passe_hash, r.a_un_acces))
             .fetch_optional(&mut *cx)
             .await?
         }
@@ -183,10 +176,7 @@ pub async fn activer_compte(
     let identifiant = Identifiant::nouveau(identifiant).map_err(|_| aucun())?;
 
     let mut tx = pool.begin().await?;
-    let ligne: Option<(Uuid, Option<String>)> = sqlx::query_as(
-        "SELECT id, code_activation_hash FROM utilisateur WHERE identifiant = $1 AND deleted_at IS NULL FOR UPDATE",
-    )
-    .bind(identifiant.as_str())
+    let ligne: Option<(Uuid, Option<String>)> = sqlx::query!("SELECT id, code_activation_hash FROM utilisateur WHERE identifiant = $1 AND deleted_at IS NULL FOR UPDATE", identifiant.as_str()).map(|r| (r.id, r.code_activation_hash))
     .fetch_optional(&mut *tx)
     .await?;
     let Some((id, Some(code_hash))) = ligne else {
@@ -198,14 +188,14 @@ pub async fn activer_compte(
             "Code d'activation incorrect.",
         ));
     }
-    sqlx::query(
+    sqlx::query!(
         "UPDATE utilisateur
             SET mot_de_passe_hash = $2, code_activation_hash = NULL, modifie_par = $1,
                 appareil_id = (SELECT appareil_id FROM installation)
           WHERE id = $1",
+        id,
+        empreinte
     )
-    .bind(id)
-    .bind(empreinte)
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;

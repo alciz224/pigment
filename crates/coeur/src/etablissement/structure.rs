@@ -27,10 +27,10 @@ pub async fn situer_ecole(
         let localite_id: Option<Uuid> = match localite {
             None => None,
             Some(code) => Some(
-                sqlx::query_scalar(
+                sqlx::query_scalar!(
                     "SELECT id FROM localite WHERE code = $1 AND actif AND deleted_at IS NULL",
+                    code
                 )
-                .bind(code)
                 .fetch_optional(&mut *tx)
                 .await?
                 .ok_or_else(|| {
@@ -38,15 +38,15 @@ pub async fn situer_ecole(
                 })?,
             ),
         };
-        let nouvelle: Option<i64> = sqlx::query_scalar(
+        let nouvelle: Option<i64> = sqlx::query_scalar!(
             "UPDATE ecole SET localite_id = $2, modifie_par = $4, appareil_id = $5
               WHERE id = $1 AND version = $3 AND deleted_at IS NULL RETURNING version",
+            ctx.ecole_id.0,
+            localite_id,
+            version,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
         )
-        .bind(ctx.ecole_id.0)
-        .bind(localite_id)
-        .bind(version)
-        .bind(ctx.utilisateur_id.0)
-        .bind(ctx.appareil_id.0)
         .fetch_optional(&mut *tx)
         .await?;
         let nouvelle = nouvelle.ok_or_else(Erreur::modifiee_entre_temps)?;
@@ -67,8 +67,7 @@ pub async fn ajouter_cycles(
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("ecole.situer")?;
         let cycles: Vec<(Uuid, String)> =
-            sqlx::query_as("SELECT id, code FROM cycle WHERE code = ANY($1) AND actif AND deleted_at IS NULL")
-                .bind(codes)
+            sqlx::query!("SELECT id, code FROM cycle WHERE code = ANY($1) AND actif AND deleted_at IS NULL", codes).map(|r| (r.id, r.code))
                 .fetch_all(&mut *tx)
                 .await?;
         if let Some(inconnu) = codes.iter().find(|c| !cycles.iter().any(|(_, code)| code == *c)) {
@@ -77,19 +76,12 @@ pub async fn ajouter_cycles(
         let mut ajoutes = Vec::new();
         for (cycle, code) in cycles {
             // Un cycle retiré puis repris est réactivé, pas recréé (D-012).
-            let ecrit: Option<Uuid> = sqlx::query_scalar(
-                "INSERT INTO ecole_cycle (id, ecole_id, cycle_id, modifie_par, appareil_id)
+            let ecrit: Option<Uuid> = sqlx::query_scalar!("INSERT INTO ecole_cycle (id, ecole_id, cycle_id, modifie_par, appareil_id)
                  VALUES ($1, $2, $3, $4, $5)
                  ON CONFLICT ON CONSTRAINT ecole_cycle_unique DO UPDATE
                     SET deleted_at = NULL, modifie_par = EXCLUDED.modifie_par, appareil_id = EXCLUDED.appareil_id
                   WHERE ecole_cycle.deleted_at IS NOT NULL
-                 RETURNING id",
-            )
-            .bind(Uuid::now_v7())
-            .bind(ctx.ecole_id.0)
-            .bind(cycle)
-            .bind(ctx.utilisateur_id.0)
-            .bind(ctx.appareil_id.0)
+                 RETURNING id", Uuid::now_v7(), ctx.ecole_id.0, cycle, ctx.utilisateur_id.0, ctx.appareil_id.0)
             .fetch_optional(&mut *tx)
             .await?;
             if ecrit.is_some() {
@@ -124,18 +116,8 @@ pub async fn creer_salle(
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
         let id = SalleId::nouveau();
-        sqlx::query(
-            "INSERT INTO salle (id, ecole_id, nom, capacite, type, partageable, modifie_par, appareil_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-        )
-        .bind(id.0)
-        .bind(ctx.ecole_id.0)
-        .bind(nom.as_str())
-        .bind(d.capacite)
-        .bind(d.type_salle.as_str())
-        .bind(d.partageable)
-        .bind(ctx.utilisateur_id.0)
-        .bind(ctx.appareil_id.0)
+        sqlx::query!("INSERT INTO salle (id, ecole_id, nom, capacite, type, partageable, modifie_par, appareil_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)", id.0, ctx.ecole_id.0, nom.as_str(), d.capacite, d.type_salle.as_str(), d.partageable, ctx.utilisateur_id.0, ctx.appareil_id.0)
         .execute(&mut *tx)
         .await?;
         tx.commit().await?;
@@ -156,19 +138,8 @@ pub async fn modifier_salle(
     rejouer(async || {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
-        let nouvelle: Option<i64> = sqlx::query_scalar(
-            "UPDATE salle SET nom = $4, capacite = $5, type = $6, partageable = $7, modifie_par = $8, appareil_id = $9
-              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL RETURNING version",
-        )
-        .bind(salle.0)
-        .bind(ctx.ecole_id.0)
-        .bind(version)
-        .bind(nom.as_str())
-        .bind(d.capacite)
-        .bind(d.type_salle.as_str())
-        .bind(d.partageable)
-        .bind(ctx.utilisateur_id.0)
-        .bind(ctx.appareil_id.0)
+        let nouvelle: Option<i64> = sqlx::query_scalar!("UPDATE salle SET nom = $4, capacite = $5, type = $6, partageable = $7, modifie_par = $8, appareil_id = $9
+              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL RETURNING version", salle.0, ctx.ecole_id.0, version, nom.as_str(), d.capacite, d.type_salle.as_str(), d.partageable, ctx.utilisateur_id.0, ctx.appareil_id.0)
         .fetch_optional(&mut *tx)
         .await?;
         controler_version(&mut tx, "salle", "salle", salle.0, ctx.ecole_id, u64::from(nouvelle.is_some())).await?;
@@ -226,15 +197,15 @@ async fn exiger_role_enseignant(
     compte: Option<UtilisateurId>,
 ) -> Result<(), Erreur> {
     let Some(compte) = compte else { return Ok(()) };
-    let tient: Option<Uuid> = sqlx::query_scalar(
+    let tient: Option<Uuid> = sqlx::query_scalar!(
         "SELECT a.id FROM affectation a JOIN role r ON r.id = a.role_id
           WHERE a.utilisateur_id = $1 AND a.ecole_id = $2 AND r.code = 'enseignant'
             AND a.actif AND a.deleted_at IS NULL
             AND a.date_debut <= current_date AND (a.date_fin IS NULL OR a.date_fin > current_date)
           FOR SHARE OF a",
+        compte.0,
+        ctx.ecole_id.0
     )
-    .bind(compte.0)
-    .bind(ctx.ecole_id.0)
     .fetch_optional(&mut *cx)
     .await?;
     match tient {
@@ -257,20 +228,8 @@ pub async fn creer_enseignant(
         droits::de(&mut tx, ctx).await?.exiger("enseignant.gerer")?;
         exiger_role_enseignant(&mut tx, ctx, d.compte).await?;
         let id = EnseignantId::nouveau();
-        sqlx::query(
-            "INSERT INTO enseignant (id, ecole_id, utilisateur_id, matricule, nom, prenom, sexe, telephone, modifie_par, appareil_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
-        )
-        .bind(id.0)
-        .bind(ctx.ecole_id.0)
-        .bind(d.compte.map(|c| c.0))
-        .bind(e.matricule.as_ref().map(Texte::as_str))
-        .bind(e.nom.as_str())
-        .bind(e.prenom.as_str())
-        .bind(d.sexe.map(Sexe::as_str))
-        .bind(e.telephone.as_ref().map(Telephone::as_str))
-        .bind(ctx.utilisateur_id.0)
-        .bind(ctx.appareil_id.0)
+        sqlx::query!("INSERT INTO enseignant (id, ecole_id, utilisateur_id, matricule, nom, prenom, sexe, telephone, modifie_par, appareil_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)", id.0, ctx.ecole_id.0, d.compte.map(|c| c.0), e.matricule.as_ref().map(Texte::as_str), e.nom.as_str(), e.prenom.as_str(), d.sexe.map(Sexe::as_str), e.telephone.as_ref().map(Telephone::as_str), ctx.utilisateur_id.0, ctx.appareil_id.0)
         .execute(&mut *tx)
         .await?;
         tx.commit().await?;
@@ -292,23 +251,10 @@ pub async fn modifier_enseignant(
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("enseignant.gerer")?;
         exiger_role_enseignant(&mut tx, ctx, d.compte).await?;
-        let nouvelle: Option<i64> = sqlx::query_scalar(
-            "UPDATE enseignant
+        let nouvelle: Option<i64> = sqlx::query_scalar!("UPDATE enseignant
                 SET utilisateur_id = $4, matricule = $5, nom = $6, prenom = $7, sexe = $8, telephone = $9,
                     modifie_par = $10, appareil_id = $11
-              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL RETURNING version",
-        )
-        .bind(enseignant.0)
-        .bind(ctx.ecole_id.0)
-        .bind(version)
-        .bind(d.compte.map(|c| c.0))
-        .bind(e.matricule.as_ref().map(Texte::as_str))
-        .bind(e.nom.as_str())
-        .bind(e.prenom.as_str())
-        .bind(d.sexe.map(Sexe::as_str))
-        .bind(e.telephone.as_ref().map(Telephone::as_str))
-        .bind(ctx.utilisateur_id.0)
-        .bind(ctx.appareil_id.0)
+              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL RETURNING version", enseignant.0, ctx.ecole_id.0, version, d.compte.map(|c| c.0), e.matricule.as_ref().map(Texte::as_str), e.nom.as_str(), e.prenom.as_str(), d.sexe.map(Sexe::as_str), e.telephone.as_ref().map(Telephone::as_str), ctx.utilisateur_id.0, ctx.appareil_id.0)
         .fetch_optional(&mut *tx)
         .await?;
         controler_version(&mut tx, "enseignant", "enseignant", enseignant.0, ctx.ecole_id, u64::from(nouvelle.is_some())).await?;
@@ -328,15 +274,8 @@ pub async fn retirer_enseignant(
     rejouer(async || {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("enseignant.gerer")?;
-        let nouvelle: Option<i64> = sqlx::query_scalar(
-            "UPDATE enseignant SET actif = false, modifie_par = $4, appareil_id = $5
-              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL RETURNING version",
-        )
-        .bind(enseignant.0)
-        .bind(ctx.ecole_id.0)
-        .bind(version)
-        .bind(ctx.utilisateur_id.0)
-        .bind(ctx.appareil_id.0)
+        let nouvelle: Option<i64> = sqlx::query_scalar!("UPDATE enseignant SET actif = false, modifie_par = $4, appareil_id = $5
+              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL RETURNING version", enseignant.0, ctx.ecole_id.0, version, ctx.utilisateur_id.0, ctx.appareil_id.0)
         .fetch_optional(&mut *tx)
         .await?;
         controler_version(&mut tx, "enseignant", "enseignant", enseignant.0, ctx.ecole_id, u64::from(nouvelle.is_some())).await?;

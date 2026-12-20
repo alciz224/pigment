@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE appareil SET actif = false, modifie_par = $2, appareil_id = $3 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7c0dbd0f88ee30c2aa016b6238a58fe2e329b0dd37b34a616111563a2a53957f"
+}

@@ -569,7 +569,7 @@ async fn charger_dans(cx: &mut PgConnection, r: &Referentiels) -> Result<Bilan, 
 /// jour. Ensuite, c'est la synchronisation qui apporte les versions du cloud : un
 /// exécutable plus ancien que le cloud ne doit pas les faire reculer.
 pub async fn charger_si_vide(cx: &mut PgConnection) -> Result<Option<Bilan>, Erreur> {
-    let deja: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM role)")
+    let deja: bool = sqlx::query_scalar!("SELECT EXISTS (SELECT 1 FROM role) AS \"existe!\"")
         .fetch_one(&mut *cx)
         .await?;
     if deja {

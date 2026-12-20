@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO fonction_permission (id, ecole_id, fonction_id, permission_id, modifie_par, appareil_id)\n         SELECT $1, $2, $3, p.id, $5, $6 FROM permission p WHERE p.code = $4 AND p.actif AND p.deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "73c67bd24f1ba46f4db58648c0fd0fe01c6c31a7a28e6936aae9bf54957716ab"
+}

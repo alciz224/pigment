@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id FROM affectation a JOIN role r ON r.id = a.role_id\n          WHERE a.utilisateur_id = $1 AND a.ecole_id = $2 AND r.code = 'enseignant'\n            AND a.actif AND a.deleted_at IS NULL\n            AND a.date_debut <= current_date AND (a.date_fin IS NULL OR a.date_fin > current_date)\n          FOR SHARE OF a",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "affectation",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "52d66adda2630cdcddf2e7533e66a115171c2c47069494852f10c60d287d2293"
+}

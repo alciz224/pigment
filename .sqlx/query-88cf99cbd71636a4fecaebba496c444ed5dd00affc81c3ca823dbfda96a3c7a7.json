@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT seq AS \"seq!\", table_nom, ligne_id, version\n             FROM journal_modification\n            WHERE seq > $1\n            ORDER BY seq\n            LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seq!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "journal_modification",
+            "name": "seq"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "table_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "journal_modification",
+            "name": "table_nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "ligne_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "journal_modification",
+            "name": "ligne_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "journal_modification",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "88cf99cbd71636a4fecaebba496c444ed5dd00affc81c3ca823dbfda96a3c7a7"
+}

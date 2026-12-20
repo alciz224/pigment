@@ -20,7 +20,8 @@ pub struct Contexte {
 /// L'école et l'appareil serveur de cette installation.
 pub async fn installation(cx: &mut PgConnection) -> Result<(EcoleId, AppareilId), Erreur> {
     let ligne: Option<(Uuid, Uuid)> =
-        sqlx::query_as("SELECT ecole_id, appareil_id FROM installation")
+        sqlx::query!("SELECT ecole_id, appareil_id FROM installation")
+            .map(|r| (r.ecole_id, r.appareil_id))
             .fetch_optional(&mut *cx)
             .await?;
     ligne
@@ -42,11 +43,11 @@ impl Contexte {
         appareil_id: AppareilId,
     ) -> Result<Self, Erreur> {
         let (ecole_id, _) = installation(cx).await?;
-        let appareil_actif: Option<bool> = sqlx::query_scalar(
-            "SELECT actif AND deleted_at IS NULL FROM appareil WHERE id = $1 AND ecole_id = $2",
+        let appareil_actif: Option<bool> = sqlx::query_scalar!(
+            "SELECT actif AND deleted_at IS NULL AS \"actif!\" FROM appareil WHERE id = $1 AND ecole_id = $2",
+            appareil_id.0,
+            ecole_id.0
         )
-        .bind(appareil_id.0)
-        .bind(ecole_id.0)
         .fetch_optional(&mut *cx)
         .await?;
         if appareil_actif != Some(true) {
@@ -55,10 +56,10 @@ impl Contexte {
                 "Cet appareil n'est pas autorisé dans l'école (inconnu ou révoqué).",
             ));
         }
-        let compte_actif: Option<bool> = sqlx::query_scalar(
+        let compte_actif: Option<bool> = sqlx::query_scalar!(
             "SELECT actif FROM utilisateur WHERE id = $1 AND deleted_at IS NULL",
+            utilisateur_id.0
         )
-        .bind(utilisateur_id.0)
         .fetch_optional(&mut *cx)
         .await?;
         match compte_actif {

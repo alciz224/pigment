@@ -84,14 +84,17 @@
   compile dépendances et tests seulement si `Cargo.lock` ou un manifeste a changé, démarre la base,
   exporte `DATABASE_URL`, rappelle la méthode. Synchrone.
 - Skills : `/tranche-service`, `/nouvelle-table`, `/reference`, `/fin-etape`, `/registre-erreurs`
-  (voir `CLAUDE.md`). Registre des erreurs : `docs/ERREURS.md` (19 fiches, 14 règles tirées).
+  (voir `CLAUDE.md`). Registre des erreurs : `docs/ERREURS.md` (fiches et règles tirées : voir le fichier).
+
+## Fait — requêtes vérifiées à la compilation (D-016), compilé et testé
+- 62 requêtes du cœur passées aux macros SQLx ; cache `.sqlx/` commité ; compilation sans base.
+- `scripts/sqlx-prepare.sh` (base `school_compile`, toutes migrations) ; `test.sh` vérifie le cache.
+- Contre-épreuve : une colonne mal nommée arrête la compilation, avec et sans base.
 
 ## Problèmes connus
 - Le conteneur peut arrêter PostgreSQL : relancer `./scripts/dev-db.sh` (vu le 2026-12-20).
 - Retirer le rôle `enseignant` à un compte lié à une fiche enseignant n'est pas encore refusé
   ni signalé (la référence ne tranche pas) : à traiter avec les attributions (T1).
-- Les requêtes SQL du cœur sont encore vérifiées à l'exécution, pas à la compilation. Le mode
-  vérifié (`query!` + dossier `.sqlx` commité) sera mis en place avec les premiers services.
 - Le conteneur est éphémère : relancer `./scripts/dev-db.sh` à chaque session
   (et réinstaller sqlx-cli si le script de setup de l'environnement n'est pas en place).
 
@@ -100,9 +103,6 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-Fin de la tranche T0. Au choix :
-1. **Requêtes vérifiées à la compilation** (`query!` + dossier `.sqlx`) sur tout le cœur, avant que
-   le SQL ne grossisse avec T1 ;
-2. **Tranche T1** (organisation de l'année) : migrations `annee_scolaire`, `calendrier`,
-   `calendrier_periode`, `programme`, `classe`, `attribution` (DATA_MODEL.md § 4), puis services
-   `preparer_annee`, `demarrer_annee`, `cloturer_annee`, calendriers, classes, attributions.
+**Tranche T1** (organisation de l'année) : migrations `annee_scolaire`, `calendrier`,
+`calendrier_periode`, `programme`, `classe`, `attribution` (DATA_MODEL.md § 4), puis services
+`preparer_annee`, `demarrer_annee`, `cloturer_annee`, calendriers, classes, attributions.

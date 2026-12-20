@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO affectation (id, utilisateur_id, ecole_id, role_id, date_debut, modifie_par, appareil_id)\n         SELECT $1, $2, $3, id, current_date, $2, $4 FROM role WHERE code = 'directeur' AND actif",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ab5851f8fb25d5e59087fcccbd3d89481e6dedb1860968ccc048df97d1bea1da"
+}

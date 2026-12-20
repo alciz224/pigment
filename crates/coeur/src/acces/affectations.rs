@@ -35,21 +35,17 @@ async fn resoudre(
 ) -> Result<(Option<Uuid>, Option<Uuid>), Erreur> {
     match cible {
         CibleAffectation::Role(code) => {
-            let id: Option<Uuid> = sqlx::query_scalar(
+            let id: Option<Uuid> = sqlx::query_scalar!(
                 "SELECT id FROM role WHERE code = $1 AND actif AND deleted_at IS NULL",
+                code
             )
-            .bind(code)
             .fetch_optional(&mut *cx)
             .await?;
             id.map(|i| (Some(i), None))
                 .ok_or(Erreur::Introuvable { entite: "rôle" })
         }
         CibleAffectation::Fonction(code) => {
-            let id: Option<Uuid> = sqlx::query_scalar(
-                "SELECT id FROM fonction WHERE ecole_id = $1 AND code = $2 AND actif AND deleted_at IS NULL",
-            )
-            .bind(ctx.ecole_id.0)
-            .bind(code)
+            let id: Option<Uuid> = sqlx::query_scalar!("SELECT id FROM fonction WHERE ecole_id = $1 AND code = $2 AND actif AND deleted_at IS NULL", ctx.ecole_id.0, code)
             .fetch_optional(&mut *cx)
             .await?;
             id.map(|i| (None, Some(i)))
@@ -65,17 +61,18 @@ async fn existante(
     utilisateur: Uuid,
     (role_id, fonction_id): (Option<Uuid>, Option<Uuid>),
 ) -> Result<Option<(Uuid, bool)>, Erreur> {
-    Ok(sqlx::query_as(
+    Ok(sqlx::query!(
         "SELECT id, actif FROM affectation
           WHERE utilisateur_id = $1 AND ecole_id = $2
             AND role_id IS NOT DISTINCT FROM $3 AND fonction_id IS NOT DISTINCT FROM $4
             AND deleted_at IS NULL
           FOR UPDATE",
+        utilisateur,
+        ctx.ecole_id.0,
+        role_id,
+        fonction_id
     )
-    .bind(utilisateur)
-    .bind(ctx.ecole_id.0)
-    .bind(role_id)
-    .bind(fonction_id)
+    .map(|r| (r.id, r.actif))
     .fetch_optional(&mut *cx)
     .await?)
 }
@@ -94,10 +91,7 @@ pub(crate) async fn affecter_dans(
         Some((id, true)) => Ok(AffectationId(id)),
         Some((id, false)) => {
             let avant = photo(cx, TableTracee::Affectation, id).await?;
-            sqlx::query("UPDATE affectation SET actif = true, modifie_par = $2, appareil_id = $3 WHERE id = $1")
-                .bind(id)
-                .bind(ctx.utilisateur_id.0)
-                .bind(ctx.appareil_id.0)
+            sqlx::query!("UPDATE affectation SET actif = true, modifie_par = $2, appareil_id = $3 WHERE id = $1", id, ctx.utilisateur_id.0, ctx.appareil_id.0)
                 .execute(&mut *cx)
                 .await?;
             tracer(
@@ -113,17 +107,8 @@ pub(crate) async fn affecter_dans(
         }
         None => {
             let id = Uuid::now_v7();
-            sqlx::query(
-                "INSERT INTO affectation (id, utilisateur_id, ecole_id, role_id, fonction_id, date_debut, modifie_par, appareil_id)
-                 VALUES ($1, $2, $3, $4, $5, current_date, $6, $7)",
-            )
-            .bind(id)
-            .bind(utilisateur)
-            .bind(ctx.ecole_id.0)
-            .bind(ids.0)
-            .bind(ids.1)
-            .bind(ctx.utilisateur_id.0)
-            .bind(ctx.appareil_id.0)
+            sqlx::query!("INSERT INTO affectation (id, utilisateur_id, ecole_id, role_id, fonction_id, date_debut, modifie_par, appareil_id)
+                 VALUES ($1, $2, $3, $4, $5, current_date, $6, $7)", id, utilisateur, ctx.ecole_id.0, ids.0, ids.1, ctx.utilisateur_id.0, ctx.appareil_id.0)
             .execute(&mut *cx)
             .await?;
             tracer(
@@ -141,10 +126,7 @@ pub(crate) async fn affecter_dans(
 }
 
 async fn compte_existe(cx: &mut PgConnection, utilisateur: UtilisateurId) -> Result<(), Erreur> {
-    let existe: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM utilisateur WHERE id = $1 AND deleted_at IS NULL)",
-    )
-    .bind(utilisateur.0)
+    let existe: bool = sqlx::query_scalar!("SELECT EXISTS (SELECT 1 FROM utilisateur WHERE id = $1 AND deleted_at IS NULL) AS \"existe!\"", utilisateur.0)
     .fetch_one(&mut *cx)
     .await?;
     if existe {
@@ -218,12 +200,12 @@ async fn retirer_affectation_une_fois(
         ));
     };
     let avant = photo(&mut tx, TableTracee::Affectation, id).await?;
-    sqlx::query(
+    sqlx::query!(
         "UPDATE affectation SET actif = false, modifie_par = $2, appareil_id = $3 WHERE id = $1",
+        id,
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
     )
-    .bind(id)
-    .bind(ctx.utilisateur_id.0)
-    .bind(ctx.appareil_id.0)
     .execute(&mut *tx)
     .await?;
     tracer(
@@ -244,13 +226,14 @@ async fn ids_ajustement(
     role: &str,
     permission: &str,
 ) -> Result<(Uuid, Uuid), Erreur> {
-    let ids: Option<(Uuid, Uuid)> = sqlx::query_as(
-        "SELECT r.id, p.id FROM role r, permission p
+    let ids: Option<(Uuid, Uuid)> = sqlx::query!(
+        "SELECT r.id AS role_id, p.id AS permission_id FROM role r, permission p
           WHERE r.code = $1 AND p.code = $2
             AND r.actif AND r.deleted_at IS NULL AND p.actif AND p.deleted_at IS NULL",
+        role,
+        permission
     )
-    .bind(role)
-    .bind(permission)
+    .map(|r| (r.role_id, r.permission_id))
     .fetch_optional(&mut *cx)
     .await?;
     ids.ok_or(Erreur::Introuvable {
@@ -263,14 +246,15 @@ async fn ajustement_existant(
     ctx: &Contexte,
     (role, permission): (Uuid, Uuid),
 ) -> Result<Option<(Uuid, bool)>, Erreur> {
-    Ok(sqlx::query_as(
+    Ok(sqlx::query!(
         "SELECT id, accordee FROM ajustement_permission
           WHERE ecole_id = $1 AND role_id = $2 AND permission_id = $3 AND deleted_at IS NULL
           FOR UPDATE",
+        ctx.ecole_id.0,
+        role,
+        permission
     )
-    .bind(ctx.ecole_id.0)
-    .bind(role)
-    .bind(permission)
+    .map(|r| (r.id, r.accordee))
     .fetch_optional(&mut *cx)
     .await?)
 }
@@ -302,11 +286,7 @@ async fn ajuster_permission_une_fois(
         Some((_, deja)) if deja == accordee => {}
         Some((id, _)) => {
             let avant = photo(&mut tx, TableTracee::AjustementPermission, id).await?;
-            sqlx::query("UPDATE ajustement_permission SET accordee = $2, modifie_par = $3, appareil_id = $4 WHERE id = $1")
-                .bind(id)
-                .bind(accordee)
-                .bind(ctx.utilisateur_id.0)
-                .bind(ctx.appareil_id.0)
+            sqlx::query!("UPDATE ajustement_permission SET accordee = $2, modifie_par = $3, appareil_id = $4 WHERE id = $1", id, accordee, ctx.utilisateur_id.0, ctx.appareil_id.0)
                 .execute(&mut *tx)
                 .await?;
             tracer(
@@ -321,17 +301,8 @@ async fn ajuster_permission_une_fois(
         }
         None => {
             let id = Uuid::now_v7();
-            sqlx::query(
-                "INSERT INTO ajustement_permission (id, ecole_id, role_id, permission_id, accordee, modifie_par, appareil_id)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
-            )
-            .bind(id)
-            .bind(ctx.ecole_id.0)
-            .bind(ids.0)
-            .bind(ids.1)
-            .bind(accordee)
-            .bind(ctx.utilisateur_id.0)
-            .bind(ctx.appareil_id.0)
+            sqlx::query!("INSERT INTO ajustement_permission (id, ecole_id, role_id, permission_id, accordee, modifie_par, appareil_id)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7)", id, ctx.ecole_id.0, ids.0, ids.1, accordee, ctx.utilisateur_id.0, ctx.appareil_id.0)
             .execute(&mut *tx)
             .await?;
             tracer(
@@ -377,10 +348,7 @@ async fn annuler_ajustement_une_fois(
         ));
     };
     let avant = photo(&mut tx, TableTracee::AjustementPermission, id).await?;
-    sqlx::query("UPDATE ajustement_permission SET deleted_at = now(), modifie_par = $2, appareil_id = $3 WHERE id = $1")
-        .bind(id)
-        .bind(ctx.utilisateur_id.0)
-        .bind(ctx.appareil_id.0)
+    sqlx::query!("UPDATE ajustement_permission SET deleted_at = now(), modifie_par = $2, appareil_id = $3 WHERE id = $1", id, ctx.utilisateur_id.0, ctx.appareil_id.0)
         .execute(&mut *tx)
         .await?;
     tracer(

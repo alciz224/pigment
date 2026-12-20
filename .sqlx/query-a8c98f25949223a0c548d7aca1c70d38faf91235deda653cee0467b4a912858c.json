@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ecole_id, appareil_id FROM installation",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ecole_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "installation",
+            "name": "ecole_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "appareil_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "installation",
+            "name": "appareil_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "a8c98f25949223a0c548d7aca1c70d38faf91235deda653cee0467b4a912858c"
+}

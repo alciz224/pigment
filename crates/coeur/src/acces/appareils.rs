@@ -35,17 +35,17 @@ pub async fn enregistrer_appareil(
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("appareil.gerer")?;
         let id = AppareilId::nouveau();
-        sqlx::query(
+        sqlx::query!(
             "INSERT INTO appareil (id, ecole_id, nom, code, type, modifie_par, appareil_id)
              VALUES ($1, $2, $3, $4, $5, $6, $7)",
+            id.0,
+            ctx.ecole_id.0,
+            nom.as_str(),
+            code.as_str(),
+            d.type_appareil.as_str(),
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
         )
-        .bind(id.0)
-        .bind(ctx.ecole_id.0)
-        .bind(nom.as_str())
-        .bind(code.as_str())
-        .bind(d.type_appareil.as_str())
-        .bind(ctx.utilisateur_id.0)
-        .bind(ctx.appareil_id.0)
         .execute(&mut *tx)
         .await?;
         tx.commit().await?;
@@ -63,16 +63,11 @@ pub async fn revoquer_appareil(pool: &PgPool, ctx: &Contexte, code: &str) -> Res
         droits::de(&mut tx, ctx).await?.exiger("appareil.gerer")?;
         // Tous les appareils actifs de l'école sont verrouillés : deux révocations simultanées
         // des deux derniers serveurs ne peuvent pas passer chacune de son côté.
-        let actifs: Vec<(Uuid, String, String)> = sqlx::query_as(
-            "SELECT id, code, type FROM appareil WHERE ecole_id = $1 AND actif AND deleted_at IS NULL ORDER BY id FOR UPDATE",
-        )
-        .bind(ctx.ecole_id.0)
+        let actifs: Vec<(Uuid, String, String)> = sqlx::query!("SELECT id, code, type FROM appareil WHERE ecole_id = $1 AND actif AND deleted_at IS NULL ORDER BY id FOR UPDATE", ctx.ecole_id.0).map(|r| (r.id, r.code, r.r#type))
         .fetch_all(&mut *tx)
         .await?;
         let Some((id, _, genre)) = actifs.iter().find(|(_, c, _)| c == code.as_str()) else {
-            let existe: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM appareil WHERE ecole_id = $1 AND code = $2)")
-                .bind(ctx.ecole_id.0)
-                .bind(code.as_str())
+            let existe: bool = sqlx::query_scalar!("SELECT EXISTS (SELECT 1 FROM appareil WHERE ecole_id = $1 AND code = $2) AS \"existe!\"", ctx.ecole_id.0, code.as_str())
                 .fetch_one(&mut *tx)
                 .await?;
             return Err(if existe {
@@ -88,10 +83,7 @@ pub async fn revoquer_appareil(pool: &PgPool, ctx: &Contexte, code: &str) -> Res
                 "C'est le serveur de l'école : le révoquer arrêterait tout. En cas de remplacement, enregistrer d'abord la nouvelle machine.",
             ));
         }
-        sqlx::query("UPDATE appareil SET actif = false, modifie_par = $2, appareil_id = $3 WHERE id = $1")
-            .bind(id)
-            .bind(ctx.utilisateur_id.0)
-            .bind(ctx.appareil_id.0)
+        sqlx::query!("UPDATE appareil SET actif = false, modifie_par = $2, appareil_id = $3 WHERE id = $1", id, ctx.utilisateur_id.0, ctx.appareil_id.0)
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;

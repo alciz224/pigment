@@ -15,7 +15,7 @@ consommera le moteur ; elle ne contiendra aucune règle métier.
 
 ## Stack (toute nouvelle dépendance doit être justifiée dans DECISIONS.md)
 Rust stable, Cargo workspace, PostgreSQL 16, SQLx (+ sqlx-cli pour les
-migrations), Tokio, Serde, Tracing, Axum (API uniquement), thiserror.
+migrations ; requêtes vérifiées à la compilation, cache `.sqlx/`, D-016), Tokio, Serde, Tracing, Axum (API uniquement), thiserror.
 
 ## Architecture visée (à valider en phase 3)
 - `domain` : entités, value objects, invariants, erreurs métier. Aucune dépendance à SQLx/Axum.

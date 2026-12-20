@@ -49,6 +49,7 @@ Une table créée avant `appareil` / `utilisateur` n'a pas encore ses clés d'au
 - Mettre à jour `docs/DATA_MODEL.md` si le schéma diffère de la spécification.
 
 ## Vérifier
+`./scripts/sqlx-prepare.sh` : régénère le cache `.sqlx/` sur le nouveau schéma (D-016).
 `cargo test -p coeur --test schema` : chaque serveur a exactement ses tables, toute table a une
 portée, toute contrainte et tout code de déclencheur ont leur traduction. Puis tester la règle elle-même
 dans `crates/coeur/tests/contraintes.rs` (refus attendu via `commun::refus`).

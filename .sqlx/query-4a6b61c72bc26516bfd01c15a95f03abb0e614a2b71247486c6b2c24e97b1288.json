@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE utilisateur\n            SET mot_de_passe_hash = $2, code_activation_hash = NULL, modifie_par = $1,\n                appareil_id = (SELECT appareil_id FROM installation)\n          WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4a6b61c72bc26516bfd01c15a95f03abb0e614a2b71247486c6b2c24e97b1288"
+}

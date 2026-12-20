@@ -30,10 +30,9 @@ pub async fn personnel(pool: &PgPool, ctx: &Contexte) -> Result<Vec<MembreVue>, 
         .await?
         .exiger("utilisateur.affecter")?;
     #[allow(clippy::type_complexity)]
-    let lignes: Vec<(Uuid, String, String, String, bool, bool, Vec<String>, Vec<String>)> = sqlx::query_as(
-        "SELECT u.id, u.nom, u.prenom, u.identifiant::text, u.actif, u.mot_de_passe_hash IS NULL,
-                coalesce(array_agg(DISTINCT r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}'),
-                coalesce(array_agg(DISTINCT f.code ORDER BY f.code) FILTER (WHERE f.code IS NOT NULL), '{}')
+    let lignes: Vec<(Uuid, String, String, String, bool, bool, Vec<String>, Vec<String>)> = sqlx::query!("SELECT u.id, u.nom, u.prenom, u.identifiant::text AS \"identifiant!\", u.actif, u.mot_de_passe_hash IS NULL AS \"a_activer!\",
+                coalesce(array_agg(DISTINCT r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS \"roles!\",
+                coalesce(array_agg(DISTINCT f.code ORDER BY f.code) FILTER (WHERE f.code IS NOT NULL), '{}') AS \"fonctions!\"
            FROM affectation a
            JOIN utilisateur u ON u.id = a.utilisateur_id AND u.deleted_at IS NULL
            LEFT JOIN role r ON r.id = a.role_id
@@ -41,9 +40,7 @@ pub async fn personnel(pool: &PgPool, ctx: &Contexte) -> Result<Vec<MembreVue>, 
           WHERE a.ecole_id = $1 AND a.actif AND a.deleted_at IS NULL
             AND a.date_debut <= current_date AND (a.date_fin IS NULL OR a.date_fin > current_date)
           GROUP BY u.id
-          ORDER BY lower(u.nom), lower(u.prenom), u.id",
-    )
-    .bind(ctx.ecole_id.0)
+          ORDER BY lower(u.nom), lower(u.prenom), u.id", ctx.ecole_id.0).map(|r| (r.id, r.nom, r.prenom, r.identifiant, r.actif, r.a_activer, r.roles, r.fonctions))
     .fetch_all(&mut *cx)
     .await?;
     Ok(lignes
@@ -77,10 +74,7 @@ pub struct AppareilVue {
 pub async fn appareils(pool: &PgPool, ctx: &Contexte) -> Result<Vec<AppareilVue>, Erreur> {
     let mut cx = pool.acquire().await?;
     droits::de(&mut cx, ctx).await?.exiger("appareil.gerer")?;
-    let lignes: Vec<(Uuid, String, String, String, bool)> = sqlx::query_as(
-        "SELECT id, nom, code, type, actif FROM appareil WHERE ecole_id = $1 AND deleted_at IS NULL ORDER BY code",
-    )
-    .bind(ctx.ecole_id.0)
+    let lignes: Vec<(Uuid, String, String, String, bool)> = sqlx::query!("SELECT id, nom, code, type, actif FROM appareil WHERE ecole_id = $1 AND deleted_at IS NULL ORDER BY code", ctx.ecole_id.0).map(|r| (r.id, r.nom, r.code, r.r#type, r.actif))
     .fetch_all(&mut *cx)
     .await?;
     lignes

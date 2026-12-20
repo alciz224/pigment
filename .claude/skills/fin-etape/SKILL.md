@@ -6,7 +6,7 @@ description: Clôturer une étape du projet — vérifications complètes, docum
 # Clôturer une étape
 
 ## 1. Vérifier
-- `./scripts/test.sh` (démarre PostgreSQL, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`,
+- `./scripts/test.sh` (démarre PostgreSQL, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, cache `.sqlx/` à jour,
   `cargo test`). Il doit sortir avec le code 0. Lancer `cargo fmt --all` d'abord.
 - `PoolTimedOut` : PostgreSQL arrêté → `./scripts/dev-db.sh`, puis relancer.
 - Compter les tests réussis : `grep "test result"` sur la sortie, somme des « passed ».

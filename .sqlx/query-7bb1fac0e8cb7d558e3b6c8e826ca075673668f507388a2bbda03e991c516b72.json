@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT f.code AS fonction, p.code AS \"permission?\" FROM fonction f\n           LEFT JOIN fonction_permission fp ON fp.fonction_id = f.id AND fp.deleted_at IS NULL\n           LEFT JOIN permission p ON p.id = fp.permission_id\n          WHERE f.ecole_id = $1 AND f.actif AND f.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "fonction",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fonction",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "permission?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "permission",
+            "name": "code"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "7bb1fac0e8cb7d558e3b6c8e826ca075673668f507388a2bbda03e991c516b72"
+}

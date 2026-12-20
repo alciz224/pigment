@@ -1,0 +1,4 @@
+# Les macros de SQLx lisent `.sqlx/` (données commitées), jamais une base vivante, sauf quand
+# `scripts/sqlx-prepare.sh` les régénère (il fixe lui-même SQLX_OFFLINE=false). D-016.
+[env]
+SQLX_OFFLINE = "true"

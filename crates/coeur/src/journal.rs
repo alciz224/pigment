@@ -9,7 +9,7 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 /// Une modification enregistrée dans le journal.
-#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Modification {
     pub seq: i64,
     pub table_nom: String,
@@ -23,15 +23,17 @@ pub async fn depuis(
     depuis: i64,
     limite: i64,
 ) -> Result<Vec<Modification>, crate::Erreur> {
-    let lignes = sqlx::query_as::<_, Modification>(
-        "SELECT seq, table_nom, ligne_id, version
-           FROM journal_modification
-          WHERE seq > $1
-          ORDER BY seq
-          LIMIT $2",
+    // `seq` est vide tant que la transaction n'est pas validée ; filtré ici, il est renseigné.
+    let lignes = sqlx::query_as!(
+        Modification,
+        r#"SELECT seq AS "seq!", table_nom, ligne_id, version
+             FROM journal_modification
+            WHERE seq > $1
+            ORDER BY seq
+            LIMIT $2"#,
+        depuis,
+        limite
     )
-    .bind(depuis)
-    .bind(limite)
     .fetch_all(executeur)
     .await?;
     Ok(lignes)
@@ -39,7 +41,7 @@ pub async fn depuis(
 
 /// Le plus grand numéro attribué. Zéro pour une base neuve.
 pub async fn dernier_numero(executeur: impl PgExecutor<'_>) -> Result<i64, crate::Erreur> {
-    let n: Option<i64> = sqlx::query_scalar("SELECT max(seq) FROM journal_modification")
+    let n: Option<i64> = sqlx::query_scalar!("SELECT max(seq) FROM journal_modification")
         .fetch_one(executeur)
         .await?;
     Ok(n.unwrap_or(0))

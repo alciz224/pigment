@@ -170,6 +170,19 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
   laissées à la base, sans vérification préalable en Rust, pour qu'aucune course entre deux postes
   ne passe ; la base rend un code et un message précis.
 
+## D-016 · 2026-12-20 · PRISE (requêtes vérifiées à la compilation)
+- Les requêtes du cœur sont écrites avec `query!`, `query_scalar!` et `query_as!` : une colonne
+  mal nommée ou un type faux arrête la compilation au lieu d'échouer en production.
+- La compilation lit le cache `.sqlx/` (commité) : `.cargo/config.toml` fixe `SQLX_OFFLINE=true`,
+  aucune base n'est nécessaire pour compiler.
+- Le cache se régénère par `./scripts/sqlx-prepare.sh` : il recrée la base `school_compile` à partir
+  de **tous** les dossiers de migrations (commun, école, cloud, triés par nom), car le cœur sert les
+  deux serveurs. `./scripts/test.sh` vérifie que le cache est à jour (`--check`).
+- Exceptions, restées en SQL dynamique (`AssertSqlSafe`, noms de tables pris dans des listes
+  fermées) : chargement des référentiels, photographies des traces, contrôle de version générique.
+  Les tests d'intégration restent aussi en SQL dynamique (certains envoient exprès du SQL invalide).
+- Aucune dépendance nouvelle (macros de `sqlx`, outil `sqlx-cli` déjà prévu par la pile).
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

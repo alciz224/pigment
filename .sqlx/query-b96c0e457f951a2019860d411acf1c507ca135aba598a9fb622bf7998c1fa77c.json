@@ -1,0 +1,92 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id, u.nom, u.prenom, u.identifiant::text AS \"identifiant!\", u.actif, u.mot_de_passe_hash IS NULL AS \"a_activer!\",\n                coalesce(array_agg(DISTINCT r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS \"roles!\",\n                coalesce(array_agg(DISTINCT f.code ORDER BY f.code) FILTER (WHERE f.code IS NOT NULL), '{}') AS \"fonctions!\"\n           FROM affectation a\n           JOIN utilisateur u ON u.id = a.utilisateur_id AND u.deleted_at IS NULL\n           LEFT JOIN role r ON r.id = a.role_id\n           LEFT JOIN fonction f ON f.id = a.fonction_id AND f.actif AND f.deleted_at IS NULL\n          WHERE a.ecole_id = $1 AND a.actif AND a.deleted_at IS NULL\n            AND a.date_debut <= current_date AND (a.date_fin IS NULL OR a.date_fin > current_date)\n          GROUP BY u.id\n          ORDER BY lower(u.nom), lower(u.prenom), u.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "identifiant!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "actif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "actif"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "a_activer!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "roles!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "fonctions!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "b96c0e457f951a2019860d411acf1c507ca135aba598a9fb622bf7998c1fa77c"
+}

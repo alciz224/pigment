@@ -61,13 +61,13 @@ pub async fn installer_ecole(
     let ouverture = preparer_ouverture(d.directeur_mot_de_passe.as_deref())?;
 
     let mut tx = pool.begin().await?;
-    sqlx::query("SELECT pg_advisory_xact_lock($1)")
-        .bind(VERROU_INSTALLATION)
+    sqlx::query!("SELECT pg_advisory_xact_lock($1)", VERROU_INSTALLATION)
         .execute(&mut *tx)
         .await?;
-    let deja: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM installation)")
-        .fetch_one(&mut *tx)
-        .await?;
+    let deja: bool =
+        sqlx::query_scalar!("SELECT EXISTS (SELECT 1 FROM installation) AS \"existe!\"")
+            .fetch_one(&mut *tx)
+            .await?;
     if deja {
         return Err(Erreur::metier(
             "DEJA_INSTALLE",
@@ -79,10 +79,10 @@ pub async fn installer_ecole(
     let localite: Option<Uuid> = match &d.localite {
         None => None,
         Some(code) => Some(
-            sqlx::query_scalar(
+            sqlx::query_scalar!(
                 "SELECT id FROM localite WHERE code = $1 AND actif AND deleted_at IS NULL",
+                code
             )
-            .bind(code)
             .fetch_optional(&mut *tx)
             .await?
             .ok_or_else(|| {
@@ -90,10 +90,11 @@ pub async fn installer_ecole(
             })?,
         ),
     };
-    let cycles: Vec<(Uuid, String)> = sqlx::query_as(
+    let cycles: Vec<(Uuid, String)> = sqlx::query!(
         "SELECT id, code FROM cycle WHERE code = ANY($1) AND actif AND deleted_at IS NULL",
+        &d.cycles
     )
-    .bind(&d.cycles)
+    .map(|r| (r.id, r.code))
     .fetch_all(&mut *tx)
     .await?;
     if let Some(inconnu) = d
@@ -111,36 +112,38 @@ pub async fn installer_ecole(
     // et l'école sont écrits avant que l'appareil existe : leur `appareil_id` reste vide.
     let directeur_id = inserer_compte(&mut tx, &directeur, &ouverture, None, None).await?;
     let ecole_id = EcoleId::nouveau();
-    sqlx::query(
+    sqlx::query!(
         "INSERT INTO ecole (id, nom, statut_juridique, type_enseignement, localite_id, modifie_par)
          VALUES ($1, $2, $3, $4, $5, $6)",
+        ecole_id.0,
+        nom.as_str(),
+        d.statut_juridique.as_str(),
+        d.type_enseignement.as_str(),
+        localite,
+        directeur_id.0
     )
-    .bind(ecole_id.0)
-    .bind(nom.as_str())
-    .bind(d.statut_juridique.as_str())
-    .bind(d.type_enseignement.as_str())
-    .bind(localite)
-    .bind(directeur_id.0)
     .execute(&mut *tx)
     .await?;
     let appareil_id = AppareilId::nouveau();
-    sqlx::query(
+    sqlx::query!(
         "INSERT INTO appareil (id, ecole_id, nom, code, type, modifie_par, appareil_id)
          VALUES ($1, $2, $3, $4, $5, $6, $1)",
+        appareil_id.0,
+        ecole_id.0,
+        format!("Serveur de {}", nom.as_str()),
+        CODE_SERVEUR,
+        TypeAppareil::ServeurEcole.as_str(),
+        directeur_id.0
     )
-    .bind(appareil_id.0)
-    .bind(ecole_id.0)
-    .bind(format!("Serveur de {}", nom.as_str()))
-    .bind(CODE_SERVEUR)
-    .bind(TypeAppareil::ServeurEcole.as_str())
-    .bind(directeur_id.0)
     .execute(&mut *tx)
     .await?;
-    sqlx::query("INSERT INTO installation (ecole_id, appareil_id) VALUES ($1, $2)")
-        .bind(ecole_id.0)
-        .bind(appareil_id.0)
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query!(
+        "INSERT INTO installation (ecole_id, appareil_id) VALUES ($1, $2)",
+        ecole_id.0,
+        appareil_id.0
+    )
+    .execute(&mut *tx)
+    .await?;
 
     let ctx = Contexte {
         ecole_id,
@@ -148,26 +151,13 @@ pub async fn installer_ecole(
         appareil_id,
     };
     for (cycle, _) in &cycles {
-        sqlx::query(
-            "INSERT INTO ecole_cycle (id, ecole_id, cycle_id, modifie_par, appareil_id) VALUES ($1, $2, $3, $4, $5)",
-        )
-        .bind(Uuid::now_v7())
-        .bind(ecole_id.0)
-        .bind(cycle)
-        .bind(directeur_id.0)
-        .bind(appareil_id.0)
+        sqlx::query!("INSERT INTO ecole_cycle (id, ecole_id, cycle_id, modifie_par, appareil_id) VALUES ($1, $2, $3, $4, $5)", Uuid::now_v7(), ecole_id.0, cycle, directeur_id.0, appareil_id.0)
         .execute(&mut *tx)
         .await?;
     }
     let affectation = Uuid::now_v7();
-    let insere = sqlx::query(
-        "INSERT INTO affectation (id, utilisateur_id, ecole_id, role_id, date_debut, modifie_par, appareil_id)
-         SELECT $1, $2, $3, id, current_date, $2, $4 FROM role WHERE code = 'directeur' AND actif",
-    )
-    .bind(affectation)
-    .bind(directeur_id.0)
-    .bind(ecole_id.0)
-    .bind(appareil_id.0)
+    let insere = sqlx::query!("INSERT INTO affectation (id, utilisateur_id, ecole_id, role_id, date_debut, modifie_par, appareil_id)
+         SELECT $1, $2, $3, id, current_date, $2, $4 FROM role WHERE code = 'directeur' AND actif", affectation, directeur_id.0, ecole_id.0, appareil_id.0)
     .execute(&mut *tx)
     .await?;
     if insere.rows_affected() != 1 {

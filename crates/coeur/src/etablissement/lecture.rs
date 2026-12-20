@@ -32,11 +32,12 @@ pub struct SalleVue {
 pub async fn salles(pool: &PgPool, ctx: &Contexte) -> Result<Vec<SalleVue>, Erreur> {
     let mut cx = pool.acquire().await?;
     droits::de(&mut cx, ctx).await?.exiger("classe.gerer")?;
-    let lignes: Vec<(Uuid, String, Option<i16>, String, bool, i64)> = sqlx::query_as(
+    let lignes: Vec<(Uuid, String, Option<i16>, String, bool, i64)> = sqlx::query!(
         "SELECT id, nom, capacite, type, partageable, version FROM salle
           WHERE ecole_id = $1 AND deleted_at IS NULL ORDER BY lower(nom)",
+        ctx.ecole_id.0
     )
-    .bind(ctx.ecole_id.0)
+    .map(|r| (r.id, r.nom, r.capacite, r.r#type, r.partageable, r.version))
     .fetch_all(&mut *cx)
     .await?;
     lignes
@@ -72,12 +73,9 @@ pub async fn enseignants(pool: &PgPool, ctx: &Contexte) -> Result<Vec<Enseignant
     let mut cx = pool.acquire().await?;
     droits::de(&mut cx, ctx).await?.exiger("enseignant.gerer")?;
     #[allow(clippy::type_complexity)]
-    let lignes: Vec<(Uuid, String, String, Option<String>, Option<String>, Option<String>, bool, bool, i64)> = sqlx::query_as(
-        "SELECT id, nom, prenom, matricule, sexe, telephone, actif, utilisateur_id IS NOT NULL, version
+    let lignes: Vec<(Uuid, String, String, Option<String>, Option<String>, Option<String>, bool, bool, i64)> = sqlx::query!("SELECT id, nom, prenom, matricule, sexe, telephone, actif, utilisateur_id IS NOT NULL AS \"a_un_compte!\", version
            FROM enseignant WHERE ecole_id = $1 AND deleted_at IS NULL
-          ORDER BY lower(nom), lower(prenom)",
-    )
-    .bind(ctx.ecole_id.0)
+          ORDER BY lower(nom), lower(prenom)", ctx.ecole_id.0).map(|r| (r.id, r.nom, r.prenom, r.matricule, r.sexe, r.telephone, r.actif, r.a_un_compte, r.version))
     .fetch_all(&mut *cx)
     .await?;
     lignes

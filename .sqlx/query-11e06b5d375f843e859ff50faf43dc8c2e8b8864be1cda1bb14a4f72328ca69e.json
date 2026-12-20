@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT code, portee, verrouillee FROM permission WHERE actif AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "permission",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "portee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "permission",
+            "name": "portee"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "verrouillee",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "permission",
+            "name": "verrouillee"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "11e06b5d375f843e859ff50faf43dc8c2e8b8864be1cda1bb14a4f72328ca69e"
+}

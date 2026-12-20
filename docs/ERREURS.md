@@ -17,6 +17,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 12. Une seule question à la fois au porteur du projet, sans « ou » : une réponse « Oui » doit être sans ambiguïté. (E-016)
 13. Expliquer une notion technique par son effet concret pour l'école, avec un exemple, avant le vocabulaire. (E-017)
 14. Avant `cargo add`, vérifier les fonctionnalités de la version qui sera prise : elles changent d'une version majeure à l'autre. (E-018)
+15. Requête en macro SQLx : nommer **toute** colonne calculée et toute colonne en double (`AS role_id`) ; `AS "x!"` pour forcer non nul (EXISTS, IS NULL, coalesce, expression), `AS "x?"` pour une colonne de LEFT JOIN. (E-020, E-021, E-022)
+16. Après tout changement de requête ou de migration : `./scripts/sqlx-prepare.sh`, puis commiter `.sqlx/` ; `test.sh` refuse un cache périmé. (E-024)
 
 ## Journal
 
@@ -124,3 +126,33 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : l'application GitHub n'avait pas accès au dépôt.
 - Correction : accès accordé par le porteur du projet.
 - Parade : vigilance ; en cas de 403, lire la documentation d'accès GitHub avant de réessayer.
+
+### E-020 · 2026-12-20 · SQLx · Colonnes de même nom dans une macro
+- Symptôme : `SELECT r.id, p.id` puis `SELECT r.code, p.code` → deux champs `id` (ou `code`) dans l'enregistrement, compilation refusée.
+- Cause : `query!` nomme chaque champ d'après la colonne, sans le préfixe de table.
+- Correction : alias `AS role_id`, `AS permission_id`, `AS role`, `AS fonction` (`acces/affectations.rs`, `acces/droits.rs`).
+- Parade : règle 15 ; ligne dans `/tranche-service`.
+
+### E-021 · 2026-12-20 · SQLx · Colonne calculée sans nom
+- Symptôme : `column name "?column?" is invalid` (coalesce(array_agg…), `x IS NULL`, `utilisateur_id IS NOT NULL`, `identifiant::text`).
+- Cause : PostgreSQL ne nomme pas une expression ; la macro ne peut en faire un champ.
+- Correction : alias explicites (`acces/lecture.rs`, `etablissement/lecture.rs`).
+- Parade : règle 15.
+
+### E-022 · 2026-12-20 · SQLx · Nullabilité supposée d'une expression
+- Symptôme : `expected bool, found Option<bool>` sur `SELECT EXISTS (…)` et `actif AND deleted_at IS NULL`.
+- Cause : la macro ne sait pas qu'une expression est non nulle et la rend `Option`.
+- Correction : `AS "existe!"`, `AS "actif!"` (cinq fichiers, `contexte.rs`).
+- Parade : règle 15.
+
+### E-023 · 2026-12-20 · Outils · Conversion automatique incomplète
+- Symptôme : le script de conversion s'arrête sur un `EXISTS (SELECT …)` imbriqué ; il produit `r.type` (mot-clé), `r.text` (pour `identifiant::text`), et passe `&Option<String>` là où la macro attend `Option<&str>`.
+- Cause : un script de réécriture ne voit ni les alias à créer ni les types attendus.
+- Correction : à la main : `r.r#type`, alias, `.as_deref()` ; paramètre de verrou casté `$1::uuid::text` (la macro typait le paramètre en `text`).
+- Parade : vigilance ; une conversion automatique se relit fichier par fichier et se compile contre la base `school_compile`.
+
+### E-024 · 2026-12-20 · SQLx · Cache de requêtes à tenir à jour (prévention)
+- Symptôme : (contre-épreuve) une requête modifiée sans régénérer le cache → `SQLX_OFFLINE=true but there is no cached data for this query`.
+- Cause : la compilation lit `.sqlx/`, pas la base (D-016).
+- Correction : `./scripts/sqlx-prepare.sh`.
+- Parade : `./scripts/test.sh` lance `sqlx-prepare.sh --check` ; règle 16 ; `/nouvelle-table` et `/tranche-service`.

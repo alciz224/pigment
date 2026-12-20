@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.code AS role, p.code AS permission, a.accordee FROM ajustement_permission a\n           JOIN role r ON r.id = a.role_id\n           JOIN permission p ON p.id = a.permission_id\n          WHERE a.ecole_id = $1 AND a.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "role",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "role",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "permission",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "permission",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "accordee",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "ajustement_permission",
+            "name": "accordee"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "0231ea9ec0db3c8b5fc2305d8a76800917f3e28b203ee08a0e935d1fdee875fc"
+}

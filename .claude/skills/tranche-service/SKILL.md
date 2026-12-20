@@ -32,6 +32,11 @@ Forme fixe d'un service public = **une transaction** :
    contexte, **jamais** depuis la demande. Changement de droits → `trace::tracer` dans la même transaction.
 6. `tx.commit()` ; résultat typé (identifiants typés de `domaine::id`).
 
+Requêtes : macros `sqlx::query!`, `query_scalar!`, `query_as!` (D-016). Nommer toute colonne
+calculée et toute colonne en double (`AS role_id`) ; `AS "x!"` force non nul (EXISTS, IS NULL,
+coalesce), `AS "x?"` force nullable (LEFT JOIN) ; `r.r#type` pour une colonne `type`. Après le code :
+`./scripts/sqlx-prepare.sh`, et commiter `.sqlx/`. SQL dynamique seulement avec `AssertSqlSafe`.
+
 Règles : pas de trait de repository ; règles pures dans `domaine` (sans SQLx) ; une étape réutilisable
 reçoit `&mut PgConnection` ; montants en `i64` (GNF) ; jamais de suppression physique ; pas de texte
 du client collé dans du SQL (tris et filtres = énumérations). Toute nouvelle contrainte de base passe

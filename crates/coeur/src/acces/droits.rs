@@ -54,9 +54,10 @@ where
 /// Le catalogue national : rôles, permissions et droits par défaut actifs.
 pub async fn catalogue(cx: &mut PgConnection) -> Result<Catalogue, Erreur> {
     let mut c = Catalogue::default();
-    let roles: Vec<(String, String, String)> = sqlx::query_as(
-        "SELECT code, portee, mode_acces FROM role WHERE actif AND deleted_at IS NULL",
+    let roles: Vec<(String, String, String)> = sqlx::query!(
+        "SELECT code, portee, mode_acces FROM role WHERE actif AND deleted_at IS NULL"
     )
+    .map(|r| (r.code, r.portee, r.mode_acces))
     .fetch_all(&mut *cx)
     .await?;
     for (code, portee, mode) in roles {
@@ -67,9 +68,10 @@ pub async fn catalogue(cx: &mut PgConnection) -> Result<Catalogue, Erreur> {
         };
         c.roles.insert(code, role);
     }
-    let permissions: Vec<(String, String, bool)> = sqlx::query_as(
-        "SELECT code, portee, verrouillee FROM permission WHERE actif AND deleted_at IS NULL",
+    let permissions: Vec<(String, String, bool)> = sqlx::query!(
+        "SELECT code, portee, verrouillee FROM permission WHERE actif AND deleted_at IS NULL"
     )
+    .map(|r| (r.code, r.portee, r.verrouillee))
     .fetch_all(&mut *cx)
     .await?;
     for (code, portee, verrouillee) in permissions {
@@ -80,12 +82,13 @@ pub async fn catalogue(cx: &mut PgConnection) -> Result<Catalogue, Erreur> {
         };
         c.permissions.insert(code, p);
     }
-    let defauts: Vec<(String, String)> = sqlx::query_as(
-        "SELECT r.code, p.code FROM role_permission rp
+    let defauts: Vec<(String, String)> = sqlx::query!(
+        "SELECT r.code AS role, p.code AS permission FROM role_permission rp
            JOIN role r ON r.id = rp.role_id
            JOIN permission p ON p.id = rp.permission_id
-          WHERE rp.deleted_at IS NULL",
+          WHERE rp.deleted_at IS NULL"
     )
+    .map(|r| (r.role, r.permission))
     .fetch_all(&mut *cx)
     .await?;
     for (role, permission) in defauts {
@@ -101,17 +104,18 @@ pub async fn situation(
     utilisateur: UtilisateurId,
 ) -> Result<Situation, Erreur> {
     let mut s = Situation::default();
-    let tenus: Vec<(Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT r.code, f.code FROM affectation a
+    let tenus: Vec<(Option<String>, Option<String>)> = sqlx::query!(
+        "SELECT r.code AS \"role?\", f.code AS \"fonction?\" FROM affectation a
            LEFT JOIN role r ON r.id = a.role_id
            LEFT JOIN fonction f ON f.id = a.fonction_id AND f.actif AND f.deleted_at IS NULL
           WHERE a.utilisateur_id = $1 AND a.ecole_id = $2
             AND a.actif AND a.deleted_at IS NULL
             AND a.date_debut <= current_date
             AND (a.date_fin IS NULL OR a.date_fin > current_date)",
+        utilisateur.0,
+        ecole.0
     )
-    .bind(utilisateur.0)
-    .bind(ecole.0)
+    .map(|r| (r.role, r.fonction))
     .fetch_all(&mut *cx)
     .await?;
     for (role, fonction) in tenus {
@@ -122,13 +126,14 @@ pub async fn situation(
             (None, None) => {}
         }
     }
-    let fonctions: Vec<(String, Option<String>)> = sqlx::query_as(
-        "SELECT f.code, p.code FROM fonction f
+    let fonctions: Vec<(String, Option<String>)> = sqlx::query!(
+        "SELECT f.code AS fonction, p.code AS \"permission?\" FROM fonction f
            LEFT JOIN fonction_permission fp ON fp.fonction_id = f.id AND fp.deleted_at IS NULL
            LEFT JOIN permission p ON p.id = fp.permission_id
           WHERE f.ecole_id = $1 AND f.actif AND f.deleted_at IS NULL",
+        ecole.0
     )
-    .bind(ecole.0)
+    .map(|r| (r.fonction, r.permission))
     .fetch_all(&mut *cx)
     .await?;
     for (fonction, permission) in fonctions {
@@ -137,13 +142,14 @@ pub async fn situation(
             droits.insert(p);
         }
     }
-    let ajustements: Vec<(String, String, bool)> = sqlx::query_as(
-        "SELECT r.code, p.code, a.accordee FROM ajustement_permission a
+    let ajustements: Vec<(String, String, bool)> = sqlx::query!(
+        "SELECT r.code AS role, p.code AS permission, a.accordee FROM ajustement_permission a
            JOIN role r ON r.id = a.role_id
            JOIN permission p ON p.id = a.permission_id
           WHERE a.ecole_id = $1 AND a.deleted_at IS NULL",
+        ecole.0
     )
-    .bind(ecole.0)
+    .map(|r| (r.role, r.permission, r.accordee))
     .fetch_all(&mut *cx)
     .await?;
     s.ajustements = ajustements
@@ -169,9 +175,11 @@ pub async fn de(cx: &mut PgConnection, ctx: &Contexte) -> Result<Droits, Erreur>
 /// Sérialise les changements de droits d'une école (SERVICES.md) : à prendre **avant** de
 /// relire les droits de l'auteur.
 pub async fn verrouiller(cx: &mut PgConnection, ecole: EcoleId) -> Result<(), Erreur> {
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('droits:' || $1::text, 0))")
-        .bind(ecole.0)
-        .execute(&mut *cx)
-        .await?;
+    sqlx::query!(
+        "SELECT pg_advisory_xact_lock(hashtextextended('droits:' || $1::uuid::text, 0))",
+        ecole.0
+    )
+    .execute(&mut *cx)
+    .await?;
     Ok(())
 }

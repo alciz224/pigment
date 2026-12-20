@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id, u.actif, u.mot_de_passe_hash,\n                        EXISTS (SELECT 1 FROM affectation a\n                                 WHERE a.utilisateur_id = u.id AND a.ecole_id = $2\n                                   AND a.actif AND a.deleted_at IS NULL\n                                   AND a.date_debut <= current_date\n                                   AND (a.date_fin IS NULL OR a.date_fin > current_date)) AS \"a_un_acces!\"\n                   FROM utilisateur u WHERE u.identifiant = $1 AND u.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "actif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "actif"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "mot_de_passe_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "mot_de_passe_hash"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "a_un_acces!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        {
+          "Custom": {
+            "name": "citext",
+            "kind": "Simple"
+          }
+        },
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "3482cec69cafb4cf52aad5217bd405d26ee1defba3e3a7d141d25e5159ea85ce"
+}

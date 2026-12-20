@@ -1,0 +1,119 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, nom, prenom, matricule, sexe, telephone, actif, utilisateur_id IS NOT NULL AS \"a_un_compte!\", version\n           FROM enseignant WHERE ecole_id = $1 AND deleted_at IS NULL\n          ORDER BY lower(nom), lower(prenom)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "matricule",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "matricule"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "telephone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "telephone"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "actif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "actif"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "a_un_compte!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "b5c92b6f8634eae9221386af688017b911f75eb3ae84325db113845a55ff4882"
+}

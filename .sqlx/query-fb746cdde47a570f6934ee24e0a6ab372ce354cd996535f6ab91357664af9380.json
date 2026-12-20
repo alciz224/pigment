@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO affectation (id, utilisateur_id, ecole_id, role_id, fonction_id, date_debut, modifie_par, appareil_id)\n                 VALUES ($1, $2, $3, $4, $5, current_date, $6, $7)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fb746cdde47a570f6934ee24e0a6ab372ce354cd996535f6ab91357664af9380"
+}

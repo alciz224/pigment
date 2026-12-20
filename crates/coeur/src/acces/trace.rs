@@ -68,20 +68,9 @@ pub async fn tracer(
     avant: Option<Value>,
 ) -> Result<(), Erreur> {
     let apres = photo(cx, table, ligne).await?;
-    sqlx::query(
-        "INSERT INTO historique_droit
+    sqlx::query!("INSERT INTO historique_droit
             (id, ecole_id, table_nom, ligne_id, action, avant, apres, auteur_id, modifie_par, appareil_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9)",
-    )
-    .bind(Uuid::now_v7())
-    .bind(ctx.ecole_id.0)
-    .bind(table.nom())
-    .bind(ligne)
-    .bind(action.nom())
-    .bind(avant)
-    .bind(apres)
-    .bind(ctx.utilisateur_id.0)
-    .bind(ctx.appareil_id.0)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9)", Uuid::now_v7(), ctx.ecole_id.0, table.nom(), ligne, action.nom(), avant, apres, ctx.utilisateur_id.0, ctx.appareil_id.0)
     .execute(&mut *cx)
     .await?;
     Ok(())

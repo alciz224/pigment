@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ajustement_permission SET accordee = $2, modifie_par = $3, appareil_id = $4 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f51d9123b89f07cd9e9ae875f51765d60c5308992cb685cf15fe7454eed73d07"
+}
