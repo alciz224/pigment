@@ -111,7 +111,7 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
 - Crates `domaine`, `coeur`, `synchro`, `serveur-ecole`, `serveur-cloud` ; noms en français.
 - Pas de trait de repository ; un service public = une transaction ; `READ COMMITTED` + verrous.
 - Erreur centrale en sept familles ; contraintes nommées et traduites, vérifié par un test.
-- Un seul jeu de migrations pour les deux serveurs.
+- Chaque serveur n'a que ses tables : migrations `commun/` + `ecole/` ou `cloud/`, numérotées par date.
 - Parade K12 : journal des modifications numéroté à la validation (remplace `seq` par table).
 - `validator` écartée.
 

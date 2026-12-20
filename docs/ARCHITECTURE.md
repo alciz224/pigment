@@ -17,7 +17,7 @@ crates/
   synchro/          synchronisation école ↔ cloud (tranche T3).
   serveur-ecole/    exécutable installé dans chaque école (une seule école, hors ligne).
   serveur-cloud/    exécutable global (toutes les écoles).
-migrations/         un seul jeu de migrations SQL, appliqué aux deux serveurs.
+migrations/         commun/ + ecole/ + cloud/ (voir ci-dessous).
 ```
 
 Sens des dépendances, **jamais l'inverse** :
@@ -37,17 +37,28 @@ domaine  ◄──  coeur  ◄──  synchro  ◄──  serveur-ecole
 Pourquoi des noms français : ils reprennent les noms des tables et des documents métier ; un
 mot de la conversation avec l'école se retrouve tel quel dans le code.
 
-### Un seul jeu de migrations — **[point à valider]**
-D-008 dit que chaque serveur a ses tables propres. Deux façons de le faire :
+### Migrations : chaque serveur n'a que ses tables — **[point à valider]**
+Le serveur d'école sert aux **opérations de l'école** (précision du porteur du projet,
+2026-12-20). Sa base ne contient donc que :
+- les données de **son** école ;
+- une **copie** des listes nationales (géographie, cycles, niveaux, matières, rôles, permissions) ;
+- les **comptes** de son personnel, pour la connexion hors ligne.
 
-| | A. Un seul schéma partout (recommandé) | B. Migrations séparées par serveur |
-|---|---|---|
-| Principe | Les deux bases ont exactement les mêmes tables. Une table propre au cloud existe aussi dans l'école, **vide et jamais écrite** | Migrations communes + migrations propres à chaque serveur |
-| Pour | Un seul schéma à tester ; la synchronisation recopie des lignes identiques ; SQLx ne gère qu'un jeu de migrations par base | Pas de table vide côté école |
-| Contre | Quelques tables vides dans l'école | Deux numérotations de migrations à garder cohérentes dans la même base : source d'erreurs |
+Les tables propres au cloud (consolidation de toutes les écoles, comptes des portails,
+fournisseurs de SMS, administration de la plateforme) **n'existent pas** dans l'école.
 
-Ce qu'un serveur a « en propre » est alors garanti par **le code** (seul le cloud écrit dans
-ses tables) et par la **synchronisation** (portée de chaque table), pas par l'absence de la table.
+Organisation :
+```
+migrations/
+  commun/   tables présentes des deux côtés (structure identique, pour la synchronisation)
+  ecole/    tables propres au serveur d'école
+  cloud/    tables propres au cloud
+```
+Chaque serveur applique `commun` + son dossier. Les migrations sont numérotées par **date et
+heure** (`20261220153000_…`), si bien que deux migrations de dossiers différents n'ont jamais
+le même numéro, et l'ordre d'application reste celui de leur création.
+Un test vérifie, pour chaque serveur, que la base obtenue contient exactement les tables
+attendues, ni plus ni moins.
 
 ---
 
@@ -248,7 +259,7 @@ endroit ; des annotations `validator` le répéteraient ailleurs.
 ---
 
 ## 9. Points à valider
-1. **Un seul jeu de migrations** pour les deux serveurs (§ 1, option A).
+1. **Chaque serveur n'a que ses tables** : migrations communes + propres à chaque serveur (§ 1).
 2. **Parade K12 :** numérotation au moment de la validation, dans un journal, qui remplace la
    colonne `seq` de chaque table (§ 6).
 3. **`validator` écartée** (§ 8).
