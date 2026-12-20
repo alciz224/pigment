@@ -107,6 +107,14 @@ PostgreSQL aussi dans chaque école (scolaire-guinee avait choisi SQLite, T5).
   date de naissance postérieure à 1950. `ecole_id` partout (interne, jamais visible dans les
   interfaces de l'école). Élève actif dans deux écoles en même temps : signalé, jamais refusé.
 
+## D-011 · 2026-12-20 · PROPOSÉE — architecture technique (détail : `ARCHITECTURE.md`)
+- Crates `domaine`, `coeur`, `synchro`, `serveur-ecole`, `serveur-cloud` ; noms en français.
+- Pas de trait de repository ; un service public = une transaction ; `READ COMMITTED` + verrous.
+- Erreur centrale en sept familles ; contraintes nommées et traduites, vérifié par un test.
+- Un seul jeu de migrations pour les deux serveurs.
+- Parade K12 : journal des modifications numéroté à la validation (remplace `seq` par table).
+- `validator` écartée.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)
