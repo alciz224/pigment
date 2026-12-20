@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, classe_id, date_entree, date_sortie FROM inscription\n              WHERE id = ANY($1) AND ecole_id = $2 AND deleted_at IS NULL\n              ORDER BY id FOR SHARE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "classe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date_entree",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "date_entree"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date_sortie",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "date_sortie"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "604b76022e6c94cdfebb3900fda916a05b8ba991150537cd3c1b6d533008bb34"
+}

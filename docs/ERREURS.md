@@ -34,6 +34,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 29. Une opération qui fait pointer une fiche vers une autre (fusion, remplacement) : rediriger ce qui pointait déjà vers la fiche qui disparaît, sinon des chaînes se forment. Le tester avec trois fiches. (E-041)
 30. « Année clôturée » ne veut pas dire « inscriptions closes » : une inscription garde son statut `inscrit` dans une année clôturée. (E-042)
 31. Une trace enregistre la valeur **retenue** (nettoyée), pas la saisie brute. (E-043)
+32. Contre-épreuve compilée avec la base : la même `DATABASE_URL` (`school_compile`) pour compiler **et** lancer ; l'URL d'une base vide recompile les macros contre elle et tout casse. (E-044)
+33. Une table citée dans un test se vérifie dans les migrations avant d'écrire la requête. (E-045)
 
 ## Journal
 
@@ -280,3 +282,19 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : `valeurs_choisies ->> 'lieu_naissance'` valait `"  Kindia "`.
 - Correction : la trace reçoit les choix nettoyés.
 - Parade : règle 31.
+
+### E-044 · 2026-12-20 · SQLx · 216 erreurs pendant une contre-épreuve
+- Symptôme : `could not compile coeur (lib) due to 216 previous errors`.
+- Cause : `cargo test` lancé avec `DATABASE_URL=…/school_test` (base vide) et `SQLX_OFFLINE=false` : les macros se sont vérifiées contre cette base.
+- Correction : compiler et lancer avec `school_compile` (`#[sqlx::test]` crée ses propres bases sur le même serveur).
+- Parade : règle 32.
+
+### E-045 · 2026-12-20 · Tests · Table `journal` inexistante
+- Symptôme : `moyennes_provisoires_calculees_a_la_main` : `relation "journal" does not exist`.
+- Correction : vérification retirée (le journal s'appelle `journal_modification` ; elle n'apportait rien).
+- Parade : règle 33.
+
+### E-046 · 2026-12-20 · Rust · Durée de vie explicite inutile (clippy)
+- Symptôme : `the following explicit lifetimes could be elided: 'a` sur `mention_de`, puis `useless use of format!` dans un test.
+- Correction : durée de vie élidée ; `String::from`.
+- Parade : écrire la signature sans durée de vie quand une seule référence entre.

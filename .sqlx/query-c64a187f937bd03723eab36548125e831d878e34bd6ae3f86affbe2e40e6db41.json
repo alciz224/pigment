@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT inscription_id FROM note WHERE inscription_id = ANY($1) AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "note",
+            "name": "inscription_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c64a187f937bd03723eab36548125e831d878e34bd6ae3f86affbe2e40e6db41"
+}

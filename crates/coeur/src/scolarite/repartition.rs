@@ -140,6 +140,17 @@ pub async fn placer_plusieurs(
         .into_iter()
         .collect();
 
+        // D97 : un élève noté dans sa classe ne se déplace plus. Lu après les verrous, par une
+        // requête à part : une saisie de note attendue est alors visible.
+        let notees: BTreeSet<Uuid> = sqlx::query_scalar!(
+            "SELECT DISTINCT inscription_id FROM note WHERE inscription_id = ANY($1) AND deleted_at IS NULL",
+            &ids_inscriptions
+        )
+        .fetch_all(&mut *tx)
+        .await?
+        .into_iter()
+        .collect();
+
         // Déplacé entre la lecture et le verrou : sa classe actuelle est verrouillée à son tour
         // (hors de l'ordre habituel ; un interblocage est rejoué).
         let deplaces: BTreeSet<Uuid> = inscriptions
@@ -203,6 +214,12 @@ pub async fn placer_plusieurs(
                 }
                 if ins.classe_id == Some(c.0) {
                     return Err(refus("DEJA_DANS_LA_CLASSE", "Cet élève est déjà dans cette classe."));
+                }
+                if notees.contains(&i.0) {
+                    return Err(refus(
+                        "INSCRIPTION_NOTEE",
+                        "Cet élève a déjà des notes dans sa classe : il ne se déplace plus, un changement de classe crée une nouvelle inscription.",
+                    ));
                 }
                 if !ins.contact {
                     return Err(refus(
@@ -320,6 +337,18 @@ pub async fn retirer_de_la_classe(
             return Err(Erreur::metier(
                 "ELEVE_PARTI",
                 "Cet élève a quitté l'école : sa classe reste dans son historique.",
+            ));
+        }
+        let notee = sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM note WHERE inscription_id = $1 AND deleted_at IS NULL) AS "existe!""#,
+            inscription.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if notee {
+            return Err(Erreur::metier(
+                "INSCRIPTION_NOTEE",
+                "Cet élève a déjà des notes dans sa classe : il ne se retire plus.",
             ));
         }
         sqlx::query!(

@@ -24,6 +24,7 @@ pub mod fichiers {
     pub const PEDAGOGIE: &str = include_str!("../../../referentiels/pedagogie.json");
     pub const TEMPS: &str = include_str!("../../../referentiels/temps.json");
     pub const PERMISSIONS: &str = include_str!("../../../referentiels/permissions.json");
+    pub const EVALUATION: &str = include_str!("../../../referentiels/evaluation.json");
 }
 
 // --- Fichiers ---------------------------------------------------------------------
@@ -113,6 +114,20 @@ pub struct Periode {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct Evaluation {
+    pub types_evaluation: Vec<Simple>,
+    pub mentions: Vec<MentionFichier>,
+}
+#[derive(Debug, Clone, Deserialize)]
+pub struct MentionFichier {
+    pub code: String,
+    pub libelle: String,
+    /// Pourcentage de la base de notation (D45).
+    pub seuil_min: f64,
+    pub ordre: i16,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct Droits {
     pub roles: Vec<RoleFichier>,
     pub permissions: Vec<PermissionFichier>,
@@ -145,6 +160,7 @@ pub struct Referentiels {
     pub pedagogie: Pedagogie,
     pub temps: Temps,
     pub droits: Droits,
+    pub evaluation: Evaluation,
 }
 
 impl Referentiels {
@@ -156,6 +172,7 @@ impl Referentiels {
             pedagogie: serde_json::from_str(fichiers::PEDAGOGIE)?,
             temps: serde_json::from_str(fichiers::TEMPS)?,
             droits: serde_json::from_str(fichiers::PERMISSIONS)?,
+            evaluation: serde_json::from_str(fichiers::EVALUATION)?,
         })
     }
 }
@@ -192,6 +209,7 @@ enum Colonne {
     Texte(&'static str, Vec<String>),
     Petit(&'static str, Vec<i16>),
     Booleen(&'static str, Vec<bool>),
+    Reel(&'static str, Vec<f64>),
 }
 
 impl Colonne {
@@ -200,7 +218,8 @@ impl Colonne {
             Colonne::Uuid(n, _)
             | Colonne::Texte(n, _)
             | Colonne::Petit(n, _)
-            | Colonne::Booleen(n, _) => n,
+            | Colonne::Booleen(n, _)
+            | Colonne::Reel(n, _) => n,
         }
     }
     fn type_tableau(&self) -> &'static str {
@@ -209,6 +228,7 @@ impl Colonne {
             Colonne::Texte(..) => "text[]",
             Colonne::Petit(..) => "smallint[]",
             Colonne::Booleen(..) => "boolean[]",
+            Colonne::Reel(..) => "float8[]",
         }
     }
 }
@@ -298,6 +318,7 @@ async fn ecrire(
             Colonne::Texte(_, v) => q.bind(v),
             Colonne::Petit(_, v) => q.bind(v),
             Colonne::Booleen(_, v) => q.bind(v),
+            Colonne::Reel(_, v) => q.bind(v),
         };
     }
     let ecrites = q.fetch_all(&mut *cx).await?;
@@ -353,6 +374,7 @@ async fn charger_dans(cx: &mut PgConnection, r: &Referentiels) -> Result<Bilan, 
     let p = &r.pedagogie;
     let t = &r.temps;
     let d = &r.droits;
+    let e = &r.evaluation;
 
     macro_rules! table {
         ($nom:literal, $genre:expr, $ids:expr, [$($col:expr),* $(,)?]) => {
@@ -558,6 +580,27 @@ async fn charger_dans(cx: &mut PgConnection, r: &Referentiels) -> Result<Bilan, 
                 "permission_id",
                 col(&paires, |(_, p)| ref_id("permission", p))
             ),
+        ]
+    );
+
+    table!(
+        "type_evaluation",
+        Genre::Code,
+        col(&e.types_evaluation, |x| ref_id("type_evaluation", &x.code)),
+        [
+            Colonne::Texte("code", col(&e.types_evaluation, |x| x.code.clone())),
+            Colonne::Texte("libelle", col(&e.types_evaluation, |x| x.libelle.clone())),
+        ]
+    );
+    table!(
+        "mention",
+        Genre::Code,
+        col(&e.mentions, |x| ref_id("mention", &x.code)),
+        [
+            Colonne::Texte("code", col(&e.mentions, |x| x.code.clone())),
+            Colonne::Texte("libelle", col(&e.mentions, |x| x.libelle.clone())),
+            Colonne::Reel("seuil_min", col(&e.mentions, |x| x.seuil_min)),
+            Colonne::Petit("ordre", col(&e.mentions, |x| x.ordre)),
         ]
     );
 

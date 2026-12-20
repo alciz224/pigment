@@ -9,6 +9,7 @@ pub mod base;
 pub mod contexte;
 pub mod erreur;
 pub mod etablissement;
+pub mod evaluation;
 pub mod journal;
 pub mod portee;
 pub mod referentiels;

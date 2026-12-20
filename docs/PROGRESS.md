@@ -98,6 +98,18 @@
   `retirer_attribution`, et les lectures. Garde `ROLE_ENSEIGNANT_LIE` (validée).
 - 93 tests (23 ajoutés), 6 contre-épreuves de T1. D-017.
 
+## Fait (tranche T2 évaluations, sous-étape E1 : pondérations, évaluations, notes) — compilé et testé
+- Migration `commun/20261220090900_evaluation.sql` : `type_evaluation`, `mention` (référentiels
+  nationaux, `referentiels/evaluation.json`), `ponderation`, `evaluation`, `note` ; déclencheurs
+  (période clôturée, hors période, type non pondéré, barème, élève d'une autre classe, hors
+  inscription, inscription notée, matière évaluée, pondération utilisée).
+- `domaine::evaluation` : note vérifiée, moyennes (matière, générale, annuelle), arrondi, rangs,
+  mentions, résumé de classe.
+- `coeur::evaluation` : `ponderer`, `retirer_ponderation` (reconduites à l'ouverture d'un
+  calendrier), `creer/modifier/supprimer_evaluation`, `saisir_notes` (succès partiel) ; lectures
+  `evaluations`, `feuille_de_notes`, `moyennes_provisoires`. Répartition : élève noté non déplacé.
+- 168 tests (19 ajoutés), 3 contre-épreuves. D-021.
+
 ## Fait (tranche T1 scolarité, sous-étape S3 : doublons et fusion) — compilé et testé
 - Migration `20261220090800_doublons.sql` (`doublon_potentiel`, `fusion_eleve`, fiche fusionnée
   protégée, exception de fusion dans une année clôturée).
@@ -132,7 +144,8 @@
 
 ## Problèmes connus
 - Le conteneur peut arrêter PostgreSQL : relancer `./scripts/dev-db.sh` (vu le 2026-12-20).
-- La clôture d'une année ne contrôle pas encore les décisions de fin d'année (T2).
+- La clôture d'une année ne contrôle pas encore les décisions de fin d'année (T2, E3).
+- Une inscription notée ne change plus de classe : le changement de classe en cours d'année avec notes viendra en E3 (inscription liée).
 - Recherche de tuteurs : sans accents côté saisie, mais les noms en base gardent les leurs
   (« aissatou » ne trouve pas « Aïssatou ») ; à revoir avec S3 (clé de recherche des tuteurs).
 - Clôture des périodes, réouvertures, retrait d'un cycle et suppression d'un calendrier : pas
@@ -145,5 +158,6 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**T2 (évaluation)** : notes, périodes,
-moyennes, décisions de fin d'année ; le critère « niveau scolaire » de la répartition s'y ajoutera.
+**T2, sous-étape E2** : clôture d'une période (bulletins figés, lignes de bulletin),
+appréciations, distinctions, réouverture tracée. Puis E3 : décisions de fin d'année,
+réinscription guidée, changement de classe avec notes, critère « niveau scolaire ».

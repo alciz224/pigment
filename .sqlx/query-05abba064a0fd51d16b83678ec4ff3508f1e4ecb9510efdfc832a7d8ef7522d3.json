@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT k.id FROM calendrier k JOIN cycle c ON c.id = k.cycle_id\n              WHERE k.annee_scolaire_id = $1 AND k.ecole_id = $2 AND c.code = $3\n                AND k.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "calendrier",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "05abba064a0fd51d16b83678ec4ff3508f1e4ecb9510efdfc832a7d8ef7522d3"
+}

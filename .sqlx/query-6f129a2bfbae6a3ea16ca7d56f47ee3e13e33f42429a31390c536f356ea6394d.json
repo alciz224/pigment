@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT date_debut, date_fin, cloturee FROM calendrier_periode WHERE id = $1 FOR SHARE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "cloturee",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "cloturee"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6f129a2bfbae6a3ea16ca7d56f47ee3e13e33f42429a31390c536f356ea6394d"
+}

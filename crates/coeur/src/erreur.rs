@@ -211,7 +211,7 @@ const fn suffixe(
     }
 }
 
-use Famille::{Integrite, Metier, Validation};
+use Famille::{Conflit, Integrite, Metier, Validation};
 
 /// Toutes les contraintes nommées et tous les codes levés par les déclencheurs.
 /// Un test échoue si une contrainte de la base n'est pas couverte ici.
@@ -742,6 +742,139 @@ pub const TRADUCTIONS: &[Traduction] = &[
         Metier,
         "ELEVE_FUSIONNE",
         "Cette fiche a déjà été fusionnée dans une autre.",
+    ),
+    // --- Évaluations (T2, E1)
+    exact(
+        "classe_id_cycle_unique",
+        Integrite,
+        "CLE_COMPOSITE",
+        "Clé composite.",
+    ),
+    exact(
+        "calendrier_id_cycle_unique",
+        Integrite,
+        "CLE_COMPOSITE",
+        "Clé composite.",
+    ),
+    exact(
+        "calendrier_periode_id_calendrier_unique",
+        Integrite,
+        "CLE_COMPOSITE",
+        "Clé composite.",
+    ),
+    exact(
+        "attribution_id_classe_unique",
+        Integrite,
+        "CLE_COMPOSITE",
+        "Clé composite.",
+    ),
+    exact(
+        "evaluation_id_classe_unique",
+        Integrite,
+        "CLE_COMPOSITE",
+        "Clé composite.",
+    ),
+    exact(
+        "mention_seuil_unique",
+        Metier,
+        "SEUIL_DEJA_UTILISE",
+        "Une autre mention a déjà ce seuil.",
+    ),
+    exact(
+        "ponderation_unique",
+        Conflit,
+        "MODIFIEE_ENTRE_TEMPS",
+        "Ce poids vient d'être posé par quelqu'un d'autre : rechargez.",
+    ),
+    exact(
+        "note_unique",
+        Conflit,
+        "MODIFIEE_ENTRE_TEMPS",
+        "Cette note vient d'être saisie par quelqu'un d'autre : rechargez la feuille.",
+    ),
+    exact(
+        "note_valeur_coherente",
+        Integrite,
+        "NOTE_INCOHERENTE",
+        "Note incohérente.",
+    ),
+    exact(
+        "PERIODE_CLOTUREE",
+        Metier,
+        "PERIODE_CLOTUREE",
+        "Cette période est clôturée : les bulletins sont faits. Pour corriger, la rouvrir pour la classe.",
+    ),
+    exact(
+        "EVALUATION_HORS_PERIODE",
+        Validation,
+        "EVALUATION_HORS_PERIODE",
+        "La date de l'évaluation doit tomber dans une période du calendrier de la classe.",
+    ),
+    exact(
+        "TYPE_NON_PONDERE",
+        Metier,
+        "TYPE_NON_PONDERE",
+        "Ce type d'évaluation n'a pas de poids dans ce calendrier : lui en donner un, sinon la note ne compterait nulle part.",
+    ),
+    exact(
+        "NOTE_HORS_BAREME",
+        Validation,
+        "NOTE_HORS_BAREME",
+        "La note dépasse le barème de l'évaluation.",
+    ),
+    exact(
+        "EVALUATION_NOTEE",
+        Metier,
+        "EVALUATION_NOTEE",
+        "Cette évaluation a déjà des notes : les effacer d'abord, ou la garder.",
+    ),
+    exact(
+        "EVALUATION_SUPPRIMEE",
+        Metier,
+        "EVALUATION_SUPPRIMEE",
+        "Cette évaluation a été supprimée.",
+    ),
+    exact(
+        "JUSTIFICATION_INCONNUE",
+        Metier,
+        "JUSTIFICATION_INCONNUE",
+        "Aucune absence justifiée n'est encore enregistrée : laisser la note « non saisie », elle ne compte pas dans la moyenne.",
+    ),
+    exact(
+        "DISPENSE_INCONNUE",
+        Metier,
+        "DISPENSE_INCONNUE",
+        "Aucune dispense n'est encore enregistrée : laisser la note « non saisie », elle ne compte pas dans la moyenne.",
+    ),
+    exact(
+        "ELEVE_AUTRE_CLASSE",
+        Metier,
+        "ELEVE_AUTRE_CLASSE",
+        "Cet élève n'est pas dans la classe qui a passé cette évaluation.",
+    ),
+    exact(
+        "NOTE_HORS_INSCRIPTION",
+        Metier,
+        "NOTE_HORS_INSCRIPTION",
+        "Cet élève n'était pas inscrit le jour de l'évaluation.",
+    ),
+    exact(
+        "INSCRIPTION_NOTEE",
+        Metier,
+        "INSCRIPTION_NOTEE",
+        "Cet élève a déjà des notes dans sa classe : il ne se déplace plus, un changement de classe crée une nouvelle inscription.",
+    ),
+    exact(
+        "ATTRIBUTION_EVALUEE",
+        Metier,
+        "ATTRIBUTION_EVALUEE",
+        "Cette matière a déjà des évaluations dans la classe : remplacer l'enseignant plutôt que retirer la matière.",
+    ),
+    exact(
+        "PONDERATION_UTILISEE",
+        Metier,
+        "PONDERATION_UTILISEE",
+        "Des évaluations de ce type comptent déjà dans les moyennes : changer le poids plutôt que le retirer.",
     ),
     // --- Règles par suffixe (conventions de nommage des migrations)
     suffixe(

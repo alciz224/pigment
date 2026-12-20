@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT type_evaluation_id, (poids * 100)::int8 AS \"poids!\" FROM ponderation\n            WHERE calendrier_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "type_evaluation_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ponderation",
+            "name": "type_evaluation_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "poids!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "2549b5fba33c67b08adeec1230fcfee47965c975ee3409a76a6d66ac7cb377d5"
+}

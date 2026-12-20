@@ -102,6 +102,14 @@ enumeration!(
     }
 );
 
+enumeration!(
+    /// D31 : l'état d'une note ; seules « notée » et « absent » comptent (D32).
+    StatutNote, "statut de la note", "note.statut" {
+        NonSaisie => "non_saisie", Notee => "notee", Absent => "absent",
+        AbsentJustifie => "absent_justifie", Dispense => "dispense",
+    }
+);
+
 enumeration!(PorteeRole, "portée", "role.portee" { Plateforme => "plateforme", Ecole => "ecole" });
 
 enumeration!(

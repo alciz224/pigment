@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.annee_scolaire_id, a.classe_id, a.enseignant_id, c.cycle_id\n               FROM attribution a JOIN classe c ON c.id = a.classe_id\n              WHERE a.id = $1 AND a.ecole_id = $2 AND a.deleted_at IS NULL FOR SHARE OF a",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "classe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "enseignant_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "enseignant_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "cycle_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "cycle_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "fbb86cf06c8d61e72e5a5b2b823727b8294c53f736eec31bd29858fc6b440181"
+}

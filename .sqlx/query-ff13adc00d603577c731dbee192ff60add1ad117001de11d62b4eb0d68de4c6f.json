@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.annee_scolaire_id, e.calendrier_id, e.calendrier_periode_id,\n                e.type_evaluation_id, a.enseignant_id\n           FROM evaluation e JOIN attribution a ON a.id = e.attribution_id\n          WHERE e.id = $1 AND e.ecole_id = $2 AND e.deleted_at IS NULL FOR UPDATE OF e",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "calendrier_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "calendrier_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "calendrier_periode_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "calendrier_periode_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "type_evaluation_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "type_evaluation_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "enseignant_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "enseignant_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ff13adc00d603577c731dbee192ff60add1ad117001de11d62b4eb0d68de4c6f"
+}

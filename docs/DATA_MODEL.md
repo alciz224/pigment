@@ -646,3 +646,17 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
 2. **Notes non saisies à la clôture [HYPOTHÈSE]** : signalées, sans bloquer la clôture.
 3. **Pondérations reconduites** d'une année à l'autre, comme le programme **[HYPOTHÈSE]**.
 4. **Distinctions incluses en T2** (D160) ; note de conduite en T7.
+
+### Mise en œuvre de E1 (migration `commun/20261220090900_evaluation.sql`)
+- Référentiels nationaux `type_evaluation` et `mention` (seuil en pourcentage de la base, D45 ;
+  `mention_seuil_unique`, `mention_ordre_unique`).
+- Clés composites cibles ajoutées : `classe_id_cycle_unique`, `calendrier_id_cycle_unique`,
+  `calendrier_periode_id_calendrier_unique`, `attribution_id_classe_unique`,
+  `evaluation_id_classe_unique` : une évaluation et ses notes restent dans la classe, le cycle,
+  le calendrier et la période de l'attribution (internes, jamais montrées aux écoles).
+- `note` : `note_valeur_coherente` (valeur seulement si notée) ; `note_unique` parmi les lignes
+  actives ; « non saisie » = pas de ligne active [ADAPTATION, D-021].
+- Déclencheurs `evaluation_controle`, `note_controle`, `inscription_notes`,
+  `attribution_evaluations`, `ponderation_evaluations` (codes dans `erreur.rs`).
+- Portée : `type_evaluation`, `mention` nationales ; `ponderation`, `evaluation`, `note`
+  école-année ; envoyées partout.

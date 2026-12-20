@@ -1,0 +1,456 @@
+//! Lectures des évaluations : liste, feuille de notes, moyennes provisoires (D29, D33, D44,
+//! D45). Les moyennes ne sont jamais stockées : elles se calculent à la demande ; le bulletin
+//! (E2) les figera avec le même calcul, [`resultats_de_la_classe`].
+
+use std::collections::BTreeMap;
+
+use domaine::annee::{Centiemes, LigneDeProgramme, programme_de_la_classe};
+use domaine::enums::StatutNote;
+use domaine::evaluation::{
+    MoyenneDeMatiere, NoteACompter, Palier, ResumeDeClasse, arrondir, classer, mention_de,
+    moyenne_de_la_matiere, moyenne_generale, resumer_la_classe,
+};
+use domaine::id::{CalendrierPeriodeId, ClasseId, EvaluationId, InscriptionId};
+use sqlx::{PgConnection, PgPool};
+use time::Date;
+use uuid::Uuid;
+
+use super::exiger_droit_sur;
+use crate::Erreur;
+use crate::acces::droits;
+use crate::contexte::Contexte;
+
+// --- Évaluations d'une classe ------------------------------------------------------------
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct EvaluationVue {
+    pub id: EvaluationId,
+    pub version: i64,
+    pub periode: CalendrierPeriodeId,
+    pub matiere: String,
+    pub type_evaluation: String,
+    pub libelle: String,
+    pub date: Date,
+    pub note_sur: Centiemes,
+    pub compte_dans_moyenne: bool,
+    pub auteur: String,
+    /// Notes saisies (« non saisie » exclue).
+    pub notes_saisies: i64,
+}
+
+/// Les évaluations de la classe (d'une période, ou de toute l'année). Avec
+/// `evaluation.gerer_siennes` seulement : celles des matières que l'utilisateur enseigne.
+pub async fn evaluations(
+    pool: &PgPool,
+    ctx: &Contexte,
+    classe: ClasseId,
+    periode: Option<CalendrierPeriodeId>,
+) -> Result<Vec<EvaluationVue>, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let d = droits::de(&mut cx, ctx).await?;
+    let toutes = d.exiger("evaluation.gerer_toutes").is_ok();
+    if !toutes {
+        d.exiger("evaluation.gerer_siennes")?;
+    }
+    Ok(sqlx::query!(
+        r#"SELECT e.id, e.version, e.calendrier_periode_id, m.libelle AS matiere,
+                  t.code AS type_code, e.libelle, e.date, (e.note_sur * 100)::int8 AS "note_sur!",
+                  e.compte_dans_moyenne, n.prenom || ' ' || n.nom AS "auteur!",
+                  (SELECT count(*) FROM note x
+                    WHERE x.evaluation_id = e.id AND x.deleted_at IS NULL) AS "notes!"
+             FROM evaluation e
+             JOIN attribution a ON a.id = e.attribution_id
+             JOIN programme p ON p.id = a.programme_id
+             JOIN matiere m ON m.id = p.matiere_id
+             JOIN type_evaluation t ON t.id = e.type_evaluation_id
+             JOIN enseignant n ON n.id = e.enseignant_id
+             JOIN enseignant actuel ON actuel.id = a.enseignant_id
+            WHERE e.classe_id = $1 AND e.ecole_id = $2 AND e.deleted_at IS NULL
+              AND ($3::uuid IS NULL OR e.calendrier_periode_id = $3)
+              AND ($4 OR actuel.utilisateur_id = $5)
+            ORDER BY e.date, m.libelle, e.id"#,
+        classe.0,
+        ctx.ecole_id.0,
+        periode.map(|p| p.0),
+        toutes,
+        ctx.utilisateur_id.0
+    )
+    .map(|r| EvaluationVue {
+        id: r.id.into(),
+        version: r.version,
+        periode: r.calendrier_periode_id.into(),
+        matiere: r.matiere,
+        type_evaluation: r.type_code,
+        libelle: r.libelle,
+        date: r.date,
+        note_sur: Centiemes::depuis_centiemes(r.note_sur),
+        compte_dans_moyenne: r.compte_dans_moyenne,
+        auteur: r.auteur,
+        notes_saisies: r.notes,
+    })
+    .fetch_all(&mut *cx)
+    .await?)
+}
+
+// --- Feuille de notes -----------------------------------------------------------------
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct LigneFeuille {
+    pub inscription: InscriptionId,
+    pub matricule: Option<String>,
+    pub nom: String,
+    pub prenom: String,
+    pub suffixe_homonyme: Option<i16>,
+    pub statut: StatutNote,
+    pub valeur: Option<Centiemes>,
+    /// Version à rendre à la saisie ; vide : pas encore de note.
+    pub version: Option<i64>,
+}
+
+/// Les élèves de la classe inscrits le jour de l'évaluation, par ordre alphabétique, avec leur
+/// note (« non saisie » si aucune).
+pub async fn feuille_de_notes(
+    pool: &PgPool,
+    ctx: &Contexte,
+    evaluation: EvaluationId,
+) -> Result<Vec<LigneFeuille>, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let enseignant = sqlx::query_scalar!(
+        "SELECT a.enseignant_id FROM evaluation e JOIN attribution a ON a.id = e.attribution_id
+          WHERE e.id = $1 AND e.ecole_id = $2 AND e.deleted_at IS NULL",
+        evaluation.0,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or(Erreur::Introuvable {
+        entite: "evaluation",
+    })?;
+    exiger_droit_sur(&mut cx, ctx, enseignant).await?;
+    let lignes = sqlx::query!(
+        r#"SELECT i.id, m.matricule AS "matricule?", el.nom, el.prenom, i.suffixe_homonyme,
+                  n.statut AS "statut?", (n.valeur * 100)::int8 AS "valeur?", n.version AS "version?"
+             FROM evaluation e
+             JOIN inscription i ON i.classe_id = e.classe_id AND i.deleted_at IS NULL
+             JOIN eleve el ON el.id = i.eleve_id
+             LEFT JOIN matricule_ecole m ON m.eleve_id = el.id AND m.ecole_id = i.ecole_id
+                                        AND m.deleted_at IS NULL
+             LEFT JOIN note n ON n.evaluation_id = e.id AND n.inscription_id = i.id
+                             AND n.deleted_at IS NULL
+            WHERE e.id = $1
+              AND (n.id IS NOT NULL OR (i.date_entree <= e.date
+                                        AND (i.date_sortie IS NULL OR e.date <= i.date_sortie)))
+            ORDER BY el.nom_recherche, i.suffixe_homonyme NULLS FIRST, i.id"#,
+        evaluation.0
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    lignes
+        .into_iter()
+        .map(|r| {
+            Ok(LigneFeuille {
+                inscription: r.id.into(),
+                matricule: r.matricule,
+                nom: r.nom,
+                prenom: r.prenom,
+                suffixe_homonyme: r.suffixe_homonyme,
+                statut: r
+                    .statut
+                    .as_deref()
+                    .map_or(Ok(StatutNote::NonSaisie), str::parse)?,
+                valeur: r.valeur.map(Centiemes::depuis_centiemes),
+                version: r.version,
+            })
+        })
+        .collect()
+}
+
+// --- Résultats d'une classe pour une période -----------------------------------------
+
+/// Le résultat d'un élève dans une matière.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ResultatMatiere {
+    pub matiere: Uuid,
+    pub programme: Uuid,
+    pub matiere_libelle: String,
+    pub coefficient: Centiemes,
+    /// Non arrondie ; vide : non classée.
+    #[serde(skip)]
+    pub moyenne_exacte: Option<f64>,
+    pub moyenne: Option<Centiemes>,
+    pub rang: Option<u32>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ResultatEleve {
+    pub inscription: InscriptionId,
+    pub nom: String,
+    pub prenom: String,
+    pub suffixe_homonyme: Option<i16>,
+    pub matieres: Vec<ResultatMatiere>,
+    #[serde(skip)]
+    pub moyenne_generale_exacte: Option<f64>,
+    pub moyenne_generale: Option<Centiemes>,
+    pub rang: Option<u32>,
+    pub mention: Option<String>,
+    /// Évaluations de la classe passées pendant l'inscription de l'élève, sans note.
+    pub notes_non_saisies: u32,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ResultatsDeClasse {
+    pub base_notation: Centiemes,
+    pub eleves: Vec<ResultatEleve>,
+    pub effectif_classe: u32,
+    pub moyenne_classe: Option<Centiemes>,
+    pub moyenne_max: Option<Centiemes>,
+    pub moyenne_min: Option<Centiemes>,
+    /// Moyenne de la classe par matière (programme → moyenne).
+    pub moyennes_matieres: BTreeMap<Uuid, Option<Centiemes>>,
+}
+
+/// Le calcul complet d'une classe pour une période, sur les élèves inscrits dans la classe.
+/// Les notes sont celles de **toute la chaîne d'inscriptions** de l'année (D33), rattachées
+/// par matière et par période nationale ; coefficients et poids sont ceux de la classe.
+pub(crate) async fn resultats_de_la_classe(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    classe: ClasseId,
+    periode: CalendrierPeriodeId,
+) -> Result<ResultatsDeClasse, Erreur> {
+    let c = sqlx::query!(
+        r#"SELECT c.annee_scolaire_id, c.niveau_id, c.serie_id, k.id AS calendrier_id,
+                  (k.base_notation * 100)::int8 AS "base!", cp.periode_id
+             FROM classe c
+             JOIN calendrier k ON k.annee_scolaire_id = c.annee_scolaire_id AND k.cycle_id = c.cycle_id
+             JOIN calendrier_periode cp ON cp.calendrier_id = k.id AND cp.id = $3
+                                       AND cp.deleted_at IS NULL
+            WHERE c.id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL"#,
+        classe.0,
+        ctx.ecole_id.0,
+        periode.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or(Erreur::Introuvable {
+        entite: "periode de la classe",
+    })?;
+    let base = Centiemes::depuis_centiemes(c.base);
+
+    let lignes = sqlx::query!(
+        r#"SELECT p.id, p.matiere_id, p.serie_id, m.libelle, (p.coefficient * 100)::int8 AS "coefficient!"
+             FROM programme p JOIN matiere m ON m.id = p.matiere_id
+            WHERE p.annee_scolaire_id = $1 AND p.niveau_id = $2 AND p.deleted_at IS NULL
+            ORDER BY m.code"#,
+        c.annee_scolaire_id,
+        c.niveau_id
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    let libelles: BTreeMap<Uuid, String> =
+        lignes.iter().map(|l| (l.id, l.libelle.clone())).collect();
+    let programme = programme_de_la_classe(
+        &lignes
+            .iter()
+            .map(|l| LigneDeProgramme {
+                programme_id: l.id,
+                matiere_id: l.matiere_id,
+                serie_id: l.serie_id,
+                coefficient: Centiemes::depuis_centiemes(l.coefficient),
+            })
+            .collect::<Vec<_>>(),
+        c.serie_id,
+    );
+    let poids: BTreeMap<Uuid, Centiemes> = sqlx::query!(
+        r#"SELECT type_evaluation_id, (poids * 100)::int8 AS "poids!" FROM ponderation
+            WHERE calendrier_id = $1 AND deleted_at IS NULL"#,
+        c.calendrier_id
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|p| (p.type_evaluation_id, Centiemes::depuis_centiemes(p.poids)))
+    .collect();
+    let paliers: Vec<Palier> = sqlx::query!(
+        r#"SELECT code, libelle, (seuil_min * 100)::int8 AS "seuil!" FROM mention
+            WHERE actif AND deleted_at IS NULL ORDER BY ordre"#
+    )
+    .map(|m| Palier {
+        code: m.code,
+        libelle: m.libelle,
+        seuil_min: Centiemes::depuis_centiemes(m.seuil),
+    })
+    .fetch_all(&mut *cx)
+    .await?;
+
+    let eleves = sqlx::query!(
+        "SELECT i.id, e.nom, e.prenom, i.suffixe_homonyme
+           FROM inscription i JOIN eleve e ON e.id = i.eleve_id
+          WHERE i.classe_id = $1 AND i.statut = 'inscrit' AND i.deleted_at IS NULL
+          ORDER BY e.nom_recherche, i.suffixe_homonyme NULLS FIRST, i.id",
+        classe.0
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    let ids: Vec<Uuid> = eleves.iter().map(|e| e.id).collect();
+
+    // D33 : les notes de la chaîne d'inscriptions de l'année, rattachées à l'élève actuel.
+    let notes = sqlx::query!(
+        r#"WITH RECURSIVE chaine (racine, id) AS (
+               SELECT id, id FROM inscription WHERE id = ANY($1)
+               UNION ALL
+               SELECT c.racine, i.inscription_origine_id
+                 FROM chaine c JOIN inscription i ON i.id = c.id
+                WHERE i.inscription_origine_id IS NOT NULL
+           )
+           SELECT c.racine AS "racine!", n.statut, (n.valeur * 100)::int8 AS "valeur?",
+                  (e.note_sur * 100)::int8 AS "note_sur!", e.type_evaluation_id,
+                  e.compte_dans_moyenne, p.matiere_id
+             FROM chaine c
+             JOIN note n ON n.inscription_id = c.id AND n.deleted_at IS NULL
+             JOIN evaluation e ON e.id = n.evaluation_id AND e.deleted_at IS NULL
+             JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id
+             JOIN attribution a ON a.id = e.attribution_id
+             JOIN programme p ON p.id = a.programme_id
+            WHERE cp.periode_id = $2"#,
+        &ids,
+        c.periode_id
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    let mut par_eleve: BTreeMap<(Uuid, Uuid), Vec<NoteACompter>> = BTreeMap::new();
+    for n in notes {
+        par_eleve
+            .entry((n.racine, n.matiere_id))
+            .or_default()
+            .push(NoteACompter {
+                statut: n.statut.parse()?,
+                valeur: n.valeur.map(Centiemes::depuis_centiemes),
+                note_sur: Centiemes::depuis_centiemes(n.note_sur),
+                type_evaluation: n.type_evaluation_id,
+                compte: n.compte_dans_moyenne,
+            });
+    }
+    let manquantes: BTreeMap<Uuid, i64> = sqlx::query!(
+        r#"SELECT i.id, count(*) AS "n!"
+             FROM inscription i
+             JOIN evaluation e ON e.classe_id = i.classe_id AND e.calendrier_periode_id = $2
+                              AND e.deleted_at IS NULL
+            WHERE i.id = ANY($1) AND e.date >= i.date_entree
+              AND (i.date_sortie IS NULL OR e.date <= i.date_sortie)
+              AND NOT EXISTS (SELECT 1 FROM note n WHERE n.evaluation_id = e.id
+                                AND n.inscription_id = i.id AND n.deleted_at IS NULL)
+            GROUP BY i.id"#,
+        &ids,
+        periode.0
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|r| (r.id, r.n))
+    .collect();
+
+    let mut resultats: Vec<ResultatEleve> = eleves
+        .into_iter()
+        .map(|e| {
+            let matieres: Vec<ResultatMatiere> = programme
+                .iter()
+                .map(|l| {
+                    let m = par_eleve
+                        .get(&(e.id, l.matiere_id))
+                        .and_then(|notes| moyenne_de_la_matiere(notes, &poids, base));
+                    ResultatMatiere {
+                        matiere: l.matiere_id,
+                        programme: l.programme_id,
+                        matiere_libelle: libelles.get(&l.programme_id).cloned().unwrap_or_default(),
+                        coefficient: l.coefficient,
+                        moyenne_exacte: m,
+                        moyenne: m.map(arrondir),
+                        rang: None,
+                    }
+                })
+                .collect();
+            let g = moyenne_generale(
+                &matieres
+                    .iter()
+                    .map(|m| MoyenneDeMatiere {
+                        matiere: m.matiere,
+                        coefficient: m.coefficient,
+                        moyenne: m.moyenne_exacte,
+                    })
+                    .collect::<Vec<_>>(),
+            );
+            ResultatEleve {
+                inscription: e.id.into(),
+                nom: e.nom,
+                prenom: e.prenom,
+                suffixe_homonyme: e.suffixe_homonyme,
+                matieres,
+                moyenne_generale_exacte: g,
+                moyenne_generale: g.map(arrondir),
+                rang: None,
+                mention: mention_de(g, base, &paliers).map(|p| p.libelle.clone()),
+                notes_non_saisies: manquantes.get(&e.id).copied().unwrap_or(0) as u32,
+            }
+        })
+        .collect();
+
+    // D44 : rangs par classe, général et par matière.
+    let generaux = classer(
+        &resultats
+            .iter()
+            .map(|r| (r.inscription.0, r.moyenne_generale_exacte))
+            .collect::<Vec<_>>(),
+    );
+    let mut moyennes_matieres = BTreeMap::new();
+    for (rang_ligne, l) in programme.iter().enumerate() {
+        let valeurs: Vec<(Uuid, Option<f64>)> = resultats
+            .iter()
+            .map(|r| (r.inscription.0, r.matieres[rang_ligne].moyenne_exacte))
+            .collect();
+        let rangs = classer(&valeurs);
+        for r in &mut resultats {
+            r.matieres[rang_ligne].rang = rangs.get(&r.inscription.0).copied().flatten();
+        }
+        let resume = resumer_la_classe(&valeurs.iter().map(|v| v.1).collect::<Vec<_>>());
+        moyennes_matieres.insert(l.programme_id, resume.moyenne_classe.map(arrondir));
+    }
+    for r in &mut resultats {
+        r.rang = generaux.get(&r.inscription.0).copied().flatten();
+    }
+    let ResumeDeClasse {
+        effectif_classe,
+        moyenne_classe,
+        moyenne_max,
+        moyenne_min,
+    } = resumer_la_classe(
+        &resultats
+            .iter()
+            .map(|r| r.moyenne_generale_exacte)
+            .collect::<Vec<_>>(),
+    );
+    Ok(ResultatsDeClasse {
+        base_notation: base,
+        eleves: resultats,
+        effectif_classe,
+        moyenne_classe: moyenne_classe.map(arrondir),
+        moyenne_max: moyenne_max.map(arrondir),
+        moyenne_min: moyenne_min.map(arrondir),
+        moyennes_matieres,
+    })
+}
+
+/// Les moyennes de la classe à ce jour, calculées à la demande, jamais stockées (D29).
+/// **[HYPOTHÈSE]** Réservées à `evaluation.gerer_toutes`.
+pub async fn moyennes_provisoires(
+    pool: &PgPool,
+    ctx: &Contexte,
+    classe: ClasseId,
+    periode: CalendrierPeriodeId,
+) -> Result<ResultatsDeClasse, Erreur> {
+    let mut cx = pool.acquire().await?;
+    droits::de(&mut cx, ctx)
+        .await?
+        .exiger("evaluation.gerer_toutes")?;
+    resultats_de_la_classe(&mut cx, ctx, classe, periode).await
+}

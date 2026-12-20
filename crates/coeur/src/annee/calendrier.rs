@@ -92,6 +92,8 @@ pub async fn ouvrir_calendrier(
         )
         .execute(&mut *tx)
         .await?;
+        // D-021 : les poids des types d'évaluation suivent, comme la base de notation.
+        crate::evaluation::reconduire_ponderations(&mut tx, ctx, id.0, annee.0, cycle).await?;
         tx.commit().await?;
         Ok(id)
     })

@@ -1,0 +1,137 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id, e.version, e.calendrier_periode_id, m.libelle AS matiere,\n                  t.code AS type_code, e.libelle, e.date, (e.note_sur * 100)::int8 AS \"note_sur!\",\n                  e.compte_dans_moyenne, n.prenom || ' ' || n.nom AS \"auteur!\",\n                  (SELECT count(*) FROM note x\n                    WHERE x.evaluation_id = e.id AND x.deleted_at IS NULL) AS \"notes!\"\n             FROM evaluation e\n             JOIN attribution a ON a.id = e.attribution_id\n             JOIN programme p ON p.id = a.programme_id\n             JOIN matiere m ON m.id = p.matiere_id\n             JOIN type_evaluation t ON t.id = e.type_evaluation_id\n             JOIN enseignant n ON n.id = e.enseignant_id\n             JOIN enseignant actuel ON actuel.id = a.enseignant_id\n            WHERE e.classe_id = $1 AND e.ecole_id = $2 AND e.deleted_at IS NULL\n              AND ($3::uuid IS NULL OR e.calendrier_periode_id = $3)\n              AND ($4 OR actuel.utilisateur_id = $5)\n            ORDER BY e.date, m.libelle, e.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "calendrier_periode_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "calendrier_periode_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "type_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_evaluation",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "note_sur!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "compte_dans_moyenne",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "compte_dans_moyenne"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "auteur!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "notes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "579ec3a57d3ff080de18efc584189f8a301f8892301887b19e9305b34a272628"
+}

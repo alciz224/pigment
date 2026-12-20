@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.type_evaluation_id, (p.poids * 100)::int8 AS \"poids!\"\n             FROM ponderation p\n             JOIN type_evaluation t ON t.id = p.type_evaluation_id AND t.actif\n            WHERE p.deleted_at IS NULL\n              AND p.calendrier_id = (SELECT c.id FROM calendrier c\n                                       JOIN annee_scolaire a ON a.id = c.annee_scolaire_id\n                                      WHERE c.ecole_id = $1 AND c.cycle_id = $2\n                                        AND c.annee_scolaire_id <> $3 AND c.deleted_at IS NULL\n                                      ORDER BY a.date_debut DESC LIMIT 1)\n            ORDER BY p.type_evaluation_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "type_evaluation_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ponderation",
+            "name": "type_evaluation_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "poids!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "f003ab7856fba8d8cb421f0a8224ec48ed14c39a26e868291cc301da5c645792"
+}

@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ponderation (id, ecole_id, annee_scolaire_id, calendrier_id,\n                                      type_evaluation_id, poids, modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6::int8 / 100.0, $7, $8)\n             ON CONFLICT (calendrier_id, type_evaluation_id) WHERE deleted_at IS NULL\n               DO UPDATE SET poids = EXCLUDED.poids, modifie_par = EXCLUDED.modifie_par,\n                             appareil_id = EXCLUDED.appareil_id\n             RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ponderation",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2aa03e51223d29aadfa498a9b722060696f8c181d8076cdd4532e2d9b228dda4"
+}

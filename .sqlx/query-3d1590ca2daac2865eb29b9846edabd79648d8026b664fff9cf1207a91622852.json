@@ -1,0 +1,85 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.annee_scolaire_id, c.niveau_id, c.serie_id, k.id AS calendrier_id,\n                  (k.base_notation * 100)::int8 AS \"base!\", cp.periode_id\n             FROM classe c\n             JOIN calendrier k ON k.annee_scolaire_id = c.annee_scolaire_id AND k.cycle_id = c.cycle_id\n             JOIN calendrier_periode cp ON cp.calendrier_id = k.id AND cp.id = $3\n                                       AND cp.deleted_at IS NULL\n            WHERE c.id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "niveau_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "niveau_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "serie_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "serie_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "calendrier_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "calendrier",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "base!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "periode_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "periode_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "3d1590ca2daac2865eb29b9846edabd79648d8026b664fff9cf1207a91622852"
+}

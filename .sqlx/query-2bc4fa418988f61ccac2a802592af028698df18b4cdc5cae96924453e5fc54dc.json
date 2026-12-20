@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT cp.id, cp.calendrier_id, cp.cloturee FROM calendrier_periode cp\n               JOIN calendrier k ON k.id = cp.calendrier_id\n              WHERE k.annee_scolaire_id = $1 AND k.cycle_id = $2 AND cp.deleted_at IS NULL\n                AND $3 BETWEEN cp.date_debut AND cp.date_fin\n                FOR SHARE OF cp",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "calendrier_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "calendrier_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "cloturee",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "cloturee"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2bc4fa418988f61ccac2a802592af028698df18b4cdc5cae96924453e5fc54dc"
+}

@@ -420,3 +420,67 @@ Le logiciel **propose**, une personne décide : jamais de fusion automatique (D9
 - **[VALIDÉE le 2026-12-20]** `detacher_tuteur` (absent de la référence).
 - **[VALIDÉE le 2026-12-20]** `designer_contact_principal` en une opération (la référence dit « le changer
   d'abord » sans service dédié).
+
+## Tranche T2 — évaluations (module `coeur::evaluation`)
+
+Modèle : `DATA_MODEL.md` § 9 (D-021). Référence : `core/evaluation.py`, `core/moyennes.py`,
+`data/evaluation.py`.
+
+### Sous-étape E1 — pondérations, évaluations, notes
+
+#### `ponderer` — `calendrier.gerer` (D28)
+- Entrée : année, cycle (code), type d'évaluation (code), poids (« 2 », « 1,5 »).
+- Pose ou change le poids (une ligne par calendrier et type) ; année ouverte.
+- `retirer_ponderation` : refusé si une évaluation qui compte utilise ce type dans ce
+  calendrier (`PONDERATION_UTILISEE`).
+- Reconduction : `ouvrir_calendrier` recopie les poids du même cycle l'année précédente (D-021).
+
+#### `creer_evaluation` — `evaluation.gerer_siennes` ou `evaluation.gerer_toutes` (D30)
+- Entrée : attribution, type (code), libellé, date, note sur (« 20 »), compte dans la moyenne.
+- La **période se déduit de la date** (période du calendrier du cycle de la classe qui la
+  contient) **[ADAPTATION]** : la référence la demande en plus de la date, puis vérifie
+  qu'elles concordent. Sans période : `EVALUATION_HORS_PERIODE`.
+- Refus : période clôturée (`PERIODE_CLOTUREE`), type sans poids si l'évaluation compte
+  (`TYPE_NON_PONDERE`), « siennes » sur l'attribution d'un collègue (`INTERDIT`).
+- `enseignant_id` = enseignant **actuel** de l'attribution ; il ne change plus (D30).
+- **[ADAPTATION]** Aucune ligne « non saisie » n'est créée d'avance (la référence en crée une
+  par élève) : la feuille de notes liste les élèves de la classe, une note absente est « non
+  saisie ». Ainsi seule une vraie note empêche de refaire la répartition (D97).
+
+#### `modifier_evaluation`, `supprimer_evaluation`
+- Modifier (version) : libellé, date (dans la **même** période), note sur (pas en dessous
+  d'une note déjà saisie : `NOTE_HORS_BAREME`), compte dans la moyenne.
+- Supprimer : seulement sans note saisie (`EVALUATION_NOTEE`) ; suppression logique.
+
+#### `saisir_notes` — mêmes droits (D31, D32, D53, D54)
+- Entrée : évaluation, lignes `(inscription, statut, valeur, version attendue)`.
+- **Succès partiel** (référence : « on écrit ce qui est bon, et on rend les autres avec leur
+  motif ») : `Bilan { enregistrees, refus: [(inscription, code, message)] }`.
+- Par ligne : élève de la classe de l'évaluation (`ELEVE_AUTRE_CLASSE`), inscrit à la date
+  (`NOTE_HORS_INSCRIPTION`), valeur seulement si « notée », entre 0 et note sur
+  (`NOTE_HORS_BAREME`, `VALEUR_REQUISE`, `VALEUR_INTERDITE`) ; `absent_justifie` et
+  `dispense` refusés jusqu'à T4 (`JUSTIFICATION_INCONNUE`, `DISPENSE_INCONNUE`, D-021) ;
+  version différente (`MODIFIEE_ENTRE_TEMPS`) ; demande en double (`DEMANDE_EN_DOUBLE`).
+- « Non saisie » efface la note (suppression logique).
+- Période clôturée : tout est refusé (`PERIODE_CLOTUREE`), la réouverture viendra en E2.
+- Garanti par la base : valeur et statut cohérents, barème, classe, dates, période ouverte,
+  une seule note par élève et évaluation, justifications refusées.
+
+#### Répartition (complément)
+- Un élève qui a des notes dans sa classe ne se déplace plus ni ne se retire
+  (`INSCRIPTION_NOTEE`, D97) : le changement de classe avec notes viendra en E3. La base le
+  garantit (une inscription notée ne change ni de classe ni ne se supprime).
+- Une attribution qui a des évaluations ne se retire pas (`ATTRIBUTION_EVALUEE`) ; le
+  remplacement de l'enseignant reste permis.
+
+#### Lectures
+- `evaluations` (classe, période facultative) ; `feuille_de_notes` (élèves de la classe à
+  la date, notes et versions, ordre alphabétique) ; mêmes droits.
+- `moyennes_provisoires` (classe, période ; `evaluation.gerer_toutes`) : par élève, moyenne
+  de chaque matière, moyenne générale, rang, mention, et notes non saisies — calculées à la
+  demande, jamais stockées (D29). Les notes comptées sont celles de la chaîne d'inscriptions
+  de l'élève dans l'année (D33).
+
+#### Hypothèses E1
+- **[HYPOTHÈSE]** `moyennes_provisoires` réservées à `evaluation.gerer_toutes` ; l'enseignant
+  voit sa feuille de notes.

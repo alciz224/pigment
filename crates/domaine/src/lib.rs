@@ -8,6 +8,7 @@ pub mod connexion;
 pub mod doublons;
 pub mod droits;
 pub mod enums;
+pub mod evaluation;
 pub mod id;
 pub mod repartition;
 pub mod scolarite;

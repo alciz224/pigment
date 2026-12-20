@@ -47,6 +47,7 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         LienTutelle,
         NiveauDoublon,
         StatutDoublon,
+        StatutNote,
         TypeAppareil,
         PorteeRole,
         Portail,
