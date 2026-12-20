@@ -1,0 +1,37 @@
+#!/bin/bash
+# Démarrage d'une session Claude Code dans le cloud : PostgreSQL prêt, dépendances Rust
+# compilées, et rappel de la méthode du projet (CLAUDE.md).
+set -euo pipefail
+
+if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
+  exit 0
+fi
+
+cd "${CLAUDE_PROJECT_DIR:-.}"
+
+# PostgreSQL 16 et ses extensions (citext, btree_gist, pg_trgm sont dans contrib), seulement s'il manque.
+if ! dpkg -s postgresql-16 >/dev/null 2>&1; then
+  apt-get update
+  DEBIAN_FRONTEND=noninteractive apt-get install -y postgresql-16 postgresql-contrib-16
+fi
+
+# Compilation des dépendances et des tests, seulement si le verrou Cargo ou la chaîne a changé.
+hashes=target/.session-start.sha256
+if ! sha256sum --check --status "$hashes" 2>/dev/null; then
+  rm -f "$hashes"
+  cargo test --workspace --no-run --quiet
+  sha256sum .claude/hooks/session-start.sh Cargo.toml Cargo.lock rust-toolchain.toml crates/*/Cargo.toml > "$hashes" || rm -f "$hashes"
+fi
+
+# À chaque session : la base démarre (le conteneur peut l'avoir arrêtée) et .env existe.
+./scripts/dev-db.sh
+
+if [ -n "${CLAUDE_ENV_FILE:-}" ] && [ -f .env ]; then
+  grep -E '^(DATABASE_URL|TEST_DATABASE_URL|RUST_LOG)=' .env | sed 's/^/export /' >> "$CLAUDE_ENV_FILE"
+fi
+
+cat <<'MSG'
+Rappel (CLAUDE.md) : lire docs/PROGRESS.md (état, prochaine tâche) puis docs/DECISIONS.md.
+Référence métier : alciz224/scolaire-guinee (règles métier seulement, D-007) — skill /reference.
+Skills du projet : /tranche-service, /nouvelle-table, /reference, /fin-etape.
+MSG

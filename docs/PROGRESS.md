@@ -69,6 +69,12 @@
   `affecter`, `retirer_affectation`, `ajuster_permission`, `annuler_ajustement`.
 - 59 tests réussis (dont 11 sur ces services, 2 de concurrence), clippy et formatage vérifiés.
 
+## Outillage de session (2026-12-20)
+- Hook de démarrage cloud (`.claude/hooks/session-start.sh`) : installe PostgreSQL 16 s'il manque,
+  compile dépendances et tests seulement si `Cargo.lock` ou un manifeste a changé, démarre la base,
+  exporte `DATABASE_URL`, rappelle la méthode. Synchrone.
+- Skills : `/tranche-service`, `/nouvelle-table`, `/reference`, `/fin-etape` (voir `CLAUDE.md`).
+
 ## Problèmes connus
 - Le conteneur peut arrêter PostgreSQL : relancer `./scripts/dev-db.sh` (vu le 2026-12-20).
 - Pas encore de rejeu automatique sur interblocage (ARCHITECTURE.md § 3.2) : prévu en 6b.

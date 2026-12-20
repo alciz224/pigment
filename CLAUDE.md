@@ -5,7 +5,8 @@ graphique** dans cette phase. Une application desktop viendra plus tard et
 consommera le moteur ; elle ne contiendra aucune règle métier.
 
 ## Au début de chaque session
-1. Lancer `./scripts/dev-db.sh` (démarre PostgreSQL, crée les bases si besoin).
+1. Lancer `./scripts/dev-db.sh` (démarre PostgreSQL, crée les bases si besoin). Dans le cloud,
+   le hook `.claude/hooks/session-start.sh` le fait automatiquement.
 2. Lire `docs/PROGRESS.md` (état, prochaine tâche) puis `docs/DECISIONS.md`.
 3. Référence métier : le dépôt `alciz224/scolaire-guinee` (à attacher à la session),
    surtout `docs/modele-donnees.md` et ses décisions D01…D178. On y reprend les règles
@@ -32,6 +33,12 @@ Pas d'abstraction (trait de repository, etc.) sans besoin réel.
 - Pas d'écrasement d'historique : transferts, changements de classe, corrections = opérations tracées.
 - Montants en GNF stockés en entiers (`BIGINT`), jamais en flottants.
 - Toute opération multi-tables est atomique (transaction).
+
+## Skills du projet (`.claude/skills/`)
+- `/tranche-service` : implémenter des services de bout en bout (spécification → code → tests → contre-épreuve).
+- `/nouvelle-table` : toute migration (conventions, contraintes nommées et traduites, portée).
+- `/reference` : consulter scolaire-guinee (métier seulement, décisions citées, hypothèses marquées).
+- `/fin-etape` : vérifications, documents, commit, push, compte rendu.
 
 ## Méthode
 - Travail par phases (voir `docs/PROGRESS.md`) et par tranches de modules.
