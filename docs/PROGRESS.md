@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **En cours** : 6a, 6b, T1 (organisation de l’année, scolarité S1 à S3) et T2 (évaluations E1 à E3) terminées (2026-12-21), compilées et testées |
+| 6 | Services et selectors | **En cours** : 6a, 6b, T1 (organisation de l’année, scolarité S1 à S3) T2 (évaluations E1 à E3) et T3 Y1 (paquets de synchronisation) terminées (2026-12-21), compilées et testées |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -98,6 +98,18 @@
   `retirer_attribution`, et les lectures. Garde `ROLE_ENSEIGNANT_LIE` (validée).
 - 93 tests (23 ajoutés), 6 contre-épreuves de T1. D-017.
 
+## Fait (tranche T3 synchronisation, sous-étape Y1 : paquets et application) — compilé et testé
+- D-024 validée. Migration `commun/20261221090000_synchro.sql` : `etat_synchro` (où en est la
+  réception de chaque partenaire) et `conflit_sync` (refus et divergences, avec les deux copies).
+- `domaine::synchro::decider` : créer, ignorer, remplacer, remplacer avec trace, refuser (tables
+  sensibles).
+- Crate `synchro` : `preparer_paquet` (lignes entières lues par le journal, parents pas encore
+  partis ajoutés, parents d'abord), `appliquer` (une transaction par lot, mode réplique, point de
+  reprise par ligne, sens et école propriétaire contrôlés, unicités en attente réessayées),
+  `synchroniser` (par lots, reprend là où la réception en est).
+- `scripts/dev-db.sh` donne au rôle `school` le droit de passer en mode réplique.
+- 8 tests d'intégration (deux bases : école et cloud), 5 contre-épreuves.
+
 ## Fait (tranche T2 évaluations, sous-étape E3 : fin d'année) — compilé et testé
 - Migration `commun/20261220091100_fin_annee.sql` : `decision_fin_annee` (une par inscription,
   moyenne, rang et base figés, niveau et série suivants contrôlés) ; année clôturée : seule
@@ -175,6 +187,12 @@
   (« aissatou » ne trouve pas « Aïssatou ») ; à revoir avec S3 (clé de recherche des tuteurs).
 - Retrait d'un cycle et suppression d'un calendrier : pas encore de service.
 - Une réouverture de période ne signale pas encore les décisions de fin d'année à revoir (E3).
+- Synchronisation : deux lignes qui échangent leurs noms (unicité croisée) restent en attente
+  toutes les deux ; la résolution des conflits viendra en Y3 (D38).
+- Le cloud ne journalise pas les lignes reçues (pas d'écho) : la restauration d'une école (Y2)
+  lira les tables, pas le journal du cloud.
+- L'installation réelle d'un serveur devra donner au rôle de la base le droit
+  `SET ON PARAMETER session_replication_role` (Y2 ; fait par `dev-db.sh` en développement).
 - Le conteneur est éphémère : relancer `./scripts/dev-db.sh` à chaque session
   (et réinstaller sqlx-cli si le script de setup de l'environnement n'est pas en place).
 
@@ -183,5 +201,5 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**T3 — Synchronisation** (feuille de route de `DOMAIN.md`) : faire valider le modèle D-024,
-puis sous-étape **Y1** (paquets et application d'une base à l'autre).
+**T3 — Synchronisation, sous-étape Y2** : liaison école ↔ cloud (clé de liaison, T15), routes
+HTTP, fichier sur clé USB, restauration d'une école depuis le cloud (D-024, point 1).

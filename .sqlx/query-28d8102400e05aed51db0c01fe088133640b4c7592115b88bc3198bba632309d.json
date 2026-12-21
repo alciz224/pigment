@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT dernier_recu FROM etat_synchro WHERE partenaire_id = $1 AND deleted_at IS NULL\n           FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "dernier_recu",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "etat_synchro",
+            "name": "dernier_recu"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "28d8102400e05aed51db0c01fe088133640b4c7592115b88bc3198bba632309d"
+}

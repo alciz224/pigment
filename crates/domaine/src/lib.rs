@@ -12,6 +12,7 @@ pub mod evaluation;
 pub mod id;
 pub mod repartition;
 pub mod scolarite;
+pub mod synchro;
 pub mod texte;
 pub mod valeurs;
 

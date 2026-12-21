@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT e.relname::text AS \"enfant!\", a.attname::text AS \"colonne!\",\n                      p.relname::text AS \"parent!\"\n                 FROM pg_constraint c\n                 JOIN pg_class e ON e.oid = c.conrelid\n                 JOIN pg_class p ON p.oid = c.confrelid\n                 CROSS JOIN LATERAL unnest(c.conkey, c.confkey) AS k (cle_enfant, cle_parent)\n                 JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.cle_enfant\n                 JOIN pg_attribute ap ON ap.attrelid = c.confrelid AND ap.attnum = k.cle_parent\n                WHERE c.contype = 'f' AND ap.attname = 'id'\n                  AND c.connamespace = 'public'::regnamespace\n                ORDER BY 1, 2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "enfant!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "colonne!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "parent!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "ab23f694bdf5ddfe0446be5192a198e29b7719acc35100b5ef632fa2f4514705"
+}

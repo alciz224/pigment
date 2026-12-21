@@ -1014,6 +1014,18 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "NIVEAU_SUIVANT_REQUIS",
         "Un élève admis passe dans un niveau : l'indiquer.",
     ),
+    exact(
+        "etat_synchro_partenaire_unique",
+        Integrite,
+        "ETAT_SYNCHRO_EN_DOUBLE",
+        "État de synchronisation en double.",
+    ),
+    exact(
+        "conflit_sync_resolution_coherente",
+        Integrite,
+        "CONFLIT_INCOHERENT",
+        "Conflit incohérent : un auteur sans date de résolution.",
+    ),
     // --- Règles par suffixe (conventions de nommage des migrations)
     suffixe(
         "_version_positive",

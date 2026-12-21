@@ -50,6 +50,8 @@ use Presence::*;
 pub const TABLES: &[Table] = &[
     // Infrastructure
     t("journal_modification", Locale, Partout),
+    t("etat_synchro", Locale, Partout),
+    t("conflit_sync", Locale, Partout),
     t("installation", Locale, EcoleSeulement),
     // Référentiels nationaux
     t("region", Nationale, Partout),

@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT table_name AS \"table!\", column_name AS \"colonne!\"\n                 FROM information_schema.columns\n                WHERE table_schema = 'public' AND is_generated = 'NEVER'\n                  AND identity_generation IS DISTINCT FROM 'ALWAYS'\n                ORDER BY table_name, ordinal_position",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "table!",
+        "type_info": "Name",
+        "origin": {
+          "Table": {
+            "table": "information_schema.columns",
+            "name": "table_name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "colonne!",
+        "type_info": "Name",
+        "origin": {
+          "Table": {
+            "table": "information_schema.columns",
+            "name": "column_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "667784f2aa6d9b7d2e41cd48ab1f24d0002d33f65a35660e4ea1d1e419fd6e1d"
+}

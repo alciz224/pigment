@@ -284,7 +284,7 @@ Choix faits faute de règle :
 7. Niveau scolaire (répartition) : trois groupes, moins de 50 %, 50 à 70 %, 70 % et plus de
    la base, sur la dernière décision de l'élève dans l'école.
 
-## D-024 · 2026-12-21 · PROPOSÉE (à valider) — modèle de T3 (synchronisation)
+## D-024 · 2026-12-21 · VALIDÉE (2026-12-21) — modèle de T3 (synchronisation)
 Règles reprises : D36, D37, D38, D39, D173, D174 ; section 11 du modèle ; T12, T15, T17, T18 de
 l'architecture de la référence ; nos D-004, D-005, D-006, D-009 (Q1, Q2) et le journal K12.
 1. **Trois sous-étapes.** **Y1** : paquets et application (le moteur seul, d'une base à
@@ -317,6 +317,14 @@ l'architecture de la référence ; nos D-004, D-005, D-006, D-009 (Q1, Q2) et le
 7. **Livrable de Y1** : une école travaille une semaine hors ligne (des centaines
    d'écritures), puis se synchronise par lots : le cloud a exactement les mêmes lignes ; un
    lot renvoyé ne crée ni doublon ni conflit ; un envoi coupé reprend où il s'est arrêté.
+8. **Précisions de mise en œuvre (Y1, 2026-12-21).** **[HYPOTHÈSE]** L'état du **récepteur**
+   (`etat_synchro.dernier_recu`) fait foi : l'émetteur lui demande où il en est et part de là ;
+   un lot qui laisserait un trou est refusé entier (`LOT_DISCONTINU`). Chaque ligne part telle
+   qu'elle est au moment de l'envoi, à la place de sa dernière modification. Une ligne bloquée
+   par une unicité (l'obstacle part peut-être dans un lot suivant) est mise en attente et
+   réessayée à chaque lot, puis levée seule. Deux copies qui ne diffèrent que par leurs dates
+   de tenue (`created_at`, `updated_at`) ont le même contenu (deux chargements d'un même
+   référentiel).
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

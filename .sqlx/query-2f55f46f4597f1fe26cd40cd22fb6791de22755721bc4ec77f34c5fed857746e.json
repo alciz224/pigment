@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT table_nom, ligne_id FROM conflit_sync\n              WHERE partenaire_id = $1 AND statut = 'levee' AND resolu_le = now()",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "table_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "table_nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ligne_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "ligne_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "2f55f46f4597f1fe26cd40cd22fb6791de22755721bc4ec77f34c5fed857746e"
+}

@@ -1,0 +1,49 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT j.table_nom, j.ligne_id, max(j.seq) AS \"seq!\"\n                 FROM journal_modification j\n                 JOIN unnest($1::text[], $2::uuid[]) AS c (table_nom, ligne_id)\n                   ON c.table_nom = j.table_nom AND c.ligne_id = j.ligne_id\n                WHERE j.seq IS NOT NULL\n                GROUP BY j.table_nom, j.ligne_id\n               HAVING max(j.seq) > $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "table_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "journal_modification",
+            "name": "table_nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ligne_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "journal_modification",
+            "name": "ligne_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "seq!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "UuidArray",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "13791223d84485302dbf0f18471b169e27e7154f1fc13f08f81d5a61f64a4f96"
+}

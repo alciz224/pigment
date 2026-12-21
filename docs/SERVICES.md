@@ -636,3 +636,44 @@ donc les saisies en cours, et les saisies suivantes voient la période clôturé
 - `reinscrire` : chaque élève dans sa propre transaction (celle d'`inscrire`) ; refus en plus
   `DEMANDE_EN_DOUBLE`, `INTROUVABLE` (pas inscrit en fin d'année précédente).
 
+## Tranche T3 — synchronisation (crate `synchro`, D-024)
+
+### Sous-étape Y1 — paquets et application (d'une base à l'autre)
+Reprend D36, D37, D38, D39, la section 11 et T12 de la référence. Pas de permission : Y1 est le
+moteur seul ; la liaison authentifiée (qui est le partenaire) vient en Y2 (T15).
+
+**`preparer_paquet(source, emetteur, sens, depuis, limite) -> Paquet`** (lecture seule,
+transaction `REPEATABLE READ` : une image cohérente).
+- Lit au plus `limite` modifications du journal après `depuis` (numéro donné à la validation,
+  K12) ; `jusqu_a` = le dernier numéro lu.
+- Garde les tables qui circulent dans ce sens (portée : école, école-année et globales vers le
+  haut ; nationales vers le bas) ; une ligne modifiée plusieurs fois part une fois, **telle
+  qu'elle est maintenant**, à la place de sa dernière modification.
+- Ajoute les parents pas encore partis (modifiés après `jusqu_a`) ; ordre : parents d'abord
+  (tri topologique des clés étrangères lu dans le catalogue), puis numéro.
+
+**`appliquer(cible, partenaire, paquet) -> Rapport`** (une transaction par lot).
+- Refus du lot entier : `PAQUET_D_UN_AUTRE` (émetteur ou sens différent du partenaire),
+  `LOT_DISCONTINU` (le lot commence après `dernier_recu` : il manque un lot).
+- Mode réplique (`SET LOCAL session_replication_role = replica`) : ni déclencheurs (métier,
+  colonnes communes, journal) ni clés étrangères ; restent CHECK, unicités, exclusions.
+- Par ligne, dans un point de reprise : table qui circule dans ce sens, sinon refus `sens` ;
+  venant d'une école, ligne à elle (`ecole.id` ou `ecole_id`), sinon refus `sens` ; identifiant
+  et version cohérents, sinon `invalide`. Puis `domaine::synchro::decider` : créer, ignorer
+  (même contenu, version pas plus haute), remplacer (version plus haute, même par saut),
+  remplacer avec trace (`garde_recue`, l'ancienne copie gardée), refuser (table sensible :
+  `version`, `en_attente`).
+- Écriture par `jsonb_populate_record`, sur les colonnes connues des deux côtés (T12).
+- Unicité ou exclusion violée : `unicite`, `en_attente`, réessayée à chaque lot jusqu'à ce
+  qu'un tour ne lève plus rien (`levee`) ; une copie plus récente qui passe lève l'attente.
+  Autre valeur refusée par la base : `invalide`, `refusee`.
+- Un refus déjà tracé (même ligne, motif, statut, non tranché) est mis à jour, pas dédoublé.
+- `dernier_recu` = max(ancien, `jusqu_a`) ; ne recule jamais.
+
+**`synchroniser(source, emetteur, cible, limite) -> Bilan`** : demande à la cible où elle en
+est, prépare, applique, recommence jusqu'au paquet vide.
+
+Hypothèses et adaptations : **[ADAPTATION]** mode réplique (D-024, point 4) ; version plus
+haute acceptée par saut (point 5). **[HYPOTHÈSE]** état du récepteur qui fait foi ; unicités
+en attente ; dates de tenue hors de la comparaison du contenu (point 8). Limite connue : deux
+lignes qui échangent une valeur unique restent en attente (résolution en Y3).

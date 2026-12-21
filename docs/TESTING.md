@@ -21,11 +21,13 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à T2 évaluations E3) — 189 tests, tous réussis le 2026-12-21
+## Tests en place (phases 4 à T3 synchronisation Y1) — 198 tests, tous réussis le 2026-12-21
 
 | Fichier | Ce qui est vérifié |
 |---|---|
 | `coeur/src/erreur.rs` (3) | Traduction exacte avant suffixe ; message technique sans détail ; familles et codes |
+| `domaine/synchro` (1) | Décision par ligne : inconnue, renvoyée, plus haute (même par saut), divergente ordinaire ou sensible |
+| `synchro/tests/synchro.rs` (8) | Deux bases (école et cloud créé à côté) : **une semaine hors ligne** (plus de 200 écritures) en lots de 7, **toutes les tables montantes identiques**, aucun écho dans le journal du cloud, puis plus aucun lot, puis la suite seule ; **lot renvoyé** : tout ignoré, aucun conflit ; **envoi coupé** : lot qui laisse un trou refusé (`LOT_DISCONTINU`), reprise au lot perdu ; **sens** (D39) : ligne d'une autre école, référentiel monté par l'école, table locale, ligne d'école descendue par le cloud refusés et tracés, paquet usurpé ou à contresens refusé entier ; **divergence** : note (sensible) en attente avec les deux copies, tuteur remplacé avec l'ancienne copie gardée, version plus haute qui passe ensuite ; **unicité d'ordre** levée seule ; **référentiels descendus** sans trace pour les copies identiques ; **écritures pendant la synchro** (3 tours) : rien de perdu |
 | `domaine/evaluation` (+2) | Proposition de décision (examen, moitié de la base au centième, sans moyenne) ; groupes de niveau (50 %, 70 %) |
 | `domaine/repartition` (+1) | Critères `niveau_melanger` (forts séparés) et `niveau_regrouper` (classes de niveau) |
 | `coeur/tests/fin_annee.rs` (5) | Moyenne et rang annuels, proposition « attente d'examen » en CM2 ; refus ligne par ligne (autre classe, redoublement hors niveau, admis au même niveau, niveau inconnu, série requise, version, doublon) ; valeurs figées et auteur ; clôture refusée (périodes, décisions manquantes) puis faite ; année clôturée : seule l'attente d'examen se tranche ; garde-fous de la base ; décisions à revoir après réouverture ; **concurrence** : deux décisions simultanées (8 tours, décalages de 0 à 3 ms), décision pendant la clôture de l'année (8 tours) |
@@ -84,6 +86,13 @@ ligne au chargement, deux tests de `referentiels.rs` **échouent**.
   deux d'écart (test des effectifs égaux) ;
 - sans le verrou des classes dans `placer_plusieurs`, deux homonymes placés en même temps
   restent tous deux sans numéro (3 fois sur 3).
+
+**Contre-épreuves de Y1 (faites le 2026-12-21) :**
+- sans le mode réplique : 6 tests sur 8 échouent ;
+- sans la comparaison du contenu : 4 échouent (lot renvoyé, référentiels, semaine, écritures pendant) ;
+- sans le réessai des unicités : `une_unicite_d_ordre_se_leve_seule` échoue ;
+- sans le refus des lots discontinus : `un_envoi_coupe_reprend_ou_il_s_est_arrete` échoue ;
+- sans le contrôle de l'école propriétaire : `chaque_bout_n_ecrit_que_dans_son_sens` échoue.
 
 **Contre-épreuves de E3 (faites le 2026-12-21) :**
 - sans `ON CONFLICT … DO NOTHING` à l'insertion d'une décision, deux décisions simultanées font

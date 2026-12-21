@@ -40,6 +40,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 35. Test de concurrence : faire partir **chaque côté le premier** selon les tours, et vérifier (une fois, à la main) que chaque issue se produit ; sinon la course n'est jamais jouée. Quand l'action ne se répète pas (clôture), la rejouer par un cycle (réouverture puis fermeture). (E-048)
 36. Les décalages d'un test de concurrence restent **plus courts que le service** (0 à 5 ms) : à 10 ms, un service rapide a fini avant que l'autre parte. (E-051)
 37. Une clippy `type_complexity` dans un test : nommer le tuple par un `type`. (E-050)
+38. Deux appels de service en parallèle dans un test : `tokio::join!`, pas `tokio::spawn` (« Send n'est pas assez général »). (E-054)
+39. Synchronisation : une copie en attente est **dépassée** dès qu'une copie plus récente de la même ligne passe ; sinon, réessayée, elle écrase la nouvelle. (E-055)
 
 ## Journal
 
@@ -338,3 +340,27 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : l'aide de test sautait le passage `en_cours` ; la classe exige le calendrier du cycle ; le contrôle de la date passe avant celui des notes.
 - Correction : `cloturer_d_office` démarre l'année d'abord ; calendrier ouvert dans la nouvelle année ; attente corrigée.
 - Parade : règle 30 et E-049 : un état de test se construit par les mêmes passages que le vrai ; relire l'ordre des contrôles du service avant d'écrire l'attente.
+
+### E-053 · 2026-12-21 · Base · Mode réplique refusé
+- Symptôme : `permission denied to set parameter "session_replication_role"` pour le rôle `school`.
+- Cause : paramètre réservé au superutilisateur, sauf droit donné.
+- Correction : `GRANT SET ON PARAMETER session_replication_role TO school` dans `scripts/dev-db.sh`.
+- Parade : tout droit que le moteur demande à la base est donné par le script d'installation, et noté pour l'installation réelle (Y2).
+
+### E-054 · 2026-12-21 · Rust · Futur de service lancé par `tokio::spawn`
+- Symptôme : `implementation of Send is not general enough` sur un test qui écrit pendant la synchronisation.
+- Cause : le futur d'un service (fermeture asynchrone de `rejouer`) n'est pas `Send` pour toute durée de vie.
+- Correction : `tokio::join!` de la synchronisation et de l'écrivain.
+- Parade : règle 38.
+
+### E-055 · 2026-12-21 · Conception · Copie ancienne rejouée par-dessus une nouvelle
+- Symptôme (relu avant les tests) : une ligne mise en attente pour unicité, puis reçue plus récente et appliquée, aurait été réessayée avec l'ancienne copie, qui l'aurait écrasée (table ordinaire : la reçue gagne).
+- Cause : le réessai ne savait pas qu'une copie plus récente était passée.
+- Correction : quand une ligne passe, ses attentes d'unicité sont levées comme dépassées.
+- Parade : règle 39.
+
+### E-056 · 2026-12-21 · Tests · Données et attentes de test
+- Symptôme : `tuteur_telephone_format` refusé ; premier lot de 50 sans aucune ligne créée.
+- Cause : téléphone écrit sans `+224` ; les premières écritures du journal de l'école sont les référentiels, qui ne montent pas.
+- Correction : `+224622123456` ; lot complet.
+- Parade : relire la contrainte avant d'écrire une donnée de test ; un lot compte les modifications du journal, pas les lignes envoyées.

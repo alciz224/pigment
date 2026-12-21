@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO conflit_sync (id, partenaire_id, table_nom, ligne_id, motif, version_envoyee,\n                                       version_locale, donnees_envoyees, donnees_locales, statut, message)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Text",
+        "Int8",
+        "Int8",
+        "Jsonb",
+        "Jsonb",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a3bcf78e689965ff328657b05ea09e9ff63b8b6bfb9e63ae08b90531cf54e624"
+}

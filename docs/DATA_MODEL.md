@@ -692,3 +692,14 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
   classe, une période ouverte ou rouverte, une décision manquante ; lu après le verrou de la
   ligne de l'année (les écritures annuelles la tiennent en partage).
 - Portée : école-année, envoyée partout.
+
+### Mise en œuvre de Y1 (migration `commun/20261221090000_synchro.sql`)
+- `etat_synchro` (portée locale) : `partenaire_id` (école, ou identifiant nul pour le cloud),
+  `dernier_recu` (≥ 0), `recu_le` ; un seul état vivant par partenaire
+  (`etat_synchro_partenaire_unique`).
+- `conflit_sync` (portée locale) : partenaire, appareil source (Y3), table, ligne, motif
+  (`version`, `unicite`, `sens`, `invalide`), versions et copies envoyée et locale, statut
+  (`en_attente`, `levee`, `garde_recue`, `refusee`, puis `garde_locale`, `garde_envoyee` en Y3),
+  message, résolution (`conflit_sync_resolution_coherente` : pas d'auteur sans date). Index
+  partiel des attentes par partenaire et motif.
+- Les deux tables existent dans chaque base et ne circulent jamais.

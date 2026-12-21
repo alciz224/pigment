@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE conflit_sync SET donnees_envoyees = $4, version_envoyee = $5, version_locale = $6,\n                donnees_locales = $7, message = $8, updated_at = now()\n          WHERE partenaire_id = $1 AND table_nom = $2 AND ligne_id = $3 AND motif = $9\n            AND statut = $10 AND resolu_le IS NULL AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Jsonb",
+        "Int8",
+        "Int8",
+        "Jsonb",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5efe99a8df9b6b716e34b1b563511354833be7d797d0caa5cb08df40d00ff64e"
+}

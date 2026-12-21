@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE conflit_sync SET statut = 'levee', resolu_le = now(), updated_at = now(),\n                        message = 'Levé seul : l''obstacle est parti avec un lot suivant.'\n                  WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a923570088fe544a4194ff2890d84cb5df8ffbc05a4ff6c6d1bc001fa594478c"
+}

@@ -23,6 +23,10 @@ psql_admin() { su postgres -c "psql -v ON_ERROR_STOP=1 -tAc \"$1\""; }
 if [ "$(psql_admin "SELECT 1 FROM pg_roles WHERE rolname='${DB_USER}'")" != "1" ]; then
   psql_admin "CREATE ROLE ${DB_USER} WITH LOGIN PASSWORD '${DB_PASS}' CREATEDB"
 fi
+# D-024 (4) : la réception d'une synchronisation recopie les lignes en mode « réplique »
+# (déclencheurs et clés étrangères suspendus). PostgreSQL 16 réserve ce réglage au
+# superutilisateur ; il se délègue une fois au rôle de l'application.
+psql_admin "GRANT SET ON PARAMETER session_replication_role TO ${DB_USER}" >/dev/null
 for db in school_dev school_test; do
   if [ "$(psql_admin "SELECT 1 FROM pg_database WHERE datname='${db}'")" != "1" ]; then
     psql_admin "CREATE DATABASE ${db} OWNER ${DB_USER}"

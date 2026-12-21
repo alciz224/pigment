@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO etat_synchro (id, partenaire_id) VALUES ($1, $2)\n         ON CONFLICT (partenaire_id) WHERE deleted_at IS NULL DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "efe3990e6e48d1615d977346c07b4710c7c47e04d5a038f76a5c5ddb2ce1ff4b"
+}

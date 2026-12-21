@@ -1,0 +1,507 @@
+//! Appliquer un paquet reçu (section 11 de la référence, D37, D38, D39 ; D-024).
+//!
+//! **Recevoir = recopier** (D-024, point 4) : la transaction passe en mode « réplique » ; les
+//! déclencheurs métier, ceux des colonnes communes et du journal, et les clés étrangères ne
+//! jouent pas. La ligne est écrite telle que l'émetteur, seul écrivain, l'a (même version,
+//! mêmes dates). Restent les contraintes de la ligne elle-même (CHECK, unicités, exclusions).
+//!
+//! Le paquet entier passe dans une seule transaction, avec l'avancée de `etat_synchro` : un
+//! lot à moitié appliqué n'existe pas, et un lot renvoyé ne change rien.
+
+use std::collections::BTreeSet;
+
+use domaine::synchro::{Issue, decider};
+use sqlx::{PgConnection, PgPool};
+use uuid::Uuid;
+
+use crate::catalogue::{Catalogue, circule};
+use crate::{Ligne, Paquet, Partenaire};
+
+/// Une ligne qui n'est pas passée.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Refus {
+    pub table: String,
+    pub id: Uuid,
+    pub motif: &'static str,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct Rapport {
+    pub creees: u32,
+    pub remplacees: u32,
+    pub ignorees: u32,
+    /// Écrites par-dessus une copie divergente, l'ancienne gardée dans `conflit_sync`.
+    pub tracees: u32,
+    /// Bloquées par une unicité, puis passées quand un lot suivant a levé l'obstacle.
+    pub levees: u32,
+    pub refus: Vec<Refus>,
+}
+
+impl Rapport {
+    pub(crate) fn cumuler(&mut self, r: Rapport) {
+        self.creees += r.creees;
+        self.remplacees += r.remplacees;
+        self.ignorees += r.ignorees;
+        self.tracees += r.tracees;
+        self.levees += r.levees;
+        self.refus.extend(r.refus);
+    }
+}
+
+/// Le dernier numéro du journal de `partenaire` déjà appliqué ici (zéro au début).
+pub async fn dernier_recu(pool: &PgPool, partenaire: Partenaire) -> Result<i64, coeur::Erreur> {
+    Ok(sqlx::query_scalar!(
+        "SELECT dernier_recu FROM etat_synchro WHERE partenaire_id = $1 AND deleted_at IS NULL",
+        partenaire.id()
+    )
+    .fetch_optional(pool)
+    .await?
+    .unwrap_or(0))
+}
+
+/// Ce qu'il advient d'une ligne.
+enum Sort {
+    Creee,
+    Remplacee,
+    Tracee,
+    Ignoree,
+    /// Refus, avec le motif et le statut du conflit tracé.
+    Refusee {
+        motif: &'static str,
+        statut: &'static str,
+        message: String,
+    },
+}
+
+/// Recopie le paquet de `partenaire`. Refuse le paquet entier s'il ne vient pas de lui, n'est
+/// pas dans son sens, ou laisse un trou après ce qui a déjà été reçu.
+pub async fn appliquer(
+    pool: &PgPool,
+    partenaire: Partenaire,
+    paquet: &Paquet,
+) -> Result<Rapport, coeur::Erreur> {
+    if paquet.emetteur != partenaire.id() || paquet.sens != partenaire.sens() {
+        return Err(coeur::Erreur::metier(
+            "PAQUET_D_UN_AUTRE",
+            "Ce paquet ne vient pas de ce partenaire, ou pas dans ce sens.",
+        ));
+    }
+    let mut tx = pool.begin().await?;
+    sqlx::query("SET LOCAL session_replication_role = replica")
+        .execute(&mut *tx)
+        .await?;
+    // L'état du partenaire, verrouillé : deux réceptions du même partenaire passent l'une
+    // après l'autre.
+    sqlx::query!(
+        "INSERT INTO etat_synchro (id, partenaire_id) VALUES ($1, $2)
+         ON CONFLICT (partenaire_id) WHERE deleted_at IS NULL DO NOTHING",
+        Uuid::now_v7(),
+        partenaire.id()
+    )
+    .execute(&mut *tx)
+    .await?;
+    let deja = sqlx::query_scalar!(
+        "SELECT dernier_recu FROM etat_synchro WHERE partenaire_id = $1 AND deleted_at IS NULL
+           FOR UPDATE",
+        partenaire.id()
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if paquet.depuis > deja {
+        return Err(coeur::Erreur::metier(
+            "LOT_DISCONTINU",
+            format!(
+                "Ce lot commence après le numéro {} alors que la réception en est au numéro {deja} : il manque un lot.",
+                paquet.depuis
+            ),
+        ));
+    }
+    let catalogue = Catalogue::lire(&mut tx).await?;
+    let mut rapport = Rapport::default();
+
+    // Les unicités bloquées par un lot précédent : réessayées d'abord, puis à la fin du lot
+    // (l'obstacle a pu partir dans ce lot-ci).
+    let mut deja_vues = BTreeSet::new();
+    for l in &paquet.lignes {
+        if !deja_vues.insert((l.table.as_str(), l.id)) {
+            continue;
+        }
+        let sort = recopier(&mut tx, &catalogue, partenaire, l).await?;
+        if !matches!(sort, Sort::Refusee { .. }) {
+            // Une copie plus récente est passée : l'ancienne, bloquée par une unicité, ne doit
+            // plus être rejouée par-dessus.
+            sqlx::query!(
+                "UPDATE conflit_sync SET statut = 'levee', resolu_le = now(), updated_at = now(),
+                        message = 'Dépassé : une copie plus récente de la ligne est passée.'
+                  WHERE partenaire_id = $1 AND table_nom = $2 AND ligne_id = $3
+                    AND motif = 'unicite' AND statut = 'en_attente'",
+                partenaire.id(),
+                l.table,
+                l.id
+            )
+            .execute(&mut *tx)
+            .await?;
+        }
+        match sort {
+            Sort::Creee => rapport.creees += 1,
+            Sort::Remplacee => rapport.remplacees += 1,
+            Sort::Tracee => rapport.tracees += 1,
+            Sort::Ignoree => rapport.ignorees += 1,
+            Sort::Refusee {
+                motif,
+                statut,
+                message,
+            } => {
+                tracer(&mut tx, partenaire, l, motif, statut, &message).await?;
+                rapport.refus.push(Refus {
+                    table: l.table.clone(),
+                    id: l.id,
+                    motif,
+                    message,
+                });
+            }
+        }
+    }
+    rapport.levees = reessayer_les_unicites(&mut tx, &catalogue, partenaire).await?;
+    // Un refus levé dans ce même lot ne compte plus comme refus.
+    if rapport.levees > 0 {
+        let levees: BTreeSet<(String, Uuid)> = sqlx::query!(
+            "SELECT table_nom, ligne_id FROM conflit_sync
+              WHERE partenaire_id = $1 AND statut = 'levee' AND resolu_le = now()",
+            partenaire.id()
+        )
+        .fetch_all(&mut *tx)
+        .await?
+        .into_iter()
+        .map(|r| (r.table_nom, r.ligne_id))
+        .collect();
+        rapport
+            .refus
+            .retain(|r| !levees.contains(&(r.table.clone(), r.id)));
+    }
+
+    sqlx::query!(
+        "UPDATE etat_synchro SET dernier_recu = greatest(dernier_recu, $2), recu_le = now(),
+                                 updated_at = now()
+          WHERE partenaire_id = $1 AND deleted_at IS NULL",
+        partenaire.id(),
+        paquet.jusqu_a
+    )
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(rapport)
+}
+
+/// Les unicités en attente de ce partenaire, réessayées dans l'ordre où elles sont arrivées.
+async fn reessayer_les_unicites(
+    tx: &mut PgConnection,
+    catalogue: &Catalogue,
+    partenaire: Partenaire,
+) -> Result<u32, coeur::Erreur> {
+    // Jusqu'à ce qu'un tour ne lève plus rien : une ligne levée peut libérer la suivante.
+    let mut levees = 0;
+    loop {
+        let tour = un_tour(tx, catalogue, partenaire).await?;
+        if tour == 0 {
+            return Ok(levees);
+        }
+        levees += tour;
+    }
+}
+
+async fn un_tour(
+    tx: &mut PgConnection,
+    catalogue: &Catalogue,
+    partenaire: Partenaire,
+) -> Result<u32, coeur::Erreur> {
+    let attente = sqlx::query!(
+        "SELECT id, table_nom, ligne_id, version_envoyee, donnees_envoyees FROM conflit_sync
+          WHERE partenaire_id = $1 AND motif = 'unicite' AND statut = 'en_attente'
+          ORDER BY created_at, id",
+        partenaire.id()
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let mut levees = 0;
+    for c in attente {
+        let l = Ligne {
+            table: c.table_nom,
+            id: c.ligne_id,
+            version: c.version_envoyee.unwrap_or(1),
+            colonnes: c.donnees_envoyees,
+        };
+        let passe = !matches!(
+            recopier(tx, catalogue, partenaire, &l).await?,
+            Sort::Refusee { .. }
+        );
+        if passe {
+            sqlx::query!(
+                "UPDATE conflit_sync SET statut = 'levee', resolu_le = now(), updated_at = now(),
+                        message = 'Levé seul : l''obstacle est parti avec un lot suivant.'
+                  WHERE id = $1",
+                c.id
+            )
+            .execute(&mut *tx)
+            .await?;
+            levees += 1;
+        }
+    }
+    Ok(levees)
+}
+
+/// Décide et écrit une ligne, dans un point de reprise : une ligne refusée par la base
+/// n'emporte pas le lot.
+async fn recopier(
+    tx: &mut PgConnection,
+    catalogue: &Catalogue,
+    partenaire: Partenaire,
+    l: &Ligne,
+) -> Result<Sort, coeur::Erreur> {
+    let refus = |motif, statut, message: &str| Sort::Refusee {
+        motif,
+        statut,
+        message: message.to_owned(),
+    };
+    // Le nom de table vient de dehors : il doit être déclaré et circuler dans ce sens.
+    if !circule(&l.table, partenaire.sens()) {
+        return Ok(refus(
+            "sens",
+            "refusee",
+            "Cette table ne circule pas dans ce sens (D39).",
+        ));
+    }
+    let Some(colonnes) = catalogue.colonnes.get(&l.table) else {
+        return Ok(refus("sens", "refusee", "Table inconnue ici."));
+    };
+    let Some(objet) = l.colonnes.as_object() else {
+        return Ok(refus("invalide", "refusee", "Ligne illisible."));
+    };
+    let id_recu = objet
+        .get("id")
+        .and_then(|v| v.as_str())
+        .and_then(|v| v.parse::<Uuid>().ok());
+    let version_recue = objet.get("version").and_then(|v| v.as_i64());
+    if id_recu != Some(l.id) || version_recue != Some(l.version) {
+        return Ok(refus(
+            "invalide",
+            "refusee",
+            "Identifiant ou version incohérents.",
+        ));
+    }
+    // D39 : une école n'écrit que ses propres lignes.
+    if let Partenaire::Ecole(ecole) = partenaire {
+        let ecole = ecole.0.to_string();
+        let a_lui = if l.table == "ecole" {
+            l.id.to_string() == ecole
+        } else {
+            match objet.get("ecole_id") {
+                Some(v) => v.as_str() == Some(ecole.as_str()),
+                // Une table globale (élève, utilisateur) : connue de plusieurs écoles.
+                None => true,
+            }
+        };
+        if !a_lui {
+            return Ok(refus(
+                "sens",
+                "refusee",
+                "Cette ligne appartient à une autre école.",
+            ));
+        }
+    }
+
+    let table = &l.table;
+    let existante: Option<(i64, serde_json::Value)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT t.version, to_jsonb(t) FROM \"{table}\" t WHERE t.id = $1 FOR UPDATE"
+    )))
+    .bind(l.id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    // Même contenu : mêmes valeurs sur les colonnes connues des deux côtés, dates de tenue
+    // mises à part (deux chargements d'un même référentiel ne sont pas deux versions).
+    let meme_contenu = existante.as_ref().is_some_and(|(_, locale)| {
+        objet
+            .iter()
+            .filter(|(k, _)| !matches!(k.as_str(), "created_at" | "updated_at"))
+            .all(|(k, v)| locale.get(k).is_none_or(|lv| lv == v))
+    });
+    let issue = decider(
+        table,
+        l.version,
+        existante.as_ref().map(|(v, _)| *v),
+        meme_contenu,
+    );
+    if issue == Issue::Ignorer {
+        return Ok(Sort::Ignoree);
+    }
+    if issue == Issue::Refuser {
+        return Ok(refus(
+            "version",
+            "en_attente",
+            &format!(
+                "Table sensible : la version reçue ({}) ne dépasse pas celle d'ici ({}) ; à trancher par un directeur ou un censeur (D38).",
+                l.version,
+                existante.as_ref().map_or(0, |(v, _)| *v)
+            ),
+        ));
+    }
+
+    // T12 : seules les colonnes connues des deux côtés s'écrivent ; une colonne absente garde
+    // sa valeur (ou son défaut).
+    let mut ecrites: Vec<&str> = colonnes
+        .iter()
+        .map(String::as_str)
+        .filter(|c| objet.contains_key(*c))
+        .collect();
+    let liste = |cs: &[&str]| {
+        cs.iter()
+            .map(|c| format!("\"{c}\""))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let sql = if existante.is_none() {
+        let cs = liste(&ecrites);
+        format!(
+            "INSERT INTO \"{table}\" ({cs}) SELECT {cs} FROM jsonb_populate_record(NULL::\"{table}\", $1)"
+        )
+    } else {
+        ecrites.retain(|c| *c != "id");
+        let cs = liste(&ecrites);
+        format!(
+            "UPDATE \"{table}\" SET ({cs}) = (SELECT {cs} FROM jsonb_populate_record(NULL::\"{table}\", $1)) WHERE id = $2"
+        )
+    };
+    sqlx::query("SAVEPOINT ligne").execute(&mut *tx).await?;
+    let ecrit = sqlx::query(sqlx::AssertSqlSafe(sql))
+        .bind(&l.colonnes)
+        .bind(l.id)
+        .execute(&mut *tx)
+        .await;
+    match ecrit {
+        Ok(_) => {
+            sqlx::query("RELEASE SAVEPOINT ligne")
+                .execute(&mut *tx)
+                .await?;
+        }
+        Err(e) => {
+            let code = e
+                .as_database_error()
+                .and_then(|d| d.code().map(|c| c.into_owned()));
+            let Some(code) = code else {
+                return Err(e.into());
+            };
+            sqlx::query("ROLLBACK TO SAVEPOINT ligne")
+                .execute(&mut *tx)
+                .await?;
+            let detail = e
+                .as_database_error()
+                .map(|d| d.message().to_owned())
+                .unwrap_or_default();
+            return Ok(match code.as_str() {
+                // Une autre ligne tient la place ; un lot suivant peut la libérer.
+                "23505" | "23P01" => refus(
+                    "unicite",
+                    "en_attente",
+                    &format!("Unicité : {detail}. Réessayée à chaque lot."),
+                ),
+                c if c.starts_with("22") || c.starts_with("23") => refus(
+                    "invalide",
+                    "refusee",
+                    &format!("Valeur refusée : {detail}."),
+                ),
+                _ => return Err(e.into()),
+            });
+        }
+    }
+    if issue == Issue::RemplacerAvecTrace {
+        // Garder l'ancienne valeur pour contrôle (la reçue a gagné).
+        let (v, ancienne) = existante.unwrap_or((0, serde_json::Value::Null));
+        sqlx::query!(
+            "INSERT INTO conflit_sync (id, partenaire_id, table_nom, ligne_id, motif, version_envoyee,
+                                       version_locale, donnees_envoyees, donnees_locales, statut, message)
+             VALUES ($1, $2, $3, $4, 'version', $5, $6, $7, $8, 'garde_recue',
+                     'La copie reçue est en retard ou diverge : elle a été appliquée, l''ancienne valeur est gardée.')",
+            Uuid::now_v7(),
+            partenaire.id(),
+            table,
+            l.id,
+            l.version,
+            v,
+            l.colonnes,
+            ancienne
+        )
+        .execute(&mut *tx)
+        .await?;
+        return Ok(Sort::Tracee);
+    }
+    Ok(match issue {
+        Issue::Creer => Sort::Creee,
+        _ => Sort::Remplacee,
+    })
+}
+
+/// Garde la trace d'un refus, avec de quoi le trancher. Un refus déjà tracé pour la même ligne,
+/// le même motif et le même statut, non tranché, est mis à jour au lieu d'être dédoublé (un lot
+/// renvoyé ne crée pas de conflit de plus).
+async fn tracer(
+    tx: &mut PgConnection,
+    partenaire: Partenaire,
+    l: &Ligne,
+    motif: &str,
+    statut: &str,
+    message: &str,
+) -> Result<(), coeur::Erreur> {
+    let table = &l.table;
+    let locale: Option<(i64, serde_json::Value)> = if circule(table, partenaire.sens()) {
+        sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT t.version, to_jsonb(t) FROM \"{table}\" t WHERE t.id = $1"
+        )))
+        .bind(l.id)
+        .fetch_optional(&mut *tx)
+        .await?
+    } else {
+        None
+    };
+    let (version_locale, donnees_locales) = locale.unzip();
+    let maj = sqlx::query!(
+        "UPDATE conflit_sync SET donnees_envoyees = $4, version_envoyee = $5, version_locale = $6,
+                donnees_locales = $7, message = $8, updated_at = now()
+          WHERE partenaire_id = $1 AND table_nom = $2 AND ligne_id = $3 AND motif = $9
+            AND statut = $10 AND resolu_le IS NULL AND deleted_at IS NULL",
+        partenaire.id(),
+        table,
+        l.id,
+        l.colonnes,
+        l.version,
+        version_locale,
+        donnees_locales,
+        message,
+        motif,
+        statut
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if maj == 0 {
+        sqlx::query!(
+            "INSERT INTO conflit_sync (id, partenaire_id, table_nom, ligne_id, motif, version_envoyee,
+                                       version_locale, donnees_envoyees, donnees_locales, statut, message)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+            Uuid::now_v7(),
+            partenaire.id(),
+            table,
+            l.id,
+            motif,
+            l.version,
+            version_locale,
+            l.colonnes,
+            donnees_locales,
+            statut,
+            message
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    Ok(())
+}
