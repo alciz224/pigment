@@ -9,10 +9,51 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **En cours** : 6a, 6b, T1 (organisation de l’année, scolarité S1 à S3) T2 (évaluations E1 à E3) et T3 Y1-Y3 (synchronisation : paquets, liaison, transport, restauration, appareils et gestes) terminées (2026-12-21), compilées et testées |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous), compilées et testées ; manque à T1 l'import des élèves (Q5) ; T4 à T7 suivront, chacune par les phases 2 à 7 |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
+
+## Bilan de la phase 6 pour les tranches T0 à T3 (2026-12-21)
+
+**Livrables de la feuille de route (`DOMAIN.md` § 9), vérifiés par des tests :**
+
+| Tranche | Livrable | État |
+|---|---|---|
+| T0 Socle | Une école s'installe, son directeur se connecte, les référentiels sont chargés | Fait |
+| T1 Année et scolarité | L'école ouvre son année, inscrit et répartit ses élèves, connaît ses effectifs | Fait, **sauf l'import Excel/CSV des élèves** (Q5, validé en D-009, jamais codé) |
+| T2 Évaluations | Des bulletins justes, figés, reproductibles ; fin d'année ; clôture | Fait |
+| T3 Synchronisation | Une école hors ligne une semaine se resynchronise sans perte ni doublon ; clé USB ; restauration ; téléphones | Fait (moteur ; l'application mobile n'est pas commencée) |
+
+**En chiffres :** 62 tables, 23 migrations, environ 180 services et lectures (crates `coeur`
+et `synchro`), 217 tests (PostgreSQL réel, concurrence comprise), une contre-épreuve pour
+chaque protection importante, 61 erreurs inscrites au registre (42 règles tirées), 26
+décisions (D-001 à D-026).
+
+**Ce qui tient bien :** les invariants sont dans PostgreSQL (contraintes nommées et traduites
+en messages) ; chaque service est une transaction qui recalcule les droits ; l'école ne voit
+jamais `ecole_id` (il vient de l'installation, pas de la requête) ; rien n'est effacé ; la
+synchronisation est rejouable et tracée ; depuis E-060, tout service peut être servi par HTTP.
+
+**Ce qui reste ouvert dans T0 à T3 :**
+1. Import Excel/CSV des élèves (Q5) : contrôle de tout le fichier, rapport ligne par ligne,
+   puis import en une transaction.
+2. Conflits école ↔ cloud (`conflit_sync`) : pas encore de service pour les consulter et les
+   trancher (ceux des téléphones le sont).
+3. Recherche de tuteurs insensible aux accents (clé de recherche, comme pour les élèves).
+4. Retrait d'un cycle, suppression d'un calendrier : pas de service.
+5. Exploitation (phase 8) : droit de mode réplique au rôle de la base, ménage des jetons
+   expirés, tirage des téléphones plus rapide après une remise à zéro.
+6. Pas de route HTTP ni de commande pour `lier_au_cloud` et `inscrire_appareil` (il faut une
+   session de direction : viendront avec l'interface, phase 9) ; les services sont testés.
+
+**Décisions encore en attente** (`DECISIONS.md`) : opérateur du cloud (réseau d'un promoteur
+ou écoles indépendantes), technologie du bureau (Tauri envisagé), comptes élèves et parents
+(T6).
+
+**Suite proposée :** fermer T1 par l'import des élèves (petit, règle déjà validée), puis
+**T4 Assiduité** (appels, absences, retards, justifications, dispenses, jours sans cours) :
+c'est le premier module fait pour le téléphone, qui s'appuie sur les gestes de Y3.
 
 ## Fait (phase 0)
 - Ancien projet pigment retiré (reste sur `main` et dans l'historique).
@@ -208,12 +249,9 @@
 
 ## Problèmes connus
 - Le conteneur peut arrêter PostgreSQL : relancer `./scripts/dev-db.sh` (vu le 2026-12-20).
-- La clôture d'une année ne contrôle pas encore les décisions de fin d'année (T2, E3).
-- Une inscription notée ne change plus de classe : le changement de classe en cours d'année avec notes viendra en E3 (inscription liée).
 - Recherche de tuteurs : sans accents côté saisie, mais les noms en base gardent les leurs
-  (« aissatou » ne trouve pas « Aïssatou ») ; à revoir avec S3 (clé de recherche des tuteurs).
+  (« aissatou » ne trouve pas « Aïssatou ») ; clé de recherche des tuteurs à ajouter.
 - Retrait d'un cycle et suppression d'un calendrier : pas encore de service.
-- Une réouverture de période ne signale pas encore les décisions de fin d'année à revoir (E3).
 - Synchronisation : deux lignes qui échangent leurs noms (unicité croisée) restent en attente
   toutes les deux ; Y3 tranche les conflits de **gestes** d'appareils (D38) ; les conflits
   école ↔ cloud de `conflit_sync` n'ont pas encore de service de résolution.
@@ -238,6 +276,5 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-Clôture de la phase 6 : bilan des tranches T1 à T3 (ce qui reste des modules du catalogue :
-vie scolaire, finances ; résolution des conflits école ↔ cloud), puis choix de la suite avec le
-porteur du projet.
+Import Excel/CSV des élèves (Q5, fin de T1), puis T4 Assiduité (phase 2 : modélisation de
+M7, à partir de la référence) — sous réserve de l'accord du porteur du projet.

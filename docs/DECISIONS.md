@@ -359,7 +359,7 @@ réseau ou clé USB), D39, 0.1.9 de la référence (à quelle école est une lig
    `hmac`, `hex` ; `axum` dans `synchro` pour que les routes se testent sans lancer
    l'exécutable. `sha2`, `hmac`, `hex` et `ring` étaient déjà dans `Cargo.lock`.
 
-## D-026 · 2026-12-21 · VALIDÉE (point 3 par le porteur du projet ; le reste délégué) — Y3 : appareils, gestes, conflits
+## D-026 · 2026-12-21 · VALIDÉE (point 3 par le porteur du projet ; hypothèses validées le 2026-12-21 : session de 30 jours, écart d'horloge de 5 minutes, remise à zéro quand le périmètre change, nouvelle clé qui ferme les sessions) — Y3 : appareils, gestes, conflits
 Règles reprises : T17 (lignes et gestes ; la file part avant le tirage ; un refus est gardé
 avec son motif), D38 (conflits des tables sensibles tranchés par `conflit.resoudre`), D173 (un
 téléphone, une école à la fois ; l'identité de l'école, pas son adresse), D174 (heure de
