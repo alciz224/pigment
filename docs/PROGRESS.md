@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **En cours** : 6a, 6b, T1 (organisation de l’année, scolarité S1 à S3) T2 (évaluations E1 à E3) et T3 Y1 (paquets de synchronisation) terminées (2026-12-21), compilées et testées |
+| 6 | Services et selectors | **En cours** : 6a, 6b, T1 (organisation de l’année, scolarité S1 à S3) T2 (évaluations E1 à E3) et T3 Y1-Y2 (synchronisation : paquets, liaison, transport, restauration) terminées (2026-12-21), compilées et testées |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -97,6 +97,19 @@
   `poser/modifier/retirer_programme`, `creer/modifier_classe`, `attribuer`,
   `retirer_attribution`, et les lectures. Garde `ROLE_ENSEIGNANT_LIE` (validée).
 - 93 tests (23 ajoutés), 6 contre-épreuves de T1. D-017.
+
+## Fait (tranche T3 synchronisation, sous-étape Y2 : liaison, transport, restauration) — compilé et testé
+- D-025 (choix techniques) : clé de liaison (T15) montrée une fois, empreinte seule au cloud,
+  jeton d'une heure ; une clé ne vaut que pour l'école de son premier dépôt.
+- Migrations : `cloud/…_liaison_ecole.sql` (`liaison_ecole`, `jeton_liaison`),
+  `ecole/…_liaison_cloud.sql`, `commun/…_accuse.sql` (`dernier_accuse`, tables locales hors du
+  journal).
+- `synchro::http` (routes du cloud), `synchro::client` (monter, descendre, restaurer),
+  `synchro::fichier` (clé USB, signature HMAC), `synchro::restauration`, `synchro::liaison`.
+- Commandes : `serveur-cloud declarer-ecole | remplacer-cle | revoquer-liaison |
+  deposer-fichier | exporter-fichier`, `serveur-ecole synchroniser | exporter-fichier |
+  importer-fichier | restaurer`.
+- 10 tests (cloud en service sur un port local, trois bases), 6 contre-épreuves.
 
 ## Fait (tranche T3 synchronisation, sous-étape Y1 : paquets et application) — compilé et testé
 - D-024 validée. Migration `commun/20261221090000_synchro.sql` : `etat_synchro` (où en est la
@@ -189,10 +202,13 @@
 - Une réouverture de période ne signale pas encore les décisions de fin d'année à revoir (E3).
 - Synchronisation : deux lignes qui échangent leurs noms (unicité croisée) restent en attente
   toutes les deux ; la résolution des conflits viendra en Y3 (D38).
-- Le cloud ne journalise pas les lignes reçues (pas d'écho) : la restauration d'une école (Y2)
-  lira les tables, pas le journal du cloud.
 - L'installation réelle d'un serveur devra donner au rôle de la base le droit
-  `SET ON PARAMETER session_replication_role` (Y2 ; fait par `dev-db.sh` en développement).
+  `SET ON PARAMETER session_replication_role` (fait par `dev-db.sh` en développement ; script
+  d'installation en phase 8).
+- Les jetons de liaison expirés restent en base (pas de suppression physique) : un ménage
+  périodique (marquage `deleted_at`) viendra avec l'exploitation du cloud.
+- Pas encore de route HTTP côté école pour `lier_au_cloud` (les routes d'école viendront avec
+  l'interface) ; le service existe et est testé.
 - Le conteneur est éphémère : relancer `./scripts/dev-db.sh` à chaque session
   (et réinstaller sqlx-cli si le script de setup de l'environnement n'est pas en place).
 
@@ -201,5 +217,6 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**T3 — Synchronisation, sous-étape Y2** : liaison école ↔ cloud (clé de liaison, T15), routes
-HTTP, fichier sur clé USB, restauration d'une école depuis le cloud (D-024, point 1).
+**T3 — Synchronisation, sous-étape Y3** : appareils et téléphones (gestes rejoués avec clé
+d'idempotence, T17 ; tirage par appareil ; heure du téléphone, D174 ; résolution des conflits
+par un directeur ou un censeur, D38) (D-024, point 1).

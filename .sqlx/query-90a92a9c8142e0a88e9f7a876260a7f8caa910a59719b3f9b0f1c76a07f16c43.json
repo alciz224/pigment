@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO liaison_ecole (id, nom_declare, empreinte_cle, ecole_id) VALUES ($1, $2, $3, $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "90a92a9c8142e0a88e9f7a876260a7f8caa910a59719b3f9b0f1c76a07f16c43"
+}

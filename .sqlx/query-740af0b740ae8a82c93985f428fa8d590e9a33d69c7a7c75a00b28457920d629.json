@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT empreinte_cle FROM liaison_ecole\n          WHERE ecole_id = $1 AND actif AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "empreinte_cle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "liaison_ecole",
+            "name": "empreinte_cle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "740af0b740ae8a82c93985f428fa8d590e9a33d69c7a7c75a00b28457920d629"
+}

@@ -677,3 +677,33 @@ Hypothèses et adaptations : **[ADAPTATION]** mode réplique (D-024, point 4) ; 
 haute acceptée par saut (point 5). **[HYPOTHÈSE]** état du récepteur qui fait foi ; unicités
 en attente ; dates de tenue hors de la comparaison du contenu (point 8). Limite connue : deux
 lignes qui échangent une valeur unique restent en attente (résolution en Y3).
+
+### Sous-étape Y2 — liaison, transport, restauration (D-025)
+**Au cloud** (opérateur de la plateforme, hors permission d'école : **[HYPOTHÈSE]** l'outil
+d'administration de la plateforme n'existe pas encore ; sous-commandes de `serveur-cloud`).
+- `declarer_ecole(nom) -> {liaison, cle}` : clé de 64 caractères montrée une fois ; empreinte
+  SHA-256 gardée. `revoquer_liaison(liaison)` : la clé et ses jetons ne servent plus.
+- `ouvrir_jeton(cle) -> {jeton, valable_secondes}` (une heure). Refus : `CLE_INCONNUE`,
+  `CLE_REVOQUEE`. `reconnaitre_jeton(jeton)` : `JETON_INVALIDE` (inconnu, expiré, clé révoquée).
+- `rattacher(liaison, ecole)` au premier dépôt ; ensuite `AUTRE_ECOLE` pour toute autre ;
+  `LIAISON_DEJA_ACTIVE` si l'école a encore une autre clé en service.
+- Routes : `POST /sync/jeton`, `GET /sync/etat`, `POST /sync/versement`,
+  `GET /sync/modifications`, `GET /sync/restauration`, `POST /sync/fichier`.
+
+**À l'école.**
+- `lier_au_cloud(ctx, adresse, cle)` — permission `appareil.gerer` **[HYPOTHÈSE]** ; adresse
+  `http(s)://…`, clé de 64 caractères hexadécimaux (`CLE_MAL_FORMEE`, `ADRESSE_INVALIDE`) ;
+  remplace la liaison précédente.
+- `ClientCloud::monter` / `descendre` / `synchroniser` : par lots, sans session de personne ;
+  `PAS_DE_LIAISON` si l'école n'est pas liée ; panne réseau = erreur technique, rien de perdu
+  (la reprise part de l'état du cloud).
+- Fichier : `exporter_vers_le_cloud` (depuis `dernier_accuse`), `deposer_fichier` (au cloud),
+  `exporter_vers_l_ecole` (au cloud), `importer_du_cloud` (à l'école). `FICHIER_ALTERE` si la
+  signature ne correspond pas ; `FICHIER_INCONNU` si aucune clé du cloud ne le signe.
+- `restaurer(base vierge, adresse, cle)` : `DEJA_INSTALLE` si la machine sert déjà une école ;
+  `RIEN_A_RESTAURER` si la clé n'a encore rien déposé. Pages de lignes recopiées (mode réplique,
+  lignes de cette école seulement), puis en une transaction : ancien serveur désactivé, nouvel
+  appareil serveur (code `SRV2`, `SRV3`… : D148, un code n'est jamais réutilisé), installation,
+  compteurs de matricule recalculés, numéro du journal porté après celui du cloud, liaison
+  enregistrée. Enfin, descente des référentiels.
+

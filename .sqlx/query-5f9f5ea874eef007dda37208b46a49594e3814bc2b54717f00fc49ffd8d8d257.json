@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT dernier_accuse FROM etat_synchro WHERE partenaire_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "dernier_accuse",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "etat_synchro",
+            "name": "dernier_accuse"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5f9f5ea874eef007dda37208b46a49594e3814bc2b54717f00fc49ffd8d8d257"
+}

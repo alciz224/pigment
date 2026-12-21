@@ -15,18 +15,20 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::catalogue::{Catalogue, circule};
-use crate::{Ligne, Paquet, Partenaire};
+use domaine::id::EcoleId;
+
+use crate::{Ligne, Paquet, Partenaire, Sens};
 
 /// Une ligne qui n'est pas passée.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Refus {
     pub table: String,
     pub id: Uuid,
-    pub motif: &'static str,
+    pub motif: String,
     pub message: String,
 }
 
-#[derive(Debug, Clone, Default, serde::Serialize)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct Rapport {
     pub creees: u32,
     pub remplacees: u32,
@@ -58,6 +60,98 @@ pub async fn dernier_recu(pool: &PgPool, partenaire: Partenaire) -> Result<i64, 
     .fetch_optional(pool)
     .await?
     .unwrap_or(0))
+}
+
+/// Note ce que `partenaire` dit avoir reçu d'ici (sa réponse, ou l'accusé d'un fichier).
+/// Ne recule jamais.
+pub async fn noter_accuse(
+    pool: &PgPool,
+    partenaire: Partenaire,
+    accuse: i64,
+) -> Result<(), coeur::Erreur> {
+    sqlx::query!(
+        "INSERT INTO etat_synchro (id, partenaire_id, dernier_accuse, accuse_le)
+         VALUES ($1, $2, $3, now())
+         ON CONFLICT (partenaire_id) WHERE deleted_at IS NULL
+         DO UPDATE SET dernier_accuse = greatest(etat_synchro.dernier_accuse, EXCLUDED.dernier_accuse),
+                       accuse_le = now(), updated_at = now()",
+        Uuid::now_v7(),
+        partenaire.id(),
+        accuse
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Ce que `partenaire` a confirmé avoir reçu d'ici (zéro au début).
+pub async fn dernier_accuse(pool: &PgPool, partenaire: Partenaire) -> Result<i64, coeur::Erreur> {
+    Ok(sqlx::query_scalar!(
+        "SELECT dernier_accuse FROM etat_synchro WHERE partenaire_id = $1 AND deleted_at IS NULL",
+        partenaire.id()
+    )
+    .fetch_optional(pool)
+    .await?
+    .unwrap_or(0))
+}
+
+/// Ce qu'une ligne reçue doit respecter : le sens où sa table circule, et l'école à qui elle
+/// doit être (D39). Les conflits sont tracés au nom du partenaire.
+#[derive(Debug, Clone, Copy)]
+struct Regle {
+    partenaire: Partenaire,
+    sens: Sens,
+    proprietaire: Option<EcoleId>,
+}
+
+impl Regle {
+    fn de(partenaire: Partenaire) -> Regle {
+        Regle {
+            partenaire,
+            sens: partenaire.sens(),
+            proprietaire: match partenaire {
+                Partenaire::Ecole(e) => Some(e),
+                Partenaire::Cloud => None,
+            },
+        }
+    }
+}
+
+/// Recopie, dans une base vierge, les lignes d'une école rendues par le cloud (Y2,
+/// restauration) : les tables qui montent, et seulement les lignes de cette école.
+pub(crate) async fn recopier_restauration(
+    cx: &mut PgConnection,
+    ecole: EcoleId,
+    lignes: &[Ligne],
+) -> Result<Rapport, coeur::Erreur> {
+    sqlx::query("SET LOCAL session_replication_role = replica")
+        .execute(&mut *cx)
+        .await?;
+    let catalogue = Catalogue::lire(cx).await?;
+    let regle = Regle {
+        partenaire: Partenaire::Cloud,
+        sens: Sens::Montant,
+        proprietaire: Some(ecole),
+    };
+    let mut rapport = Rapport::default();
+    for l in lignes {
+        match recopier(cx, &catalogue, regle, l).await? {
+            Sort::Creee => rapport.creees += 1,
+            Sort::Remplacee => rapport.remplacees += 1,
+            Sort::Tracee => rapport.tracees += 1,
+            Sort::Ignoree => rapport.ignorees += 1,
+            Sort::Refusee { motif, message, .. } => rapport.refus.push(Refus {
+                table: l.table.clone(),
+                id: l.id,
+                motif: motif.to_owned(),
+                message,
+            }),
+        }
+    }
+    sqlx::query("SET LOCAL session_replication_role = origin")
+        .execute(&mut *cx)
+        .await?;
+    Ok(rapport)
 }
 
 /// Ce qu'il advient d'une ligne.
@@ -118,6 +212,7 @@ pub async fn appliquer(
         ));
     }
     let catalogue = Catalogue::lire(&mut tx).await?;
+    let regle = Regle::de(partenaire);
     let mut rapport = Rapport::default();
 
     // Les unicités bloquées par un lot précédent : réessayées d'abord, puis à la fin du lot
@@ -127,7 +222,7 @@ pub async fn appliquer(
         if !deja_vues.insert((l.table.as_str(), l.id)) {
             continue;
         }
-        let sort = recopier(&mut tx, &catalogue, partenaire, l).await?;
+        let sort = recopier(&mut tx, &catalogue, regle, l).await?;
         if !matches!(sort, Sort::Refusee { .. }) {
             // Une copie plus récente est passée : l'ancienne, bloquée par une unicité, ne doit
             // plus être rejouée par-dessus.
@@ -153,17 +248,17 @@ pub async fn appliquer(
                 statut,
                 message,
             } => {
-                tracer(&mut tx, partenaire, l, motif, statut, &message).await?;
+                tracer(&mut tx, regle, l, motif, statut, &message).await?;
                 rapport.refus.push(Refus {
                     table: l.table.clone(),
                     id: l.id,
-                    motif,
+                    motif: motif.to_owned(),
                     message,
                 });
             }
         }
     }
-    rapport.levees = reessayer_les_unicites(&mut tx, &catalogue, partenaire).await?;
+    rapport.levees = reessayer_les_unicites(&mut tx, &catalogue, regle).await?;
     // Un refus levé dans ce même lot ne compte plus comme refus.
     if rapport.levees > 0 {
         let levees: BTreeSet<(String, Uuid)> = sqlx::query!(
@@ -198,12 +293,12 @@ pub async fn appliquer(
 async fn reessayer_les_unicites(
     tx: &mut PgConnection,
     catalogue: &Catalogue,
-    partenaire: Partenaire,
+    regle: Regle,
 ) -> Result<u32, coeur::Erreur> {
     // Jusqu'à ce qu'un tour ne lève plus rien : une ligne levée peut libérer la suivante.
     let mut levees = 0;
     loop {
-        let tour = un_tour(tx, catalogue, partenaire).await?;
+        let tour = un_tour(tx, catalogue, regle).await?;
         if tour == 0 {
             return Ok(levees);
         }
@@ -214,13 +309,13 @@ async fn reessayer_les_unicites(
 async fn un_tour(
     tx: &mut PgConnection,
     catalogue: &Catalogue,
-    partenaire: Partenaire,
+    regle: Regle,
 ) -> Result<u32, coeur::Erreur> {
     let attente = sqlx::query!(
         "SELECT id, table_nom, ligne_id, version_envoyee, donnees_envoyees FROM conflit_sync
           WHERE partenaire_id = $1 AND motif = 'unicite' AND statut = 'en_attente'
           ORDER BY created_at, id",
-        partenaire.id()
+        regle.partenaire.id()
     )
     .fetch_all(&mut *tx)
     .await?;
@@ -233,7 +328,7 @@ async fn un_tour(
             colonnes: c.donnees_envoyees,
         };
         let passe = !matches!(
-            recopier(tx, catalogue, partenaire, &l).await?,
+            recopier(tx, catalogue, regle, &l).await?,
             Sort::Refusee { .. }
         );
         if passe {
@@ -256,7 +351,7 @@ async fn un_tour(
 async fn recopier(
     tx: &mut PgConnection,
     catalogue: &Catalogue,
-    partenaire: Partenaire,
+    regle: Regle,
     l: &Ligne,
 ) -> Result<Sort, coeur::Erreur> {
     let refus = |motif, statut, message: &str| Sort::Refusee {
@@ -265,7 +360,7 @@ async fn recopier(
         message: message.to_owned(),
     };
     // Le nom de table vient de dehors : il doit être déclaré et circuler dans ce sens.
-    if !circule(&l.table, partenaire.sens()) {
+    if !circule(&l.table, regle.sens) {
         return Ok(refus(
             "sens",
             "refusee",
@@ -291,7 +386,7 @@ async fn recopier(
         ));
     }
     // D39 : une école n'écrit que ses propres lignes.
-    if let Partenaire::Ecole(ecole) = partenaire {
+    if let Some(ecole) = regle.proprietaire {
         let ecole = ecole.0.to_string();
         let a_lui = if l.table == "ecole" {
             l.id.to_string() == ecole
@@ -423,7 +518,7 @@ async fn recopier(
              VALUES ($1, $2, $3, $4, 'version', $5, $6, $7, $8, 'garde_recue',
                      'La copie reçue est en retard ou diverge : elle a été appliquée, l''ancienne valeur est gardée.')",
             Uuid::now_v7(),
-            partenaire.id(),
+            regle.partenaire.id(),
             table,
             l.id,
             l.version,
@@ -446,14 +541,15 @@ async fn recopier(
 /// renvoyé ne crée pas de conflit de plus).
 async fn tracer(
     tx: &mut PgConnection,
-    partenaire: Partenaire,
+    regle: Regle,
     l: &Ligne,
     motif: &str,
     statut: &str,
     message: &str,
 ) -> Result<(), coeur::Erreur> {
     let table = &l.table;
-    let locale: Option<(i64, serde_json::Value)> = if circule(table, partenaire.sens()) {
+    let partenaire = regle.partenaire;
+    let locale: Option<(i64, serde_json::Value)> = if circule(table, regle.sens) {
         sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "SELECT t.version, to_jsonb(t) FROM \"{table}\" t WHERE t.id = $1"
         )))

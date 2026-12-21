@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE liaison_ecole SET derniere_utilisation = now() WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b81f447629e48cdfde4ae4f20587e88f42e887dfa5c750e464f19686b8c999e4"
+}

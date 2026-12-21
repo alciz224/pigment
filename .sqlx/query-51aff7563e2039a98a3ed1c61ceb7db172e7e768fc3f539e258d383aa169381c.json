@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO compteur_matricule (ecole_id, annee_code, dernier_numero)\n         SELECT ecole_id, split_part(matricule, '-', 1), max(split_part(matricule, '-', 2)::integer)\n           FROM matricule_ecole\n          WHERE ecole_id = $1 AND matricule ~ '^[^-]+-[0-9]{1,9}$'\n          GROUP BY ecole_id, split_part(matricule, '-', 1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "51aff7563e2039a98a3ed1c61ceb7db172e7e768fc3f539e258d383aa169381c"
+}

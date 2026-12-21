@@ -3,13 +3,11 @@
 //! Chaque test a deux bases : celle de l'école (fournie par `sqlx::test`) et celle du cloud,
 //! créée à côté sur le même serveur puis supprimée.
 
+mod bases;
 #[path = "../../coeur/tests/commun/mod.rs"]
 mod commun;
 
-use coeur::base::Serveur;
-use coeur::portee::{Portee, Presence, TABLES};
 use sqlx::PgPool;
-use sqlx::postgres::PgPoolOptions;
 use synchro::{Ligne, Paquet, Partenaire, Sens, appliquer, preparer_paquet, synchroniser};
 use time::macros::date;
 use uuid::Uuid;
@@ -17,83 +15,10 @@ use uuid::Uuid;
 use commun::notes::{self, Monde};
 use commun::{compter, executer, id};
 
-/// La base du cloud, à côté de celle de l'école ; supprimée par `fermer`.
-struct Cloud {
-    pool: PgPool,
-    nom: String,
-    admin: PgPool,
-}
-
-impl Cloud {
-    async fn ouvrir(ecole: &PgPool) -> Cloud {
-        // Le préfixe des bases de sqlx::test : une base oubliée par un test en échec est
-        // ramassée avec les autres.
-        let nom = format!("_sqlx_test_cloud_{}", id().simple());
-        executer(ecole, &format!("CREATE DATABASE {nom}")).await;
-        let options = ecole.connect_options().as_ref().clone().database(&nom);
-        let pool = PgPoolOptions::new()
-            .max_connections(6)
-            .connect_with(options)
-            .await
-            .expect("connexion au cloud");
-        commun::migrer(&pool, Serveur::Cloud).await;
-        let mut cx = pool.acquire().await.expect("connexion");
-        coeur::referentiels::charger_embarques(&mut cx)
-            .await
-            .expect("référentiels du cloud");
-        drop(cx);
-        Cloud {
-            pool,
-            nom,
-            admin: ecole.clone(),
-        }
-    }
-
-    async fn fermer(self) {
-        self.pool.close().await;
-        executer(
-            &self.admin,
-            &format!("DROP DATABASE {} WITH (FORCE)", self.nom),
-        )
-        .await;
-    }
-}
+use bases::{Cloud, identiques};
 
 fn de(m: &Monde) -> Partenaire {
     Partenaire::Ecole(m.ctx.ecole_id)
-}
-
-/// Les tables qui montent de l'école et existent des deux côtés.
-fn montantes() -> impl Iterator<Item = &'static str> {
-    TABLES
-        .iter()
-        .filter(|t| {
-            matches!(
-                t.portee,
-                Portee::Ecole | Portee::EcoleAnnee | Portee::Globale
-            ) && t.presence == Presence::Partout
-        })
-        .map(|t| t.nom)
-}
-
-async fn contenu(pool: &PgPool, table: &str) -> String {
-    sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
-        "SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.id), '[]')::text FROM \"{table}\" t"
-    )))
-    .fetch_one(pool)
-    .await
-    .unwrap_or_else(|e| panic!("{table} : {e}"))
-}
-
-/// Toutes les tables montantes sont identiques, ligne pour ligne et colonne pour colonne.
-async fn identiques(ecole: &PgPool, cloud: &PgPool) {
-    for t in montantes() {
-        assert_eq!(
-            contenu(ecole, t).await,
-            contenu(cloud, t).await,
-            "la table {t} diffère"
-        );
-    }
 }
 
 /// Une semaine de travail : des élèves de plus, des évaluations, des notes, des fiches
@@ -295,7 +220,7 @@ async fn chaque_bout_n_ecrit_que_dans_son_sens(pool: PgPool) {
         .expect("paquet");
     assert_eq!(r.creees + r.remplacees, 0, "{r:?}");
     assert_eq!(
-        r.refus.iter().map(|x| x.motif).collect::<Vec<_>>(),
+        r.refus.iter().map(|x| x.motif.as_str()).collect::<Vec<_>>(),
         vec!["sens", "sens", "sens"]
     );
     assert_eq!(

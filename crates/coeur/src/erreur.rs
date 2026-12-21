@@ -1026,6 +1026,36 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CONFLIT_INCOHERENT",
         "Conflit incohérent : un auteur sans date de résolution.",
     ),
+    exact(
+        "liaison_ecole_revocation_coherente",
+        Integrite,
+        "LIAISON_INCOHERENTE",
+        "Liaison incohérente : une clé active ne porte pas de date de révocation.",
+    ),
+    exact(
+        "liaison_ecole_empreinte_unique",
+        Integrite,
+        "CLE_EN_DOUBLE",
+        "Cette clé de liaison existe déjà.",
+    ),
+    exact(
+        "liaison_ecole_ecole_active_unique",
+        Conflit,
+        "LIAISON_DEJA_ACTIVE",
+        "Cette école a déjà une clé de liaison en service : révoquer l'ancienne d'abord.",
+    ),
+    exact(
+        "jeton_liaison_empreinte_unique",
+        Integrite,
+        "JETON_EN_DOUBLE",
+        "Jeton en double.",
+    ),
+    exact(
+        "liaison_cloud_ligne_unique",
+        Integrite,
+        "LIAISON_UNIQUE",
+        "Une seule liaison au cloud par serveur d'école.",
+    ),
     // --- Règles par suffixe (conventions de nommage des migrations)
     suffixe(
         "_version_positive",

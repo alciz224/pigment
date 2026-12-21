@@ -53,6 +53,9 @@ pub const TABLES: &[Table] = &[
     t("etat_synchro", Locale, Partout),
     t("conflit_sync", Locale, Partout),
     t("installation", Locale, EcoleSeulement),
+    t("liaison_cloud", Locale, EcoleSeulement),
+    t("liaison_ecole", Locale, CloudSeulement),
+    t("jeton_liaison", Locale, CloudSeulement),
     // Référentiels nationaux
     t("region", Nationale, Partout),
     t("prefecture", Nationale, Partout),

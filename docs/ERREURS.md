@@ -41,6 +41,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 36. Les décalages d'un test de concurrence restent **plus courts que le service** (0 à 5 ms) : à 10 ms, un service rapide a fini avant que l'autre parte. (E-051)
 37. Une clippy `type_complexity` dans un test : nommer le tuple par un `type`. (E-050)
 38. Deux appels de service en parallèle dans un test : `tokio::join!`, pas `tokio::spawn` (« Send n'est pas assez général »). (E-054)
+40. Une table **locale** n'a pas de déclencheur de journal (`DROP TRIGGER <t>_journal` après `outil_preparer_table`) : un test le vérifie pour chaque base. (E-057)
+41. Un état reçu d'un partenaire dit **de qui** il parle ; le client vérifie que c'est bien lui avant d'agir dessus. (E-058)
 39. Synchronisation : une copie en attente est **dépassée** dès qu'une copie plus récente de la même ligne passe ; sinon, réessayée, elle écrase la nouvelle. (E-055)
 
 ## Journal
@@ -364,3 +366,21 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : téléphone écrit sans `+224` ; les premières écritures du journal de l'école sont les référentiels, qui ne montent pas.
 - Correction : `+224622123456` ; lot complet.
 - Parade : relire la contrainte avant d'écrire une donnée de test ; un lot compte les modifications du journal, pas les lignes envoyées.
+
+### E-057 · 2026-12-21 · Conception · Boucle sans fin entre l'école et le cloud
+- Symptôme : les tests HTTP ne finissaient pas ; le journal de l'école grossissait de 15 000 numéros.
+- Cause : `etat_synchro` (table locale) était journalisée ; chaque accusé noté après un envoi devenait une modification à envoyer, donc un paquet non vide (lignes filtrées, numéro avancé), sans fin.
+- Correction : déclencheurs `_journal` retirés des quatre tables locales ; test `aucune_table_locale_n_est_journalisee`.
+- Parade : règle 40.
+
+### E-058 · 2026-12-21 · Sécurité · Clé empruntée : rien ne part, et rien ne le dit
+- Symptôme : `AUTRE_ECOLE` attendu, `Ok` (zéro lot) reçu en montant une école avec la clé d'une autre.
+- Cause : le cloud rendait l'état de l'école de la clé ; le journal de l'emprunteuse était plus court, donc rien à envoyer et aucun refus.
+- Correction : le client compare l'école de l'état à la sienne ; le test vérifie aussi le refus du cloud par un dépôt HTTP direct (403).
+- Parade : règle 41.
+
+### E-059 · 2026-12-21 · Rust et tests · Petites erreurs de mise au point
+- Symptômes : `no method named execute` sur `query!("SELECT setval…")` ; `rustls::crypto::ring::default_provider` déprécié ; `column t.id does not exist` en comparant `compteur_matricule` ; « 3 pages » au lieu de plus de 5.
+- Causes : une requête qui renvoie une colonne se lit (`query_scalar!` + `fetch_one`) ; rustls pousse aws-lc-rs (compilateur C) ; la table n'a pas d'`id` ; l'école de test a moins de lignes que supposé.
+- Corrections : `query_scalar!` ; `#[allow(deprecated)]` justifié (D-025) ; tri par `to_jsonb(t)::text` ; pages de 10.
+- Parade : un test qui compare des tables trie par le contenu, pas par une colonne supposée.

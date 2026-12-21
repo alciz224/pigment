@@ -1,7 +1,11 @@
 //! Serveur d'école : pilote les opérations d'une seule école, hors ligne.
 //!
-//! Phase 4 : démarrage, migrations et route de santé seulement. Les routes métier
-//! arrivent avec les services (phase 6) ; une route ne contient jamais de règle ni de SQL.
+//! Sans argument : sert la route de santé. Commandes de synchronisation (T3, D-025) :
+//!   serveur-ecole synchroniser                    → monter puis descendre, par Internet
+//!   serveur-ecole exporter-fichier <chemin>       → fichier pour le cloud (clé USB)
+//!   serveur-ecole importer-fichier <chemin>       → fichier rapporté du cloud
+//!   serveur-ecole restaurer <adresse> <clé>       → machine neuve : retrouver l'école
+//! Une route ou une commande ne contient jamais de règle ni de SQL.
 
 use axum::{Router, routing::get};
 use coeur::base::{self, Serveur};
@@ -36,10 +40,17 @@ async fn demarrer() -> Result<(), String> {
         .acquire()
         .await
         .map_err(|e| format!("Base de données : {e}"))?;
-    referentiels::charger_si_vide(&mut cx)
-        .await
-        .map_err(|e| format!("Référentiels : {}", e.message_utilisateur()))?;
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    // Une restauration part d'une base vierge : pas de référentiels chargés d'avance.
+    if arguments.first().map(String::as_str) != Some("restaurer") {
+        referentiels::charger_si_vide(&mut cx)
+            .await
+            .map_err(|e| format!("Référentiels : {}", e.message_utilisateur()))?;
+    }
     drop(cx);
+    if !arguments.is_empty() {
+        return commande(&pool, &arguments).await;
+    }
 
     let routes = Router::new().route("/sante", get(|| async { "ok" }));
     let ecoute = tokio::net::TcpListener::bind(&adresse)
@@ -52,4 +63,64 @@ async fn demarrer() -> Result<(), String> {
         })
         .await
         .map_err(|e| format!("Serveur : {e}"))
+}
+
+fn message(e: coeur::Erreur) -> String {
+    e.message_utilisateur()
+}
+
+async fn commande(pool: &sqlx::PgPool, arguments: &[String]) -> Result<(), String> {
+    use synchro::client::ClientCloud;
+    use synchro::fichier;
+    let a: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    match a.as_slice() {
+        ["synchroniser"] => {
+            let client = ClientCloud::de_la_liaison(pool).await.map_err(message)?;
+            let (montee, descente) = client.synchroniser(pool).await.map_err(message)?;
+            println!(
+                "Envoyé : {} lots ({} refus). Reçu : {} lots ({} refus).",
+                montee.lots,
+                montee.rapport.refus.len(),
+                descente.lots,
+                descente.rapport.refus.len()
+            );
+        }
+        ["exporter-fichier", chemin] => {
+            let f = fichier::exporter_vers_le_cloud(pool, 500)
+                .await
+                .map_err(message)?;
+            std::fs::write(chemin, f.en_json().map_err(message)?)
+                .map_err(|e| format!("{chemin} : {e}"))?;
+            println!("Fichier écrit : {chemin}");
+        }
+        ["importer-fichier", chemin] => {
+            let texte = std::fs::read_to_string(chemin).map_err(|e| format!("{chemin} : {e}"))?;
+            let f = fichier::Fichier::depuis_json(&texte).map_err(message)?;
+            let r = fichier::importer_du_cloud(pool, &f)
+                .await
+                .map_err(message)?;
+            println!(
+                "Importé : {} créées, {} remplacées, {} refus.",
+                r.creees,
+                r.remplacees,
+                r.refus.len()
+            );
+        }
+        ["restaurer", adresse, cle] => {
+            let client = ClientCloud::nouveau(adresse, cle).map_err(message)?;
+            let r = client.restaurer(pool, 500).await.map_err(message)?;
+            println!(
+                "École restaurée : {} lignes en {} pages, {} refus. Les comptes de l'école peuvent se reconnecter.",
+                r.lignes,
+                r.pages,
+                r.refus.len()
+            );
+        }
+        _ => {
+            return Err(
+                "Commande inconnue. Voir l'en-tête de serveur-ecole/src/main.rs.".to_owned(),
+            );
+        }
+    }
+    Ok(())
 }

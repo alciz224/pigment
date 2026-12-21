@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO etat_synchro (id, partenaire_id, dernier_accuse, accuse_le)\n         VALUES ($1, $2, $3, now())\n         ON CONFLICT (partenaire_id) WHERE deleted_at IS NULL\n         DO UPDATE SET dernier_accuse = greatest(etat_synchro.dernier_accuse, EXCLUDED.dernier_accuse),\n                       accuse_le = now(), updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3ad0f0503f187690e8547177bd1c0af9c10afec405aa66d223cdace8267c6b2c"
+}

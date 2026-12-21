@@ -326,6 +326,39 @@ l'architecture de la référence ; nos D-004, D-005, D-006, D-009 (Q1, Q2) et le
    de tenue (`created_at`, `updated_at`) ont le même contenu (deux chargements d'un même
    référentiel).
 
+## D-025 · 2026-12-21 · PRISE (choix techniques délégués, D-024 point 1) — Y2 : liaison, transport, restauration
+Règles reprises : T15 (clé de liaison, validée dans la référence), D36 (transport indifférent :
+réseau ou clé USB), D39, 0.1.9 de la référence (à quelle école est une ligne, restauration).
+1. **Clé de liaison** (T15) : l'opérateur de la plateforme déclare l'école au cloud
+   (`serveur-cloud declarer-ecole "<nom>"`) ; une clé de 32 octets tirés au sort (64 caractères
+   hexadécimaux) est montrée **une seule fois** ; le cloud n'en garde que l'empreinte SHA-256
+   (secret tiré au sort : pas besoin d'Argon2). Le directeur (ou le censeur, permission
+   `appareil.gerer` **[HYPOTHÈSE]**) l'enregistre au serveur d'école (`lier_au_cloud`). La clé
+   s'échange contre un **jeton d'une heure** (empreinte seule gardée), présenté à chaque appel.
+   Révocable ; une nouvelle clé se donne sans réinstaller. La clé se rattache à l'école de son
+   premier dépôt et ne vaut ensuite que pour elle.
+2. **Routes** (cloud, Axum, frontière mince) : `POST /sync/jeton`, `GET /sync/etat`,
+   `POST /sync/versement`, `GET /sync/modifications` (référentiels), `GET /sync/restauration`,
+   `POST /sync/fichier`. Erreurs en JSON `{code, message}` : Interdit → 403, Introuvable → 404,
+   Validation et Métier → 422, Conflit → 409, Intégrité → 409, Technique → 500.
+3. **Client** (école → cloud) : `reqwest`, sans fournisseur cryptographique par défaut (qui
+   demanderait un compilateur C), avec celui de `ring`, déjà présent par SQLx. Monter puis
+   descendre ; chaque réponse dit où en est le cloud (`dernier_accuse`, gardé par l'école).
+4. **Fichier sur clé USB** (D36) : le même paquet, en JSON, avec une signature HMAC-SHA256 dont
+   la clé est l'empreinte de la clé de liaison (le cloud peut vérifier sans connaître la clé ;
+   seul un accès à la base du cloud permettrait d'en fabriquer un) **[HYPOTHÈSE]**. Dans le sens
+   montant, le fichier part de ce que le cloud a déjà accusé (l'école, hors ligne, ne peut pas
+   le lui demander) ; un recouvrement est ignoré, un trou refusé.
+5. **Restauration** : le cloud rend toutes les lignes de l'école (tables d'école et
+   d'école-année par `ecole_id`, l'école elle-même, puis les lignes globales qu'elles désignent :
+   élèves, comptes), par pages. La machine neuve s'installe à partir d'elles : nouvel appareil
+   serveur, l'ancien désactivé **[HYPOTHÈSE]**, compteurs de matricule recalculés, numéro du
+   journal porté après le dernier numéro reçu par le cloud (sinon ses nouvelles écritures
+   seraient prises pour déjà reçues). Rien de restauré ne repart au cloud.
+6. **Dépendances** : `reqwest` (client HTTP), `rustls` (choix du fournisseur `ring`), `sha2`,
+   `hmac`, `hex` ; `axum` dans `synchro` pour que les routes se testent sans lancer
+   l'exécutable. `sha2`, `hmac`, `hex` et `ring` étaient déjà dans `Cargo.lock`.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

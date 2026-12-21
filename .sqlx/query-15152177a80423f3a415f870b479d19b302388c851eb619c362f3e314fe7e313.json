@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE appareil SET actif = false\n          WHERE ecole_id = $1 AND type = 'serveur_ecole' AND actif AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "15152177a80423f3a415f870b479d19b302388c851eb619c362f3e314fe7e313"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO liaison_cloud (id, adresse, cle, liee_par) VALUES (1, $1, $2, $3)\n         ON CONFLICT (id) DO UPDATE SET adresse = EXCLUDED.adresse, cle = EXCLUDED.cle,\n                                        liee_le = now(), liee_par = EXCLUDED.liee_par",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "051ec55fb41db1a8a6b72d90b04f41307612d9d5efabfe604418835d4183b29a"
+}

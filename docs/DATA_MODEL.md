@@ -703,3 +703,13 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
   message, résolution (`conflit_sync_resolution_coherente` : pas d'auteur sans date). Index
   partiel des attentes par partenaire et motif.
 - Les deux tables existent dans chaque base et ne circulent jamais.
+
+### Mise en œuvre de Y2 (D-025)
+- Cloud seulement : `liaison_ecole` (nom déclaré, empreinte SHA-256 de la clé, école fixée au
+  premier dépôt, `actif`, `revoquee_le`, dernière utilisation ; une seule clé active par école,
+  `liaison_ecole_ecole_active_unique`) et `jeton_liaison` (empreinte, expiration).
+- École seulement : `liaison_cloud` (une ligne : adresse, clé, qui l'a posée — vide après une
+  restauration).
+- `etat_synchro.dernier_accuse` : ce que le partenaire a confirmé avoir reçu d'ici.
+- Les tables locales (`etat_synchro`, `conflit_sync`, `liaison_ecole`, `jeton_liaison`) ne sont
+  pas journalisées (E-057).

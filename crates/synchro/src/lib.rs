@@ -1,22 +1,30 @@
 //! Synchronisation école ↔ cloud (tranche T3 ; D37, D38, D39 ; D-024).
 //!
-//! Deux opérations, et le transport n'y joue aucun rôle (réseau ou clé USB, Y2) :
+//! Deux opérations, et le transport n'y joue aucun rôle (réseau : [`http`] et [`client`] ;
+//! clé USB : [`fichier`]) :
 //! - [`preparer_paquet`] : « tout ce qui a changé chez moi depuis le numéro N », lu dans le
 //!   journal (numéro donné à la validation, K12), parents d'abord ;
 //! - [`appliquer`] : recopier chez soi un paquet reçu, ligne par ligne, en traçant ce qui ne
 //!   passe pas (`conflit_sync`).
 //!
-//! [`synchroniser`] enchaîne les deux d'une base à l'autre, lot après lot.
+//! [`synchroniser`] enchaîne les deux d'une base à l'autre, lot après lot. La clé de liaison
+//! ([`liaison`], T15) dit au cloud quelle école parle ; [`restauration`] rend une école à une
+//! machine neuve.
 
 mod catalogue;
+pub mod client;
 mod emission;
+pub mod fichier;
+pub mod http;
+pub mod liaison;
 mod reception;
+pub mod restauration;
 
 use domaine::id::EcoleId;
 use uuid::Uuid;
 
 pub use emission::preparer_paquet;
-pub use reception::{Rapport, Refus, appliquer, dernier_recu};
+pub use reception::{Rapport, Refus, appliquer, dernier_accuse, dernier_recu, noter_accuse};
 
 /// Sens de circulation (D39) : l'école monte ses données, le cloud descend les référentiels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -80,6 +88,13 @@ impl Paquet {
     pub fn vide(&self) -> bool {
         self.jusqu_a == self.depuis
     }
+}
+
+/// La réponse du cloud à un dépôt : ce qui est passé, et où il en est maintenant.
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+pub struct Depot {
+    pub rapport: Rapport,
+    pub dernier_recu: i64,
 }
 
 /// Bilan d'une synchronisation complète.
