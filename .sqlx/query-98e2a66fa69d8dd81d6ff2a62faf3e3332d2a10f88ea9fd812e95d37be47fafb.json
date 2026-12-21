@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.libelle, cp.date_debut, cp.date_fin\n             FROM calendrier_periode cp\n             JOIN periode p ON p.id = cp.periode_id\n             JOIN calendrier k ON k.id = cp.calendrier_id AND k.deleted_at IS NULL\n             JOIN cycle c ON c.id = k.cycle_id\n            WHERE k.annee_scolaire_id = $1 AND cp.deleted_at IS NULL\n              AND k.cycle_id = coalesce($2, (SELECT k2.cycle_id FROM calendrier k2\n                                               JOIN cycle c2 ON c2.id = k2.cycle_id\n                                              WHERE k2.annee_scolaire_id = $1 AND k2.deleted_at IS NULL\n                                                AND EXISTS (SELECT 1 FROM calendrier_periode x\n                                                             WHERE x.calendrier_id = k2.id\n                                                               AND x.deleted_at IS NULL)\n                                              ORDER BY c2.ordre LIMIT 1))\n            ORDER BY cp.date_debut",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "date_fin"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "98e2a66fa69d8dd81d6ff2a62faf3e3332d2a10f88ea9fd812e95d37be47fafb"
+}

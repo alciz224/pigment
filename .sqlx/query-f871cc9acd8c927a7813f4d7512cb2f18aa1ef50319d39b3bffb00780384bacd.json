@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT cycle_id FROM niveau WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cycle_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "cycle_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f871cc9acd8c927a7813f4d7512cb2f18aa1ef50319d39b3bffb00780384bacd"
+}

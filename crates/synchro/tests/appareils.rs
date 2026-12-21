@@ -1105,3 +1105,57 @@ async fn dispenses_et_absences_des_enseignants_au_tirage(pool: PgPool) {
         "le surveillant ne gère pas les enseignants"
     );
 }
+
+/// T5 F1 : le paramétrage financier ne part que vers qui a une permission financière.
+#[sqlx::test(migrations = false)]
+async fn le_parametrage_financier_au_tirage(pool: PgPool) {
+    use coeur::finances::{
+        DemandeTarif, DemandeTypeFrais, accepter_modes, declarer_type_frais, poser_tarif,
+    };
+    use domaine::enums::CategorieFrais;
+
+    let m = notes::preparer(&pool).await;
+    accepter_modes(&pool, &m.ctx, &["ESPECES".to_owned()])
+        .await
+        .expect("modes");
+    declarer_type_frais(
+        &pool,
+        &m.ctx,
+        &DemandeTypeFrais {
+            code: "SCOLARITE".into(),
+            libelle: "Scolarité".into(),
+            categorie: CategorieFrais::Scolarite,
+            obligatoire: true,
+        },
+    )
+    .await
+    .expect("type");
+    poser_tarif(
+        &pool,
+        &m.ctx,
+        &DemandeTarif {
+            annee: m.annee,
+            type_frais: "SCOLARITE".into(),
+            cycle: None,
+            niveau: None,
+            montant: 500_000,
+        },
+    )
+    .await
+    .expect("tarif");
+    let prof = sur_appareil(&pool, &m, "T02", PROF).await;
+    commun::membre(&pool, &m.ctx, "622000777", "surveillant").await;
+    let surveillant = sur_appareil(&pool, &m, "T03", "622000777").await;
+    commun::membre(&pool, &m.ctx, "622000888", "secretaire").await;
+    let secretaire = sur_appareil(&pool, &m, "T04", "622000888").await;
+    for (qui, attendu) in [(&prof, 0), (&surveillant, 0), (&secretaire, 1)] {
+        let (l, _, _) = tout_tirer(&pool, qui).await;
+        for table in ["ecole_mode_paiement", "type_frais", "tarif"] {
+            assert_eq!(ids(&l, table).len(), attendu, "{table}");
+        }
+        assert!(
+            !ids(&l, "mode_paiement").is_empty(),
+            "le référentiel part partout"
+        );
+    }
+}

@@ -11,6 +11,7 @@ pub mod contexte;
 pub mod erreur;
 pub mod etablissement;
 pub mod evaluation;
+pub mod finances;
 pub mod journal;
 pub mod portee;
 pub mod referentiels;

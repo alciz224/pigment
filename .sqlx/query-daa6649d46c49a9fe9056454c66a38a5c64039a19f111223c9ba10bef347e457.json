@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.code, m.libelle, m.reference_obligatoire\n           FROM ecole_mode_paiement e JOIN mode_paiement m ON m.id = e.mode_paiement_id\n          WHERE e.ecole_id = $1 AND e.deleted_at IS NULL\n          ORDER BY m.code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mode_paiement",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mode_paiement",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "reference_obligatoire",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "mode_paiement",
+            "name": "reference_obligatoire"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "daa6649d46c49a9fe9056454c66a38a5c64039a19f111223c9ba10bef347e457"
+}

@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ecole_mode_paiement (id, ecole_id, mode_paiement_id, modifie_par, appareil_id)\n             SELECT n.id, $3, n.mode, $4, $5 FROM unnest($1::uuid[], $2::uuid[]) AS n (id, mode)\n              WHERE NOT EXISTS (SELECT 1 FROM ecole_mode_paiement e\n                                 WHERE e.ecole_id = $3 AND e.mode_paiement_id = n.mode\n                                   AND e.deleted_at IS NULL)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "UuidArray",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c40d8281bdaa99bed4617017896ce912bed20ac073c792990f3fc855ee1d1986"
+}

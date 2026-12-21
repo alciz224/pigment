@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO tarif (id, ecole_id, annee_scolaire_id, type_frais_id, cycle_id,\n                                        niveau_id, montant, modifie_par, appareil_id)\n                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b52ae0458c0dbf08b92ca9829c3bfb61482dd2ee39c63bce4c792d4192b88968"
+}

@@ -978,6 +978,19 @@ bulletin figé (D43).
 - Téléphones : rien de financier sans permission financière (tirage) ; le transfert vers
   une autre école n'emporte aucune donnée financière.
 
+### Mise en œuvre de F1 (2026-12-21)
+- `type_frais.code` : `^[A-Z0-9_]{1,20}$`, unique par école ; retirer un type le rend
+  inactif (il reste lisible) ; un type inactif ne reçoit pas de nouveau tarif
+  (`TYPE_FRAIS_INACTIF`, base et service).
+- `tarif` : une portée au plus (cycle **ou** niveau, `tarif_portee_simple`) ; un seul tarif
+  vivant par année, type et portée (`tarif_portee_unique`) ; montant > 0.
+- `echeance_tarif` : clé `(tarif_id, ecole_id, annee_scolaire_id)` ; une échéance par date ;
+  la somme des échéances vivantes égale le montant, ou il n'y en a aucune
+  (`ECHEANCIER_INCOMPLET`, déclencheurs différés sur `tarif` et `echeance_tarif`).
+- `annee_scolaire` : changer ses dates est refusé si une échéance en sortirait.
+- **[ADAPTATION]** un mode retiré par l'école est marqué supprimé (`deleted_at`), puis
+  recréé s'il est repris.
+
 ### Découpage proposé
 - **F1** : modes acceptés, types de frais, tarifs, échéanciers (quatre modèles),
   reconduction.

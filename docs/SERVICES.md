@@ -963,3 +963,82 @@ D-028, D-030, D-031.
   sans délai.
 - **[ADAPTATION]** dispense et justification suivent la chaîne d'inscriptions de l'année.
 - **[HYPOTHÈSE]** le délai se compte en jours civils depuis l'absence, le jour limite inclus.
+
+## Tranche T5 — finances (module `coeur::finances`, D-032)
+
+Référence : section 13 de `modele-donnees.md`, `server/core/finances.py`,
+`server/data/finances.py`, tests `test_finances.py`. Décisions D60 à D71, D142, D143, D148,
+D150, D161. D-032 : points 1 à 4, 6 et 7 validés ; le point 5 (où l'on encaisse) reste
+ouvert jusqu'à F3.
+
+### Sous-étape F1 — modes acceptés, types de frais, tarifs, échéanciers
+
+#### `accepter_modes(ctx, codes) -> Vec<ModeAccepte>` — `finance.parametrer`
+- La liste complète des modes que l'école accepte (D65) ; vide : `AU_MOINS_UN_MODE` ; code
+  inconnu ou inactif : `MODE_PAIEMENT_INCONNU`. Un mode retiré est marqué retiré (jamais
+  effacé) ; les reçus déjà faits avec lui restent lisibles.
+- Verrou consultatif de l'école ; rend la liste, avec `reference_obligatoire`.
+- Lecture `modes_acceptes(ctx)` : `finance.parametrer`, `paiement.encaisser` ou
+  `impaye.consulter`.
+
+#### `declarer_type_frais(ctx, demande) -> TypeFraisId`, `retirer_type_frais(ctx, code)` — `finance.parametrer`
+- Demande : code (majuscules, chiffres, `_`, 1 à 20 ; `FORMAT_INVALIDE`), libellé,
+  catégorie (D60), obligatoire. Redéclarer un code corrige la fiche et la réactive
+  (référence). Retirer = désactiver, jamais effacer (code inconnu : `TYPE_FRAIS_INCONNU`).
+- Lecture `types_de_frais(ctx)`.
+
+#### `poser_tarif(ctx, demande) -> TarifPose{id, version, echeances_ajustees}` — `finance.parametrer`
+- Demande : année, code du type de frais, code de cycle **ou** de niveau (ou aucun : toute
+  l'école ; les deux : `PORTEE_DOUBLE`), montant > 0 (`MONTANT_NON_POSITIF`).
+- Refus : type inconnu ou inactif (`TYPE_FRAIS_INCONNU`, `TYPE_FRAIS_INACTIF`) ; cycle ou
+  niveau inconnu (`CYCLE_INCONNU`, `NIVEAU_INCONNU`) ou cycle non offert par l'école
+  (`CYCLE_NON_OFFERT`, base aussi) ; année clôturée.
+- La même portée reposée change le montant (référence). Les frais déjà créés gardent le
+  leur (D61, F2). Si le tarif a un échéancier, ses montants sont recalculés en proportion,
+  dates et libellés gardés, le reste de l'arrondi sur la dernière **[HYPOTHÈSE]** (la
+  référence laissait un échéancier qui ne faisait plus le montant).
+- Verrou consultatif de la portée (année, type, cycle, niveau) ; unicité en base
+  (`TARIF_EN_DOUBLE`).
+
+#### `retirer_tarif(ctx, id, version)` — `finance.parametrer`
+- Marque le tarif et son échéancier retirés ; version périmée : `MODIFIEE_ENTRE_TEMPS`.
+  Refusé quand des frais d'élèves s'appuient dessus (avec F2).
+
+#### `proposer_echeancier(ctx, tarif, modele) -> Vec<Echeance>` — lecture, `finance.parametrer`
+- Modèles (D62) : `unique {date}` (vide = début d'année) ; `par_periode {jours_apres_debut}`
+  (une échéance par période du calendrier du cycle du tarif, à N jours du début, jamais
+  après sa fin ; tarif d'école : le premier calendrier découpé ; aucun :
+  `CALENDRIER_NON_DECOUPE`) ; `mensuel {jour}` (un jour par mois de l'année, ramené à la fin
+  du mois s'il manque) ; `tranches {nombre}` (dates réparties à intervalles égaux sur
+  l'année **[HYPOTHÈSE]** : la référence les mettait toutes au même jour, refusé ensuite).
+- Parts égales arrondies au franc, le reste sur la dernière ; montant trop petit :
+  `MONTANT_TROP_PETIT`. Rien n'est écrit.
+
+#### `poser_echeancier(ctx, tarif, version, echeances) -> version` — `finance.parametrer`
+- Remplace l'échéancier (l'ancien est marqué retiré). Refus (domaine, dans l'ordre) :
+  `ECHEANCIER_VIDE`, `MONTANT_NON_POSITIF`, `ECHEANCE_HORS_ANNEE`, `ECHEANCES_MEME_JOUR`,
+  `ECHEANCIER_INCOMPLET` (la somme ne fait pas le montant, écart dit). La base revérifie
+  la somme en fin de transaction et les dates.
+- Verrou optimiste sur le tarif (sa version passe) : deux échéanciers posés en même temps
+  ne se mélangent jamais.
+
+#### Lectures
+- `tarifs(ctx, annee)` : chaque tarif (type, catégorie, portée, montant, version) avec son
+  échéancier, et `sans_echeancier` vrai s'il n'en a pas (D-032 point 1 : dû en une fois à la
+  fin de l'année, signalé). Droits : `finance.parametrer`, `frais.gerer`,
+  `paiement.encaisser` ou `impaye.consulter`.
+- Domaine `tarif_applicable(tarifs, niveau, cycle)` : le plus précis l'emporte (servira en F2).
+
+#### Reconduction (complète `ouvrir_annee`)
+- Les tarifs vivants de l'année précédente dont le type est actif et le cycle encore offert,
+  avec leur échéancier décalé d'un an (29 février → 28). Si une date décalée tombe hors de
+  la nouvelle année, le tarif est repris **sans** échéancier, donc signalé **[HYPOTHÈSE]**.
+  `AnneeOuverte.tarifs_reconduits` le compte. Les modes acceptés et les types de frais sont
+  de l'école : rien à reconduire.
+- La base refuse de changer les dates d'une année en laissant une échéance dehors
+  (`ECHEANCE_HORS_ANNEE`).
+
+#### Hypothèses et adaptations de F1
+- **[HYPOTHÈSE]** échéancier recalculé en proportion quand le montant change ; tranches
+  réparties sur l'année ; tarif reconduit sans échéancier quand ses dates sortent de l'année.
+- **[ADAPTATION]** un mode retiré est marqué retiré (la référence effaçait la liaison).

@@ -522,3 +522,15 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : la macro garde les futurs au-delà de l'instruction ; le temporaire meurt avant.
 - Correction : `let` avant le `join!`.
 - Parade : dans un test de concurrence, construire les demandes avant `tokio::join!`.
+
+### E-075 · 2026-12-21 · Rust/SQL · Récidives en F1 (règles 37, 10 et E-074)
+- Symptômes : E0716 dans `deux_tarifs_en_meme_temps` (demande construite dans
+  `tokio::join!`) ; clippy `type_complexity` sur un tuple de test ; test de schéma en échec
+  pour `tarif_id_annee_unique` non traduite ; réanimation des échéances qui touchait deux
+  lignes (index de date unique).
+- Cause : règles connues non relues avant d'écrire les tests ; réanimation par date sans
+  choisir une seule ligne.
+- Correction : `let` avant `join!` ; `type Vu = …` ; traduction exacte (Intégrité
+  `CLE_COMPOSITE`) ; réanimation de la ligne la plus récente seulement (`ORDER BY
+  created_at DESC LIMIT 1`).
+- Parade : relire les règles 10, 37 et E-074 avant les tests ; une réanimation vise un `id`.

@@ -1280,6 +1280,61 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "DECISION_INCOHERENTE",
         "Une absence justifiée ou refusée porte qui l'a décidé et quand, et seulement elle.",
     ),
+    // --- Finances, F1 (D60 à D62, D65)
+    exact(
+        "ecole_mode_paiement_unique",
+        Conflit,
+        "MODE_DEJA_ACCEPTE",
+        "Ce mode de paiement est déjà accepté par l'école.",
+    ),
+    exact(
+        "tarif_id_annee_unique",
+        Integrite,
+        "CLE_COMPOSITE",
+        "Clé composite.",
+    ),
+    exact(
+        "tarif_portee_simple",
+        Validation,
+        "PORTEE_DOUBLE",
+        "Un tarif porte sur un cycle ou sur un niveau, pas les deux.",
+    ),
+    exact(
+        "tarif_portee_unique",
+        Conflit,
+        "TARIF_EN_DOUBLE",
+        "Ce frais a déjà un tarif pour cette portée cette année : modifier celui-là.",
+    ),
+    exact(
+        "echeance_tarif_date_unique",
+        Validation,
+        "ECHEANCES_MEME_JOUR",
+        "Deux échéances tombent le même jour : les regrouper en une seule.",
+    ),
+    exact(
+        "CYCLE_NON_OFFERT",
+        Metier,
+        "CYCLE_NON_OFFERT",
+        "Ce cycle n'est pas proposé par l'école : aucun élève n'aurait ce tarif.",
+    ),
+    exact(
+        "TYPE_FRAIS_INACTIF",
+        Metier,
+        "TYPE_FRAIS_INACTIF",
+        "Ce type de frais n'est plus actif dans l'école : le redéclarer avant de lui donner un tarif.",
+    ),
+    exact(
+        "ECHEANCE_HORS_ANNEE",
+        Validation,
+        "ECHEANCE_HORS_ANNEE",
+        "Une échéance tombe hors des dates de l'année scolaire.",
+    ),
+    exact(
+        "ECHEANCIER_INCOMPLET",
+        Validation,
+        "ECHEANCIER_INCOMPLET",
+        "Les échéances ne font pas le montant du tarif.",
+    ),
     // --- Règles par suffixe (conventions de nommage des migrations)
     suffixe(
         "_version_positive",

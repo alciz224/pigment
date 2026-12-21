@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO echeance_tarif (id, ecole_id, annee_scolaire_id, tarif_id, libelle, date_limite,\n                                     montant, modifie_par, appareil_id)\n         SELECT n.id, $5, $6, $7, n.l, n.d, n.m, $8, $9\n           FROM unnest($1::uuid[], $2::text[], $3::date[], $4::int8[]) AS n (id, l, d, m)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "TextArray",
+        "DateArray",
+        "Int8Array",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "28ec5967023f63c5d56ad06906d8f664e36a5578d4b133f557c349246035f795"
+}

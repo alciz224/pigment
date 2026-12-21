@@ -319,7 +319,23 @@ c'est le premier module fait pour le téléphone, qui s'appuie sur les gestes de
 Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
+## Fait (T5 F1 : paramétrage des finances) — compilé et testé le 2026-12-21
+- D-032 validée sauf le point 5 (où l'on encaisse : bureau seul ou aussi téléphone), à
+  trancher avant F3.
+- Migration `commun/20261223090000_finances_parametres.sql` : `mode_paiement` (référentiel),
+  `ecole_mode_paiement`, `type_frais`, `tarif` (école, cycle ou niveau), `echeance_tarif` ;
+  somme de l'échéancier vérifiée par la base en fin de transaction, cycle offert, dates dans
+  l'année (y compris quand l'année change de dates).
+- Domaine `finances` : tarif applicable, quatre modèles d'échéancier, répartition au franc
+  près, réajustement proportionnel.
+- Services `accepter_modes`, `declarer_type_frais`, `retirer_type_frais`, `poser_tarif`,
+  `retirer_tarif`, `proposer_echeancier`, `poser_echeancier` ; lectures `modes_acceptes`,
+  `types_de_frais`, `tarifs` ; reconduction des tarifs dans `ouvrir_annee`.
+- Tirage : le paramétrage part vers les rôles financiers seulement.
+- 7 tests `finances`, 1 test de tirage, 9 contre-épreuves ; 275 tests réussis.
+
 ## Prochaine tâche
-**T5 — Finances** : modèle proposé (`DATA_MODEL.md` § 11, **D-032 à valider**, dont le point 5 :
-où l'on encaisse). Ensuite F1 (paramétrage), F2 (frais, réductions), F3 (paiements, caisse),
-F4 (impayés).
+**T5 F2** : frais des élèves (à l'inscription, souscription, arrivée en cours d'année,
+rattrapage, annulation), échéancier de l'élève, réductions (fratrie proposée), compte de
+l'élève. Puis F3 (paiements, caisse — **poser d'abord la question du point 5 de D-032**), F4
+(impayés).

@@ -26,6 +26,7 @@ pub mod fichiers {
     pub const PERMISSIONS: &str = include_str!("../../../referentiels/permissions.json");
     pub const EVALUATION: &str = include_str!("../../../referentiels/evaluation.json");
     pub const VIE_SCOLAIRE: &str = include_str!("../../../referentiels/vie_scolaire.json");
+    pub const FINANCES: &str = include_str!("../../../referentiels/finances.json");
 }
 
 // --- Fichiers ---------------------------------------------------------------------
@@ -120,6 +121,19 @@ pub struct VieScolaire {
     pub motifs_absence: Vec<Simple>,
 }
 
+/// Finances (T5) : modes de paiement (D65).
+#[derive(Debug, Clone, Deserialize)]
+pub struct Finances {
+    pub modes_paiement: Vec<ModePaiementFichier>,
+}
+#[derive(Debug, Clone, Deserialize)]
+pub struct ModePaiementFichier {
+    pub code: String,
+    pub libelle: String,
+    /// Numéro de transaction exigé (mobile money, virement, chèque).
+    pub reference_obligatoire: bool,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Evaluation {
     pub types_evaluation: Vec<Simple>,
@@ -171,6 +185,7 @@ pub struct Referentiels {
     pub droits: Droits,
     pub evaluation: Evaluation,
     pub vie_scolaire: VieScolaire,
+    pub finances: Finances,
 }
 
 impl Referentiels {
@@ -184,6 +199,7 @@ impl Referentiels {
             droits: serde_json::from_str(fichiers::PERMISSIONS)?,
             evaluation: serde_json::from_str(fichiers::EVALUATION)?,
             vie_scolaire: serde_json::from_str(fichiers::VIE_SCOLAIRE)?,
+            finances: serde_json::from_str(fichiers::FINANCES)?,
         })
     }
 }
@@ -627,6 +643,21 @@ async fn charger_dans(cx: &mut PgConnection, r: &Referentiels) -> Result<Bilan, 
         [
             Colonne::Texte("code", col(&v.motifs_absence, |x| x.code.clone())),
             Colonne::Texte("libelle", col(&v.motifs_absence, |x| x.libelle.clone())),
+        ]
+    );
+
+    let f = &r.finances;
+    table!(
+        "mode_paiement",
+        Genre::Code,
+        col(&f.modes_paiement, |x| ref_id("mode_paiement", &x.code)),
+        [
+            Colonne::Texte("code", col(&f.modes_paiement, |x| x.code.clone())),
+            Colonne::Texte("libelle", col(&f.modes_paiement, |x| x.libelle.clone())),
+            Colonne::Booleen(
+                "reference_obligatoire",
+                col(&f.modes_paiement, |x| x.reference_obligatoire),
+            ),
         ]
     );
 

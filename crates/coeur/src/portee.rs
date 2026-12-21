@@ -124,6 +124,12 @@ pub const TABLES: &[Table] = &[
     t("changement_mode_appel", EcoleAnnee, Partout),
     t("dispense", EcoleAnnee, Partout),
     t("absence_enseignant", EcoleAnnee, Partout),
+    // Finances (T5) : jamais vers une autre école ; le cloud n'en garde qu'une sauvegarde (D39).
+    t("mode_paiement", Nationale, Partout),
+    t("ecole_mode_paiement", Ecole, Partout),
+    t("type_frais", Ecole, Partout),
+    t("tarif", EcoleAnnee, Partout),
+    t("echeance_tarif", EcoleAnnee, Partout),
     t("appel", EcoleAnnee, Partout),
     t("absence", EcoleAnnee, Partout),
 ];

@@ -35,6 +35,8 @@ pub struct Perimetre {
     pub assiduite: bool,
     /// `absence_enseignant.gerer` : toutes les absences des enseignants (D55).
     pub absences_enseignants: bool,
+    /// Une permission financière, quelle qu'elle soit (D71).
+    pub finances: bool,
     /// Sa propre fiche d'enseignant : ses absences seulement (D-028 point 6).
     pub enseignant: Option<Uuid>,
     pub utilisateur: Uuid,
@@ -74,6 +76,8 @@ enum Filtre {
     Assiduite,
     Dispense,
     AbsenceEnseignant,
+    /// Paramétrage, frais, paiements : qui a une permission financière (D-032 point 7).
+    Finances,
 }
 
 /// Le filtre de chaque table qui peut partir vers un appareil ; une table absente ne part
@@ -83,9 +87,8 @@ fn filtre(table: &str) -> Option<Filtre> {
     Some(match table {
         "region" | "prefecture" | "commune" | "localite" | "cycle" | "niveau" | "serie"
         | "niveau_serie" | "matiere" | "annee" | "type_periode" | "periode" | "role"
-        | "permission" | "role_permission" | "type_evaluation" | "mention" | "motif_absence" => {
-            Tous
-        }
+        | "permission" | "role_permission" | "type_evaluation" | "mention" | "motif_absence"
+        | "mode_paiement" => Tous,
         "ecole"
         | "appareil"
         | "ecole_cycle"
@@ -116,6 +119,7 @@ fn filtre(table: &str) -> Option<Filtre> {
         "appel" | "absence" => Assiduite,
         "dispense" => Dispense,
         "absence_enseignant" => AbsenceEnseignant,
+        "ecole_mode_paiement" | "type_frais" | "tarif" | "echeance_tarif" => Finances,
         _ => return None,
     })
 }
@@ -138,6 +142,19 @@ impl Perimetre {
             ..Perimetre::default()
         };
         p.assiduite = a("absence.saisir") || a("absence.justifier");
+        p.finances = [
+            "finance.parametrer",
+            "frais.gerer",
+            "reduction.accorder",
+            "paiement.encaisser",
+            "paiement.annuler",
+            "impaye.consulter",
+            "impaye.deroger",
+            "caisse.arreter",
+            "caisse.valider",
+        ]
+        .iter()
+        .any(|x| a(x));
         p.absences_enseignants = a("absence_enseignant.gerer");
         p.enseignant = sqlx::query_scalar!(
             "SELECT id FROM enseignant
@@ -257,6 +274,7 @@ impl Perimetre {
                         .enseignant
                         .is_some_and(|e| uuid_de(l, "enseignant_id") == Some(e))
             }
+            Filtre::Finances => self.finances,
         }
     }
 }

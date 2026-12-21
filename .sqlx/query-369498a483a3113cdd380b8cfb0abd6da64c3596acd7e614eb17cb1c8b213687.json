@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE echeance_tarif SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n              WHERE tarif_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "369498a483a3113cdd380b8cfb0abd6da64c3596acd7e614eb17cb1c8b213687"
+}

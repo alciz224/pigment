@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, t.type_frais_id, t.cycle_id, t.niveau_id, t.montant\n           FROM tarif t\n           JOIN type_frais f ON f.id = t.type_frais_id AND f.actif AND f.deleted_at IS NULL\n          WHERE t.annee_scolaire_id = $1 AND t.deleted_at IS NULL\n            AND (coalesce(t.cycle_id, (SELECT n.cycle_id FROM niveau n WHERE n.id = t.niveau_id)) IS NULL\n                 OR EXISTS (SELECT 1 FROM ecole_cycle e\n                             WHERE e.ecole_id = t.ecole_id AND e.deleted_at IS NULL\n                               AND e.cycle_id = coalesce(t.cycle_id, (SELECT n.cycle_id FROM niveau n\n                                                                       WHERE n.id = t.niveau_id))))\n          ORDER BY t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tarif",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "type_frais_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tarif",
+            "name": "type_frais_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "cycle_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tarif",
+            "name": "cycle_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "niveau_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tarif",
+            "name": "niveau_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "montant",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "tarif",
+            "name": "montant"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "99c076aaad6aefb6a98622c9f13d0e140f0eb560508a7e5bf8c1a126f0b712ff"
+}

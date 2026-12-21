@@ -231,3 +231,12 @@ mod tests {
         ));
     }
 }
+
+enumeration!(
+    /// D60 : regroupement des frais pour les rapports.
+    CategorieFrais, "catégorie de frais", "type_frais.categorie" {
+        Scolarite => "scolarite", Inscription => "inscription", Reinscription => "reinscription",
+        Examen => "examen", Tenue => "tenue", Cantine => "cantine", Transport => "transport",
+        Fournitures => "fournitures", Activite => "activite", Autre => "autre",
+    }
+);

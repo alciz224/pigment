@@ -90,6 +90,8 @@ pub struct AnneeOuverte {
     pub id: AnneeScolaireId,
     /// Lignes de programme reprises de l'année précédente.
     pub programme_reconduit: u64,
+    /// Tarifs repris de l'année précédente, avec leur échéancier quand il tient dans l'année.
+    pub tarifs_reconduits: u64,
 }
 
 /// Ouvre une année en préparation, même si une autre est en cours (D90). Reprend les réglages
@@ -174,10 +176,25 @@ pub async fn ouvrir_annee(
         .execute(&mut *tx)
         .await?
         .rows_affected();
+        let tarifs_reconduits = match &precedente {
+            None => 0,
+            Some(p) => {
+                crate::finances::reconduire_tarifs(
+                    &mut tx,
+                    ctx,
+                    p.id,
+                    id.0,
+                    d.date_debut,
+                    d.date_fin,
+                )
+                .await?
+            }
+        };
         tx.commit().await?;
         Ok(AnneeOuverte {
             id,
             programme_reconduit,
+            tarifs_reconduits,
         })
     })
     .await

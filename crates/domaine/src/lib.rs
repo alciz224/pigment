@@ -10,6 +10,7 @@ pub mod doublons;
 pub mod droits;
 pub mod enums;
 pub mod evaluation;
+pub mod finances;
 pub mod id;
 pub mod import;
 pub mod repartition;

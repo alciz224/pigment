@@ -483,7 +483,7 @@ une action, compteurs en demi-journées), D59 (départ anticipé), D172.
    classe de l'année (chaîne d'inscriptions, D21, D33).
 7. **[HYPOTHÈSE]** le délai se compte en jours civils depuis l'absence, le jour limite inclus.
 
-## D-032 · 2026-12-21 · PROPOSÉE — modèle de T5 (finances)
+## D-032 · 2026-12-21 · VALIDÉE (points 1 à 4, 6, 7 ; point 5 ouvert jusqu'à F3) — modèle de T5 (finances)
 Détail : `DATA_MODEL.md` § 11. Règles reprises : D60 à D71, D142, D143, D148, D150, D161.
 Points propres à ce projet :
 1. **Rien n'est imposé** (esprit de D-030) : sans tarif, l'élève ne doit rien ; sans

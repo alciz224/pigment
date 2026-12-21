@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO type_frais (id, ecole_id, code, libelle, categorie, obligatoire,\n                                     modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n             ON CONFLICT (ecole_id, code) WHERE deleted_at IS NULL\n               DO UPDATE SET libelle = EXCLUDED.libelle, categorie = EXCLUDED.categorie,\n                             obligatoire = EXCLUDED.obligatoire, actif = true,\n                             modifie_par = EXCLUDED.modifie_par, appareil_id = EXCLUDED.appareil_id\n             RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "type_frais",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3fcee7963841e475200c606b79c565275c9fcfcfaecc5825557d24e19cf28b08"
+}

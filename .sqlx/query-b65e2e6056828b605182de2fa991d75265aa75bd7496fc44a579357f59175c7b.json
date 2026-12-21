@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM tarif\n              WHERE annee_scolaire_id = $1 AND type_frais_id = $2\n                AND cycle_id IS NOT DISTINCT FROM $3 AND niveau_id IS NOT DISTINCT FROM $4\n                AND deleted_at IS NULL\n              FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tarif",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b65e2e6056828b605182de2fa991d75265aa75bd7496fc44a579357f59175c7b"
+}
