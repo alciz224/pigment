@@ -39,6 +39,10 @@ pub enum Critere {
     FratrieSeparer,
     /// Frères et sœurs dans la même classe.
     FratrieRegrouper,
+    /// Forts et faibles répartis entre les classes (niveau scolaire de l'an passé).
+    NiveauMelanger,
+    /// Classes de niveau : les élèves du même groupe de niveau ensemble.
+    NiveauRegrouper,
 }
 
 impl Critere {
@@ -51,6 +55,8 @@ impl Critere {
         Critere::AncienneClasseGarder,
         Critere::FratrieSeparer,
         Critere::FratrieRegrouper,
+        Critere::NiveauMelanger,
+        Critere::NiveauRegrouper,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -63,6 +69,8 @@ impl Critere {
             Critere::AncienneClasseGarder => "ancienne_classe_garder",
             Critere::FratrieSeparer => "fratrie_separer",
             Critere::FratrieRegrouper => "fratrie_regrouper",
+            Critere::NiveauMelanger => "niveau_melanger",
+            Critere::NiveauRegrouper => "niveau_regrouper",
         }
     }
 }
@@ -105,6 +113,9 @@ pub struct EleveARepartir {
     pub ancienne_classe: Option<Uuid>,
     /// Tuteurs de l'élève cette année : un tuteur en commun = frères et sœurs.
     pub tuteurs: Vec<Uuid>,
+    /// Groupe de niveau (0 faible, 1 moyen, 2 fort) d'après la dernière décision de fin
+    /// d'année dans l'école (`evaluation::groupe_de_niveau`) ; vide : le critère ne joue pas.
+    pub niveau_scolaire: Option<u8>,
 }
 
 /// Une classe ouverte à la proposition, avec les élèves qui y sont déjà.
@@ -153,6 +164,8 @@ fn cout(critere: Critere, e: &EleveARepartir, classe: &[&EleveARepartir]) -> i64
     let meme_classe =
         |a: &EleveARepartir| e.ancienne_classe.is_some() && a.ancienne_classe == e.ancienne_classe;
     let fratrie = |a: &EleveARepartir| a.tuteurs.iter().any(|t| e.tuteurs.contains(t));
+    let meme_niveau =
+        |a: &EleveARepartir| e.niveau_scolaire.is_some() && a.niveau_scolaire == e.niveau_scolaire;
     match critere {
         Critere::FillesGarcons => compter(&|a| a.sexe == e.sexe),
         Critere::Redoublants if e.redoublant => compter(&|a| a.redoublant),
@@ -163,6 +176,8 @@ fn cout(critere: Critere, e: &EleveARepartir, classe: &[&EleveARepartir]) -> i64
         Critere::AncienneClasseGarder => -compter(&meme_classe),
         Critere::FratrieSeparer => compter(&fratrie),
         Critere::FratrieRegrouper => -compter(&fratrie),
+        Critere::NiveauMelanger => compter(&meme_niveau),
+        Critere::NiveauRegrouper => -compter(&meme_niveau),
     }
 }
 
@@ -367,6 +382,7 @@ mod tests {
             redoublant: false,
             ancienne_classe: None,
             tuteurs: Vec::new(),
+            niveau_scolaire: None,
         }
     }
 
@@ -663,6 +679,7 @@ mod tests {
                 redoublant: tirer(5) == 0,
                 ancienne_classe: (tirer(3) > 0).then(|| id(800 + u128::from(tirer(3)))),
                 tuteurs: vec![id(600 + u128::from(tirer(30)))],
+                niveau_scolaire: (tirer(4) > 0).then(|| u8::try_from(tirer(3)).unwrap_or(0)),
             })
             .collect();
         for n in 2..=6 {
@@ -708,5 +725,29 @@ mod tests {
             assert_eq!(c.as_str().parse::<Critere>().expect("relu"), *c);
         }
         assert!("hasard".parse::<Critere>().is_err());
+    }
+
+    #[test]
+    fn niveau_scolaire() {
+        // Deux forts, deux faibles, un sans décision ; deux classes.
+        let mut e: Vec<_> = (1..=5)
+            .map(|n| eleve(n, &format!("E{n}"), Sexe::Feminin))
+            .collect();
+        for (k, g) in [(0, 2), (1, 2), (2, 0), (3, 0)] {
+            e[k].niveau_scolaire = Some(g);
+        }
+        let p = proposer(&e, &classes(2), &[Critere::NiveauMelanger], &[], None);
+        let c = classe_de(&p, &e);
+        assert_ne!(c[0], c[1]);
+        assert_ne!(c[2], c[3]);
+        let p = proposer(&e, &classes(2), &[Critere::NiveauRegrouper], &[], None);
+        let c = classe_de(&p, &e);
+        assert_eq!(c[0], c[1]);
+        assert_eq!(c[2], c[3]);
+        assert_ne!(c[0], c[2]);
+        assert_eq!(
+            "niveau_regrouper".parse::<Critere>().ok(),
+            Some(Critere::NiveauRegrouper)
+        );
     }
 }

@@ -551,3 +551,88 @@ donc les saisies en cours, et les saisies suivantes voient la période clôturé
   `bulletin.apprecier_toutes` ou `periode.cloturer`, ou `bulletin.apprecier_siennes` pour une
   classe où l'on enseigne ou dont on est titulaire.
 - `reouvertures(periode)` : réouvertures de la période, en cours d'abord.
+
+### Sous-étape E3 — fin d'année
+
+#### `preparer_decisions` — `decision.gerer` (lecture ; D34, D42, D44)
+- Entrée : classe. Pour chaque élève inscrit dans la classe : moyenne annuelle (point 5 de la
+  référence : `Σ poids × moyenne générale / Σ poids` sur ses bulletins **valides** avec une
+  moyenne, de toute la chaîne d'inscriptions de l'année, rapprochés par période nationale ;
+  poids du calendrier de la classe), rang annuel (ex æquo, non classés exclus), décision
+  existante, et une **proposition** :
+  - niveau suivant : le niveau d'ordre suivant dans le cycle, sinon le premier niveau du cycle
+    suivant ; aucun après la terminale ;
+  - **[HYPOTHÈSE]** décision proposée : `en_attente_examen` pour le dernier niveau du primaire,
+    du collège et du lycée (CEE, BEPC, BAC) ; ailleurs `admis` si la moyenne annuelle atteint
+    la moitié de la base, `redouble` sinon ; rien sans moyenne. Jamais écrite d'office.
+
+#### `decider` — `decision.gerer` (D34)
+- Entrée : classe, date de décision, lignes `(inscription, décision, niveau suivant, série
+  suivante, observation, version attendue)`. **Succès partiel** par ligne.
+- Avant tout : toutes les périodes du calendrier de la classe clôturées et aucune réouverture
+  en cours pour la classe (`PERIODES_NON_CLOTUREES`) **[HYPOTHÈSE]** : la moyenne annuelle
+  serait incomplète.
+- Par ligne : élève inscrit dans la classe (`ELEVE_AUTRE_CLASSE`) ; niveau suivant vide =
+  proposé ; `redouble` = même niveau (`DECISION_INCOHERENTE` sinon) ; `en_attente_examen` =
+  pas de niveau ; `admis` sans niveau seulement après la terminale (`NIVEAU_SUIVANT_REQUIS`) ;
+  série obligatoire si le niveau suivant en a (`SERIE_REQUISE`, orientation) ; version
+  (`MODIFIEE_ENTRE_TEMPS`) ; doublon (`DEMANDE_EN_DOUBLE`).
+- Moyenne annuelle, rang annuel et base de notation **figés** à la décision.
+- **Année clôturée** : seule une décision `en_attente_examen` passe à `admis` ou `redouble`
+  (référence : « seule exception au verrouillage d'une année clôturée ») ; autre chose :
+  `ANNEE_CLOTUREE`. Garanti aussi par la base.
+- Permission : `decision.gerer` (directeur, censeur).
+
+#### `fermer_reouverture` (complément, D46 (4))
+- Rend aussi les **décisions à revoir** : celles des élèves des classes dont les bulletins
+  ont été refaits (moyenne et rang annuels ont pu changer). Rien n'est changé d'office.
+
+#### `cloturer_annee` (complément, D34, D97)
+- Refus en plus : périodes non clôturées ou réouverture en cours
+  (`PERIODES_NON_CLOTUREES`), inscription en cours sans décision (`DECISIONS_MANQUANTES`),
+  avec le nombre. Garanti aussi par la base (déclencheur de l'année).
+
+#### `proposer_reinscriptions`, `reinscrire` — `eleve.gerer` (D34, D25)
+- Entrée : la nouvelle année. Les élèves inscrits en fin d'année précédente dans l'école
+  (l'année d'avant par ses dates), avec la décision : niveau et série proposés (le niveau
+  suivant), `redoublant` si la décision est `redouble`, déjà réinscrit ou non.
+- `reinscrire(annee, inscriptions précédentes)` : une inscription par élève (le service
+  `inscrire`, élève connu : même matricule, tutelles reconduites), **succès partiel**.
+- Refus : sans décision (`SANS_DECISION`), en attente d'examen (`EN_ATTENTE_EXAMEN`), fin de
+  scolarité (`FIN_DE_SCOLARITE`), plus les refus d'`inscrire` (déjà inscrit, cycle non proposé…).
+
+#### `changer_de_classe` — `repartition.gerer` (D97, D21, R11)
+- Entrée : inscription, classe, date du changement.
+- Même année, même niveau, même série (`CLASSE_AUTRE_NIVEAU`, `CLASSE_AUTRE_SERIE`)
+  **[HYPOTHÈSE]** : un changement de niveau est une autre opération.
+- **Sans note** : simple déplacement (comme `placer`).
+- **Avec des notes** : l'ancienne inscription passe à `transfere` avec la sortie la veille du
+  changement ; une nouvelle inscription, reliée (`inscription_origine_id`), entre ce jour-là
+  dans la nouvelle classe ; tutelles reconduites, matricule inchangé. Les notes restent sur
+  l'ancienne ; le bulletin de la nouvelle classe compte celles de toute la chaîne (D33).
+- Refus : note sur une évaluation datée du jour du changement ou après
+  (`NOTES_APRES_CHANGEMENT`) ; une période clôturée finit ce jour-là ou après
+  (`PERIODE_CLOTUREE`) **[HYPOTHÈSE]** : ses bulletins supposent l'ancienne classe ; date hors
+  de l'année ou avant l'entrée (`DATE_INVALIDE`).
+
+#### Répartition : critère « niveau scolaire » (D-019)
+- `niveau_melanger` (forts et faibles répartis) et `niveau_regrouper` (classes de niveau).
+- Niveau d'un élève : la moyenne annuelle de sa **dernière décision** dans l'école, en
+  pourcentage de la base ; **[HYPOTHÈSE]** trois groupes : moins de 50 %, de 50 à 70 %, 70 %
+  et plus (seuils des mentions « passable » et « bien ») ; sans décision, le critère ne joue
+  pas pour lui.
+
+#### Précisions de la mise en œuvre de E3 (hypothèses : D-023)
+- `decider` : refus en plus `NIVEAU_INCONNU`, `SERIE_INCONNUE` (série d'un autre niveau),
+  `DATE_INVALIDE` (date hors de l'année ; après la clôture, le résultat d'examen peut tomber
+  après la fin de l'année). Un admis va au niveau indiqué s'il est donné (saut de classe),
+  jamais au sien. Verrous : année, périodes du calendrier et inscriptions de la classe en
+  partage, décisions pour modification.
+- `fermer_reouverture` rend `Fermeture { bulletins, decisions_a_revoir }`.
+- `changer_de_classe` : refus en plus `NON_REPARTI`, `ELEVE_PARTI`, `DEJA_DANS_LA_CLASSE`,
+  `CLASSE_AUTRE_ANNEE` ; un élève noté change au plus tôt le lendemain de son entrée
+  (`DATE_INVALIDE`). Verrous : les classes, puis l'inscription (une saisie de note attend),
+  puis l'année et les périodes du cycle en partage.
+- `reinscrire` : chaque élève dans sa propre transaction (celle d'`inscrire`) ; refus en plus
+  `DEMANDE_EN_DOUBLE`, `INTROUVABLE` (pas inscrit en fin d'année précédente).
+

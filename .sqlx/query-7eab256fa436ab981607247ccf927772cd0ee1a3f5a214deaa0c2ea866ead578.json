@@ -1,0 +1,131 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.inscription_id, d.decision, (d.moyenne_annuelle * 100)::int8 AS moyenne,\n                  d.rang_annuel, n.code AS \"niveau?\", s.code AS \"serie?\", d.date_decision,\n                  d.observation, d.version\n             FROM decision_fin_annee d\n             LEFT JOIN niveau n ON n.id = d.niveau_suivant_id\n             LEFT JOIN serie s ON s.id = d.serie_suivante_id\n            WHERE d.inscription_id = ANY($1) AND d.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "decision",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "decision"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "moyenne",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "rang_annuel",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "rang_annuel"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "niveau?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "serie?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "date_decision",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "date_decision"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "observation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "observation"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      true,
+      true,
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "7eab256fa436ab981607247ccf927772cd0ee1a3f5a214deaa0c2ea866ead578"
+}

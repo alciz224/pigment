@@ -20,7 +20,7 @@ use coeur::scolarite::tuteurs::{
     DemandeTutelle, FicheTuteur, creer_tuteur, designer_contact_principal, detacher_tuteur,
     modifier_tuteur, rattacher_tuteur, regler_acces_portail,
 };
-use commun::{compter, executer, installer, membre, refus};
+use commun::{compter, decider_d_office, executer, installer, membre, refus};
 use domaine::enums::{LienTutelle, Sexe, StatutInscription};
 use domaine::id::{AnneeScolaireId, ClasseId, EleveId, InscriptionId, TuteurId};
 use sqlx::PgPool;
@@ -859,6 +859,12 @@ async fn cloture_exige_la_repartition(pool: PgPool) {
     .expect("abandon");
     let c = classe(&pool, &ctx, annee, "CM2", None, "CM2 A").await;
     placer_sql(&pool, a.inscription, c, None).await;
+    // Toute la classe a sa décision (E3).
+    assert_eq!(
+        code(cloturer_annee(&pool, &ctx, annee, v).await),
+        "DECISIONS_MANQUANTES"
+    );
+    decider_d_office(&pool).await;
     cloturer_annee(&pool, &ctx, annee, v)
         .await
         .expect("clôturer");

@@ -1,0 +1,39 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE decision_fin_annee\n                        SET decision = $3, niveau_suivant_id = $4, serie_suivante_id = $5,\n                            date_decision = $6, observation = $7, base_notation = $8::int8 / 100.0,\n                            moyenne_annuelle = $9::int8 / 100.0, rang_annuel = $10,\n                            modifie_par = $11, appareil_id = $12\n                      WHERE id = $1 AND version = $2 RETURNING version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int4",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1fa1a475b883d34c46d536bd36fdd779c4b1e769268db25d9f03fe9b71f4161f"
+}

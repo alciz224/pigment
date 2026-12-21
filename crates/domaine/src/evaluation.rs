@@ -20,7 +20,7 @@ use time::Date;
 use uuid::Uuid;
 
 use crate::annee::Centiemes;
-use crate::enums::StatutNote;
+use crate::enums::{DecisionFinAnnee, StatutNote};
 use crate::scolarite::RefusScolarite;
 
 fn saisie(code: &'static str, message: String) -> RefusScolarite {
@@ -196,6 +196,46 @@ pub fn classer<K: Ord + Clone>(moyennes: &[(K, Option<f64>)]) -> BTreeMap<K, Opt
         rangs.insert(k.clone(), Some(rang));
     }
     rangs
+}
+
+/// Proposition de décision de fin d'année (D34, jamais écrite d'office). **[HYPOTHÈSE]**
+/// (D-023) : au dernier niveau d'un cycle à examen (CEE, BEPC, BAC) l'élève attend l'examen ;
+/// ailleurs, admis si la moyenne annuelle (arrondie) atteint la moitié de la base, sinon
+/// redouble ; rien sans moyenne.
+pub fn proposer_decision(
+    niveau_a_examen: bool,
+    moyenne: Option<f64>,
+    base: Centiemes,
+) -> Option<DecisionFinAnnee> {
+    if niveau_a_examen {
+        return Some(DecisionFinAnnee::EnAttenteExamen);
+    }
+    let m = arrondir(moyenne?).en_centiemes();
+    Some(if m * 2 >= base.en_centiemes() {
+        DecisionFinAnnee::Admis
+    } else {
+        DecisionFinAnnee::Redouble
+    })
+}
+
+/// D-019, critère « niveau scolaire » : le groupe d'un élève selon sa dernière moyenne
+/// annuelle en pourcentage de la base. **[HYPOTHÈSE]** (D-023) : 0 sous 50 %, 1 de 50 à
+/// 70 %, 2 à partir de 70 % (seuils des mentions « passable » et « bien »).
+pub fn groupe_de_niveau(moyenne: Centiemes, base: Centiemes) -> Option<u8> {
+    let (m, b) = (
+        i128::from(moyenne.en_centiemes()),
+        i128::from(base.en_centiemes()),
+    );
+    if b <= 0 {
+        return None;
+    }
+    Some(if m * 100 >= b * 70 {
+        2
+    } else if m * 100 >= b * 50 {
+        1
+    } else {
+        0
+    })
 }
 
 /// Une mention et le pourcentage de la base à partir duquel elle vaut (D45).
@@ -464,5 +504,45 @@ mod tests {
         assert_eq!(r.moyenne_classe, Some(12.0));
         assert_eq!((r.moyenne_max, r.moyenne_min), (Some(16.0), Some(8.0)));
         assert_eq!(resumer_la_classe(&[None]).effectif_classe, 0);
+    }
+
+    #[test]
+    fn proposition_de_fin_d_annee() {
+        let vingt = Centiemes::depuis_centiemes(2000);
+        assert_eq!(
+            proposer_decision(true, None, vingt),
+            Some(DecisionFinAnnee::EnAttenteExamen)
+        );
+        assert_eq!(proposer_decision(false, None, vingt), None);
+        assert_eq!(
+            proposer_decision(false, Some(10.0), vingt),
+            Some(DecisionFinAnnee::Admis)
+        );
+        // 9,995 s'arrondit à 10 : admis.
+        assert_eq!(
+            proposer_decision(false, Some(9.995), vingt),
+            Some(DecisionFinAnnee::Admis)
+        );
+        assert_eq!(
+            proposer_decision(false, Some(9.99), vingt),
+            Some(DecisionFinAnnee::Redouble)
+        );
+    }
+
+    #[test]
+    fn groupes_de_niveau() {
+        let vingt = Centiemes::depuis_centiemes(2000);
+        let g = |c| groupe_de_niveau(Centiemes::depuis_centiemes(c), vingt);
+        assert_eq!(g(999), Some(0));
+        assert_eq!(g(1000), Some(1));
+        assert_eq!(g(1399), Some(1));
+        assert_eq!(g(1400), Some(2));
+        assert_eq!(
+            groupe_de_niveau(
+                Centiemes::depuis_centiemes(1400),
+                Centiemes::depuis_centiemes(0)
+            ),
+            None
+        );
     }
 }

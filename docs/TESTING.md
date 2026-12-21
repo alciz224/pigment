@@ -21,11 +21,15 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à T2 évaluations E2) — 177 tests, tous réussis le 2026-12-20
+## Tests en place (phases 4 à T2 évaluations E3) — 189 tests, tous réussis le 2026-12-21
 
 | Fichier | Ce qui est vérifié |
 |---|---|
 | `coeur/src/erreur.rs` (3) | Traduction exacte avant suffixe ; message technique sans détail ; familles et codes |
+| `domaine/evaluation` (+2) | Proposition de décision (examen, moitié de la base au centième, sans moyenne) ; groupes de niveau (50 %, 70 %) |
+| `domaine/repartition` (+1) | Critères `niveau_melanger` (forts séparés) et `niveau_regrouper` (classes de niveau) |
+| `coeur/tests/fin_annee.rs` (5) | Moyenne et rang annuels, proposition « attente d'examen » en CM2 ; refus ligne par ligne (autre classe, redoublement hors niveau, admis au même niveau, niveau inconnu, série requise, version, doublon) ; valeurs figées et auteur ; clôture refusée (périodes, décisions manquantes) puis faite ; année clôturée : seule l'attente d'examen se tranche ; garde-fous de la base ; décisions à revoir après réouverture ; **concurrence** : deux décisions simultanées (8 tours, décalages de 0 à 3 ms), décision pendant la clôture de l'année (8 tours) |
+| `coeur/tests/reinscription.rs` (4) | Réinscription guidée (niveau et redoublement de la décision, même matricule, tutelles reconduites, refus sans décision / attente d'examen / doublon / parti / déjà réinscrit, examen tranché puis réinscrit) ; répartition par niveau scolaire ; changement de classe sans note (déplacement) et avec notes (inscription fermée la veille, nouvelle reliée, refus notes après, date, période clôturée, autre niveau, déjà dans la classe) ; **concurrence** : note saisie pendant le changement (8 tours, les deux issues observées) |
 | `coeur/tests/schema.rs` (5) | Chaque serveur a **exactement** ses tables ; toute table a une portée ; migrations rejouables ; **toute contrainte, tout index unique et tout code de déclencheur a sa traduction**, pour chaque serveur |
 | `coeur/tests/journal.rs` (4) | **K12** : le numéro suit l'ordre des validations ; 10 écrivains parallèles × 15 transactions de durées variables, un lecteur qui avance son curseur ne saute rien ; chaque écriture journalisée avec sa version ; version et date de modification tenues par la base ; identifiant immuable |
 | `domaine/annee` (6) | Nombres en centièmes (« 2,5 », bornes, refus de « 2, », « 1e3 »…) ; statut à sens unique ; jours de repos ; périodes dans l'année, sans chevauchement, dans l'ordre ; nom de classe proposé (D177) ; ligne de la série prioritaire (D154) et matières sans enseignant |
@@ -80,6 +84,17 @@ ligne au chargement, deux tests de `referentiels.rs` **échouent**.
   deux d'écart (test des effectifs égaux) ;
 - sans le verrou des classes dans `placer_plusieurs`, deux homonymes placés en même temps
   restent tous deux sans numéro (3 fois sur 3).
+
+**Contre-épreuves de E3 (faites le 2026-12-21) :**
+- sans `ON CONFLICT … DO NOTHING` à l'insertion d'une décision, deux décisions simultanées font
+  échouer un appel entier au lieu d'un refus `MODIFIEE_ENTRE_TEMPS` (3 fois sur 3) ;
+- sans le verrou de l'inscription dans `changer_de_classe`, une note saisie au même instant fait
+  échouer le changement (`INSCRIPTION_NOTEE` du déclencheur) au lieu d'ouvrir une nouvelle
+  inscription (3 fois sur 3) ;
+- sans la comparaison des autres colonnes dans l'exception de l'année clôturée, une décision
+  tranchée pourrait changer sa moyenne figée (garde-fou de la base en échec).
+- Première tentative sans effet : avec des décalages de 10 à 15 ms, les appels passaient l'un
+  après l'autre (E-051).
 
 **Contre-épreuves de E2 (faites le 2026-12-20) :**
 - sans le verrou du bulletin dans `apprecier_bulletin`, une appréciation écrite pendant une

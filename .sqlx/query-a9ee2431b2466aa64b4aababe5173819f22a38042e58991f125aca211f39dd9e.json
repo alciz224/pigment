@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT statut, date_debut, date_fin FROM annee_scolaire WHERE id = $1 FOR SHARE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "date_fin"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a9ee2431b2466aa64b4aababe5173819f22a38042e58991f125aca211f39dd9e"
+}

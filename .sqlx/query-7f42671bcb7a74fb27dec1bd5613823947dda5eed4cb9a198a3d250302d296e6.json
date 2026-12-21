@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM annee_scolaire WHERE ecole_id = $1 AND date_fin < $2 AND deleted_at IS NULL\n          ORDER BY date_fin DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7f42671bcb7a74fb27dec1bd5613823947dda5eed4cb9a198a3d250302d296e6"
+}

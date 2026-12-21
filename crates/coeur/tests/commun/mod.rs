@@ -26,6 +26,52 @@ pub async fn refus(pool: &PgPool, sql: &str) -> coeur::Erreur {
     }
 }
 
+/// Clôture l'année sans ses conditions de fin d'année (périodes clôturées, décisions) : pour
+/// tester une année clôturée sans dérouler toute l'année.
+pub async fn cloturer_d_office(pool: &PgPool, annee: Uuid) {
+    executer(
+        pool,
+        "ALTER TABLE annee_scolaire DISABLE TRIGGER annee_scolaire_verifier_cloture",
+    )
+    .await;
+    executer(
+        pool,
+        &format!(
+            "UPDATE annee_scolaire SET statut = 'en_cours' WHERE id = '{annee}' AND statut = 'preparation'"
+        ),
+    )
+    .await;
+    executer(
+        pool,
+        &format!(
+            "UPDATE annee_scolaire SET statut = 'cloturee', cloturee_le = now(), cloturee_par = modifie_par
+              WHERE id = '{annee}'"
+        ),
+    )
+    .await;
+    executer(
+        pool,
+        "ALTER TABLE annee_scolaire ENABLE TRIGGER annee_scolaire_verifier_cloture",
+    )
+    .await;
+}
+
+/// Une décision « redouble » pour chaque élève encore inscrit, sans passer par le service
+/// (qui demande un calendrier clôturé) : pour clôturer une année dans les tests d'avant E3.
+pub async fn decider_d_office(pool: &PgPool) {
+    executer(
+        pool,
+        "INSERT INTO decision_fin_annee (id, ecole_id, annee_scolaire_id, inscription_id, decision,
+                                         base_notation, niveau_suivant_id, date_decision)
+         SELECT gen_random_uuid(), ecole_id, annee_scolaire_id, id, 'redouble', 20, niveau_id, date_entree
+           FROM inscription i
+          WHERE statut = 'inscrit' AND deleted_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM decision_fin_annee d WHERE d.inscription_id = i.id
+                              AND d.deleted_at IS NULL)",
+    )
+    .await;
+}
+
 pub async fn executer(pool: &PgPool, sql: &str) {
     sqlx::query(sqlx::AssertSqlSafe(sql.to_owned()))
         .execute(pool)

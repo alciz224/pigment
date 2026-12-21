@@ -107,6 +107,7 @@ pub const TABLES: &[Table] = &[
     t("bulletin", EcoleAnnee, Partout),
     t("bulletin_ligne", EcoleAnnee, Partout),
     t("distinction", EcoleAnnee, Partout),
+    t("decision_fin_annee", EcoleAnnee, Partout),
 ];
 
 /// La déclaration d'une table, si elle existe.

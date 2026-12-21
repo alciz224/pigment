@@ -679,3 +679,16 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
   change.
 - `distinction` : `distinction_unique` ; élève dans une classe du cycle.
 - Portée : les quatre tables école-année, envoyées partout.
+
+### Mise en œuvre de E3 (migration `commun/20261220091100_fin_annee.sql`)
+- `decision_fin_annee` : une décision en cours par inscription (`decision_fin_annee_unique`) ;
+  `_classement_coherent` (pas de rang sans moyenne) ; `_niveau_coherent` (attente d'examen
+  sans niveau, redoublement avec niveau) ; série par clé composite vers `niveau_serie` ;
+  déclencheur : inscription en cours, redoublement dans le niveau, série requise, admis avec
+  niveau s'il en existe un après (`outil_niveau_suivant`).
+- `outil_annee_ouverte` (remplacé) : en année clôturée, une décision « en attente d'examen »
+  passe à admis ou redouble sans toucher aux autres colonnes (moyenne, rang, base figés).
+- `annee_scolaire_verifier_cloture` : passage à `cloturee` refusé si un élève inscrit est sans
+  classe, une période ouverte ou rouverte, une décision manquante ; lu après le verrou de la
+  ligne de l'année (les écritures annuelles la tiennent en partage).
+- Portée : école-année, envoyée partout.

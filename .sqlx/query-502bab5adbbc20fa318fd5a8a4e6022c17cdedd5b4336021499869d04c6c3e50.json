@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) FILTER (WHERE cloturee AND date_fin >= $2) AS \"n!\" FROM\n                     (SELECT cp.cloturee, cp.date_fin FROM calendrier_periode cp\n                        JOIN calendrier k ON k.id = cp.calendrier_id\n                       WHERE k.annee_scolaire_id = $1 AND k.cycle_id = $3 AND cp.deleted_at IS NULL\n                       ORDER BY cp.id FOR SHARE OF cp) p",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "502bab5adbbc20fa318fd5a8a4e6022c17cdedd5b4336021499869d04c6c3e50"
+}

@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **En cours** : 6a, 6b et T1 (organisation de l’année, scolarité S1 à S3) terminées (2026-12-20), compilées et testées |
+| 6 | Services et selectors | **En cours** : 6a, 6b, T1 (organisation de l’année, scolarité S1 à S3) et T2 (évaluations E1 à E3) terminées (2026-12-21), compilées et testées |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -98,6 +98,20 @@
   `retirer_attribution`, et les lectures. Garde `ROLE_ENSEIGNANT_LIE` (validée).
 - 93 tests (23 ajoutés), 6 contre-épreuves de T1. D-017.
 
+## Fait (tranche T2 évaluations, sous-étape E3 : fin d'année) — compilé et testé
+- Migration `commun/20261220091100_fin_annee.sql` : `decision_fin_annee` (une par inscription,
+  moyenne, rang et base figés, niveau et série suivants contrôlés) ; année clôturée : seule
+  l'attente d'examen passe à admis ou redouble ; clôture de l'année refusée par la base si des
+  élèves sont sans classe, des périodes ouvertes ou des décisions manquantes.
+- `coeur::evaluation::decisions` : `preparer_decisions` (moyenne et rang annuels, proposition),
+  `decider` (succès partiel). `fermer_reouverture` rend les décisions à revoir ;
+  `cloturer_annee` contrôle périodes et décisions.
+- `coeur::scolarite::reinscription` : `proposer_reinscriptions`, `reinscrire` (par `inscrire`,
+  succès partiel). `coeur::scolarite::changement::changer_de_classe` (élève noté : inscription
+  fermée la veille, nouvelle inscription reliée).
+- Répartition : critères `niveau_melanger` et `niveau_regrouper` (dernière décision).
+- 189 tests (12 ajoutés), 3 contre-épreuves démontrées. Hypothèses D-023 **à valider**.
+
 ## Fait (tranche T2 évaluations, sous-étape E2 : clôture, bulletins, réouverture) — compilé et testé
 - Migration `commun/20261220091000_bulletin.sql` : `reouverture_periode`, `bulletin`,
   `bulletin_ligne`, `distinction` ; période clôturée protégée ; saisie permise pendant une
@@ -107,7 +121,7 @@
 - `coeur::evaluation::bulletins` : `apprecier_bulletin`, `apprecier_matiere`,
   `accorder_distinction`, `retirer_distinction` ; lectures `bulletins`, `bulletin`,
   `reouvertures`.
-- 177 tests (9 ajoutés), 2 contre-épreuves démontrées, 1 non démontrée. D-022 à valider.
+- 177 tests (9 ajoutés), 2 contre-épreuves démontrées, 1 non démontrée. D-022 validée.
 
 ## Fait (tranche T2 évaluations, sous-étape E1 : pondérations, évaluations, notes) — compilé et testé
 - Migration `commun/20261220090900_evaluation.sql` : `type_evaluation`, `mention` (référentiels
@@ -169,7 +183,5 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**T2, sous-étape E3** : décisions de fin d'année (moyenne et rang annuels figés), réinscription
-guidée, clôture de l'année (décisions et périodes clôturées), changement de classe après des
-notes (inscription liée), critère « niveau scolaire » de la répartition. Avant : validation
-de D-022.
+Faire valider D-023 (hypothèses de E3). Ensuite : **T3** (frais et paiements), selon la feuille
+de route de `DOMAIN.md`.

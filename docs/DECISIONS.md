@@ -249,7 +249,7 @@ Adaptations validées le 2026-12-20 :
 - Pondérations **reconduites** à l'ouverture de l'année suivante, comme le programme.
 - Distinctions (D160) en T2 ; note de conduite en T7.
 
-## D-022 · 2026-12-20 · PROPOSÉE (à valider) — hypothèses de E2 (clôture et bulletins)
+## D-022 · 2026-12-20 · VALIDÉE (porteur du projet) — hypothèses de E2 (clôture et bulletins)
 Règles reprises : D43, D44, D45, D46, D160 (référence). Choix faits faute de règle :
 1. La clôture est permise **avant la date de fin** de la période (conseil de classe quelques
    jours avant) ; l'ordre des périodes n'est pas imposé.
@@ -264,6 +264,25 @@ Règles reprises : D43, D44, D45, D46, D160 (référence). Choix faits faute de 
 6. Phrases d'appréciation proposées par mention dans `referentiels/evaluation.json`
    (modifiables, jamais imposées).
 7. Compteurs d'absences, retards, conduite et exclusion du bulletin : ajoutés avec T4 et T7.
+
+## D-023 · 2026-12-20 · PROPOSÉE (à valider) — hypothèses de E3 (fin d'année)
+Règles reprises : D34 (décision, seule exception de l'année clôturée), D42 (moyenne annuelle),
+D44 (rang), D97 (clôture), D25 (tutelles reconduites), D33 (chaîne d'inscriptions), D-019.
+Choix faits faute de règle :
+1. **Proposition** (jamais écrite d'office) : « en attente d'examen » au dernier niveau du
+   primaire, du collège et du lycée (CM2, 10e, terminale) ; ailleurs admis si la moyenne
+   annuelle atteint la moitié de la base, sinon redouble.
+2. Les décisions d'une classe se prennent quand **toutes les périodes** du calendrier sont
+   clôturées et qu'aucune n'est rouverte pour la classe.
+3. Niveau suivant : le suivant du cycle, sinon le premier du cycle suivant ; un admis peut être
+   envoyé à un autre niveau (saut) s'il est indiqué ; série obligatoire si le niveau en a (la
+   sienne est proposée).
+4. Après une réouverture, les décisions déjà prises sont **signalées à revoir**, pas changées.
+5. Réinscription : refusée sans décision, en attente d'examen, ou en fin de scolarité.
+6. Changement de classe : même niveau et même série ; un élève noté ne change pas de classe
+   à une date où une **période clôturée** court encore, ni avant sa dernière note.
+7. Niveau scolaire (répartition) : trois groupes, moins de 50 %, 50 à 70 %, 70 % et plus de
+   la base, sur la dernière décision de l'élève dans l'école.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

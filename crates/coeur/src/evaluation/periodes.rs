@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use domaine::id::{CalendrierPeriodeId, ClasseId, ReouvertureId};
+use domaine::id::{CalendrierPeriodeId, ClasseId, InscriptionId, ReouvertureId};
 use domaine::valeurs::Texte;
 use sqlx::PgConnection;
 use sqlx::PgPool;
@@ -522,14 +522,29 @@ pub async fn rouvrir_periode(
     .await
 }
 
+/// Une décision de fin d'année prise avant la réouverture.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct DecisionARevoir {
+    pub inscription: InscriptionId,
+    pub classe: ClasseId,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Fermeture {
+    pub bulletins: i64,
+    pub decisions_a_revoir: Vec<DecisionARevoir>,
+}
+
 /// Ferme la réouverture et refait les bulletins annulés : la classe rouverte et, pour un
 /// élève venu de cette classe, sa classe actuelle (rangs recalculés dans chaque classe ; les
-/// autres classes ne bougent pas, D44). Renvoie le nombre de bulletins faits.
+/// autres classes ne bougent pas, D44). Renvoie le nombre de bulletins faits et les décisions de
+/// fin d'année à revoir dans ces classes (moyenne et rang annuels ont pu changer ; rien n'est
+/// changé d'office).
 pub async fn fermer_reouverture(
     pool: &PgPool,
     ctx: &Contexte,
     reouverture: ReouvertureId,
-) -> Result<i64, Erreur> {
+) -> Result<Fermeture, Erreur> {
     rejouer(async || {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx)
@@ -592,6 +607,7 @@ pub async fn fermer_reouverture(
         .fetch_all(&mut *tx)
         .await?;
         let mut bulletins = 0;
+        let mut refaites = Vec::new();
         for c in classes {
             let du_cycle = sqlx::query_scalar!(
                 r#"SELECT cycle_id = $2 AND annee_scolaire_id = $3 AS "oui!" FROM classe WHERE id = $1"#,
@@ -603,10 +619,30 @@ pub async fn fermer_reouverture(
             .await?;
             if du_cycle {
                 bulletins += generer_bulletins(&mut tx, ctx, c, &p).await?;
+                refaites.push(c);
             }
         }
+        let decisions_a_revoir = sqlx::query!(
+            r#"SELECT d.inscription_id, i.classe_id AS "classe!" FROM decision_fin_annee d
+                 JOIN inscription i ON i.id = d.inscription_id
+                 JOIN eleve el ON el.id = i.eleve_id
+                WHERE i.classe_id = ANY($1) AND d.deleted_at IS NULL
+                ORDER BY i.classe_id, el.nom_recherche, el.prenom, i.id"#,
+            &refaites
+        )
+        .fetch_all(&mut *tx)
+        .await?
+        .into_iter()
+        .map(|d| DecisionARevoir {
+            inscription: d.inscription_id.into(),
+            classe: d.classe.into(),
+        })
+        .collect();
         tx.commit().await?;
-        Ok(bulletins)
+        Ok(Fermeture {
+            bulletins,
+            decisions_a_revoir,
+        })
     })
     .await
 }

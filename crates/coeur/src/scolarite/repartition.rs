@@ -7,7 +7,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use domaine::annee::Centiemes;
 use domaine::enums::{Sexe, StatutInscription};
+use domaine::evaluation::groupe_de_niveau;
 use domaine::id::{AnneeScolaireId, ClasseId, InscriptionId};
 use domaine::repartition::{
     ClasseDisponible, Contrainte, Critere, EleveARepartir, Raison, proposer,
@@ -444,8 +446,18 @@ pub async fn proposer_repartition(
                       AND s.date_debut < (SELECT date_debut FROM annee_scolaire WHERE id = i.annee_scolaire_id)
                     ORDER BY s.date_debut DESC, p.reparti_le DESC LIMIT 1) AS "ancienne_classe?",
                   coalesce((SELECT array_agg(t.tuteur_id ORDER BY t.tuteur_id) FROM tutelle t
-                             WHERE t.inscription_id = i.id AND t.deleted_at IS NULL), '{}') AS "tuteurs!"
+                             WHERE t.inscription_id = i.id AND t.deleted_at IS NULL), '{}') AS "tuteurs!",
+                  (n.moyenne * 100)::int8 AS "moyenne_annuelle?", (n.base * 100)::int8 AS "base?"
              FROM inscription i JOIN eleve e ON e.id = i.eleve_id
+             -- D-019 : le niveau scolaire, la dernière décision de l'élève dans l'école.
+             LEFT JOIN LATERAL (
+                 SELECT d.moyenne_annuelle AS moyenne, d.base_notation AS base
+                   FROM decision_fin_annee d JOIN inscription p ON p.id = d.inscription_id
+                   JOIN annee_scolaire s ON s.id = p.annee_scolaire_id
+                  WHERE p.eleve_id = i.eleve_id AND p.ecole_id = i.ecole_id AND d.deleted_at IS NULL
+                    AND d.moyenne_annuelle IS NOT NULL
+                    AND s.date_debut < (SELECT date_debut FROM annee_scolaire WHERE id = i.annee_scolaire_id)
+                  ORDER BY s.date_debut DESC, d.date_decision DESC LIMIT 1) n ON true
             WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.niveau_id = $3
               AND i.serie_id IS NOT DISTINCT FROM $4 AND i.statut = 'inscrit' AND i.deleted_at IS NULL
               AND (i.classe_id IS NULL OR i.classe_id = ANY($5))
@@ -472,6 +484,13 @@ pub async fn proposer_repartition(
             redoublant: r.redoublant,
             ancienne_classe: r.ancienne_classe,
             tuteurs: r.tuteurs,
+            niveau_scolaire: match (r.moyenne_annuelle, r.base) {
+                (Some(m), Some(b)) => groupe_de_niveau(
+                    Centiemes::depuis_centiemes(m),
+                    Centiemes::depuis_centiemes(b),
+                ),
+                _ => None,
+            },
         };
         match r.classe_id {
             Some(c) => presents.entry(c).or_default().push(e),

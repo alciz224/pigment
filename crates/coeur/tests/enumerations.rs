@@ -50,6 +50,7 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         StatutNote,
         StatutBulletin,
         TypeDistinction,
+        DecisionFinAnnee,
         TypeAppareil,
         PorteeRole,
         Portail,

@@ -8,9 +8,11 @@
 //! l'année en partage. Le recalcul des homonymes écrit les inscriptions des autres élèves de
 //! la classe : verrouiller l'inscription avant la classe ferait attendre deux départs en croix.
 
+pub mod changement;
 pub mod doublons;
 pub mod eleves;
 pub mod lecture;
+pub mod reinscription;
 pub mod repartition;
 pub mod tuteurs;
 

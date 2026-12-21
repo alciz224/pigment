@@ -330,7 +330,7 @@ async fn matricule_de(
 
 /// D25 : les tuteurs de l'inscription précédente répondent encore de l'élève. Recopie les
 /// tutelles (lien, contact principal, accès au portail) des tuteurs encore actifs.
-async fn reconduire_tutelles(
+pub(crate) async fn reconduire_tutelles(
     cx: &mut PgConnection,
     ctx: &Contexte,
     origine: Uuid,

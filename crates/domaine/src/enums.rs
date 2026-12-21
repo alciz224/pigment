@@ -123,6 +123,13 @@ enumeration!(
     }
 );
 
+enumeration!(
+    /// D34 : l'attente d'examen se tranche après la clôture de l'année.
+    DecisionFinAnnee, "décision de fin d'année", "decision_fin_annee.decision" {
+        Admis => "admis", Redouble => "redouble", EnAttenteExamen => "en_attente_examen",
+    }
+);
+
 enumeration!(PorteeRole, "portée", "role.portee" { Plateforme => "plateforme", Ecole => "ecole" });
 
 enumeration!(

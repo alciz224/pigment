@@ -14,7 +14,7 @@ use coeur::evaluation::periodes::{
 };
 use coeur::scolarite::eleves::quitter;
 use commun::notes::*;
-use commun::{compter, executer, membre, refus};
+use commun::{cloturer_d_office, compter, executer, membre, refus};
 use domaine::enums::{StatutBulletin, StatutInscription, StatutNote, TypeDistinction};
 use domaine::id::{BulletinId, ClasseId, EvaluationId, InscriptionId};
 use sqlx::PgPool;
@@ -346,14 +346,7 @@ async fn appreciations(pool: PgPool) {
         ),
     )
     .await;
-    executer(
-        &pool,
-        &format!(
-            "UPDATE annee_scolaire SET statut = 'cloturee', cloturee_le = now(), cloturee_par = '{}' WHERE id = '{}'",
-            m.ctx.utilisateur_id.0, m.annee.0
-        ),
-    )
-    .await;
+    cloturer_d_office(&pool, m.annee.0).await;
     assert_eq!(
         code(apprecier_matiere(&pool, &censeur, fr.id, 2, "Plus tard").await),
         "ANNEE_CLOTUREE"
@@ -565,7 +558,8 @@ async fn reouverture_d_une_classe(pool: PgPool) {
     assert_eq!(
         fermer_reouverture(&pool, &censeur, r.id)
             .await
-            .expect("fermer"),
+            .expect("fermer")
+            .bulletins,
         3
     );
     assert_eq!(

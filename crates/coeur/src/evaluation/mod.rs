@@ -6,6 +6,7 @@
 //! Pendant une réouverture (E2), la période reste clôturée mais la classe rouverte saisit.
 
 pub mod bulletins;
+pub mod decisions;
 pub mod lecture;
 pub mod notes;
 pub mod periodes;

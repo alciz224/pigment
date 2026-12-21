@@ -16,7 +16,7 @@ use coeur::scolarite::eleves::{
     DemandeInscription, EleveAInscrire, EtatCivil, Inscrit, inscrire, modifier_eleve, quitter,
 };
 use coeur::scolarite::tuteurs::{DemandeTutelle, FicheTuteur, creer_tuteur, rattacher_tuteur};
-use commun::{compter, executer, installer, membre, utilisateur};
+use commun::{compter, decider_d_office, executer, installer, membre, utilisateur};
 use domaine::doublons::Choix;
 use domaine::enums::{LienTutelle, NiveauDoublon, Sexe, StatutInscription};
 use domaine::id::{AnneeScolaireId, ClasseId, DoublonId, EleveId, InscriptionId};
@@ -370,6 +370,7 @@ async fn fusion_rattache_tout(pool: PgPool) {
     let v = demarrer_annee(&pool, &ctx, ancienne, v)
         .await
         .expect("démarrer");
+    decider_d_office(&pool).await;
     cloturer_annee(&pool, &ctx, ancienne, v)
         .await
         .expect("clôturer");
@@ -561,6 +562,7 @@ async fn annee_cloturee_reste_fermee_hors_fusion(pool: PgPool) {
     let v = demarrer_annee(&pool, &ctx, ancienne, v)
         .await
         .expect("démarrer");
+    decider_d_office(&pool).await;
     cloturer_annee(&pool, &ctx, ancienne, v)
         .await
         .expect("clôturer");

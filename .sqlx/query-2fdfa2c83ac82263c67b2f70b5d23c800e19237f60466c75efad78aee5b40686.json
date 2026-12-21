@@ -1,0 +1,60 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.annee_scolaire_id, c.niveau_id, k.id AS calendrier_id,\n                  (k.base_notation * 100)::int8 AS \"base!\"\n             FROM classe c\n             JOIN calendrier k ON k.annee_scolaire_id = c.annee_scolaire_id AND k.cycle_id = c.cycle_id\n                              AND k.deleted_at IS NULL\n            WHERE c.id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "niveau_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "niveau_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "calendrier_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "calendrier",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "base!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "2fdfa2c83ac82263c67b2f70b5d23c800e19237f60466c75efad78aee5b40686"
+}

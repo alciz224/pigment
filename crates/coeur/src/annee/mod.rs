@@ -335,6 +335,34 @@ pub async fn cloturer_annee(
                 format!("{non_reparties} élève(s) inscrit(s) dans aucune classe : les répartir avant de clôturer."),
             ));
         }
+        // Toutes les périodes clôturées, aucune réouverture en cours, une décision pour chaque
+        // élève inscrit (D34, D97). La base le vérifie aussi, après le verrou de la ligne.
+        let restes = sqlx::query!(
+            r#"SELECT
+                 (SELECT count(*) FROM calendrier_periode WHERE annee_scolaire_id = $1
+                     AND NOT cloturee AND deleted_at IS NULL)
+                 + (SELECT count(*) FROM reouverture_periode WHERE annee_scolaire_id = $1
+                     AND fermee_le IS NULL AND deleted_at IS NULL) AS "periodes!",
+                 (SELECT count(*) FROM inscription i WHERE i.annee_scolaire_id = $1
+                     AND i.statut = 'inscrit' AND i.deleted_at IS NULL
+                     AND NOT EXISTS (SELECT 1 FROM decision_fin_annee d
+                                      WHERE d.inscription_id = i.id AND d.deleted_at IS NULL)) AS "decisions!""#,
+            annee.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if restes.periodes > 0 {
+            return Err(Erreur::metier(
+                "PERIODES_NON_CLOTUREES",
+                format!("{} période(s) ou réouverture(s) encore ouverte(s) : les clôturer avant l'année.", restes.periodes),
+            ));
+        }
+        if restes.decisions > 0 {
+            return Err(Erreur::metier(
+                "DECISIONS_MANQUANTES",
+                format!("{} élève(s) sans décision de fin d'année.", restes.decisions),
+            ));
+        }
         let nouvelle = sqlx::query_scalar!(
             "UPDATE annee_scolaire
                 SET statut = 'cloturee', cloturee_le = now(), cloturee_par = $3,

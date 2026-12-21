@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n                 (SELECT count(*) FROM calendrier_periode WHERE annee_scolaire_id = $1\n                     AND NOT cloturee AND deleted_at IS NULL)\n                 + (SELECT count(*) FROM reouverture_periode WHERE annee_scolaire_id = $1\n                     AND fermee_le IS NULL AND deleted_at IS NULL) AS \"periodes!\",\n                 (SELECT count(*) FROM inscription i WHERE i.annee_scolaire_id = $1\n                     AND i.statut = 'inscrit' AND i.deleted_at IS NULL\n                     AND NOT EXISTS (SELECT 1 FROM decision_fin_annee d\n                                      WHERE d.inscription_id = i.id AND d.deleted_at IS NULL)) AS \"decisions!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "periodes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "decisions!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "b3aed2860ebc95088671bdcf636f4b4d590f6b48ab62ff2687df951f63a99a1f"
+}

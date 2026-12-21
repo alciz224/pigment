@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM note n JOIN evaluation e ON e.id = n.evaluation_id\n                                   WHERE n.inscription_id = $1 AND n.deleted_at IS NULL\n                                     AND e.date >= $2) AS \"oui!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oui!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "768b87302c47b1eb02e19587154cf56240f3c0bf381dcdd130165d33d37397d1"
+}

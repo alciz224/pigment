@@ -38,6 +38,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 33. Une table citée dans un test se vérifie dans les migrations avant d'écrire la requête. (E-045)
 34. Contre-épreuve : vérifier que la modification a pris (`assert` sur le texte remplacé, ou `diff`) avant de conclure qu'une protection est inutile ; éditer par script Python, pas par `sed`. (E-047)
 35. Test de concurrence : faire partir **chaque côté le premier** selon les tours, et vérifier (une fois, à la main) que chaque issue se produit ; sinon la course n'est jamais jouée. Quand l'action ne se répète pas (clôture), la rejouer par un cycle (réouverture puis fermeture). (E-048)
+36. Les décalages d'un test de concurrence restent **plus courts que le service** (0 à 5 ms) : à 10 ms, un service rapide a fini avant que l'autre parte. (E-051)
+37. Une clippy `type_complexity` dans un test : nommer le tuple par un `type`. (E-050)
 
 ## Journal
 
@@ -318,3 +320,21 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : l'année passe par `en_cours` avant `cloturee` ; la famille Intégrité rend toujours le code générique `INTEGRITE`.
 - Correction : deux mises à jour ; attente `INTEGRITE`.
 - Parade : un état de test se construit par les mêmes passages que le vrai.
+
+### E-050 · 2026-12-20 · Rust · Type trop complexe (clippy)
+- Symptôme : `very complex type used` sur un `Vec<(String, Option<String>, …)>` lu par `query_as` dans un test.
+- Cause : tuple à cinq champs écrit en place.
+- Correction : `type LigneLue = (…)`.
+- Parade : règle 37.
+
+### E-051 · 2026-12-21 · Concurrence · Course encore jamais jouée
+- Symptôme : sans `ON CONFLICT` (décisions) ou sans le verrou de l'inscription (changement de classe), les tests de concurrence passaient.
+- Cause : décalages de 10 et 15 ms, plus longs que le service : le second appel partait après le premier.
+- Correction : décalages de 0 à 5 ms, dans les deux sens ; contre-épreuves alors en échec 3 fois sur 3.
+- Parade : règle 36.
+
+### E-052 · 2026-12-21 · Tests · État de test incomplet ou ordre des contrôles
+- Symptôme : `PASSAGE_DE_STATUT_INTERDIT` en clôturant d'office une année en préparation ; `CALENDRIER_MANQUANT` en créant une classe dans la nouvelle année ; `DATE_INVALIDE` reçu au lieu de `NOTES_APRES_CHANGEMENT` (date égale à l'entrée).
+- Cause : l'aide de test sautait le passage `en_cours` ; la classe exige le calendrier du cycle ; le contrôle de la date passe avant celui des notes.
+- Correction : `cloturer_d_office` démarre l'année d'abord ; calendrier ouvert dans la nouvelle année ; attente corrigée.
+- Parade : règle 30 et E-049 : un état de test se construit par les mêmes passages que le vrai ; relire l'ordre des contrôles du service avant d'écrire l'attente.

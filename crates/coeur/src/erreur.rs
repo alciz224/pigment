@@ -954,6 +954,66 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "DISTINCTION_HORS_CLASSE",
         "L'élève doit être dans une classe du cycle de cette période.",
     ),
+    exact(
+        "INSCRIPTIONS_NON_REPARTIES",
+        Metier,
+        "INSCRIPTIONS_NON_REPARTIES",
+        "Des élèves inscrits ne sont dans aucune classe : les répartir avant de clôturer l'année.",
+    ),
+    exact(
+        "PERIODES_NON_CLOTUREES",
+        Metier,
+        "PERIODES_NON_CLOTUREES",
+        "Des périodes ou des réouvertures sont encore ouvertes : les clôturer d'abord.",
+    ),
+    exact(
+        "DECISIONS_MANQUANTES",
+        Metier,
+        "DECISIONS_MANQUANTES",
+        "Des élèves n'ont pas encore leur décision de fin d'année.",
+    ),
+    exact(
+        "decision_fin_annee_unique",
+        Conflit,
+        "MODIFIEE_ENTRE_TEMPS",
+        "La décision de cet élève vient d'être prise par quelqu'un d'autre : rechargez.",
+    ),
+    exact(
+        "decision_fin_annee_classement_coherent",
+        Integrite,
+        "DECISION_INCOHERENTE",
+        "Décision incohérente : un rang sans moyenne.",
+    ),
+    exact(
+        "decision_fin_annee_niveau_coherent",
+        Metier,
+        "DECISION_INCOHERENTE",
+        "Un redoublement indique le niveau ; une attente d'examen n'en indique pas encore.",
+    ),
+    exact(
+        "DECISION_HORS_INSCRIPTION",
+        Metier,
+        "DECISION_HORS_INSCRIPTION",
+        "Cet élève n'est plus inscrit dans l'école.",
+    ),
+    exact(
+        "DECISION_INCOHERENTE",
+        Metier,
+        "DECISION_INCOHERENTE",
+        "Un élève qui redouble reste dans son niveau.",
+    ),
+    exact(
+        "SERIE_REQUISE",
+        Metier,
+        "SERIE_REQUISE",
+        "Le niveau suivant a des séries : indiquer la série.",
+    ),
+    exact(
+        "NIVEAU_SUIVANT_REQUIS",
+        Metier,
+        "NIVEAU_SUIVANT_REQUIS",
+        "Un élève admis passe dans un niveau : l'indiquer.",
+    ),
     // --- Règles par suffixe (conventions de nommage des migrations)
     suffixe(
         "_version_positive",
