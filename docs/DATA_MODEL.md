@@ -1056,3 +1056,128 @@ bulletin figé (D43).
   du reçu, arrêté de caisse — la caisse d'une journée tombe juste.
 - **F4** : politiques d'impayés, dérogations, liste des impayés, blocages (réinscription,
   délivrance), tirage et geste téléphone s'il est retenu.
+
+## 12. Tranche T6 — Portails et communication (sections 10 et 17 de la référence) — PROPOSÉ (D-034)
+
+Règles reprises : D72 à D79, D84 (portails et comptes), D125 à D132, D168 à D170
+(communication), D39 (le cloud n'écrit pas les données de l'école), D68 (bulletin délivrable).
+Le catalogue des permissions a déjà tout ce qu'il faut (`compte_portail.gerer`,
+`demande_portail.traiter`, `portail.*_consulter`, `portail.demande_envoyer`,
+`message.envoyer`, `message.envoyer_siennes`, réglage et suivi des messages).
+Pas d'interface : le moteur offre des services et des lectures, le cloud des routes JSON (Q4).
+
+### Ce qui existe déjà
+- `utilisateur` (identifiant unique, téléphone unique D76, contacts vérifiés, mot de passe ou
+  code d'activation), `eleve.utilisateur_id`, `tuteur.utilisateur_id` (un compte par fiche
+  tuteur d'une école, D74), `tutelle.acces_portail` (défaut : contact principal, D75) et
+  `regler_acces_portail`.
+- Rôles `parent` et `eleve` sans affectation (D73).
+
+### Comptes (cloud) — D77, D84
+- La personne crée son compte **au cloud** : identifiant (téléphone ou e-mail), mot de passe
+  (argon2, déjà utilisé), au moins un contact vérifié par un code à usage unique (haché,
+  durée limitée). Mot de passe oublié : code envoyé au contact vérifié choisi.
+- Création **en secours** par l'école (`compte_portail.gerer`) : identifiant fourni par
+  l'école, code d'activation remis en main propre (colonne existante).
+- Nouvelle table `code_verification` (globale, **cloud seulement**) : utilisateur, canal
+  (`sms`, `email`), but (`verifier_contact`, `mot_de_passe`), code haché, expire_le,
+  utilise_le, essais. Ne circule jamais.
+
+### `rattachement_compte` (école) — D77, D84
+Trace d'un rattachement fait à l'école, qui attend sa confirmation.
+
+| Colonne | Règle |
+|---|---|
+| `cible` | `tuteur` ou `eleve` ; `tuteur_id` ou `eleve_id` selon la cible (un seul renseigné) |
+| `utilisateur_id` | Le compte (sans clé étrangère tant que la ligne du compte n'est pas arrivée) |
+| `forme` | `qr` (code signé, vérifié sur place) ou `saisi` (code court, vérifié au cloud) |
+| `code_court` | Si `saisi` |
+| `statut` | `en_attente`, `confirme`, `rejete`, `detache` |
+| `identite_verifiee_par` | L'utilisateur qui a vu la pièce ou le tuteur en personne (obligatoire) |
+| `motif_rejet` | Si `rejete` (code expiré, compte inconnu ou fermé) |
+
+- **Un seul rattachement actif** par fiche (index partiel) ; détacher = statut `detache`
+  et `utilisateur_id` remis à vide sur la fiche, jamais d'effacement.
+- **QR** : il porte le compte, l'expiration et une signature du cloud (Ed25519) ; le serveur
+  d'école la vérifie **hors ligne** avec la clé publique du cloud reçue à la liaison (Y2).
+  Un QR faux ou expiré est refusé tout de suite.
+- **Code saisi** : 8 caractères, valable 7 jours **[HYPOTHÈSE]** ; seul le cloud sait à
+  quel compte il renvoie ; le rattachement reste `en_attente` jusqu'à la synchronisation.
+- **Confirmation** : à la synchronisation, le cloud envoie à l'école la ligne `utilisateur`
+  du compte (nom, prénom, identifiant ; **jamais** le mot de passe ni les codes) ; à sa
+  réception, l'école renseigne `tuteur.utilisateur_id` ou `eleve.utilisateur_id` et passe le
+  rattachement à `confirme`. Un code saisi inconnu ou expiré revient comme refus de ligne
+  (D-024 point 3) et passe le rattachement à `rejete`.
+
+### Lectures des portails parent et élève (cloud) — D77, D79
+- Elles lisent les copies reçues des écoles, **à la date de leur dernière synchronisation**,
+  rendue avec chaque réponse (« à jour au … »).
+- Un parent voit ses enfants dans toutes les écoles où une fiche tuteur est liée à son
+  compte, seulement les inscriptions dont la tutelle a `acces_portail` ; un élève, ses
+  propres inscriptions. Chaque lecture exige la permission `portail.*` du rôle dans l'école
+  (ajustable par l'école).
+- Lectures : enfants et inscriptions ; notes publiées ; bulletins **délivrables**
+  (`delivrance_autorisee`, D68) ; absences, retards et dispenses ; compte de l'élève, reçus
+  (parent seulement) ; demandes envoyées et leurs réponses ; boîte de réception.
+- Jamais `ecole_id` ni une donnée d'un autre élève (hors rang et moyenne de classe du bulletin).
+
+### `demande_portail` (école + année, **écrite au cloud**) — D78
+Colonnes de la référence : inscription, auteur (le parent), type
+(`justification_absence`, `modification_contact`, `recours_sanction`, `message`),
+`absence_id` ou `sanction_id` selon le type, contenu, envoyée le, statut
+(`envoyee`, `acceptee`, `refusee`), réponse, traitée par / le.
+- Le parent l'écrit au cloud et ne la modifie plus ; elle descend à l'école, **seule à la
+  traiter** ; la réponse remonte. Accepter ne change rien d'autre (l'école justifie
+  elle-même l'absence, corrige le téléphone…).
+- `recours_sanction` attendra les sanctions (T7) : type accepté par la base, refusé par le
+  service tant que T7 n'est pas faite **[ADAPTATION]**.
+
+### Communication — D125 à D132, D168 à D170
+Tables de la référence, sans changement de fond :
+- `configuration_canal` (école) : canal `sms`, `whatsapp`, `email` ; mode `plateforme`
+  ou `compte_ecole` ; nom d'expéditeur ; actif. Les clés d'un compte d'école restent au
+  cloud (table cloud seulement `cle_fournisseur`, chiffrée).
+- `modele_message` (école) : événement (vide = manuel), canal (`portail` compris), objet,
+  contenu à champs `{prenom_eleve}`… ; modèles de départ fournis par la plateforme (D170).
+- `regle_notification` et `regle_notification_modele` (école + année) : désactivées au
+  départ, reconduites à l'ouverture de l'année ; une règle ne s'active qu'avec un modèle
+  `portail` et un modèle par canal externe choisi.
+- `message` (école + année) : origine, événement, auteur, public, cible, objet, contenu,
+  canaux externes, forme (`copie` ou `avis`), programmé pour, statut
+  (`brouillon`, `en_file`, `traite`, `annule`), `textes_externes`, `sources` (unique par
+  école : un fait n'est annoncé qu'une fois).
+- `destinataire_message` (école + année) : tuteur, enseignant ou utilisateur ; élève
+  concerné ; adresse figée. Liste figée à la mise en file.
+- `statut_envoi` (école + année) : une ligne par destinataire et par canal, **écrite d'un
+  seul côté** (le cloud pour les canaux externes et la lecture des portails parent et élève ;
+  l'école pour la lecture du personnel).
+- `mouvement_credit_message` (école, **écrite au cloud**) : achat, consommation,
+  ajustement ; le solde est la somme.
+- `tuteur` : colonnes `canal_prefere` (défaut `sms`), `consentement_whatsapp` (défaut
+  faux), `refuse_automatiques` (défaut faux) **[HYPOTHÈSE sur le nom]**.
+- `ecole` : plage de silence `silence_debut` 20 h, `silence_fin` 7 h (réglables).
+
+Règles : message toujours dans la boîte de réception ; canal externe préféré puis repli ;
+pas d'envoi externe la nuit ; message de groupe sans donnée individuelle ; WhatsApp
+seulement avec consentement ; élèves : boîte de réception seulement ; un message annulé
+ne se lit plus ; sans crédit, les envois externes attendent et la direction est alertée.
+Les messages automatiques naissent dans le service du fait (appel, encaissement, clôture
+de période…) ; ceux qui dépendent du temps (échéance proche à 7 jours D169, impayé, seuil
+d'absences, résumé quotidien) par une **passe** lancée avant chaque synchronisation.
+
+### Sens de la synchronisation (complète D-024 point 3)
+En plus des référentiels, le cloud envoie à une école : les comptes rattachés chez elle,
+`demande_portail`, `statut_envoi` (lignes du cloud) et `mouvement_credit_message`. Ce sont
+les écritures du cloud prévues par D-006 (T18) ; l'école ne les modifie pas, sauf le
+traitement d'une demande (statut, réponse).
+
+### Découpage proposé
+- **P1** : comptes (création, vérification, mot de passe oublié, secours), QR signé et
+  code saisi, rattachement et détachement, descente des comptes, confirmation.
+- **P2** : lectures des portails parent et élève au cloud, avec droits et date de
+  synchronisation.
+- **P3** : demandes du portail (envoi au cloud, descente, traitement, réponse).
+- **P4** : messages : canaux, modèles, règles, messages manuels et automatiques,
+  destinataires, boîte de réception, annulation, passe d'avant synchronisation.
+- **P5** : envoi externe par le cloud (file, repli, silence de nuit, validité, crédit,
+  statuts) ; fournisseurs simulés en v1.

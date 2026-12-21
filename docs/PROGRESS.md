@@ -381,4 +381,4 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
 **T6 — Portails et communication** (M12, comptes parents et élèves, demandes du portail) :
-modèle à proposer et faire valider d'abord.
+modèle proposé (D-034, `DATA_MODEL.md` § 12), en attente de validation ; puis P1 à P5.

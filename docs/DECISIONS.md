@@ -519,6 +519,33 @@ l'année en cours), qui compte les reçus de la personne toutes années confondu
 dérogations s'accordent aussi sur une année close. Avantage : le compte de l'ancienne année
 reste juste et montre la dette réglée. Détail : SERVICES.md « Sous-étape F4 ».
 
+## D-034 · 2026-12-21 · PROPOSÉE — modèle de T6 (portails et communication)
+Détail : `DATA_MODEL.md` § 12. Règles reprises : D72 à D79, D84, D125 à D132, D168 à D170,
+D39, D68. Toujours sans interface : services, lectures, et routes JSON au cloud (Q4).
+Points à valider :
+1. **Cinq sous-étapes** : P1 comptes et rattachement ; P2 lectures des portails ; P3 demandes
+   du portail ; P4 messages et boîte de réception ; P5 envoi externe par le cloud.
+2. **Rattachement** (D84 : hors ligne, confirmé à la synchronisation). Recommandé : **QR
+   signé** par le cloud, vérifié sur place sans Internet (refus immédiat d'un faux ou d'un
+   périmé), et **code court saisi** (8 caractères, 7 jours **[HYPOTHÈSE]**) pour qui n'a pas
+   de QR, vérifié par le cloud à la synchronisation. Avantage : le cas courant se règle au
+   guichet. Inconvénient : le code saisi n'est confirmé qu'après la synchronisation.
+   L'identité vue en personne est notée (qui l'a vérifiée).
+3. **Envoi réel des SMS, WhatsApp et e-mails** : en v1 le moteur fait tout (file, repli,
+   silence de nuit 20 h – 7 h, validité, crédit, statuts) avec des **fournisseurs
+   simulés** ; le branchement d'un vrai fournisseur viendra avec le déploiement (choix du
+   fournisseur, contrat, clés) **[ADAPTATION]**. Les codes de vérification des comptes
+   passent par le même chemin.
+4. **Sens de la synchronisation élargi** (complète D-024 point 3, conforme à D-006/T18) :
+   le cloud envoie à l'école les comptes rattachés chez elle (sans mot de passe ni code),
+   les demandes du portail, ses statuts d'envoi et les mouvements de crédit.
+5. **Rien n'est imposé** (esprit de D-030) : messages automatiques désactivés au départ ;
+   portail ouvert seulement au contact principal par défaut (D75, déjà en place) ; un
+   tuteur peut refuser les messages automatiques externes (il les garde dans sa boîte).
+6. `recours_sanction` attend les sanctions de T7 **[ADAPTATION]**.
+7. **Dépendance** : signature Ed25519 par `ring`, déjà présent par `rustls` (aucune
+   bibliothèque nouvelle à télécharger).
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)
