@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(max(sequence), 0) + 1 AS \"suivante!\" FROM paiement\n                WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND appareil_code = $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "suivante!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b1021389993aa2f637b7c097706cb384eceeea46d185c4a43d5ed13d20373155"
+}

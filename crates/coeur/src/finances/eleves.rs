@@ -3,7 +3,7 @@
 //!
 //! « Chaîne de l'année » : les inscriptions du même élève, la même année scolaire, dans
 //! l'école (changement de classe, D21). Un seul frais actif par élève, année et type de
-//! frais, garanti par la base. Les paiements viennent avec F3 : d'ici là, rien n'est versé.
+//! frais, garanti par la base. Ce qui est versé vient des paiements valides (F3).
 
 use domaine::enums::ModeReduction;
 use domaine::finances::{
@@ -23,9 +23,16 @@ use crate::annee::{annee_ouverte, inconnu};
 use crate::contexte::Contexte;
 use crate::rejouer;
 
-/// Ce qui a été versé sur un frais : les paiements viennent avec F3.
-pub(super) async fn verse_sur(_cx: &mut PgConnection, _frais: Uuid) -> Result<i64, Erreur> {
-    Ok(0)
+/// Ce qui a été versé sur un frais : les lignes des paiements valides (F3).
+pub(super) async fn verse_sur(cx: &mut PgConnection, frais: Uuid) -> Result<i64, Erreur> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT coalesce(sum(l.montant), 0)::bigint AS "verse!"
+             FROM paiement_ligne l JOIN paiement p ON p.id = l.paiement_id
+            WHERE l.frais_du_id = $1 AND p.statut = 'valide' AND l.deleted_at IS NULL"#,
+        frais
+    )
+    .fetch_one(&mut *cx)
+    .await?)
 }
 
 /// Les réductions actives d'un frais.
@@ -390,7 +397,7 @@ async fn toucher(cx: &mut PgConnection, ctx: &Contexte, frais: Uuid) -> Result<i
 }
 
 /// Annule un frais (désinscription de la cantine, élève parti) : il reste lisible, avec son
-/// motif. En F3 : refusé tant qu'un paiement valide s'y trouve (D63).
+/// motif. Refusé tant qu'un paiement valide s'y trouve (D63).
 pub async fn annuler_frais(
     pool: &PgPool,
     ctx: &Contexte,
@@ -407,6 +414,12 @@ pub async fn annuler_frais(
             return Err(Erreur::metier(
                 "FRAIS_DEJA_ANNULE",
                 "Ce frais est déjà annulé.",
+            ));
+        }
+        if verse_sur(&mut tx, frais.0).await? > 0 {
+            return Err(Erreur::metier(
+                "FRAIS_PAYE",
+                "Ce frais a reçu des paiements : les annuler d'abord, sinon la caisse aurait encaissé pour un frais qui n'existe plus.",
             ));
         }
         sqlx::query!(

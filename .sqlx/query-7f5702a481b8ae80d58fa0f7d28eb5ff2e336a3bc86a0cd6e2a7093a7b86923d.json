@@ -1,0 +1,168 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.version, e.nom AS ecole, p.numero_recu, p.date_paiement, p.montant,\n                  m.libelle AS mode, p.reference, p.payeur_nom, p.statut, p.motif_annulation,\n                  p.impressions, u.prenom || ' ' || u.nom AS \"encaisse_par!\"\n             FROM paiement p\n             JOIN ecole e ON e.id = p.ecole_id\n             JOIN mode_paiement m ON m.id = p.mode_paiement_id\n             JOIN utilisateur u ON u.id = p.encaisse_par\n            WHERE p.id = $1 AND p.ecole_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "ecole",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "numero_recu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "numero_recu"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "date_paiement",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "date_paiement"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "montant",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "montant"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "mode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mode_paiement",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "reference",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "reference"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "payeur_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "payeur_nom"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "motif_annulation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "motif_annulation"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "impressions",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "impressions"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "encaisse_par!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "7f5702a481b8ae80d58fa0f7d28eb5ff2e336a3bc86a0cd6e2a7093a7b86923d"
+}

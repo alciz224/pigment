@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE arrete_caisse SET statut = 'valide', valide_par = $2, valide_le = now(),\n                                      modifie_par = $2, appareil_id = $3\n              WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "417154cec9ba73de857167fc4431b0b82fe12876e2a51e4d51f63f52969dcaa3"
+}

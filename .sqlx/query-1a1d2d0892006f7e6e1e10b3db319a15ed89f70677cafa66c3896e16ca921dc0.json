@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(sum(l.montant), 0)::bigint AS \"verse!\"\n             FROM paiement_ligne l JOIN paiement p ON p.id = l.paiement_id\n            WHERE l.frais_du_id = $1 AND p.statut = 'valide' AND l.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "verse!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1a1d2d0892006f7e6e1e10b3db319a15ed89f70677cafa66c3896e16ca921dc0"
+}

@@ -1144,3 +1144,84 @@ paiements viennent en F3 : d'ici là, « versé » vaut zéro, et chaque règle 
   les montants restent des entiers, sans flottant.
 - **[ADAPTATION]** un seul frais actif par élève, année et type (la référence : par
   inscription et tarif, la chaîne vérifiée par le code seulement).
+
+### Sous-étape F3 — encaissement, reçus, annulation, arrêté de caisse
+
+Reprend D65, D66, D69, D70, D148, D150, D161 ; D-032 point 5 validé : **au bureau
+seulement** (serveur ou poste de l'école ; un appareil `mobile` est refusé :
+`ENCAISSEMENT_AU_BUREAU`, service et base).
+
+#### `encaisser(ctx, demande) -> Encaisse{id, numero, montant_en_lettres}` — `paiement.encaisser`
+- Demande : année, date du paiement (vide : aujourd'hui), montant, code du mode, référence,
+  nom du payeur, tuteur connu (facultatif), lignes `(frais, montant)` — un même reçu peut
+  régler plusieurs élèves (D66).
+- Refus, dans l'ordre (référence) : montant ≤ 0 (`MONTANT_NON_POSITIF`) ; payeur vide
+  (`PAYEUR_OBLIGATOIRE`) ; mode inconnu ou non accepté (`MODE_NON_ACCEPTE`) ; référence
+  manquante pour un mode qui l'exige (`REFERENCE_OBLIGATOIRE`) ; date hors de l'année
+  (`DATE_HORS_ANNEE`) ; aucune ligne (`LIGNES_OBLIGATOIRES`) ; lignes qui ne font pas le
+  montant (`PAIEMENT_INCOMPLET`) ; ligne ≤ 0 ; frais inconnu, d'une autre année ou annulé
+  (`FRAIS_INCONNU`, `FRAIS_ANNULE`) ; ligne au-delà du restant dû (`TROP_PERCU`, D66 : pas
+  d'avance, D161) ; deux lignes sur le même frais (`LIGNE_EN_DOUBLE`) ; tuteur inconnu.
+- Verrous : les frais réglés `FOR UPDATE` (ordre des identifiants) ; le numéro sous verrou
+  consultatif de l'appareil.
+- Numéro du reçu (D66, D148) : `<école>-<appareil>-<année>-<séquence>` ; école = code
+  officiel, sinon les six premières lettres de son nom ; année = année civile de la
+  rentrée ; séquence sur 4 chiffres au moins, par école, année et appareil, la suivante de
+  la plus grande déjà donnée (annulés compris : jamais réutilisée). **[ADAPTATION]** pas de
+  table de compteur : la séquence se lit sur les paiements, ce qui survit à une restauration
+  depuis le cloud. Unique en base (numéro, et appareil + séquence).
+- Le montant en toutes lettres est rendu pour le reçu.
+
+#### `repartition_proposee(ctx, inscriptions, montant) -> Repartition` — lecture, `paiement.encaisser`
+- Sur les frais actifs des élèves donnés (chaîne comprise), ceux dont l'échéance impayée
+  est la plus ancienne d'abord (sans échéancier : la fin d'année) ; `reste_a_placer` = ce
+  qui dépasse tout le restant dû (refusé à l'encaissement). Une proposition : le comptable
+  peut changer les lignes.
+
+#### `annuler_paiement(ctx, paiement, version, motif)` — `paiement.annuler`, ou `paiement.encaisser` pour le sien
+- Jamais modifié, jamais supprimé (D66) : statut `annule`, motif obligatoire, par, quand ;
+  lisible ensuite. Déjà annulé : `PAIEMENT_DEJA_ANNULE` ; version.
+- Son propre paiement, pas encore dans un arrêté validé : `paiement.encaisser` suffit
+  (référence) ; sinon `paiement.annuler`. Après un arrêté validé, l'annulation entre dans
+  l'arrêté suivant de qui l'annule, en moins **[HYPOTHÈSE]** (la référence le disait sans
+  le calculer).
+- Les frais redeviennent dus ; un frais annulable une fois ses paiements annulés.
+
+#### Données du reçu — `recu(ctx, paiement)` (lecture) et `imprimer_recu(ctx, paiement)` — `paiement.encaisser` ou `impaye.consulter`
+- École, numéro, date, montant en chiffres et **en lettres**, mode, référence, payeur,
+  encaissé par, lignes (élève, matricule, classe, frais, montant), statut et motif
+  d'annulation. `imprimer_recu` compte l'impression : au-delà de la première, `duplicata`
+  (D66). Le PDF vient avec l'étape des documents (Q6).
+- Lecture `paiements(ctx, annee, filtre)` : par date ou par élève.
+
+#### Arrêté de caisse (D69, D150)
+- `caisse_du_jour(ctx, annee, jour)` — `caisse.arreter`, sa propre caisse : ses paiements
+  valides pas encore arrêtés jusqu'à ce jour (espèces / autres modes), les retardataires
+  (d'un jour précédent), ses annulations de paiements déjà arrêtés (en moins).
+- `arreter_caisse(ctx, annee, jour, especes_comptees, commentaire) -> ArreteId` —
+  `caisse.arreter` : crée ou corrige son brouillon du jour (unique par année, utilisateur,
+  date) avec les totaux figés à cet instant ; écart = compté − espèces attendues ; écart non
+  nul sans commentaire : `COMMENTAIRE_OBLIGATOIRE` ; compté < 0 ; arrêté validé :
+  `ARRETE_VALIDE`.
+- `valider_arrete(ctx, arrete, version)` — `caisse.valider` (y compris le sien
+  **[ADAPTATION]** : la référence le permet pour les petites écoles où le directeur tient la
+  caisse ; § 11 disait « pas le sien »). Rattache les paiements et annulations comptés ; si
+  la caisse a bougé depuis le brouillon : `ARRETE_A_REFAIRE` **[HYPOTHÈSE]** (les totaux
+  validés sont toujours ceux des paiements rattachés). Validé : figé (base).
+- Lecture `arretes(ctx, annee)` : les siens (`caisse.arreter`), tous (`caisse.valider`).
+
+#### Garanties en base
+- Paiement : montant > 0, payeur non vide, mode accepté par l'école, référence si exigée,
+  date dans l'année, pas d'un appareil mobile ; **jamais modifié** sauf l'annulation, le
+  compteur d'impressions et le rattachement à un arrêté (`PAIEMENT_FIGE`) ; jamais supprimé.
+- Lignes : jamais modifiées ; somme = montant du paiement (fin de transaction).
+- Frais (fin de transaction) : réductions + paiements valides ≤ montant initial
+  (`TROP_PERCU`) ; un frais annulé n'a pas de paiement valide (`FRAIS_PAYE`).
+- Arrêté : écart = compté − attendu ; commentaire si écart ; validé figé.
+
+#### Hypothèses et adaptations de F3
+- **[ADAPTATION]** séquence des reçus lue sur les paiements, sans table de compteur.
+- **[ADAPTATION]** un arrêté se valide aussi par son auteur (référence).
+- **[HYPOTHÈSE]** annulation d'un paiement déjà arrêté : comptée en moins dans l'arrêté
+  suivant de qui l'annule.
+- **[HYPOTHÈSE]** validation refusée si la caisse a changé depuis le brouillon.

@@ -466,6 +466,284 @@ pub fn repartir_sur_impayees(echeances: &[EcheanceRemplie], reduction: i64) -> V
     parts
 }
 
+// --- Encaisser (D66, D148) --------------------------------------------------------------------
+
+/// Le préfixe de l'école sur un reçu : son code officiel, sinon les six premières lettres
+/// de son nom (majuscules, lettres et chiffres).
+pub fn code_ecole(code_officiel: Option<&str>, nom: &str) -> String {
+    if let Some(c) = code_officiel.map(str::trim).filter(|c| !c.is_empty()) {
+        return c.to_uppercase().chars().take(10).collect();
+    }
+    let lettres: String = nom
+        .to_uppercase()
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .take(6)
+        .collect();
+    if lettres.is_empty() {
+        "ECOLE".into()
+    } else {
+        lettres
+    }
+}
+
+/// Le numéro d'un reçu : `<école>-<appareil>-<année>-<séquence>`, la séquence sur quatre
+/// chiffres au moins. Deux appareils ne produisent jamais le même numéro (D66, D148).
+pub fn numero_de_recu(ecole: &str, appareil: &str, annee: i32, sequence: i32) -> String {
+    format!("{ecole}-{appareil}-{annee}-{sequence:04}")
+}
+
+/// Ce qu'une ligne d'un paiement règle sur un frais.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Ligne<T> {
+    pub frais: T,
+    pub montant: i64,
+}
+
+/// Un encaissement : la somme des lignes fait le montant du reçu, aucune ligne ne dépasse
+/// le restant dû de son frais (pas de trop-perçu, D66). `restants` : chaque frais réglable
+/// et ce qu'il en reste.
+pub fn verifier_paiement<T: Copy + PartialEq>(
+    montant: i64,
+    payeur: &str,
+    date: Date,
+    debut: Date,
+    fin: Date,
+    lignes: &[Ligne<T>],
+    restants: &[(T, i64)],
+) -> Result<(), RefusScolarite> {
+    if montant <= 0 {
+        return Err(refus(
+            "MONTANT_NON_POSITIF",
+            "Un paiement porte un montant supérieur à zéro.",
+        ));
+    }
+    if payeur.trim().is_empty() {
+        return Err(refus(
+            "PAYEUR_OBLIGATOIRE",
+            "Écrire le nom de la personne qui paie : c'est ce qui permet de retrouver le reçu.",
+        ));
+    }
+    if date < debut || date > fin {
+        return Err(refus(
+            "DATE_HORS_ANNEE",
+            "Cette date ne tombe pas dans l'année scolaire.",
+        ));
+    }
+    if lignes.is_empty() {
+        return Err(refus(
+            "LIGNES_OBLIGATOIRES",
+            "Dire quels frais ce paiement règle.",
+        ));
+    }
+    let total: i64 = lignes.iter().map(|l| l.montant).sum();
+    if total != montant {
+        return Err(refus(
+            "PAIEMENT_INCOMPLET",
+            format!(
+                "Les lignes font {total} GNF, le reçu {montant} GNF : le reçu ne dirait pas la même chose que le compte de l'élève."
+            ),
+        ));
+    }
+    for (k, l) in lignes.iter().enumerate() {
+        if l.montant <= 0 {
+            return Err(refus(
+                "MONTANT_NON_POSITIF",
+                "Chaque ligne porte un montant supérieur à zéro.",
+            ));
+        }
+        if lignes[..k].iter().any(|x| x.frais == l.frais) {
+            return Err(refus(
+                "LIGNE_EN_DOUBLE",
+                "Deux lignes règlent le même frais : les regrouper.",
+            ));
+        }
+        let Some((_, reste)) = restants.iter().find(|(f, _)| *f == l.frais) else {
+            return Err(refus("FRAIS_INCONNU", "Un des frais réglés n'existe pas."));
+        };
+        if l.montant > *reste {
+            return Err(refus(
+                "TROP_PERCU",
+                format!(
+                    "Un versement de {} GNF dépasse ce qu'il reste à payer sur ce frais ({reste} GNF) : l'école devrait rembourser la différence.",
+                    l.montant
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Propose la répartition d'un encaissement : les frais dont l'échéance impayée est **la
+/// plus ancienne** d'abord. `dus` : (frais, date de cette échéance, restant dû). Rend les
+/// lignes et ce qui ne se place pas (refusé à l'encaissement).
+pub fn repartir_sur_les_frais<T: Copy>(
+    dus: &[(T, Date, i64)],
+    montant: i64,
+) -> (Vec<Ligne<T>>, i64) {
+    let mut tries: Vec<&(T, Date, i64)> = dus.iter().collect();
+    tries.sort_by_key(|d| d.1);
+    let mut restant = montant.max(0);
+    let mut lignes = Vec::new();
+    for (f, _, reste) in tries {
+        if restant == 0 {
+            break;
+        }
+        let pris = restant.min(*reste);
+        if pris > 0 {
+            lignes.push(Ligne {
+                frais: *f,
+                montant: pris,
+            });
+            restant -= pris;
+        }
+    }
+    (lignes, restant)
+}
+
+// --- Arrêté de caisse (D69) --------------------------------------------------------------------
+
+/// Établir son arrêté : compté ≥ 0, un écart non nul s'explique.
+pub fn verifier_arrete(comptees: i64, ecart: i64, commentaire: &str) -> Result<(), RefusScolarite> {
+    if comptees < 0 {
+        return Err(refus(
+            "MONTANT_NON_POSITIF",
+            "Un montant compté ne peut pas être négatif.",
+        ));
+    }
+    if ecart != 0 && commentaire.trim().is_empty() {
+        return Err(refus(
+            "COMMENTAIRE_OBLIGATOIRE",
+            format!(
+                "L'écart de {ecart} GNF doit être expliqué : c'est ce commentaire qui servira à retrouver l'erreur."
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// Ce que lit le comptable en fermant sa caisse.
+pub fn message_d_arrete(ecart: i64, retardataires: i64) -> String {
+    let mut m = match ecart.cmp(&0) {
+        std::cmp::Ordering::Equal => "La caisse tombe juste.".to_owned(),
+        std::cmp::Ordering::Greater => {
+            format!("Excédent de {ecart} GNF : un encaissement a-t-il été oublié ?")
+        }
+        std::cmp::Ordering::Less => format!("Manque de {} GNF.", -ecart),
+    };
+    if retardataires > 0 {
+        m.push_str(&format!(
+            " {retardataires} encaissement(s) d'un jour précédent entrent dans cet arrêté."
+        ));
+    }
+    m
+}
+
+// --- Le montant en toutes lettres (reçu) -----------------------------------------------------
+
+const UNITES: [&str; 17] = [
+    "zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze",
+    "douze", "treize", "quatorze", "quinze", "seize",
+];
+
+fn dizaine(d: u64) -> &'static str {
+    match d {
+        20 => "vingt",
+        30 => "trente",
+        40 => "quarante",
+        50 => "cinquante",
+        60 => "soixante",
+        _ => "quatre-vingt",
+    }
+}
+
+/// `accorde` est faux quand « mille » suit : « quatre-vingt mille ».
+fn sous_cent(n: u64, accorde: bool) -> String {
+    let u = |k: u64| UNITES[usize::try_from(k).unwrap_or(0)];
+    if n < 17 {
+        return u(n).into();
+    }
+    if n < 20 {
+        return format!("dix-{}", u(n - 10));
+    }
+    let (d, reste) = match n {
+        ..70 => (n / 10 * 10, n % 10),
+        70..80 => (60, n - 60),
+        _ => (80, n - 80),
+    };
+    let mot = dizaine(d);
+    match reste {
+        0 if d == 80 && accorde => format!("{mot}s"),
+        0 => mot.into(),
+        1 if d <= 60 => format!("{mot} et un"),
+        11 if d == 60 => format!("{mot} et onze"),
+        10.. => format!("{mot}-{}", sous_cent(reste, true)),
+        _ => format!("{mot}-{}", u(reste)),
+    }
+}
+
+fn sous_mille(n: u64, accorde: bool) -> String {
+    if n < 100 {
+        return sous_cent(n, accorde);
+    }
+    let (c, reste) = (n / 100, n % 100);
+    let debut = if c == 1 {
+        "cent".to_owned()
+    } else {
+        format!("{} cent", UNITES[usize::try_from(c).unwrap_or(0)])
+    };
+    if reste == 0 {
+        if c > 1 && accorde {
+            format!("{debut}s")
+        } else {
+            debut
+        }
+    } else {
+        format!("{debut} {}", sous_cent(reste, true))
+    }
+}
+
+/// Un montant en toutes lettres, pour un reçu : un chiffre se retouche, une phrase non.
+pub fn en_lettres(montant: i64) -> String {
+    let m = montant.unsigned_abs();
+    if m == 0 {
+        return "zéro franc guinéen".into();
+    }
+    let (milliards, reste) = (m / 1_000_000_000, m % 1_000_000_000);
+    let (millions, reste) = (reste / 1_000_000, reste % 1_000_000);
+    let (milliers, unites) = (reste / 1_000, reste % 1_000);
+    let mut v = Vec::new();
+    let s = |n: u64| if n > 1 { "s" } else { "" };
+    if milliards > 0 {
+        v.push(format!(
+            "{} milliard{}",
+            sous_mille(milliards, true),
+            s(milliards)
+        ));
+    }
+    if millions > 0 {
+        v.push(format!(
+            "{} million{}",
+            sous_mille(millions, true),
+            s(millions)
+        ));
+    }
+    if milliers == 1 {
+        v.push("mille".into());
+    } else if milliers > 1 {
+        v.push(format!("{} mille", sous_mille(milliers, false)));
+    }
+    if unites > 0 {
+        v.push(sous_mille(unites, true));
+    }
+    let de = if (millions > 0 || milliards > 0) && milliers == 0 && unites == 0 {
+        "de "
+    } else {
+        ""
+    };
+    format!("{} {de}franc{p} guinéen{p}", v.join(" "), p = s(m))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -772,5 +1050,106 @@ mod tests {
         );
         assert_eq!(repartir_sur_impayees(&fin_payee, 5), vec![2, 3]);
         assert_eq!(repartir_sur_impayees(&r, 0), vec![0, 0, 0]);
+    }
+
+    #[test]
+    fn montants_en_lettres() {
+        // Valeurs écrites à la main (règles de l'orthographe des nombres).
+        for (n, attendu) in [
+            (0, "zéro franc guinéen"),
+            (1, "un franc guinéen"),
+            (21, "vingt et un francs guinéens"),
+            (71, "soixante et onze francs guinéens"),
+            (80, "quatre-vingts francs guinéens"),
+            (91, "quatre-vingt-onze francs guinéens"),
+            (200, "deux cents francs guinéens"),
+            (230, "deux cent trente francs guinéens"),
+            (1_000, "mille francs guinéens"),
+            (80_000, "quatre-vingt mille francs guinéens"),
+            (500_000, "cinq cent mille francs guinéens"),
+            (
+                750_250,
+                "sept cent cinquante mille deux cent cinquante francs guinéens",
+            ),
+            (1_000_000, "un million de francs guinéens"),
+            (2_500_000, "deux millions cinq cent mille francs guinéens"),
+            (3_000_000_000, "trois milliards de francs guinéens"),
+        ] {
+            assert_eq!(en_lettres(n), attendu, "{n}");
+        }
+    }
+
+    #[test]
+    fn numero_et_code_de_l_ecole() {
+        assert_eq!(code_ecole(Some(" gn-123 "), "x"), "GN-123");
+        assert_eq!(code_ecole(None, "École Les Étoiles"), "ÉCOLEL");
+        assert_eq!(code_ecole(None, "  "), "ECOLE");
+        assert_eq!(numero_de_recu("GN1", "SRV", 2026, 7), "GN1-SRV-2026-0007");
+        assert_eq!(
+            numero_de_recu("GN1", "SRV", 2026, 12_345),
+            "GN1-SRV-2026-12345"
+        );
+    }
+
+    #[test]
+    fn un_paiement_se_verifie() {
+        let (d, f) = (date!(2026 - 10 - 01), date!(2027 - 06 - 30));
+        let l = |frais: u8, montant: i64| Ligne { frais, montant };
+        let restants = [(1u8, 300), (2, 100)];
+        let v = |m: i64, lignes: &[Ligne<u8>]| {
+            verifier_paiement(m, "Mariama", date!(2026 - 12 - 01), d, f, lignes, &restants)
+                .map_err(|e| e.code)
+        };
+        assert_eq!(v(400, &[l(1, 300), l(2, 100)]), Ok(()));
+        assert_eq!(v(0, &[]), Err("MONTANT_NON_POSITIF"));
+        assert_eq!(
+            verifier_paiement(1, " ", d, d, f, &[l(1, 1)], &restants).map_err(|e| e.code),
+            Err("PAYEUR_OBLIGATOIRE")
+        );
+        assert_eq!(
+            verifier_paiement(1, "x", date!(2027 - 07 - 01), d, f, &[l(1, 1)], &restants)
+                .map_err(|e| e.code),
+            Err("DATE_HORS_ANNEE")
+        );
+        assert_eq!(v(1, &[]), Err("LIGNES_OBLIGATOIRES"));
+        assert_eq!(v(400, &[l(1, 300)]), Err("PAIEMENT_INCOMPLET"));
+        assert_eq!(v(300, &[l(1, 301), l(2, -1)]), Err("TROP_PERCU"));
+        assert_eq!(v(300, &[l(1, 200), l(1, 100)]), Err("LIGNE_EN_DOUBLE"));
+        assert_eq!(v(1, &[l(3, 1)]), Err("FRAIS_INCONNU"));
+        assert_eq!(v(101, &[l(2, 101)]), Err("TROP_PERCU"));
+    }
+
+    #[test]
+    fn repartition_les_plus_anciennes_d_abord() {
+        let dus = [
+            (1u8, date!(2027 - 01 - 31), 200),
+            (2, date!(2026 - 10 - 31), 150),
+            (3, date!(2027 - 06 - 30), 100),
+        ];
+        let (lignes, reste) = repartir_sur_les_frais(&dus, 300);
+        assert_eq!(
+            lignes,
+            [
+                Ligne {
+                    frais: 2,
+                    montant: 150
+                },
+                Ligne {
+                    frais: 1,
+                    montant: 150
+                }
+            ]
+        );
+        assert_eq!(reste, 0);
+        assert_eq!(repartir_sur_les_frais(&dus, 500).1, 50);
+        assert_eq!(
+            verifier_arrete(10, 5, " ").expect_err("commentaire").code,
+            "COMMENTAIRE_OBLIGATOIRE"
+        );
+        assert!(verifier_arrete(10, 0, "").is_ok());
+        assert_eq!(
+            message_d_arrete(-500, 1),
+            "Manque de 500 GNF. 1 encaissement(s) d'un jour précédent entrent dans cet arrêté."
+        );
     }
 }

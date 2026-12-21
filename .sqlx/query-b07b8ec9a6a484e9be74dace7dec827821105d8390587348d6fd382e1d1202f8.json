@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE arrete_caisse\n                        SET especes_recues = $2, especes_rendues = $3, autres_modes = $4,\n                            paiements = $5, retardataires = $6, especes_comptees = $7, ecart = $8,\n                            commentaire = $9, modifie_par = $10, appareil_id = $11\n                      WHERE id = $1 RETURNING version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "arrete_caisse",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int4",
+        "Int4",
+        "Int8",
+        "Int8",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b07b8ec9a6a484e9be74dace7dec827821105d8390587348d6fd382e1d1202f8"
+}

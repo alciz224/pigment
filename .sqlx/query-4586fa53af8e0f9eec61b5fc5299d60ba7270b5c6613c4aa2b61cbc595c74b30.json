@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE paiement p SET arrete_caisse_id = $5, modifie_par = $6, appareil_id = $7\n                 FROM mode_paiement m\n                WHERE m.id = p.mode_paiement_id\n                  AND p.ecole_id = $1 AND p.annee_scolaire_id = $2 AND p.encaisse_par = $3\n                  AND p.date_paiement <= $4 AND p.statut = 'valide' AND p.arrete_caisse_id IS NULL\n            RETURNING p.montant, m.code = 'ESPECES' AS \"especes!\", p.date_paiement < $4 AS \"tard!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "montant",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "montant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "especes!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "tard!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "4586fa53af8e0f9eec61b5fc5299d60ba7270b5c6613c4aa2b61cbc595c74b30"
+}

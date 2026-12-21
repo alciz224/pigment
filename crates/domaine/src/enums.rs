@@ -260,3 +260,17 @@ enumeration!(
         Active => "active", Annulee => "annulee",
     }
 );
+
+enumeration!(
+    /// D66 : un paiement n'est jamais modifié ; seule l'annulation est permise.
+    StatutPaiement, "statut de paiement", "paiement.statut" {
+        Valide => "valide", Annule => "annule",
+    }
+);
+
+enumeration!(
+    /// D69 : un arrêté validé est figé.
+    StatutArrete, "statut d'arrêté de caisse", "arrete_caisse.statut" {
+        Brouillon => "brouillon", Valide => "valide",
+    }
+);

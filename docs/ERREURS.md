@@ -63,6 +63,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     du service (Validation, Métier…), sinon la base masque le retrait du contrôle du service.
     Et dans un test, une requête SQL ponctuelle s'écrit sans macro (`query_as`), le cache
     `.sqlx/` ne couvrant pas les tests. (E-076)
+49. Une écriture « anodine » (réimpression, rattachement) **change la version** de la ligne :
+    relire la version après elle avant un service à verrou optimiste. Et quand service et
+    base gardent la même règle avec le même code et la même famille, la contre-épreuve se
+    fait sur chacun par un test qui contourne l'autre (SQL direct pour la base). (E-077)
 
 ## Journal
 
@@ -549,3 +553,13 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   clippy `clone_on_copy` sur `Contexte`.
 - Parade : règle 48.
 
+### E-077 · 2026-12-21 · Test · Version changée par une réimpression ; doublons de garde (F3)
+- Symptôme : `le_recu_se_reimprime…` attendait `MODIFIEE_ENTRE_TEMPS` avec la version
+  ancienne + 1 et recevait `ANNEE_CLOTUREE` : la réimpression avait déjà monté la version.
+- Cause : toute mise à jour (impressions, rattachement à un arrêté) incrémente `version`.
+- Correction : assertion retirée ; la version est relue avant d'annuler.
+- Aussi en F3 : le reçu rend le **libellé** du mode (« Espèces »), pas son code (test
+  corrigé) ; clippy `match_overlapping_arm` sur `..70` puis `..80` → `70..80` ; refus du
+  téléphone et du frais payé gardés par le service **et** la base avec le même code et la
+  même famille → un test SQL direct pour chaque garde de la base.
+- Parade : règle 49.

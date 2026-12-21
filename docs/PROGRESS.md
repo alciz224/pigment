@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; T5 à T7 suivront, chacune par les phases 2 à 7 |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 : F1 à F3 faites** ; F4 puis T6 et T7 suivront, chacune par les phases 2 à 7 |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -348,7 +348,22 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   `compte`, `frais_manquants`, `fratries`, `types_de_reduction`.
 - 11 tests `frais`, 4 tests de domaine, tirage étendu, 10 contre-épreuves ; 291 tests réussis.
 
+## Fait (T5 F3 : paiements, reçus, annulation, arrêté de caisse) — compilé et testé le 2026-12-21
+- D-032 point 5 validé : **encaisser au bureau seulement** (un téléphone est refusé,
+  service et base).
+- Migration `commun/20261223110000_finances_paiements.sql` : `paiement`, `paiement_ligne`,
+  `arrete_caisse` ; numéro de reçu `<école>-<appareil>-<année>-<séquence>` unique, séquence
+  par appareil sans table de compteur ; paiement figé (seules l'annulation, la réimpression
+  et le rattachement à un arrêté le changent), jamais effacé ; lignes = montant ; versé +
+  réductions ≤ dû ; frais payé non annulable ; arrêté validé figé ; réimpression permise
+  après la clôture.
+- Domaine : préfixe d'école, numéro de reçu, vérification d'un encaissement, répartition
+  (le plus ancien d'abord), vérification et message d'arrêté, montant en toutes lettres.
+- Services `encaisser`, `annuler_paiement`, `imprimer_recu`, `arreter_caisse`,
+  `valider_arrete` ; lectures `repartition_proposee`, `recu` (duplicata), `paiements`,
+  `caisse_du_jour`, `arretes`. Le compte de l'élève compte désormais les paiements.
+- 9 tests `caisse`, 4 tests de domaine, tirage étendu, 12 contre-épreuves ; 304 tests réussis.
+
 ## Prochaine tâche
-**T5 F3** : encaissement (reçu, plusieurs élèves, répartition proposée), annulation d'un
-paiement, données du reçu, arrêté de caisse. **Avant de coder : faire trancher le point 5
-de D-032** (encaisser au bureau seulement, ou aussi sur téléphone). Puis F4 (impayés).
+**T5 F4** : politiques d'impayés, dérogations, liste des impayés, blocages (réinscription,
+délivrance), tirage.

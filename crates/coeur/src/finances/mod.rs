@@ -3,6 +3,7 @@
 //!
 //! Chaque école décide de tout, chaque année (D60, D61) ; rien n'est imposé (D-032 point 1).
 
+pub mod caisse;
 pub mod compte;
 pub mod eleves;
 pub mod lecture;

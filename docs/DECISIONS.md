@@ -483,7 +483,7 @@ une action, compteurs en demi-journées), D59 (départ anticipé), D172.
    classe de l'année (chaîne d'inscriptions, D21, D33).
 7. **[HYPOTHÈSE]** le délai se compte en jours civils depuis l'absence, le jour limite inclus.
 
-## D-032 · 2026-12-21 · VALIDÉE (points 1 à 4, 6, 7 ; point 5 ouvert jusqu'à F3) — modèle de T5 (finances)
+## D-032 · 2026-12-21 · VALIDÉE (points 1 à 4, 6, 7 ; point 5 validé le 2026-12-21 : au bureau seulement) — modèle de T5 (finances)
 Détail : `DATA_MODEL.md` § 11. Règles reprises : D60 à D71, D142, D143, D148, D150, D161.
 Points propres à ce projet :
 1. **Rien n'est imposé** (esprit de D-030) : sans tarif, l'élève ne doit rien ; sans
@@ -501,6 +501,8 @@ Points propres à ce projet :
    que l'encaissement sur téléphone pourra s'ajouter plus tard sans changer de format.
    Avantages : une seule caisse à arrêter par personne, moins de conflits, l'argent reste
    au bureau. Inconvénient : un paiement reçu hors du bureau attend d'y être saisi.
+   **Validé : au bureau seulement en v1** (serveur ou poste de l'école ; un téléphone est
+   refusé, service et base). Le format du reçu garde le code de l'appareil.
 6. **Délivrance du bulletin** : le moteur dit si elle est permise (`delivrance_autorisee`) ;
    l'impression et l'envoi la consulteront avec l'étape des documents (Q6) **[ADAPTATION]**.
 7. **Téléphones** : aucune donnée financière sans permission financière **[HYPOTHÈSE]**.

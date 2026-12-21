@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id, m.reference_obligatoire,\n                      EXISTS (SELECT 1 FROM ecole_mode_paiement e\n                               WHERE e.ecole_id = $2 AND e.mode_paiement_id = m.id\n                                 AND e.deleted_at IS NULL) AS \"accepte!\"\n                 FROM mode_paiement m WHERE m.code = $1 AND m.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "mode_paiement",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "reference_obligatoire",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "mode_paiement",
+            "name": "reference_obligatoire"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "accepte!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "2cc32fdb89e74d0ad95dd7d60f38d43f8056ecb0225b37c10b6672858c539835"
+}

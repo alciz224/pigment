@@ -134,6 +134,9 @@ pub const TABLES: &[Table] = &[
     t("echeance_eleve", EcoleAnnee, Partout),
     t("type_reduction", Ecole, Partout),
     t("reduction", EcoleAnnee, Partout),
+    t("arrete_caisse", EcoleAnnee, Partout),
+    t("paiement", EcoleAnnee, Partout),
+    t("paiement_ligne", EcoleAnnee, Partout),
     t("appel", EcoleAnnee, Partout),
     t("absence", EcoleAnnee, Partout),
 ];

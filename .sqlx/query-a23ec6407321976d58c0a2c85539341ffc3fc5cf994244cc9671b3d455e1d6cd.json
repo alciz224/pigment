@@ -1,0 +1,45 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.montant, m.code = 'ESPECES' AS \"especes!\", p.date_paiement < $4 AS \"tard!\"\n                 FROM paiement p JOIN mode_paiement m ON m.id = p.mode_paiement_id\n                WHERE p.ecole_id = $1 AND p.annee_scolaire_id = $2 AND p.encaisse_par = $3\n                  AND p.date_paiement <= $4 AND p.statut = 'valide' AND p.arrete_caisse_id IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "montant",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "montant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "especes!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "tard!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "a23ec6407321976d58c0a2c85539341ffc3fc5cf994244cc9671b3d455e1d6cd"
+}

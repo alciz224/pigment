@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO paiement (id, ecole_id, annee_scolaire_id, numero_recu, appareil_code,\n                                   sequence, date_paiement, montant, mode_paiement_id, reference,\n                                   payeur_nom, tuteur_id, encaisse_par, modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $14)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4",
+        "Date",
+        "Int8",
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5b660beab557d38fe074f823737b9acdc8fa889e5c1f97cced8b83cd8b6da4dd"
+}

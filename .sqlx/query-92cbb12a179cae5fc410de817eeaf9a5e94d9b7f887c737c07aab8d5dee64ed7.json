@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM tuteur WHERE id = $1 AND ecole_id = $2\n                                   AND deleted_at IS NULL) AS \"connu!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "connu!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "92cbb12a179cae5fc410de817eeaf9a5e94d9b7f887c737c07aab8d5dee64ed7"
+}

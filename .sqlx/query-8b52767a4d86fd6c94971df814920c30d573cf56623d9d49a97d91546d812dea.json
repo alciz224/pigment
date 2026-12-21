@@ -1,0 +1,170 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.version, u.prenom || ' ' || u.nom AS \"utilisateur!\", a.jour,\n                  a.especes_recues, a.especes_rendues, a.autres_modes, a.paiements, a.retardataires,\n                  a.especes_comptees, a.ecart, a.commentaire, a.statut\n             FROM arrete_caisse a JOIN utilisateur u ON u.id = a.utilisateur_id\n            WHERE a.ecole_id = $1 AND a.annee_scolaire_id = $2 AND a.deleted_at IS NULL\n              AND ($3::uuid IS NULL OR a.utilisateur_id = $3)\n              AND ($4::date IS NULL OR a.jour = $4)\n            ORDER BY a.jour DESC, u.nom, u.prenom",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "arrete_caisse",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "arrete_caisse",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "utilisateur!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "jour",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "arrete_caisse",
+            "name": "jour"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "especes_recues",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "arrete_caisse",
+            "name": "especes_recues"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "especes_rendues",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "arrete_caisse",
+            "name": "especes_rendues"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "autres_modes",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "arrete_caisse",
+            "name": "autres_modes"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "paiements",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "arrete_caisse",
+            "name": "paiements"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "retardataires",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "arrete_caisse",
+            "name": "retardataires"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "especes_comptees",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "arrete_caisse",
+            "name": "especes_comptees"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "ecart",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "arrete_caisse",
+            "name": "ecart"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "commentaire",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "arrete_caisse",
+            "name": "commentaire"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "arrete_caisse",
+            "name": "statut"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "8b52767a4d86fd6c94971df814920c30d573cf56623d9d49a97d91546d812dea"
+}

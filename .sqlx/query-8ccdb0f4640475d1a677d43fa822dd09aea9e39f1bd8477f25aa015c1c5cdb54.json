@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE paiement SET statut = 'annule', motif_annulation = $2, annule_par = $3,\n                                 annule_le = now(), modifie_par = $3, appareil_id = $4\n              WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8ccdb0f4640475d1a677d43fa822dd09aea9e39f1bd8477f25aa015c1c5cdb54"
+}

@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO paiement_ligne (id, ecole_id, annee_scolaire_id, paiement_id, frais_du_id,\n                                         montant, modifie_par, appareil_id)\n             SELECT n.id, $4, $5, $6, n.f, n.m, $7, $8\n               FROM unnest($1::uuid[], $2::uuid[], $3::int8[]) AS n (id, f, m)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "UuidArray",
+        "Int8Array",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9f43f21072bc8a4a932a294e033c72127c41789d2df17caf7944a342fa9b5f86"
+}

@@ -1147,6 +1147,30 @@ async fn le_parametrage_financier_au_tirage(pool: PgPool) {
     coeur::finances::eleves::rattraper_frais(&pool, &m.ctx, m.annee)
         .await
         .expect("frais");
+    // F3 : un paiement, au bureau.
+    let frais: uuid::Uuid = sqlx::query_scalar("SELECT id FROM frais_du LIMIT 1")
+        .fetch_one(&pool)
+        .await
+        .expect("frais");
+    coeur::finances::caisse::encaisser(
+        &pool,
+        &m.ctx,
+        &coeur::finances::caisse::DemandePaiement {
+            annee: m.annee,
+            date: Some(date!(2026 - 11 - 02)),
+            montant: 1_000,
+            mode: "ESPECES".into(),
+            reference: None,
+            payeur: "Mamadou Bah".into(),
+            tuteur: None,
+            lignes: vec![domaine::finances::Ligne {
+                frais: domaine::id::FraisId(frais),
+                montant: 1_000,
+            }],
+        },
+    )
+    .await
+    .expect("paiement");
     let prof = sur_appareil(&pool, &m, "T02", PROF).await;
     commun::membre(&pool, &m.ctx, "622000777", "surveillant").await;
     let surveillant = sur_appareil(&pool, &m, "T03", "622000777").await;
@@ -1158,6 +1182,9 @@ async fn le_parametrage_financier_au_tirage(pool: PgPool) {
             assert_eq!(ids(&l, table).len(), attendu, "{table}");
         }
         assert_eq!(ids(&l, "frais_du").len(), 3 * attendu, "frais des élèves");
+        for table in ["paiement", "paiement_ligne"] {
+            assert_eq!(ids(&l, table).len(), attendu, "{table}");
+        }
         assert!(
             !ids(&l, "mode_paiement").is_empty(),
             "le référentiel part partout"

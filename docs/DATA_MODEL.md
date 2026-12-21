@@ -1006,6 +1006,33 @@ bulletin figé (D43).
   paiements.
 - Un tarif sous des frais actifs ne se retire pas (`TARIF_UTILISE`).
 
+### Mise en œuvre de F3 (2026-12-21)
+- **Au bureau seulement** (D-032 point 5, validé) : un paiement venu d'un appareil
+  `mobile` est refusé (`ENCAISSEMENT_AU_BUREAU`, service et base).
+- **Pas de table `compteur_recu`** **[ADAPTATION]** : la séquence est lue dans `paiement`
+  (`max(sequence) + 1` par école, année et code d'appareil, sous verrou consultatif) ;
+  unique en base (`paiement_sequence_unique`, `paiement_numero_unique`). Une restauration
+  ne peut donc pas la faire reculer. Préfixe : le code officiel de l'école, sinon les six
+  premières lettres de son nom.
+- `paiement` figé (déclencheur) : seuls changent le statut `valide → annule` (motif, par,
+  quand), le nombre d'impressions (croissant), et une fois chacun `arrete_caisse_id` et
+  `arrete_annulation_id`. Jamais effacé, ni lui ni ses lignes (`PAIEMENT_FIGE`). Année
+  clôturée : seule la réimpression reste permise.
+- `paiement_ligne` : un frais par ligne ; la somme des lignes = montant
+  (`PAIEMENT_INCOMPLET`, fin de transaction). `frais_du_verifier` compte maintenant les
+  lignes des paiements valides : réductions + versé ≤ montant initial (`TROP_PERCU`) ; un
+  frais payé ne s'annule pas (`FRAIS_PAYE`).
+- `arrete_caisse` : par (année, utilisateur, jour) ; totaux (espèces reçues, espèces
+  rendues, autres modes, nombre de paiements, retardataires), espèces comptées, écart
+  calculé (`arrete_caisse_ecart_calcule`), commentaire si écart. À la validation, les
+  paiements comptés lui sont rattachés (`arrete_caisse_id`) ; si la caisse a changé depuis
+  le brouillon : `ARRETE_A_REFAIRE`.
+- **[ADAPTATION]** l'auteur peut valider son propre arrêté s'il a `caisse.valider` (le
+  directeur d'une petite école est souvent seul au bureau) ; « pas sur son propre arrêté »
+  ci-dessus n'est donc pas appliqué. **[HYPOTHÈSE]** l'annulation d'un paiement déjà arrêté
+  (espèces) entre en « espèces rendues » dans l'arrêté suivant de celui qui annule
+  (`arrete_annulation_id`).
+
 ### Découpage proposé
 - **F1** : modes acceptés, types de frais, tarifs, échéanciers (quatre modèles),
   reconduction.

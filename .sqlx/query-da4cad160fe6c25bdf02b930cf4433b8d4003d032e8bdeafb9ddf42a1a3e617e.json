@@ -1,0 +1,115 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.version, p.numero_recu, p.date_paiement, p.montant, m.code, p.payeur_nom,\n                p.statut\n           FROM paiement p JOIN mode_paiement m ON m.id = p.mode_paiement_id\n          WHERE p.ecole_id = $1 AND p.annee_scolaire_id = $2\n            AND p.date_paiement BETWEEN $3 AND $4\n          ORDER BY p.date_paiement DESC, p.appareil_code, p.sequence DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "numero_recu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "numero_recu"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date_paiement",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "date_paiement"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "montant",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "montant"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mode_paiement",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "payeur_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "payeur_nom"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "statut"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "da4cad160fe6c25bdf02b930cf4433b8d4003d032e8bdeafb9ddf42a1a3e617e"
+}

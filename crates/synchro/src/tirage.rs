@@ -126,7 +126,10 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "frais_du"
         | "echeance_eleve"
         | "type_reduction"
-        | "reduction" => Finances,
+        | "reduction"
+        | "arrete_caisse"
+        | "paiement"
+        | "paiement_ligne" => Finances,
         _ => return None,
     })
 }
