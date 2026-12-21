@@ -886,3 +886,105 @@ Modifiables avec `annee.gerer` ; reconduits à l'ouverture de l'année suivante.
 - Tirage : `dispense` vers qui suit la scolarité, les résultats ou l'assiduité, et
   l'enseignant pour ses classes ; `absence_enseignant` vers la direction et l'enseignant
   concerné.
+
+## 11. Tranche T5 — Finances (section 13 de la référence) — PROPOSÉ (D-032)
+
+Règles reprises : D60 à D71, D142, D143, D148, D150, D161 (avances, remboursements,
+dépenses et paiement en ligne écartés en v1). Principes : chaque école paramètre tout,
+chaque année ; rien n'est obligatoire (une école sans tarif ne doit rien, sans politique
+d'impayé ne bloque rien) ; montants en GNF, `bigint` ; un paiement n'est jamais modifié ni
+supprimé (annulation motivée, puis nouveau reçu) ; les finances ne vont jamais à une autre
+école (le cloud n'en garde qu'une sauvegarde, D39) ; elles ne touchent jamais une note ni un
+bulletin figé (D43).
+
+### `mode_paiement` (nationale) et `ecole_mode_paiement` (école) — D65
+- Référentiel `referentiels/finances.json` : code, libellé, `reference_obligatoire`.
+- L'école choisit les siens (au moins un pour encaisser).
+
+### `type_frais` (école) — D60
+- Code unique par école, libellé, catégorie (`scolarite`, `inscription`, `reinscription`,
+  `examen`, `tenue`, `cantine`, `transport`, `fournitures`, `activite`, `autre`),
+  `obligatoire` (sinon : à la souscription), `actif`. Jamais effacé : désactivé.
+
+### `tarif` et `echeance_tarif` (école + année) — D61, D62
+- Tarif : type de frais, portée **école**, **cycle** ou **niveau** (jamais cycle et niveau
+  ensemble ; cycle offert par l'école), montant > 0. Unique par (année, type, cycle, niveau),
+  vides compris. Le plus précis l'emporte : niveau, puis cycle, puis école.
+- Échéancier : libellé, date limite dans l'année, montant > 0 ; unique par date ; la somme
+  fait le montant du tarif (contrôlée en base, différée à la fin de la transaction).
+- Quatre modèles proposés, toujours modifiables : paiement unique, par période du
+  calendrier du cycle, mensuel (au jour choisi, fin de mois si le jour manque), tranches
+  libres ; parts égales arrondies au franc, le reste sur la dernière.
+- Reconduits par `ouvrir_annee` (dates décalées d'un an), puis ajustés.
+
+### `frais_du` et `echeance_eleve` (école + année) — D63, D62
+- Frais : inscription, tarif (même année), `montant_initial` figé (ajustable à la création),
+  `statut` `actif` | `annule` (motif). Un seul frais actif par (inscription, tarif) et un
+  seul par type de frais sur la chaîne d'inscriptions de l'année.
+- Créé avec l'inscription pour les types obligatoires, au tarif du **niveau de
+  l'inscription** (connu même sans classe) ; à la souscription pour les autres. Arrivée en
+  cours d'année : seules les échéances à venir sont proposées (au moins la dernière).
+- Restant dû = montant initial − réductions actives − lignes de paiements valides ;
+  calculé, jamais stocké ; jamais négatif (trop-perçu refusé, D66).
+- Échéancier de l'élève : copié du tarif, ajustable (facilité de paiement), somme =
+  montant initial − réductions. Les paiements remplissent les échéances dans l'ordre des
+  dates ; l'état (payée, partielle, en retard) est calculé.
+- Changement de classe : frais et paiements restent sur l'inscription d'origine ; le compte
+  se lit sur toute la chaîne. Départ : les frais restent dus, l'école décide de les annuler.
+- Un frais payé ne s'annule pas avant l'annulation de ses paiements.
+
+### `type_reduction` (école) et `reduction` (école + année) — D64, D142
+- Type : code, libellé, mode `pourcentage` | `montant`, valeur par défaut, actif.
+- Réduction : frais, type, mode, valeur (pourcentage ≤ 100), **montant figé** à l'octroi
+  (pourcentage du montant initial, arrondi vers le bas), motif, accordée par, statut
+  `active` | `annulee`. Jamais au-delà du restant dû. Répartie proportionnellement sur les
+  échéances non payées. Fratrie (tuteur commun) **proposée**, jamais appliquée seule.
+
+### `paiement` et `paiement_ligne` (école + année) — D66, D70, D148
+- Paiement : numéro de reçu `<école>-<appareil>-<année>-<séquence>` unique par école, date,
+  montant > 0, mode accepté, référence si le mode l'exige, nom du payeur, tuteur connu
+  (facultatif), encaissé par, statut `valide` | `annule` (motif, par, quand).
+- Lignes : un frais par ligne, montant > 0, jamais au-delà du restant dû ; la somme fait le
+  paiement ; un paiement peut régler plusieurs élèves. Répartition proposée : échéances les
+  plus anciennes d'abord.
+- Jamais modifié : seule l'annulation est permise (base). Tables **sensibles** de la
+  synchronisation (D38, D70) : une annulation concurrente se tranche à la main.
+- Séquence des reçus : par appareil, jamais réutilisée (le code d'appareil non plus, D148) ;
+  celle du serveur dans `compteur_recu` (portée locale, comme le matricule).
+- Données du reçu fournies par le moteur, montant **en toutes lettres** compris ; le PDF
+  vient avec l'étape des documents (Q6) ; une réimpression porte « DUPLICATA ».
+
+### `arrete_caisse` (école + année) — D69, D150
+- Par (année, utilisateur, date) : totaux figés (espèces, autres modes, annulations du
+  jour), espèces comptées, écart, commentaire obligatoire si écart, `brouillon` | `valide`
+  (par `caisse.valider`, pas sur son propre arrêté). Validé : figé. Un paiement daté d'un
+  jour déjà arrêté (reçu tard d'un téléphone) entre dans l'arrêté suivant.
+
+### `politique_impaye` et `derogation_impaye` (école + année) — D68, D143
+- Politique : type de frais (vide = tous), conséquence (`alerte`,
+  `bloquer_delivrance_bulletin`, `bloquer_reinscription`, `signaler_exclusion`), jours après
+  l'échéance, montant minimal, actif. Reconduite d'une année à l'autre.
+- Dérogation : inscription, conséquence, motif, date de fin (vide = fin d'année), accordée
+  par `impaye.deroger`.
+- Évaluées au moment de l'action (liste des impayés, réinscription, délivrance) ; rien
+  n'est écrit. L'impayé d'une année bloque la réinscription dans les années suivantes de la
+  même école (D143). L'exclusion n'est jamais automatique.
+
+### Liens avec T1, T2 et T3
+- `inscrire` crée les frais obligatoires dans sa transaction ; la réinscription guidée (E3)
+  consulte `bloquer_reinscription` ; le bulletin reste calculé et figé, seule sa
+  **délivrance** est conditionnée (lecture `delivrance_autorisee`, branchée sur l'étape des
+  documents).
+- Téléphones : rien de financier sans permission financière (tirage) ; le transfert vers
+  une autre école n'emporte aucune donnée financière.
+
+### Découpage proposé
+- **F1** : modes acceptés, types de frais, tarifs, échéanciers (quatre modèles),
+  reconduction.
+- **F2** : frais des élèves (création à l'inscription, souscription, arrivée en cours
+  d'année, rattrapage des frais manquants, annulation), échéancier de l'élève, réductions
+  (dont fratrie proposée), compte de l'élève.
+- **F3** : encaissement (reçu, plusieurs élèves, répartition proposée), annulation, données
+  du reçu, arrêté de caisse — la caisse d'une journée tombe juste.
+- **F4** : politiques d'impayés, dérogations, liste des impayés, blocages (réinscription,
+  délivrance), tirage et geste téléphone s'il est retenu.

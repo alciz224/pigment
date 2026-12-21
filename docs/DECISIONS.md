@@ -465,7 +465,7 @@ fois, parfois pas d'appel du tout) ; le moteur ne doit pas être strict.
 7. **[VALIDÉE le 2026-12-21]** en mode par cours, une demi-journée sans aucun appel de cours est
    « sans appel » dans `classes_sans_appel`.
 
-## D-031 · 2026-12-21 · PROPOSÉE — assiduité, sous-étape A2
+## D-031 · 2026-12-21 · VALIDÉE (porteur du projet, 2026-12-21) — assiduité, sous-étape A2
 Repris : D50 (statuts, « non justifiée » ne revient pas), D51 (délai, hors délai, période
 clôturée), D52 (seuil), D53 (notes « absent justifié » proposées, jamais d'office), D54
 (dispenses), D55 (absences des enseignants), D56 (compteurs au bulletin), D58 (une journée en
@@ -482,6 +482,28 @@ une action, compteurs en demi-journées), D59 (départ anticipé), D172.
 6. **[ADAPTATION]** une dispense et une justification suivent l'élève dans ses changements de
    classe de l'année (chaîne d'inscriptions, D21, D33).
 7. **[HYPOTHÈSE]** le délai se compte en jours civils depuis l'absence, le jour limite inclus.
+
+## D-032 · 2026-12-21 · PROPOSÉE — modèle de T5 (finances)
+Détail : `DATA_MODEL.md` § 11. Règles reprises : D60 à D71, D142, D143, D148, D150, D161.
+Points propres à ce projet :
+1. **Rien n'est imposé** (esprit de D-030) : sans tarif, l'élève ne doit rien ; sans
+   politique d'impayé, rien n'est bloqué ; aucun échéancier n'est obligatoire (un tarif sans
+   échéancier est dû en une fois, à la date de fin d'année **[HYPOTHÈSE]**, et signalé à
+   l'école).
+2. **Tarif selon le niveau de l'inscription**, connu dès l'inscription même sans classe
+   **[ADAPTATION]** : la référence prenait le tarif de l'école pour un élève sans classe.
+3. **Frais créés dans la transaction de l'inscription** ; un tarif posé après coup se
+   rattrape par un service qui crée les frais manquants, sans doublon.
+4. **Trop-perçu refusé** (D66) : pas d'avance ni de remboursement en v1 (D161).
+5. **Où l'on encaisse** — question au porteur du projet : au bureau seulement (serveur
+   d'école) en v1, ou aussi sur téléphone hors ligne ? Recommandation : **au bureau en v1** ;
+   le numéro de reçu garde le code d'appareil (`<école>-SRV-<année>-<séquence>`), si bien
+   que l'encaissement sur téléphone pourra s'ajouter plus tard sans changer de format.
+   Avantages : une seule caisse à arrêter par personne, moins de conflits, l'argent reste
+   au bureau. Inconvénient : un paiement reçu hors du bureau attend d'y être saisi.
+6. **Délivrance du bulletin** : le moteur dit si elle est permise (`delivrance_autorisee`) ;
+   l'impression et l'envoi la consulteront avec l'étape des documents (Q6) **[ADAPTATION]**.
+7. **Téléphones** : aucune donnée financière sans permission financière **[HYPOTHÈSE]**.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

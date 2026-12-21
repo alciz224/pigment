@@ -320,6 +320,6 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-Valider D-031 (hypothèses de A2), puis **T5 — Finances** (M8 : frais, tarifs, échéanciers,
-réductions, paiements, reçus, impayés, caisse ; livrable : la caisse d'une journée tombe
-juste), par les phases 2 à 7 : modèle à proposer et faire valider avant tout code.
+**T5 — Finances** : modèle proposé (`DATA_MODEL.md` § 11, **D-032 à valider**, dont le point 5 :
+où l'on encaisse). Ensuite F1 (paramétrage), F2 (frais, réductions), F3 (paiements, caisse),
+F4 (impayés).
