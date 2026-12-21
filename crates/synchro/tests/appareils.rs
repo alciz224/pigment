@@ -1143,6 +1143,10 @@ async fn le_parametrage_financier_au_tirage(pool: PgPool) {
     )
     .await
     .expect("tarif");
+    // F2 : les frais des trois élèves du monde.
+    coeur::finances::eleves::rattraper_frais(&pool, &m.ctx, m.annee)
+        .await
+        .expect("frais");
     let prof = sur_appareil(&pool, &m, "T02", PROF).await;
     commun::membre(&pool, &m.ctx, "622000777", "surveillant").await;
     let surveillant = sur_appareil(&pool, &m, "T03", "622000777").await;
@@ -1153,6 +1157,7 @@ async fn le_parametrage_financier_au_tirage(pool: PgPool) {
         for table in ["ecole_mode_paiement", "type_frais", "tarif"] {
             assert_eq!(ids(&l, table).len(), attendu, "{table}");
         }
+        assert_eq!(ids(&l, "frais_du").len(), 3 * attendu, "frais des élèves");
         assert!(
             !ids(&l, "mode_paiement").is_empty(),
             "le référentiel part partout"

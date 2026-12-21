@@ -991,6 +991,21 @@ bulletin figé (D43).
 - **[ADAPTATION]** un mode retiré par l'école est marqué supprimé (`deleted_at`), puis
   recréé s'il est repris.
 
+### Mise en œuvre de F2 (2026-12-21)
+- `frais_du` porte `eleve_id` et `type_frais_id` (clés composites vers `inscription` et
+  `tarif`) : un seul frais actif par (école, élève, année, type), index
+  `frais_du_actif_unique` ; la création passe par `ON CONFLICT DO NOTHING`.
+- `frais_du.montant_initial` figé (`MONTANT_FIGE`) ; un frais annulé ne redevient pas actif ;
+  il naît sur une inscription en cours (`INSCRIPTION_INACTIVE`).
+- `echeance_eleve` : comme `echeance_tarif`, clé `(frais_du_id, ecole_id,
+  annee_scolaire_id)`.
+- `type_reduction.valeur_defaut` et `reduction.valeur` : `bigint` (pourcentage entier 1 à
+  100, ou GNF) **[ADAPTATION]**. `reduction.montant` figé (`REDUCTION_FIGEE`).
+- Vérifié en fin de transaction (`frais_du_verifier`) : réductions actives ≤ montant
+  initial ; échéances vivantes = montant initial − réductions, ou aucune. F3 y ajoutera les
+  paiements.
+- Un tarif sous des frais actifs ne se retire pas (`TARIF_UTILISE`).
+
 ### Découpage proposé
 - **F1** : modes acceptés, types de frais, tarifs, échéanciers (quatre modèles),
   reconduction.

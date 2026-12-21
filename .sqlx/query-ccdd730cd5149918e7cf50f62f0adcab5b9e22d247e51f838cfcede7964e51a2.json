@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE type_reduction SET actif = false, modifie_par = $3, appareil_id = $4\n              WHERE ecole_id = $1 AND code = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ccdd730cd5149918e7cf50f62f0adcab5b9e22d247e51f838cfcede7964e51a2"
+}

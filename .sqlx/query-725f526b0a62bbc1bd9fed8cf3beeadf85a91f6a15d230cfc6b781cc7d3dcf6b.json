@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT frais_du_id FROM reduction WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "frais_du_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "reduction",
+            "name": "frais_du_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "725f526b0a62bbc1bd9fed8cf3beeadf85a91f6a15d230cfc6b781cc7d3dcf6b"
+}

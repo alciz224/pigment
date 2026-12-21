@@ -67,7 +67,10 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         Justificatif,
         MotifJourSansCours,
         TypeAbsenceEnseignant,
-        CategorieFrais
+        CategorieFrais,
+        StatutFrais,
+        ModeReduction,
+        StatutReduction
     );
 }
 
@@ -91,4 +94,18 @@ async fn sexe_de_l_eleve_aligne(pool: PgPool) {
     commun::migrer(&pool, Serveur::Ecole).await;
     let domaine: BTreeSet<String> = Sexe::TOUTES.iter().map(|v| v.as_str().to_owned()).collect();
     assert_eq!(domaine, valeurs_du_check(&pool, "eleve.sexe").await);
+}
+
+/// Le mode d'un type de réduction a les mêmes valeurs que celui d'une réduction.
+#[sqlx::test(migrations = false)]
+async fn mode_de_reduction_aligne(pool: PgPool) {
+    commun::migrer(&pool, Serveur::Ecole).await;
+    let domaine: BTreeSet<String> = ModeReduction::TOUTES
+        .iter()
+        .map(|v| v.as_str().to_owned())
+        .collect();
+    assert_eq!(
+        domaine,
+        valeurs_du_check(&pool, "type_reduction.mode").await
+    );
 }

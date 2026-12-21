@@ -119,7 +119,14 @@ fn filtre(table: &str) -> Option<Filtre> {
         "appel" | "absence" => Assiduite,
         "dispense" => Dispense,
         "absence_enseignant" => AbsenceEnseignant,
-        "ecole_mode_paiement" | "type_frais" | "tarif" | "echeance_tarif" => Finances,
+        "ecole_mode_paiement"
+        | "type_frais"
+        | "tarif"
+        | "echeance_tarif"
+        | "frais_du"
+        | "echeance_eleve"
+        | "type_reduction"
+        | "reduction" => Finances,
         _ => return None,
     })
 }

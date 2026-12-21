@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(sum(montant), 0)::bigint AS \"total!\" FROM reduction\n            WHERE frais_du_id = $1 AND statut = 'active' AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5981942e50e323f83e5ee3d5d90670fe78686c91fed0c06e852a66f70504e974"
+}

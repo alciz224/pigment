@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO frais_du (id, ecole_id, annee_scolaire_id, inscription_id, eleve_id, tarif_id,\n                               type_frais_id, montant_initial, modifie_par, appareil_id)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)\n         ON CONFLICT (ecole_id, eleve_id, annee_scolaire_id, type_frais_id)\n            WHERE statut = 'actif' AND deleted_at IS NULL DO NOTHING\n         RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2231f2cd3ac5e4dd43676bdcafd42036c1911b91c5509c47d7326afed960307d"
+}

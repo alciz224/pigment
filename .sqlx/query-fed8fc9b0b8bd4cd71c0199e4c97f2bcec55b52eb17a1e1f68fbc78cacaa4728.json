@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, mode, valeur_defaut, actif FROM type_reduction\n              WHERE ecole_id = $1 AND code = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "type_reduction",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "mode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_reduction",
+            "name": "mode"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "valeur_defaut",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "type_reduction",
+            "name": "valeur_defaut"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "actif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "type_reduction",
+            "name": "actif"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "fed8fc9b0b8bd4cd71c0199e4c97f2bcec55b52eb17a1e1f68fbc78cacaa4728"
+}

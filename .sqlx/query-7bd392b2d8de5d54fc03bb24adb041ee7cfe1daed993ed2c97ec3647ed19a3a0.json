@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT annee_scolaire_id, montant_initial, statut, version FROM frais_du\n          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "montant_initial",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "montant_initial"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7bd392b2d8de5d54fc03bb24adb041ee7cfe1daed993ed2c97ec3647ed19a3a0"
+}

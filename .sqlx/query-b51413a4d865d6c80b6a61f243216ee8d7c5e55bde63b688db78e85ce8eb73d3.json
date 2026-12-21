@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE reduction SET statut = 'annulee', motif_annulation = $2, annulee_par = $3,\n                                  annulee_le = now(), modifie_par = $3, appareil_id = $4\n              WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b51413a4d865d6c80b6a61f243216ee8d7c5e55bde63b688db78e85ce8eb73d3"
+}

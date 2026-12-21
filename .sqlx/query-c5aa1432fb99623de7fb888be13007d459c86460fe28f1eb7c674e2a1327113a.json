@@ -1,0 +1,136 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.version, t.code, t.libelle, r.mode, r.valeur, r.montant, r.motif,\n                r.statut, r.motif_annulation\n           FROM reduction r JOIN type_reduction t ON t.id = r.type_reduction_id\n          WHERE r.frais_du_id = $1 AND r.deleted_at IS NULL\n          ORDER BY r.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "reduction",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "reduction",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_reduction",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_reduction",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "mode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reduction",
+            "name": "mode"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "valeur",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "reduction",
+            "name": "valeur"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "montant",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "reduction",
+            "name": "montant"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "motif",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reduction",
+            "name": "motif"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reduction",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "motif_annulation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reduction",
+            "name": "motif_annulation"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "c5aa1432fb99623de7fb888be13007d459c86460fe28f1eb7c674e2a1327113a"
+}

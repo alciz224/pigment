@@ -305,6 +305,167 @@ pub fn decaler_d_un_an(jour: Date) -> Date {
         .unwrap_or(jour)
 }
 
+// --- Ce que doit un élève (D63) -------------------------------------------------------------
+
+/// Les échéances d'un élève arrivé en cours d'année : celles qui ne sont pas encore échues,
+/// **au moins la dernière** (sinon il ne devrait rien du tout).
+pub fn echeances_a_retenir(echeances: &[Echeance], arrivee: Date) -> Vec<Echeance> {
+    let mut v: Vec<Echeance> = echeances
+        .iter()
+        .filter(|e| e.date_limite >= arrivee)
+        .cloned()
+        .collect();
+    if v.is_empty()
+        && let Some(d) = echeances.iter().max_by_key(|e| e.date_limite)
+    {
+        v.push(d.clone());
+    }
+    v
+}
+
+/// Ce qu'il reste à payer. **Jamais stocké, toujours calculé** ; jamais négatif.
+pub fn restant_du(montant_initial: i64, reductions: i64, verse: i64) -> i64 {
+    (montant_initial - reductions - verse).max(0)
+}
+
+/// Où en est une échéance, à une date.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EtatEcheance {
+    Payee,
+    Partielle,
+    EnRetard,
+    AVenir,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct EcheanceRemplie {
+    pub libelle: String,
+    pub date_limite: Date,
+    pub montant: i64,
+    pub verse: i64,
+    pub etat: EtatEcheance,
+}
+
+impl EcheanceRemplie {
+    pub fn reste(&self) -> i64 {
+        (self.montant - self.verse).max(0)
+    }
+}
+
+/// Répartit ce qui a été versé sur les échéances, **dans l'ordre des dates** : c'est lui qui
+/// dit quelle échéance est en retard (D62).
+pub fn remplir(echeances: &[Echeance], verse: i64, le: Date) -> Vec<EcheanceRemplie> {
+    let mut triees: Vec<&Echeance> = echeances.iter().collect();
+    triees.sort_by_key(|e| e.date_limite);
+    let mut restant = verse.max(0);
+    triees
+        .into_iter()
+        .map(|e| {
+            let pris = restant.min(e.montant);
+            restant -= pris;
+            let etat = if pris >= e.montant {
+                EtatEcheance::Payee
+            } else if e.date_limite < le {
+                EtatEcheance::EnRetard
+            } else if pris > 0 {
+                EtatEcheance::Partielle
+            } else {
+                EtatEcheance::AVenir
+            };
+            EcheanceRemplie {
+                libelle: e.libelle.clone(),
+                date_limite: e.date_limite,
+                montant: e.montant,
+                verse: pris,
+                etat,
+            }
+        })
+        .collect()
+}
+
+/// Ce qui est **en retard** à la date, pas ce qui reste à payer : une échéance de juin
+/// n'est pas un impayé en octobre.
+pub fn impaye(echeances: &[EcheanceRemplie], le: Date) -> i64 {
+    echeances
+        .iter()
+        .filter(|e| e.date_limite < le)
+        .map(EcheanceRemplie::reste)
+        .sum()
+}
+
+// --- Réductions (D64, D142) -----------------------------------------------------------------
+
+/// La valeur d'une réduction : pourcentage entier de 1 à 100, ou montant > 0.
+pub fn verifier_valeur(pourcentage: bool, valeur: i64) -> Result<(), RefusScolarite> {
+    if valeur <= 0 || (pourcentage && valeur > 100) {
+        return Err(refus(
+            "VALEUR_INVALIDE",
+            if pourcentage {
+                "Un pourcentage de réduction est un entier de 1 à 100."
+            } else {
+                "Une réduction en montant est supérieure à zéro."
+            },
+        ));
+    }
+    Ok(())
+}
+
+/// Le montant d'une réduction, figé à l'octroi. Un pourcentage se calcule sur le **montant
+/// initial**, arrondi vers le bas : le franc restant reste dû à l'école.
+pub fn montant_de_reduction(pourcentage: bool, valeur: i64, montant_initial: i64) -> i64 {
+    if pourcentage {
+        i64::try_from(i128::from(montant_initial) * i128::from(valeur) / 100).unwrap_or(i64::MAX)
+    } else {
+        valeur
+    }
+}
+
+/// Une réduction accordée : un motif, un montant, jamais au-delà du restant dû (D142).
+pub fn verifier_reduction(montant: i64, restant: i64, motif: &str) -> Result<(), RefusScolarite> {
+    if motif.trim().is_empty() {
+        return Err(refus(
+            "MOTIF_OBLIGATOIRE",
+            "Dire pourquoi cette réduction est accordée.",
+        ));
+    }
+    if montant <= 0 {
+        return Err(refus(
+            "REDUCTION_NULLE",
+            "Cette réduction ne retire rien : vérifier le pourcentage ou le montant.",
+        ));
+    }
+    if montant > restant {
+        return Err(refus(
+            "REDUCTION_TROP_ELEVEE",
+            format!(
+                "Cette réduction ({montant} GNF) dépasse ce qu'il reste à payer ({restant} GNF) : elle créerait un trop-perçu."
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// Répartit une réduction sur les échéances **non payées**, en proportion de leur reste ;
+/// le reste de l'arrondi sur la dernière qui doit encore. Alignée sur `echeances`.
+pub fn repartir_sur_impayees(echeances: &[EcheanceRemplie], reduction: i64) -> Vec<i64> {
+    let restes: Vec<i64> = echeances.iter().map(EcheanceRemplie::reste).collect();
+    let total: i64 = restes.iter().sum();
+    if total <= 0 || reduction <= 0 {
+        return vec![0; echeances.len()];
+    }
+    let r = reduction.min(total);
+    let mut parts: Vec<i64> = restes
+        .iter()
+        .map(|x| i64::try_from(i128::from(*x) * i128::from(r) / i128::from(total)).unwrap_or(0))
+        .collect();
+    let manque = r - parts.iter().sum::<i64>();
+    if let Some(i) = restes.iter().rposition(|x| *x > 0) {
+        parts[i] += manque;
+    }
+    parts
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -520,5 +681,96 @@ mod tests {
             decaler_d_un_an(date!(2028 - 02 - 29)),
             date!(2029 - 02 - 28)
         );
+    }
+
+    #[test]
+    fn arrivee_en_cours_d_annee() {
+        let v = vec![
+            e("Oct", date!(2026 - 10 - 31), 100),
+            e("Jan", date!(2027 - 01 - 31), 100),
+            e("Avr", date!(2027 - 04 - 30), 100),
+        ];
+        assert_eq!(echeances_a_retenir(&v, date!(2027 - 01 - 31)).len(), 2);
+        let tard = echeances_a_retenir(&v, date!(2027 - 06 - 01));
+        assert_eq!(tard, vec![e("Avr", date!(2027 - 04 - 30), 100)]);
+        assert!(echeances_a_retenir(&[], date!(2027 - 06 - 01)).is_empty());
+    }
+
+    #[test]
+    fn echeances_remplies_dans_l_ordre_des_dates() {
+        let v = vec![
+            e("Jan", date!(2027 - 01 - 31), 100),
+            e("Oct", date!(2026 - 10 - 31), 100),
+            e("Avr", date!(2027 - 04 - 30), 100),
+        ];
+        let r = remplir(&v, 150, date!(2027 - 02 - 15));
+        let etats: Vec<_> = r
+            .iter()
+            .map(|x| (x.libelle.as_str(), x.verse, x.etat))
+            .collect();
+        assert_eq!(
+            etats,
+            vec![
+                ("Oct", 100, EtatEcheance::Payee),
+                ("Jan", 50, EtatEcheance::EnRetard),
+                ("Avr", 0, EtatEcheance::AVenir),
+            ]
+        );
+        assert_eq!(impaye(&r, date!(2027 - 02 - 15)), 50);
+        let avant = remplir(&v, 150, date!(2027 - 01 - 01));
+        assert_eq!(avant[1].etat, EtatEcheance::Partielle);
+        assert_eq!(impaye(&avant, date!(2027 - 01 - 01)), 0);
+        assert_eq!(restant_du(300, 50, 400), 0);
+    }
+
+    #[test]
+    fn reductions() {
+        assert_eq!(montant_de_reduction(true, 10, 500_001), 50_000);
+        assert_eq!(montant_de_reduction(false, 75_000, 500_000), 75_000);
+        assert_eq!(
+            verifier_valeur(true, 101).expect_err("101").code,
+            "VALEUR_INVALIDE"
+        );
+        assert_eq!(
+            verifier_valeur(false, 0).expect_err("0").code,
+            "VALEUR_INVALIDE"
+        );
+        assert!(verifier_valeur(true, 100).is_ok());
+        assert_eq!(
+            verifier_reduction(10, 100, " ").expect_err("motif").code,
+            "MOTIF_OBLIGATOIRE"
+        );
+        assert_eq!(
+            verifier_reduction(0, 100, "x").expect_err("nulle").code,
+            "REDUCTION_NULLE"
+        );
+        assert_eq!(
+            verifier_reduction(101, 100, "x").expect_err("trop").code,
+            "REDUCTION_TROP_ELEVEE"
+        );
+        assert!(verifier_reduction(100, 100, "x").is_ok());
+    }
+
+    #[test]
+    fn reduction_sur_les_echeances_non_payees() {
+        let v = vec![
+            e("Oct", date!(2026 - 10 - 31), 100_000),
+            e("Jan", date!(2027 - 01 - 31), 100_000),
+            e("Avr", date!(2027 - 04 - 30), 200_000),
+        ];
+        // Octobre payé : rien sur lui ; 100 001 en proportion 1/3, 2/3, reste sur la dernière.
+        let r = remplir(&v, 100_000, date!(2026 - 11 - 01));
+        assert_eq!(repartir_sur_impayees(&r, 100_001), vec![0, 33_333, 66_668]);
+        // Le reste de l'arrondi ne tombe pas sur une échéance payée.
+        let fin_payee = remplir(
+            &[
+                e("A", date!(2026 - 10 - 31), 3),
+                e("B", date!(2026 - 11 - 30), 3),
+            ],
+            0,
+            date!(2026 - 10 - 01),
+        );
+        assert_eq!(repartir_sur_impayees(&fin_payee, 5), vec![2, 3]);
+        assert_eq!(repartir_sur_impayees(&r, 0), vec![0, 0, 0]);
     }
 }

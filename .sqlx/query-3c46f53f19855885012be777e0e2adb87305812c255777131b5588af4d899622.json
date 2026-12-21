@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id FROM type_frais t\n          WHERE t.ecole_id = $1 AND t.actif AND t.obligatoire AND t.deleted_at IS NULL\n            AND NOT EXISTS (SELECT 1 FROM frais_du f\n                             WHERE f.ecole_id = t.ecole_id AND f.eleve_id = $2\n                               AND f.annee_scolaire_id = $3 AND f.type_frais_id = t.id\n                               AND f.deleted_at IS NULL)\n          ORDER BY t.code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "type_frais",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3c46f53f19855885012be777e0e2adb87305812c255777131b5588af4d899622"
+}

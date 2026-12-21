@@ -240,3 +240,23 @@ enumeration!(
         Fournitures => "fournitures", Activite => "activite", Autre => "autre",
     }
 );
+
+enumeration!(
+    /// D63 : un frais annulé reste lisible, avec son motif.
+    StatutFrais, "statut de frais", "frais_du.statut" {
+        Actif => "actif", Annule => "annule",
+    }
+);
+
+enumeration!(
+    /// D64 : une réduction en pourcentage du montant initial, ou un montant fixe.
+    ModeReduction, "mode de réduction", "reduction.mode" {
+        Pourcentage => "pourcentage", Montant => "montant",
+    }
+);
+
+enumeration!(
+    StatutReduction, "statut de réduction", "reduction.statut" {
+        Active => "active", Annulee => "annulee",
+    }
+);

@@ -11,7 +11,7 @@ use crate::acces::droits;
 use crate::contexte::Contexte;
 
 /// Lire le paramétrage : qui paramètre, gère les frais, encaisse ou suit les impayés.
-async fn exiger_lecture(cx: &mut PgConnection, ctx: &Contexte) -> Result<(), Erreur> {
+pub(super) async fn exiger_lecture(cx: &mut PgConnection, ctx: &Contexte) -> Result<(), Erreur> {
     let d = droits::de(cx, ctx).await?;
     for p in ["finance.parametrer", "frais.gerer", "paiement.encaisser"] {
         if d.exiger(p).is_ok() {

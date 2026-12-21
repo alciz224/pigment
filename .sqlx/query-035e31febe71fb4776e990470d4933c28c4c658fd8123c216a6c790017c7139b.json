@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, e.nom, e.prenom, t.code\n           FROM inscription i\n           JOIN eleve e ON e.id = i.eleve_id\n           JOIN type_frais t ON t.ecole_id = i.ecole_id AND t.actif AND t.obligatoire\n                            AND t.deleted_at IS NULL\n          WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.statut = 'inscrit'\n            AND i.deleted_at IS NULL\n            AND EXISTS (SELECT 1 FROM tarif r\n                         WHERE r.annee_scolaire_id = i.annee_scolaire_id AND r.type_frais_id = t.id\n                           AND r.deleted_at IS NULL\n                           AND (r.niveau_id = i.niveau_id\n                                OR (r.niveau_id IS NULL AND (r.cycle_id = i.cycle_id OR r.cycle_id IS NULL))))\n            AND NOT EXISTS (SELECT 1 FROM frais_du f\n                             WHERE f.ecole_id = i.ecole_id AND f.eleve_id = i.eleve_id\n                               AND f.annee_scolaire_id = i.annee_scolaire_id\n                               AND f.type_frais_id = t.id AND f.deleted_at IS NULL)\n          ORDER BY e.nom, e.prenom, i.id, t.code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_frais",
+            "name": "code"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "035e31febe71fb4776e990470d4933c28c4c658fd8123c216a6c790017c7139b"
+}

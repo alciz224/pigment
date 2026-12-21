@@ -1042,3 +1042,105 @@ ouvert jusqu'à F3.
 - **[HYPOTHÈSE]** échéancier recalculé en proportion quand le montant change ; tranches
   réparties sur l'année ; tarif reconduit sans échéancier quand ses dates sortent de l'année.
 - **[ADAPTATION]** un mode retiré est marqué retiré (la référence effaçait la liaison).
+
+### Sous-étape F2 — frais des élèves, échéancier de l'élève, réductions, compte
+
+Reprend D62, D63, D64, D142 ; D-032 points 1 à 3. « Chaîne de l'année » : les inscriptions
+du même élève, la même année scolaire, dans l'école (changement de classe, D21). Les
+paiements viennent en F3 : d'ici là, « versé » vaut zéro, et chaque règle qui en dépend est
+écrite pour le recevoir.
+
+#### Création des frais (étape commune, sans droit propre)
+- Pour un type de frais actif, le tarif applicable à l'inscription (le plus précis : niveau,
+  puis cycle, puis école ; D61, D-032 point 2) ; aucun : rien n'est créé (on ne devine pas
+  un montant).
+- Échéancier **copié** du tarif (D62). Arrivée en cours d'année (date d'entrée après le
+  début de l'année) : seules les échéances à venir (date limite ≥ entrée), au moins la
+  dernière (D63) ; le montant initial est alors leur somme. Montant donné à la main
+  (souscription) : l'échéancier est recalculé en proportion **[HYPOTHÈSE]**.
+- Un seul frais actif par élève, année et type de frais, **en base** (index partiel) : un
+  changement de classe ne fait pas payer deux fois. Écrit par `INSERT … ON CONFLICT DO
+  NOTHING` : deux créations simultanées n'en font qu'une, sans faire échouer l'inscription.
+- Le tarif est lu `FOR SHARE` : son échéancier ne change pas pendant la copie.
+
+#### Dans `inscrire` (et donc l'import et la réinscription guidée)
+- Crée les frais des types **obligatoires** dans la transaction de l'inscription (D-032
+  point 3) ; `Inscrit.frais_crees` les compte. Un tarif manquant ne fait jamais échouer
+  l'inscription.
+
+#### `rattraper_frais(ctx, annee) -> u64` — `frais.gerer`
+- Crée les frais obligatoires qui manquent aux inscriptions actives de l'année (tarif posé
+  après les inscriptions) ; relancé, ne crée rien deux fois. Lecture `frais_manquants(ctx,
+  annee)` : inscription, élève, type de frais.
+
+#### `souscrire(ctx, inscription, type_frais, montant?) -> FraisId` — `frais.gerer`
+- Ajoute un frais (cantine, transport ; tout type actif). Refus : inscription inconnue
+  (`INSCRIPTION_INCONNUE`) ou plus active (`INSCRIPTION_INACTIVE`), type inconnu ou
+  inactif, aucun tarif (`TARIF_ABSENT`), déjà dû sur la chaîne (`FRAIS_DEJA_DU`), montant
+  ≤ 0, année clôturée.
+
+#### `annuler_frais(ctx, frais, version, motif)` — `frais.gerer`
+- Statut `annule`, motif obligatoire (`MOTIF_OBLIGATOIRE`), auteur et date ; déjà annulé :
+  `FRAIS_DEJA_ANNULE` ; version : `MODIFIEE_ENTRE_TEMPS`. Le type peut ensuite être
+  souscrit à nouveau. En F3 : refusé tant qu'un paiement valide s'y trouve (D63).
+- Départ de l'élève : ses frais restent dus ; l'école décide de les annuler.
+
+#### `poser_echeancier_eleve(ctx, frais, version, echeances) -> version` — `frais.gerer`
+- Facilité de paiement (D62) : remplace l'échéancier de l'élève ; la somme fait le montant
+  initial moins les réductions actives, ni plus ni moins (mêmes refus que F1 :
+  `ECHEANCIER_VIDE`, `ECHEANCE_HORS_ANNEE`, `ECHEANCES_MEME_JOUR`, `ECHEANCIER_INCOMPLET`…).
+  Frais annulé : `FRAIS_ANNULE`. Version du frais vérifiée puis augmentée.
+
+#### Types de réduction — `declarer_type_reduction`, `retirer_type_reduction` — `finance.parametrer`
+- Code (format des types de frais), libellé, mode `pourcentage` | `montant`, valeur par
+  défaut facultative (pourcentage entier de 1 à 100, montant > 0 ; `VALEUR_INVALIDE`).
+  Retirer = désactiver. Aucune n'est imposée (D64).
+
+#### `accorder_reduction(ctx, demande) -> ReductionAccordee` — `reduction.accorder`
+- Demande : frais, version, code du type, valeur facultative (défaut du type ; aucune :
+  `VALEUR_INVALIDE`), motif obligatoire. Mode du type.
+- Montant figé à l'octroi : pourcentage du **montant initial**, arrondi vers le bas ;
+  montant ≤ 0 : `REDUCTION_NULLE`. Jamais au-delà du restant dû (D142,
+  `REDUCTION_TROP_ELEVEE`, base aussi). Frais annulé : `FRAIS_ANNULE` ; type inactif :
+  `TYPE_REDUCTION_INACTIF`.
+- Répartie sur les échéances **non payées**, en proportion de leur reste, le reste de
+  l'arrondi sur la dernière qui doit encore ; une échéance ramenée à zéro est retirée (D64).
+- Verrou : le frais `FOR UPDATE` et sa version (deux réductions simultanées ne dépassent
+  jamais le restant dû).
+
+#### `annuler_reduction(ctx, reduction, version, motif)` — `reduction.accorder`
+- Statut `annulee`, motif, auteur et date ; elle reste lisible. Son montant revient sur la
+  **dernière** échéance de l'élève **[ADAPTATION]** (la référence laissait un échéancier
+  qui ne faisait plus le compte ; la dernière échéance ne met personne en retard du jour au
+  lendemain) ; sans échéancier, rien à faire.
+
+#### Lectures
+- `fratries(ctx, annee)` : les tuteurs qui ont au moins deux enfants inscrits cette année,
+  avec leurs enfants — **proposé, jamais appliqué** (D64). Droits : `reduction.accorder`
+  ou `frais.gerer`.
+- `compte(ctx, inscription, le)` : sur toute la chaîne, chaque frais (type, catégorie,
+  statut, montant initial, réductions avec leur statut et motif, versé, restant dû,
+  échéances remplies dans l'ordre des dates avec leur état `payee` | `partielle` |
+  `en_retard` | `a_venir`, impayé à la date) et les totaux des frais actifs. Un frais sans
+  échéancier a une échéance unique à la fin de l'année (D-032 point 1). Rien n'est stocké.
+  Droits : `frais.gerer`, `reduction.accorder`, `paiement.encaisser` ou `impaye.consulter`.
+- Types de réduction : `types_de_reduction(ctx)`.
+
+#### Garanties en base
+- Frais : montant initial > 0 ; tarif de la même année et du même type ; inscription de la
+  même année et du même élève (clés composites) ; statut cohérent avec le motif.
+- Vérifié en fin de transaction pour un frais actif : réductions actives ≤ montant initial
+  (`REDUCTION_TROP_ELEVEE`) ; échéances vivantes = montant initial − réductions, ou aucune
+  (`ECHEANCIER_INCOMPLET`).
+- Échéances de l'élève dans l'année (et quand l'année change de dates) ; une par date.
+- Un tarif ne se retire pas tant qu'un frais actif s'appuie dessus (`TARIF_UTILISE`).
+
+#### Hypothèses et adaptations de F2
+- **[HYPOTHÈSE]** montant donné à la souscription : échéancier recalculé en proportion.
+- **[HYPOTHÈSE]** un frais obligatoire annulé par l'école n'est ni « manquant » ni recréé
+  par le rattrapage (sinon une exonération serait défaite au prochain rattrapage).
+- **[ADAPTATION]** réduction annulée : son montant revient sur la dernière échéance.
+- **[ADAPTATION]** pourcentage de réduction entier (la référence gardait deux décimales) :
+  les montants restent des entiers, sans flottant.
+- **[ADAPTATION]** un seul frais actif par élève, année et type (la référence : par
+  inscription et tarif, la chaîne vérifiée par le code seulement).

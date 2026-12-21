@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT libelle, date_limite, montant FROM echeance_eleve\n              WHERE frais_du_id = $1 AND deleted_at IS NULL ORDER BY date_limite",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "echeance_eleve",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_limite",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "echeance_eleve",
+            "name": "date_limite"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "montant",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "echeance_eleve",
+            "name": "montant"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9a77807dec70adfe7c2ddd59baf342e5cf56be2baf5b792234e66fdaec8c0f8e"
+}

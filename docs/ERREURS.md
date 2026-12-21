@@ -59,6 +59,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     rejoué **après** A, comme le fait un téléphone hors ligne. (E-072)
 47. Une protection « rien ne reste sans appui » se vérifie au retrait **et** à toute
     modification qui rétrécit l'appui (dates, matière, élève). (E-073)
+48. Une règle gardée **deux fois** (service et base) : le test vérifie la **famille** du refus
+    du service (Validation, Métier…), sinon la base masque le retrait du contrôle du service.
+    Et dans un test, une requête SQL ponctuelle s'écrit sans macro (`query_as`), le cache
+    `.sqlx/` ne couvrant pas les tests. (E-076)
 
 ## Journal
 
@@ -534,3 +538,14 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   `CLE_COMPOSITE`) ; réanimation de la ligne la plus récente seulement (`ORDER BY
   created_at DESC LIMIT 1`).
 - Parade : relire les règles 10, 37 et E-074 avant les tests ; une réanimation vise un `id`.
+
+### E-076 · 2026-12-21 · Test · Contrôle du service masqué par celui de la base (F2)
+- Symptôme : contre-épreuve e — le plafond du restant dû retiré d'`accorder_reduction`, le
+  test passait encore : la base refusait avec le même code (`REDUCTION_TROP_ELEVEE`).
+- Cause : le test ne vérifiait que le code, commun aux deux protections.
+- Correction : le test vérifie aussi la famille (Validation pour le service, Métier pour la
+  base) ; la contre-épreuve échoue désormais.
+- Aussi en F2 : `sqlx::query!` dans un test (pas de cache hors ligne) → `query_as` ;
+  clippy `clone_on_copy` sur `Contexte`.
+- Parade : règle 48.
+

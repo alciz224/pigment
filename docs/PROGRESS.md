@@ -334,8 +334,21 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Tirage : le paramétrage part vers les rôles financiers seulement.
 - 7 tests `finances`, 1 test de tirage, 9 contre-épreuves ; 275 tests réussis.
 
+## Fait (T5 F2 : frais des élèves, réductions, compte) — compilé et testé le 2026-12-21
+- Migration `commun/20261223100000_finances_eleves.sql` : `frais_du`, `echeance_eleve`,
+  `type_reduction`, `reduction` ; un seul frais actif par élève, année et type (chaîne de
+  l'année) ; montant figé ; réductions ≤ montant initial et échéancier = montant initial −
+  réductions, vérifiés en fin de transaction ; tarif utilisé non retirable.
+- Domaine : échéances à retenir à l'arrivée, échéances remplies dans l'ordre des dates
+  (payée, partielle, en retard, à venir), impayé à la date, réductions (pourcentage arrondi
+  vers le bas, plafond, répartition sur les échéances non payées).
+- Services `souscrire`, `rattraper_frais`, `annuler_frais`, `poser_echeancier_eleve`,
+  `declarer_type_reduction`, `retirer_type_reduction`, `accorder_reduction`,
+  `annuler_reduction` ; frais obligatoires créés dans `inscrire` (donc l'import) ; lectures
+  `compte`, `frais_manquants`, `fratries`, `types_de_reduction`.
+- 11 tests `frais`, 4 tests de domaine, tirage étendu, 10 contre-épreuves ; 291 tests réussis.
+
 ## Prochaine tâche
-**T5 F2** : frais des élèves (à l'inscription, souscription, arrivée en cours d'année,
-rattrapage, annulation), échéancier de l'élève, réductions (fratrie proposée), compte de
-l'élève. Puis F3 (paiements, caisse — **poser d'abord la question du point 5 de D-032**), F4
-(impayés).
+**T5 F3** : encaissement (reçu, plusieurs élèves, répartition proposée), annulation d'un
+paiement, données du reçu, arrêté de caisse. **Avant de coder : faire trancher le point 5
+de D-032** (encaisser au bureau seulement, ou aussi sur téléphone). Puis F4 (impayés).

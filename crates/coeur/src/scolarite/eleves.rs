@@ -134,6 +134,8 @@ pub struct Inscrit {
     pub matricule: String,
     /// Tutelles reprises de la dernière inscription de l'élève dans l'école (D25).
     pub tutelles_reconduites: u64,
+    /// Frais obligatoires créés avec l'inscription (tarifs connus, D63).
+    pub frais_crees: u64,
     pub avertissements: Vec<Avertissement>,
 }
 
@@ -285,7 +287,11 @@ pub(crate) async fn inscrire_dans(
         None => 0,
         Some(p) => reconduire_tutelles(&mut *tx, ctx, p, id, d.annee).await?,
     };
+    // Les frais obligatoires naissent avec l'inscription (D63, D-032 point 3).
+    let frais_crees =
+        crate::finances::eleves::creer_frais_obligatoires(&mut *tx, ctx, id.0).await?;
     Ok(Inscrit {
+        frais_crees,
         inscription: id,
         eleve,
         matricule,

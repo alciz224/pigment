@@ -68,6 +68,9 @@ identifiant!(
     AbsenceEnseignantId,
     TypeFraisId,
     TarifId,
+    FraisId,
+    TypeReductionId,
+    ReductionId,
 );
 
 /// Espace de noms des identifiants de référentiels (UUID v5). Ne jamais le changer :
