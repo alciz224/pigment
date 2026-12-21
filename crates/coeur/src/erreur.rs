@@ -838,13 +838,13 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "JUSTIFICATION_INCONNUE",
         Metier,
         "JUSTIFICATION_INCONNUE",
-        "Aucune absence justifiée n'est encore enregistrée : laisser la note « non saisie », elle ne compte pas dans la moyenne.",
+        "L'élève n'a pas d'absence justifiée ce jour-là : justifier d'abord son absence, ou laisser la note « absent » ou « non saisie ».",
     ),
     exact(
         "DISPENSE_INCONNUE",
         Metier,
         "DISPENSE_INCONNUE",
-        "Aucune dispense n'est encore enregistrée : laisser la note « non saisie », elle ne compte pas dans la moyenne.",
+        "Aucune dispense ne couvre cette matière ce jour-là : l'accorder d'abord, ou laisser la note « non saisie ».",
     ),
     exact(
         "ELEVE_AUTRE_CLASSE",
@@ -1080,6 +1080,61 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "GESTE_INCOHERENT",
         "Geste incohérent : un geste tranché porte son auteur et sa date, et seulement lui.",
     ),
+    // --- Assiduité (T4, A2)
+    exact(
+        "ABSENCE_DEJA_DECIDEE",
+        Metier,
+        "ABSENCE_DEJA_DECIDEE",
+        "Une absence ne redevient pas « non justifiée » : refuser le justificatif, ce qui reste tracé.",
+    ),
+    exact(
+        "DISPENSE_UTILISEE",
+        Metier,
+        "DISPENSE_UTILISEE",
+        "Des notes « dispensé » s'appuient sur cette dispense : les corriger d'abord.",
+    ),
+    exact(
+        "DISPENSE_HORS_INSCRIPTION",
+        Validation,
+        "DISPENSE_HORS_INSCRIPTION",
+        "La dispense déborde des dates d'inscription de l'élève.",
+    ),
+    exact(
+        "MATIERE_HORS_PROGRAMME",
+        Validation,
+        "MATIERE_HORS_PROGRAMME",
+        "Cette matière n'est pas au programme de la classe de l'élève : il n'y a rien à dispenser.",
+    ),
+    exact(
+        "dispense_dates_ordre",
+        Validation,
+        "DATES_INVERSEES",
+        "La fin d'une dispense vient après son début.",
+    ),
+    exact(
+        "absence_enseignant_unique",
+        Conflit,
+        "ABSENCE_EN_DOUBLE",
+        "Cette demi-journée de l'enseignant est déjà notée : la corriger.",
+    ),
+    exact(
+        "absence_enseignant_minutes_coherentes",
+        Validation,
+        "MINUTES_RETARD_INCOHERENTES",
+        "Un retard se compte en minutes, une absence non.",
+    ),
+    exact(
+        "absence_enseignant_motif_requis",
+        Validation,
+        "MOTIF_REQUIS",
+        "Dire pourquoi l'enseignant était absent.",
+    ),
+    exact(
+        "absence_enseignant_decision_coherente",
+        Integrite,
+        "DECISION_INCOHERENTE",
+        "Une décision dit qui l'a prise et quand.",
+    ),
     // --- Assiduité (T4, A1)
     exact(
         "JOUR_SANS_COURS_HORS_ANNEE",
@@ -1212,6 +1267,12 @@ pub const TRADUCTIONS: &[Traduction] = &[
         Validation,
         "JUSTIFICATIF_REQUIS",
         "Dire ce qui a été présenté : certificat, mot du tuteur, convocation…",
+    ),
+    exact(
+        "absence_hors_appel_depart",
+        Integrite,
+        "DEPART_HORS_APPEL",
+        "Seul un départ anticipé se signale hors de l'appel.",
     ),
     exact(
         "absence_decision_coherente",

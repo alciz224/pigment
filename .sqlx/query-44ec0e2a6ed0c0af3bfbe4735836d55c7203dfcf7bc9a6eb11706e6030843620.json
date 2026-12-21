@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT delai_justification_jours FROM annee_scolaire WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "delai_justification_jours",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "delai_justification_jours"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "44ec0e2a6ed0c0af3bfbe4735836d55c7203dfcf7bc9a6eb11706e6030843620"
+}

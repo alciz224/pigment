@@ -1,10 +1,15 @@
 //! Assiduité (tranche T4 ; SERVICES.md « Tranche T4 », DATA_MODEL.md § 10, D-028).
 //!
 //! A1 : réglages de l'année, jours sans cours, appel (`appel`) et ses lectures (`lecture`).
+//! A2 : justifications et départs signalés (`justification`), dispenses (`dispenses`),
+//! absences des enseignants (`enseignants`), compteurs et alertes (`lecture`).
 //! Ordre des verrous : l'année en partage, puis le verrou consultatif du moment appelé, puis
 //! la trace d'appel, puis les inscriptions de la classe en partage, puis leurs absences.
 
 pub mod appel;
+pub mod dispenses;
+pub mod enseignants;
+pub mod justification;
 pub mod lecture;
 
 use domaine::enums::{DemiJourneeFermee, ModeAppel, MotifJourSansCours, StatutAnnee};

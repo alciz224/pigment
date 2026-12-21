@@ -394,6 +394,12 @@ pub struct BulletinVue {
     pub distinction: Option<TypeDistinction>,
     pub appreciation: Option<String>,
     pub date_generation: OffsetDateTime,
+    /// D56 : toujours figés ; à imprimer selon `afficher_absences`.
+    pub absences_justifiees: i32,
+    pub absences_non_justifiees: i32,
+    pub retards: i32,
+    pub departs_anticipes: i32,
+    pub afficher_absences: bool,
     pub lignes: Vec<LigneBulletin>,
 }
 
@@ -440,8 +446,11 @@ async fn charger(
                   (b.moyenne_max * 100)::int8 AS "moyenne_max?",
                   (b.moyenne_min * 100)::int8 AS "moyenne_min?",
                   x.libelle AS "mention?", x.appreciation_proposee AS "proposee?",
-                  b.distinction, b.appreciation, b.date_generation
+                  b.distinction, b.appreciation, b.date_generation, b.absences_justifiees,
+                  b.absences_non_justifiees, b.retards, b.departs_anticipes,
+                  y.afficher_absences_bulletin
              FROM bulletin b
+             JOIN annee_scolaire y ON y.id = b.annee_scolaire_id
              JOIN inscription i ON i.id = b.inscription_id
              JOIN eleve e ON e.id = i.eleve_id
              JOIN calendrier k ON k.id = b.calendrier_id
@@ -516,6 +525,11 @@ async fn charger(
                 distinction: b.distinction.as_deref().map(str::parse).transpose()?,
                 appreciation: b.appreciation,
                 date_generation: b.date_generation,
+                absences_justifiees: b.absences_justifiees,
+                absences_non_justifiees: b.absences_non_justifiees,
+                retards: b.retards,
+                departs_anticipes: b.departs_anticipes,
+                afficher_absences: b.afficher_absences_bulletin,
                 lignes: lignes.remove(&b.id).unwrap_or_default(),
             })
         })

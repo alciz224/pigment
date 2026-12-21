@@ -1,0 +1,78 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.id, n.version, e.id AS evaluation, e.libelle, m.libelle AS matiere\n           FROM note n\n           JOIN evaluation e ON e.id = n.evaluation_id AND e.deleted_at IS NULL\n           JOIN attribution t ON t.id = e.attribution_id\n           JOIN programme p ON p.id = t.programme_id\n           JOIN matiere m ON m.id = p.matiere_id\n          WHERE e.date = $2 AND n.statut = $3 AND n.deleted_at IS NULL\n            AND $1 IN (SELECT inscriptions_de_la_chaine(n.inscription_id))\n          ORDER BY m.code, e.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "note",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "note",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "evaluation",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "95e742347828a408577a9b6bf92a71e445a4b4e34d68e532d9cff56e2e535c91"
+}

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE absence\n                        SET heure_depart = $2, commentaire = coalesce($3, commentaire),\n                            signale_hors_appel = true,\n                            statut = CASE WHEN $4 THEN $5 ELSE statut END,\n                            motif_absence_id = CASE WHEN $4 THEN $6 ELSE motif_absence_id END,\n                            justificatif = CASE WHEN $4 THEN $7 ELSE justificatif END,\n                            decidee_par = CASE WHEN $4 AND $8 THEN $9::uuid ELSE decidee_par END,\n                            decidee_le = CASE WHEN $4 AND $8 THEN now() ELSE decidee_le END,\n                            modifie_par = $9, appareil_id = $10\n                      WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Time",
+        "Text",
+        "Bool",
+        "Text",
+        "Uuid",
+        "Text",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e0510ca577123692b35dc07bbb0f9b3b33dd5eee01f104ee97f49b20532b8cde"
+}

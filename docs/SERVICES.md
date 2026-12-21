@@ -873,3 +873,93 @@ un ou deux appels, le mode change en cours d'année.
 - **[ADAPTATION]** la classe est recopiée dans l'absence (clé composite vers le cours).
 - Horloge de l'appareil au-delà de 5 minutes : l'appel garde l'heure de l'appareil et l'écart
   mesuré est enregistré sur la trace, visible de la direction **[HYPOTHÈSE]**.
+
+### Sous-étape A2 — justifications, départs, dispenses, enseignants, compteurs
+
+Migration `commun/20261222110000_assiduite_justification.sql`. Décisions D50 à D59, D172,
+D-028, D-030, D-031.
+
+#### `justifier(ctx, absence, version, demande) -> {version, absences, notes_a_requalifier}` — `absence.justifier` (+ `absence.justifier_hors_delai` après le délai)
+- Demande : statut (`en_attente` | `justifiee` | `refusee`), code de motif national (vide =
+  celui déjà noté ; inconnu : `MOTIF_INCONNU`), justificatif, commentaire.
+- Refus, dans l'ordre (domaine `verifier_justification`) : retour à `non_justifiee`
+  (`ABSENCE_DEJA_DECIDEE`, D50 : refuser reste tracé) ; `en_attente` ou `justifiee` sans
+  motif (`MOTIF_REQUIS`) ; `justifiee` sans justificatif (`JUSTIFICATIF_REQUIS`) ; jours
+  écoulés depuis l'absence > délai de l'école sans `absence.justifier_hors_delai`
+  (`DELAI_DEPASSE`, D51 ; le jour limite passe encore) ; même statut (`DEJA_DECIDEE`).
+  Version périmée : `MODIFIEE_ENTRE_TEMPS` ; année clôturée : `ANNEE_CLOTUREE` ; période
+  clôturée pour la classe, sans réouverture : `PERIODE_CLOTUREE` (base).
+- Écritures : **toutes** les lignes du même élève, du même jour et du même type sont tranchées
+  ensemble (D58 : une journée en une action) ; auteur et heure de la décision (`justifiee`,
+  `refusee`) ; motif et justificatif gardés s'ils ne sont pas redonnés.
+- Notes à requalifier (D53), **proposées, jamais changées d'office** : justifiée → les notes
+  `absent` de ce jour-là (toute la chaîne d'inscriptions de l'élève) proposées
+  `absent_justifie` ; refusée → les notes `absent_justifie` proposées `absent`. Un retard
+  est sans effet sur les notes.
+- Verrous : l'absence et les lignes du jour pour modification ; année en partage.
+
+#### `signaler_depart(ctx, quand, demande) -> {absence, date, demi_journee, statut}` — `absence.saisir`, ou `absence.saisir_siennes`
+- Demande : inscription, heure de départ, cours (mode par cours seulement), motif,
+  justificatif, commentaire. Mêmes droits et même datation que l'appel (`quand`).
+- Demi-journée : `journee` en mode journée ; sinon matin avant 12 h, après-midi ensuite
+  **[HYPOTHÈSE]**. Mode par cours : le cours est requis (`COURS_REQUIS`) ; hors mode par
+  cours, pas de cours (`MODE_APPEL_AUTRE`).
+- Statut (D-028 point 5) : motif + justificatif et l'auteur a `absence.justifier` →
+  `justifiee` ; motif seul (ou auteur sans ce droit) → `en_attente` ; sans motif →
+  `non_justifiee`. Justificatif sans motif : `MOTIF_REQUIS`.
+- Refus : `ELEVE_NON_REPARTI`, `HORS_ANNEE`, `ABSENCE_HORS_INSCRIPTION`, `PAS_DE_COURS`,
+  `ELEVE_DEJA_SIGNALE` (l'élève est noté absent ou en retard à ce moment : corriger
+  l'appel) **[HYPOTHÈSE]**.
+- Un départ déjà signalé au même moment est précisé (heure, commentaire ; statut seulement
+  s'il était encore `non_justifiee`). La ligne est marquée `signale_hors_appel` : **aucun
+  appel ne la retire**, même refait ou arrivé plus tard d'un téléphone hors ligne
+  (D59 ; un appel qui note l'élève absent la remplace).
+- Verrou consultatif du moment, le même que l'appel.
+
+#### `accorder_dispense(ctx, demande)`, `retirer_dispense(ctx, id, version)`, `dispenses_de(ctx, inscription)` — `dispense.gerer` (lecture aussi avec `evaluation.gerer_toutes` ou `evaluation.gerer_siennes`)
+- Demande : inscription, code de matière (`MATIERE_INCONNUE`), dates (`DATES_INVERSEES`),
+  motif (`MOTIF_REQUIS`), justificatif (D54).
+- Base : dans les dates de l'inscription (`DISPENSE_HORS_INSCRIPTION`), matière au programme
+  de la classe (`MATIERE_HORS_PROGRAMME`) ; retirée ou raccourcie alors qu'une note
+  « dispensé » s'appuie dessus : `DISPENSE_UTILISEE`.
+- La dispense suit l'élève dans ses changements de classe de l'année (chaîne
+  d'inscriptions) **[ADAPTATION]**.
+
+#### `signaler_absence_enseignant(ctx, enseignant, demande)`, `trancher_absence_enseignant(ctx, id, version, statut, motif, note)`, `absences_des_enseignants(ctx, annee, enseignant?)` — `absence_enseignant.gerer`
+- Demande : date, demi-journée (`matin` | `apres_midi`), type (`absence` | `retard` avec
+  minutes), motif, commentaire (D55). Enseignant inactif : `ENSEIGNANT_INACTIF` ; date dans
+  aucune année : `HORS_ANNEE`.
+- Une seule ligne par enseignant et demi-journée : signaler de nouveau la précise, sans
+  toucher à une décision prise. Un motif donné met la ligne `en_attente` **[HYPOTHÈSE]**.
+- Trancher : mêmes règles que pour un élève, sans délai (`MOTIF_REQUIS`,
+  `ABSENCE_DEJA_DECIDEE`, `DEJA_DECIDEE`, `MODIFIEE_ENTRE_TEMPS`).
+- Lecture : toute l'école avec le droit ; sinon les siennes seulement (sa fiche liée à son
+  compte), et `INTERDIT` pour celles d'un autre ou sans fiche.
+
+#### Notes appuyées sur l'assiduité (complète `saisir_notes`, lève la réserve de D-021)
+- `absent_justifie` seulement si une absence (ou un départ) de l'élève est `justifiee` ce
+  jour-là (`JUSTIFICATION_INCONNUE`) ; vérifié quand le statut est écrit : un justificatif
+  refusé ensuite ne défait pas la note (proposée à la requalification).
+- `dispense` seulement si une dispense couvre la matière ce jour-là (`DISPENSE_INCONNUE`),
+  vérifié à chaque écriture. Le service refuse la ligne ; la base revérifie (`note_controler`).
+
+#### Compteurs, alertes, motifs — `assiduite::lecture` et bulletins
+- `compteurs_absences(inscription, du, au)` (fonction SQL) : en demi-journées (D58) —
+  `journee` vaut 2 ; en mode par cours, une demi-journée compte dès qu'un cours est manqué et
+  n'est justifiée que si toutes ses absences le sont ; `en_attente` et `refusee` comptent
+  comme non justifiées (D50) ; retards et départs à l'unité ; jours déclarés sans cours après
+  coup exclus (D172) ; toute la chaîne d'inscriptions.
+- `compteurs_eleve(ctx, inscription, du, au)` — `absence.saisir` ou `absence.justifier`.
+- `eleves_au_dessus_du_seuil(ctx, annee, du, au)` — idem : élèves dont les demi-journées non
+  justifiées atteignent le seuil de l'école (D52) ; liste vide sans seuil.
+- `motifs_absence()` : le référentiel national.
+- Bulletin : les quatre compteurs de la période sont calculés à la clôture et **figés** avec
+  le reste (`BULLETIN_FIGE`) ; `afficher_absences` dit si l'école les imprime (D56).
+
+#### Hypothèses et adaptations de A2 (D-031)
+- **[HYPOTHÈSE]** départ : avant 12 h = matin ; élève déjà noté absent ou en retard =
+  `ELEVE_DEJA_SIGNALE` ; un départ signalé hors appel n'est jamais retiré par un appel.
+- **[HYPOTHÈSE]** enseignants : un motif donné met l'absence en attente ; la direction tranche
+  sans délai.
+- **[ADAPTATION]** dispense et justification suivent la chaîne d'inscriptions de l'année.
+- **[HYPOTHÈSE]** le délai se compte en jours civils depuis l'absence, le jour limite inclus.

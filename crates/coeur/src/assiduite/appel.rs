@@ -120,7 +120,7 @@ struct Existante {
 /// Droit de faire cet appel : `absence.saisir` partout ; `absence.saisir_siennes` dans une
 /// classe où l'on enseigne, et en mode par cours pour son propre cours (référence
 /// `peut_faire_l_appel`). Rend vrai si le droit vaut partout.
-async fn exiger_droit(
+pub(super) async fn exiger_droit(
     cx: &mut PgConnection,
     ctx: &Contexte,
     classe: Uuid,
@@ -160,7 +160,10 @@ async fn exiger_droit(
 }
 
 /// La date de l'appel, l'heure retenue et l'écart d'horloge (D174, D-028 point 4).
-fn dater(quand: Quand, partout: bool) -> Result<(Date, OffsetDateTime, Option<i32>), Erreur> {
+pub(super) fn dater(
+    quand: Quand,
+    partout: bool,
+) -> Result<(Date, OffsetDateTime, Option<i32>), Erreur> {
     let maintenant = OffsetDateTime::now_utc();
     // Conakry est à l'heure UTC, sans heure d'été.
     let jour = |t: OffsetDateTime| t.to_offset(UtcOffset::UTC).date();
@@ -183,6 +186,24 @@ fn dater(quand: Quand, partout: bool) -> Result<(Date, OffsetDateTime, Option<i3
             Ok((date, maintenant, None))
         }
     }
+}
+
+/// Un seul appel (ou signalement) à la fois pour ce moment d'une classe.
+pub(super) async fn verrouiller_le_moment(
+    cx: &mut PgConnection,
+    classe: Uuid,
+    date: Date,
+    demi: &str,
+    attribution: Option<Uuid>,
+) -> Result<(), Erreur> {
+    let cle = format!(
+        "appel:{classe}:{date}:{demi}:{}",
+        attribution.map(|a| a.to_string()).unwrap_or_default()
+    );
+    sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", cle)
+        .execute(&mut *cx)
+        .await?;
+    Ok(())
 }
 
 /// Fait (ou refait) l'appel d'une classe. Une ligne fautive n'empêche pas les autres.
@@ -255,14 +276,7 @@ pub async fn faire_l_appel(
 
         // Un seul appel à la fois pour ce moment ; en mode journée, les deux appels du jour se
         // suivent (chacun lit ce que l'autre a laissé).
-        let cle = format!(
-            "appel:{}:{date}:{demi}:{}",
-            d.classe.0,
-            attribution.map(|a| a.to_string()).unwrap_or_default()
-        );
-        sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", cle)
-            .execute(&mut *tx)
-            .await?;
+        verrouiller_le_moment(&mut tx, d.classe.0, date, demi, attribution).await?;
         let moment = moment_appele.map(|m| m.as_str());
         let traces = sqlx::query!(
             "SELECT id, moment, fait_le FROM appel
@@ -465,6 +479,7 @@ pub async fn faire_l_appel(
                     sqlx::query!(
                         "UPDATE absence
                             SET type = $2, minutes_retard = $3,
+                                signale_hors_appel = signale_hors_appel AND $2 = 'depart_anticipe',
                                 heure_depart = CASE WHEN $2 = 'depart_anticipe'
                                                     THEN coalesce($4, heure_depart) END,
                                 commentaire = coalesce($5, commentaire),
@@ -508,10 +523,11 @@ pub async fn faire_l_appel(
                 }
             }
         }
-        // Une décision prise (justificatif déposé, accepté ou refusé) reste.
+        // Une décision prise (justificatif déposé, accepté ou refusé) reste, et un départ
+        // signalé hors appel aussi (D59).
         let retires = sqlx::query!(
             "UPDATE absence SET deleted_at = now(), modifie_par = $3, appareil_id = $4
-              WHERE id = ANY($1) AND statut = $2",
+              WHERE id = ANY($1) AND statut = $2 AND NOT signale_hors_appel",
             &a_retirer,
             StatutAbsence::NonJustifiee.as_str(),
             ctx.utilisateur_id.0,

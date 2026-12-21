@@ -65,7 +65,8 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         TypeAbsence,
         StatutAbsence,
         Justificatif,
-        MotifJourSansCours
+        MotifJourSansCours,
+        TypeAbsenceEnseignant
     );
 }
 

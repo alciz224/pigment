@@ -33,6 +33,10 @@ pub struct Perimetre {
     /// Surveillance et direction : l'appel et les absences de toutes les classes, avec leurs
     /// élèves (`absence.saisir`, `absence.justifier`).
     pub assiduite: bool,
+    /// `absence_enseignant.gerer` : toutes les absences des enseignants (D55).
+    pub absences_enseignants: bool,
+    /// Sa propre fiche d'enseignant : ses absences seulement (D-028 point 6).
+    pub enseignant: Option<Uuid>,
     pub utilisateur: Uuid,
     /// Enseignant : ses attributions, et les inscriptions et élèves de ses classes.
     pub attributions: BTreeSet<Uuid>,
@@ -68,6 +72,8 @@ enum Filtre {
     Resultats,
     /// Appels et absences : par classe.
     Assiduite,
+    Dispense,
+    AbsenceEnseignant,
 }
 
 /// Le filtre de chaque table qui peut partir vers un appareil ; une table absente ne part
@@ -108,6 +114,8 @@ fn filtre(table: &str) -> Option<Filtre> {
         "note" => Note,
         "bulletin" | "bulletin_ligne" | "distinction" | "decision_fin_annee" => Resultats,
         "appel" | "absence" => Assiduite,
+        "dispense" => Dispense,
+        "absence_enseignant" => AbsenceEnseignant,
         _ => return None,
     })
 }
@@ -130,6 +138,15 @@ impl Perimetre {
             ..Perimetre::default()
         };
         p.assiduite = a("absence.saisir") || a("absence.justifier");
+        p.absences_enseignants = a("absence_enseignant.gerer");
+        p.enseignant = sqlx::query_scalar!(
+            "SELECT id FROM enseignant
+              WHERE ecole_id = $1 AND utilisateur_id = $2 AND deleted_at IS NULL",
+            ctx.ecole_id.0,
+            ctx.utilisateur_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
         if a("evaluation.gerer_siennes") || a("absence.saisir_siennes") {
             let attributions: Vec<Uuid> = sqlx::query_scalar!(
                 "SELECT a.id FROM attribution a JOIN enseignant e ON e.id = a.enseignant_id
@@ -225,6 +242,20 @@ impl Perimetre {
             Filtre::Resultats => self.resultats,
             Filtre::Assiduite => {
                 self.scolarite || self.assiduite || dans("classe_id", &self.classes)
+            }
+            // Les dispenses suivent les élèves que la personne voit : l'enseignant en a
+            // besoin pour noter « dispensé ».
+            Filtre::Dispense => {
+                self.scolarite
+                    || self.resultats
+                    || self.assiduite
+                    || dans("inscription_id", &self.inscriptions)
+            }
+            Filtre::AbsenceEnseignant => {
+                self.absences_enseignants
+                    || self
+                        .enseignant
+                        .is_some_and(|e| uuid_de(l, "enseignant_id") == Some(e))
             }
         }
     }

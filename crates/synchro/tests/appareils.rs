@@ -1044,3 +1044,64 @@ async fn l_appel_du_matin_saisi_sur_le_telephone(pool: PgPool) {
     assert_eq!(ids(&s, "inscription").len(), 4, "avec leurs élèves");
     assert!(!ids(&p, "motif_absence").is_empty());
 }
+
+/// T4 A2 : les dispenses et les absences des enseignants ne partent que vers qui doit les voir.
+#[sqlx::test(migrations = false)]
+async fn dispenses_et_absences_des_enseignants_au_tirage(pool: PgPool) {
+    use coeur::assiduite::dispenses::{DemandeDispense, accorder_dispense};
+    use coeur::assiduite::enseignants::{DemandeAbsenceEnseignant, signaler_absence_enseignant};
+    use domaine::enums::{DemiJourneeFermee, Justificatif, TypeAbsenceEnseignant};
+
+    let m = notes::preparer(&pool).await;
+    let ailleurs = notes::eleve(&pool, &m.ctx, m.annee, "Sow", m.cm2b).await;
+    let barry = notes::enseignant(&pool, &m.ctx, "Barry", None).await;
+    for qui in [m.eleves[0], ailleurs] {
+        accorder_dispense(
+            &pool,
+            &m.ctx,
+            &DemandeDispense {
+                inscription: qui,
+                matiere: "MATH".into(),
+                date_debut: date!(2026 - 10 - 15),
+                date_fin: date!(2026 - 12 - 15),
+                motif: "Bras cassé".into(),
+                justificatif: Justificatif::CertificatMedical,
+            },
+        )
+        .await
+        .expect("dispense");
+    }
+    for e in [m.fiche_prof, barry] {
+        signaler_absence_enseignant(
+            &pool,
+            &m.ctx,
+            e,
+            &DemandeAbsenceEnseignant {
+                date: date!(2026 - 11 - 02),
+                demi_journee: DemiJourneeFermee::Matin,
+                genre: TypeAbsenceEnseignant::Absence,
+                minutes_retard: None,
+                motif: None,
+                commentaire: None,
+            },
+        )
+        .await
+        .expect("absence");
+    }
+    let prof = sur_appareil(&pool, &m, "T02", PROF).await;
+    commun::membre(&pool, &m.ctx, "622000777", "surveillant").await;
+    let surveillant = sur_appareil(&pool, &m, "T03", "622000777").await;
+    let (p, _, _) = tout_tirer(&pool, &prof).await;
+    let (s, _, _) = tout_tirer(&pool, &surveillant).await;
+    assert_eq!(ids(&p, "dispense").len(), 1, "l'enseignant : ses classes");
+    assert_eq!(ids(&s, "dispense").len(), 2, "le surveillant : toutes");
+    assert_eq!(
+        ids(&p, "absence_enseignant").len(),
+        1,
+        "l'enseignant : les siennes"
+    );
+    assert!(
+        ids(&s, "absence_enseignant").is_empty(),
+        "le surveillant ne gère pas les enseignants"
+    );
+}

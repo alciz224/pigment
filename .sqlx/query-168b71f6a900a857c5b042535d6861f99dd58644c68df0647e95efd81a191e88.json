@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i AS \"inscription!\", absence_justifiee_le(i, e.date) AS \"justifiee!\",\n                  dispense_couvre(i, p.matiere_id, e.date) AS \"dispense!\"\n             FROM UNNEST($2::uuid[]) AS i\n             CROSS JOIN evaluation e\n             JOIN attribution t ON t.id = e.attribution_id\n             JOIN programme p ON p.id = t.programme_id\n            WHERE e.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inscription!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "justifiee!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "dispense!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "168b71f6a900a857c5b042535d6861f99dd58644c68df0647e95efd81a191e88"
+}

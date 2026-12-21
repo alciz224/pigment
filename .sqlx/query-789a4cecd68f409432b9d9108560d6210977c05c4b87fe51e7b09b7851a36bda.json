@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE absence\n                SET statut = $2, motif_absence_id = coalesce($3, motif_absence_id),\n                    justificatif = coalesce($4, justificatif), commentaire = coalesce($5, commentaire),\n                    decidee_par = CASE WHEN $6 THEN $7::uuid END,\n                    decidee_le = CASE WHEN $6 THEN now() END,\n                    modifie_par = $7, appareil_id = $8\n              WHERE id = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Text",
+        "Uuid",
+        "Text",
+        "Text",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "789a4cecd68f409432b9d9108560d6210977c05c4b87fe51e7b09b7851a36bda"
+}

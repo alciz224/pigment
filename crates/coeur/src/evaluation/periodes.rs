@@ -292,12 +292,18 @@ async fn generer_bulletins(
         "INSERT INTO bulletin (id, ecole_id, annee_scolaire_id, inscription_id, classe_id, cycle_id,
                                calendrier_id, calendrier_periode_id, base_notation, moyenne_generale,
                                rang, effectif_classe, moyenne_classe, moyenne_max, moyenne_min,
-                               mention_id, distinction, appreciation, modifie_par, appareil_id)
+                               mention_id, distinction, appreciation, absences_justifiees,
+                               absences_non_justifiees, retards, departs_anticipes,
+                               modifie_par, appareil_id)
          SELECT u.id, $1, $2, u.inscription, $3, $4, $5, $6, $7::int8 / 100.0, u.moyenne / 100.0,
                 u.rang, $8, $9::int8 / 100.0, $10::int8 / 100.0, $11::int8 / 100.0,
-                u.mention, u.distinction, u.appreciation, $12, $13
+                u.mention, u.distinction, u.appreciation, k.absences_justifiees,
+                k.absences_non_justifiees, k.retards, k.departs_anticipes, $12, $13
            FROM UNNEST($14::uuid[], $15::uuid[], $16::int8[], $17::int4[], $18::uuid[], $19::text[],
-                       $20::text[]) AS u(id, inscription, moyenne, rang, mention, distinction, appreciation)",
+                       $20::text[]) AS u(id, inscription, moyenne, rang, mention, distinction, appreciation)
+           -- D56 : les compteurs de la période, figés avec le reste.
+           JOIN calendrier_periode cp ON cp.id = $6
+           CROSS JOIN LATERAL compteurs_absences(u.inscription, cp.date_debut, cp.date_fin) k",
         ctx.ecole_id.0,
         p.annee,
         classe,

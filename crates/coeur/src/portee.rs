@@ -122,6 +122,8 @@ pub const TABLES: &[Table] = &[
     t("motif_absence", Nationale, Partout),
     t("jour_sans_cours", EcoleAnnee, Partout),
     t("changement_mode_appel", EcoleAnnee, Partout),
+    t("dispense", EcoleAnnee, Partout),
+    t("absence_enseignant", EcoleAnnee, Partout),
     t("appel", EcoleAnnee, Partout),
     t("absence", EcoleAnnee, Partout),
 ];

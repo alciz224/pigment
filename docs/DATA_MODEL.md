@@ -865,3 +865,24 @@ Modifiables avec `annee.gerer` ; reconduits à l'ouverture de l'année suivante.
 - `mode_appel_du(annee, jour)` : le mode en vigueur ce jour-là ; `assiduite_controler_annee`
   le consulte, si bien que la base refuse une absence qui ne suit pas le mode de son jour.
 - `absence.journee_confirmee` et sa contrainte retirées : un appel seul est définitif.
+
+### Mise en œuvre de A2 (D-031, migration `commun/20261222110000_assiduite_justification.sql`)
+- Fonctions partagées : `inscriptions_de_la_chaine` (l'inscription et celles dont elle
+  descend), `periode_de_la_classe`, `absence_justifiee_le`, `dispense_couvre`,
+  `compteurs_absences` (règles de comptage : SERVICES.md A2).
+- `absence` : déclencheur `absence_decision` (jamais de retour à `non_justifiee` ; période
+  clôturée sans réouverture : `PERIODE_CLOTUREE`) ; colonne `signale_hors_appel`
+  (seulement pour un `depart_anticipe`, `absence_hors_appel_depart`), qu'aucun appel ne retire.
+- `dispense` (inscription, matière, dates, motif, justificatif, accordée par) ; déclencheur
+  de contrainte `dispense_controle` : dans l'inscription, matière au programme de la classe,
+  et pas de note « dispensé » laissée sans appui si elle est retirée ou raccourcie.
+- `absence_enseignant` (enseignant, date, demi-journée, type, minutes, statut, motif,
+  décision) : une ligne par enseignant et demi-journée (`absence_enseignant_unique`), dans
+  une année de l'école, décision cohérente.
+- `bulletin` : quatre compteurs (`absences_justifiees`, `absences_non_justifiees`, `retards`,
+  `departs_anticipes`), calculés à la clôture et figés par `bulletin_controler`.
+- `note_controler` remplacé : `absent_justifie` et `dispense` doivent s'appuyer sur une
+  justification et une dispense.
+- Tirage : `dispense` vers qui suit la scolarité, les résultats ou l'assiduité, et
+  l'enseignant pour ses classes ; `absence_enseignant` vers la direction et l'enseignant
+  concerné.

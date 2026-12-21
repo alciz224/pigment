@@ -54,6 +54,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     passe à 2 alors que l'appelant attend 1) : tout calculer dans l'`INSERT … SELECT`. (E-066)
 45. Disque du conteneur limité : `CARGO_INCREMENTAL=0` pour les longues séries de builds,
     `cargo clean` si `target` dépasse quelques dizaines de Go. (E-065)
+46. Une ligne écrite par un service A et retirée « par état complet » par un service B : B
+    doit savoir la reconnaître (marque en base) et ne pas la retirer ; à tester avec B
+    rejoué **après** A, comme le fait un téléphone hors ligne. (E-072)
+47. Une protection « rien ne reste sans appui » se vérifie au retrait **et** à toute
+    modification qui rétrécit l'appui (dates, matière, élève). (E-073)
 
 ## Journal
 
@@ -485,3 +490,35 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   le rôle `school` ne peut pas le couper.
 - Correction : `Base::fermer` réessaie (10 fois, 200 ms) sur cette seule erreur.
 - Parade : un test qui supprime une base qu'il a créée tolère un processus système passager.
+
+### E-071 · 2026-12-21 · SQL · Fonction SQL qui lit une table créée plus loin
+- Symptôme : la migration A2 échoue : `relation "dispense" does not exist` à la création de
+  `dispense_couvre` (fonction `LANGUAGE sql`, dont le corps est validé à la création).
+- Cause : fonction placée avec les fonctions partagées, avant `CREATE TABLE dispense`.
+- Correction : la fonction suit la table.
+- Parade : une fonction `LANGUAGE sql` vient après toutes les tables qu'elle lit
+  (`plpgsql` n'est validé qu'à l'exécution).
+
+### E-072 · 2026-12-21 · Métier · Un appel refait effaçait le départ signalé par le surveillant
+- Symptôme : vu en écrivant les tests de A2 — en mode demi-journée, l'appel du matin reçu
+  après coup d'un téléphone hors ligne (ou refait) retirait le départ anticipé `non_justifiee`
+  signalé à 10 h, qu'il ne listait pas.
+- Cause : l'appel est « l'état complet du moment » et retire toute ligne non décidée absente
+  de sa liste ; rien ne distinguait une ligne de l'appel d'un départ signalé à part.
+- Correction : colonne `absence.signale_hors_appel` (départs seulement), posée par
+  `signaler_depart` ; l'appel ne retire jamais ces lignes. Test `depart_signale…` et
+  contre-épreuve.
+- Parade : règle 46.
+
+### E-073 · 2026-12-21 · SQL · Dispense raccourcie : note « dispensé » sans appui
+- Symptôme : vu en écrivant les tests — `dispense_controle` ne vérifiait les notes qu'au
+  retrait ; raccourcir les dates laissait une note « dispensé » hors de la dispense.
+- Correction : la vérification vaut pour toute modification d'une dispense vivante.
+- Parade : règle 47.
+
+### E-074 · 2026-12-21 · Rust · Emprunt d'une valeur temporaire dans `tokio::join!`
+- Symptôme : E0716 « temporary value dropped while borrowed » sur `&certificat()` passé à un
+  service dans `tokio::join!`.
+- Cause : la macro garde les futurs au-delà de l'instruction ; le temporaire meurt avant.
+- Correction : `let` avant le `join!`.
+- Parade : dans un test de concurrence, construire les demandes avant `tokio::join!`.

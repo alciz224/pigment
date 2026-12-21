@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.id, b.version, b.statut, b.inscription_id, b.classe_id, b.calendrier_periode_id,\n                  m.matricule AS \"matricule?\", e.nom, e.prenom, i.suffixe_homonyme,\n                  (b.base_notation * 100)::int8 AS \"base!\",\n                  (b.moyenne_generale * 100)::int8 AS \"moyenne?\", b.rang, k.afficher_rang,\n                  b.effectif_classe, (b.moyenne_classe * 100)::int8 AS \"moyenne_classe?\",\n                  (b.moyenne_max * 100)::int8 AS \"moyenne_max?\",\n                  (b.moyenne_min * 100)::int8 AS \"moyenne_min?\",\n                  x.libelle AS \"mention?\", x.appreciation_proposee AS \"proposee?\",\n                  b.distinction, b.appreciation, b.date_generation\n             FROM bulletin b\n             JOIN inscription i ON i.id = b.inscription_id\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN calendrier k ON k.id = b.calendrier_id\n             LEFT JOIN matricule_ecole m ON m.eleve_id = e.id AND m.ecole_id = b.ecole_id\n                                        AND m.deleted_at IS NULL\n             LEFT JOIN mention x ON x.id = b.mention_id\n            WHERE b.ecole_id = $1 AND b.deleted_at IS NULL\n              AND ($2::uuid IS NULL OR b.id = $2)\n              AND ($3::uuid IS NULL OR (b.classe_id = $3 AND b.calendrier_periode_id = $4\n                                        AND b.statut = 'valide'))\n            ORDER BY e.nom_recherche, i.suffixe_homonyme NULLS FIRST, b.id",
+  "query": "SELECT b.id, b.version, b.statut, b.inscription_id, b.classe_id, b.calendrier_periode_id,\n                  m.matricule AS \"matricule?\", e.nom, e.prenom, i.suffixe_homonyme,\n                  (b.base_notation * 100)::int8 AS \"base!\",\n                  (b.moyenne_generale * 100)::int8 AS \"moyenne?\", b.rang, k.afficher_rang,\n                  b.effectif_classe, (b.moyenne_classe * 100)::int8 AS \"moyenne_classe?\",\n                  (b.moyenne_max * 100)::int8 AS \"moyenne_max?\",\n                  (b.moyenne_min * 100)::int8 AS \"moyenne_min?\",\n                  x.libelle AS \"mention?\", x.appreciation_proposee AS \"proposee?\",\n                  b.distinction, b.appreciation, b.date_generation, b.absences_justifiees,\n                  b.absences_non_justifiees, b.retards, b.departs_anticipes,\n                  y.afficher_absences_bulletin\n             FROM bulletin b\n             JOIN annee_scolaire y ON y.id = b.annee_scolaire_id\n             JOIN inscription i ON i.id = b.inscription_id\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN calendrier k ON k.id = b.calendrier_id\n             LEFT JOIN matricule_ecole m ON m.eleve_id = e.id AND m.ecole_id = b.ecole_id\n                                        AND m.deleted_at IS NULL\n             LEFT JOIN mention x ON x.id = b.mention_id\n            WHERE b.ecole_id = $1 AND b.deleted_at IS NULL\n              AND ($2::uuid IS NULL OR b.id = $2)\n              AND ($3::uuid IS NULL OR (b.classe_id = $3 AND b.calendrier_periode_id = $4\n                                        AND b.statut = 'valide'))\n            ORDER BY e.nom_recherche, i.suffixe_homonyme NULLS FIRST, b.id",
   "describe": {
     "columns": [
       {
@@ -230,6 +230,61 @@
             "name": "date_generation"
           }
         }
+      },
+      {
+        "ordinal": 23,
+        "name": "absences_justifiees",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "absences_justifiees"
+          }
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "absences_non_justifiees",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "absences_non_justifiees"
+          }
+        }
+      },
+      {
+        "ordinal": 25,
+        "name": "retards",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "retards"
+          }
+        }
+      },
+      {
+        "ordinal": 26,
+        "name": "departs_anticipes",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "departs_anticipes"
+          }
+        }
+      },
+      {
+        "ordinal": 27,
+        "name": "afficher_absences_bulletin",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "afficher_absences_bulletin"
+          }
+        }
       }
     ],
     "parameters": {
@@ -263,8 +318,13 @@
       true,
       true,
       true,
+      false,
+      false,
+      false,
+      false,
+      false,
       false
     ]
   },
-  "hash": "3052d0849b2235685867a3e846a24502083350d82f15aa185585f956a5ac7b43"
+  "hash": "bd0712c2b8109797f57d0304d9e138c391bca8b1f55740dae01dcc0e36f53bc7"
 }

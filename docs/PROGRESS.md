@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 : A1 faite**, A2 ensuite ; T5 à T7 suivront, chacune par les phases 2 à 7 |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; T5 à T7 suivront, chacune par les phases 2 à 7 |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -301,11 +301,25 @@ c'est le premier module fait pour le téléphone, qui s'appuie sur les gestes de
   `faire_l_appel` suit le mode du jour, accepte un appel seul, l'appel du soir sans celui du
   matin, et la correction du matin après le soir ; `journees_a_confirmer` retirée.
 
+## Fait (T4 A2) — compilé et testé le 2026-12-21
+- Migration `commun/20261222110000_assiduite_justification.sql` : `dispense`,
+  `absence_enseignant`, décision d'absence protégée (jamais de retour, période clôturée),
+  départs signalés hors appel, compteurs `compteurs_absences` et compteurs figés du bulletin,
+  notes « absent justifié » et « dispensé » appuyées en base.
+- Services `justifier`, `signaler_depart`, `accorder_dispense`, `retirer_dispense`,
+  `signaler_absence_enseignant`, `trancher_absence_enseignant` ; lectures `dispenses_de`,
+  `absences_des_enseignants`, `compteurs_eleve`, `eleves_au_dessus_du_seuil`,
+  `motifs_absence` ; bulletins avec les compteurs ; `saisir_notes` accepte les deux statuts
+  appuyés (réserve de D-021 levée).
+- Tirage : dispenses et absences des enseignants selon le rôle.
+- D-030 points 6 et 7 validés ; **D-031 proposée** (hypothèses de A2).
+- Tests : 9 (cœur) + 2 (domaine) + 1 (téléphone) ; 260 au total, tous réussis ; 12 contre-épreuves (`TESTING.md`).
+
 ## Décisions en attente
 Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**T4 A2** : justifications (délai, hors délai, période clôturée, une journée en une fois),
-départ anticipé signalé en journée, dispenses, absences des enseignants, notes « absent
-justifié » et « dispensé » adossées aux justifications, compteurs du bulletin, alertes de seuil.
+Valider D-031 (hypothèses de A2), puis **T5 — Finances** (M8 : frais, tarifs, échéanciers,
+réductions, paiements, reçus, impayés, caisse ; livrable : la caisse d'une journée tombe
+juste), par les phases 2 à 7 : modèle à proposer et faire valider avant tout code.

@@ -238,3 +238,158 @@ pub async fn classes_sans_appel(
         })
         .collect())
 }
+
+// --- Compteurs et alertes (D52, D56, D58) --------------------------------------------------
+
+/// Ce qu'un bulletin porte et ce que le seuil d'alerte regarde, en demi-journées (une
+/// journée entière vaut deux) ; retards et départs à l'unité. Les jours déclarés sans cours
+/// après coup ne comptent plus (D172).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+pub struct Compteurs {
+    pub absences_justifiees: i32,
+    /// `en_attente` et `refusee` comptent ici (D50).
+    pub absences_non_justifiees: i32,
+    pub retards: i32,
+    pub departs_anticipes: i32,
+}
+
+async fn compter(
+    cx: &mut sqlx::PgConnection,
+    inscription: Uuid,
+    du: Date,
+    au: Date,
+) -> Result<Compteurs, Erreur> {
+    let r = sqlx::query!(
+        r#"SELECT absences_justifiees AS "j!", absences_non_justifiees AS "n!",
+                  retards AS "r!", departs_anticipes AS "d!"
+             FROM compteurs_absences($1, $2, $3)"#,
+        inscription,
+        du,
+        au
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    Ok(Compteurs {
+        absences_justifiees: r.j,
+        absences_non_justifiees: r.n,
+        retards: r.r,
+        departs_anticipes: r.d,
+    })
+}
+
+/// Les compteurs d'un élève entre deux dates (toute sa chaîne d'inscriptions, D21).
+pub async fn compteurs_eleve(
+    pool: &PgPool,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+    du: Date,
+    au: Date,
+) -> Result<Compteurs, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let d = droits::de(&mut cx, ctx).await?;
+    if d.exiger("absence.saisir").is_err() {
+        d.exiger("absence.justifier")?;
+    }
+    let existe = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM inscription WHERE id = $1 AND ecole_id = $2) AS "existe!""#,
+        inscription.0,
+        ctx.ecole_id.0
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    if !existe {
+        return Err(Erreur::Introuvable {
+            entite: "inscription",
+        });
+    }
+    compter(&mut cx, inscription.0, du, au).await
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct EleveASignaler {
+    pub inscription: InscriptionId,
+    pub nom: String,
+    pub prenom: String,
+    pub classe: Option<String>,
+    pub compteurs: Compteurs,
+}
+
+/// Les élèves au-dessus du seuil d'alerte de l'école sur ces dates (D52) : seules les
+/// absences **non justifiées** comptent. Sans seuil, personne. Les plus absents d'abord.
+pub async fn eleves_au_dessus_du_seuil(
+    pool: &PgPool,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    du: Date,
+    au: Date,
+) -> Result<Vec<EleveASignaler>, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let d = droits::de(&mut cx, ctx).await?;
+    if d.exiger("absence.justifier").is_err() {
+        d.exiger("absence.saisir")?;
+    }
+    let seuil = sqlx::query_scalar!(
+        "SELECT seuil_alerte_absences FROM annee_scolaire WHERE id = $1 AND ecole_id = $2",
+        annee.0,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or(Erreur::Introuvable {
+        entite: "année scolaire",
+    })?;
+    let Some(seuil) = seuil else {
+        return Ok(Vec::new());
+    };
+    let mut eleves = Vec::new();
+    for r in sqlx::query!(
+        r#"SELECT i.id, e.nom, e.prenom, c.nom AS "classe?",
+                  k.absences_justifiees AS "j!", k.absences_non_justifiees AS "n!",
+                  k.retards AS "r!", k.departs_anticipes AS "d!"
+             FROM inscription i
+             JOIN eleve e ON e.id = i.eleve_id
+             LEFT JOIN classe c ON c.id = i.classe_id
+             CROSS JOIN LATERAL compteurs_absences(i.id, $3, $4) k
+            WHERE i.annee_scolaire_id = $1 AND i.ecole_id = $2 AND i.statut = 'inscrit'
+              AND i.deleted_at IS NULL AND k.absences_non_justifiees >= $5
+            ORDER BY k.absences_non_justifiees DESC, e.nom_recherche, i.id"#,
+        annee.0,
+        ctx.ecole_id.0,
+        du,
+        au,
+        i32::from(seuil)
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    {
+        eleves.push(EleveASignaler {
+            inscription: InscriptionId(r.id),
+            nom: r.nom,
+            prenom: r.prenom,
+            classe: r.classe,
+            compteurs: Compteurs {
+                absences_justifiees: r.j,
+                absences_non_justifiees: r.n,
+                retards: r.r,
+                departs_anticipes: r.d,
+            },
+        });
+    }
+    Ok(eleves)
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct MotifAbsence {
+    pub code: String,
+    pub libelle: String,
+}
+
+/// Les motifs d'absence nationaux en service (D50), pour les listes de choix.
+pub async fn motifs_absence(pool: &PgPool) -> Result<Vec<MotifAbsence>, Erreur> {
+    Ok(sqlx::query_as!(
+        MotifAbsence,
+        "SELECT code, libelle FROM motif_absence WHERE actif AND deleted_at IS NULL ORDER BY code"
+    )
+    .fetch_all(pool)
+    .await?)
+}

@@ -10,7 +10,9 @@ use std::hash::Hash;
 
 use time::Time;
 
-use crate::enums::{DemiJournee, ModeAppel, MomentAppel, TypeAbsence};
+use crate::enums::{
+    DemiJournee, ModeAppel, MomentAppel, StatutAbsence, TypeAbsence, TypeAbsenceEnseignant,
+};
 use crate::scolarite::RefusScolarite;
 
 fn refus(code: &'static str, message: &str) -> RefusScolarite {
@@ -153,6 +155,121 @@ pub fn absent_a_la_fin(genre: TypeAbsence) -> bool {
     matches!(genre, TypeAbsence::Absence | TypeAbsence::DepartAnticipe)
 }
 
+// --- Justifier (D50, D51) ---------------------------------------------------------------
+
+/// Ce qui permet de trancher un justificatif.
+#[derive(Debug, Clone, Copy)]
+pub struct Justification {
+    pub actuel: StatutAbsence,
+    pub nouveau: StatutAbsence,
+    pub motif_donne: bool,
+    pub justificatif_donne: bool,
+    /// Jours écoulés depuis l'absence.
+    pub jours_ecoules: i64,
+    pub delai_jours: i16,
+    pub droit_hors_delai: bool,
+}
+
+/// Accepter, mettre en attente ou refuser un justificatif (référence `peut_justifier`).
+/// La clôture de la période est vérifiée par la base (`PERIODE_CLOTUREE`).
+pub fn verifier_justification(j: Justification) -> Result<(), RefusScolarite> {
+    if j.nouveau == StatutAbsence::NonJustifiee {
+        return Err(regle(
+            "ABSENCE_DEJA_DECIDEE",
+            "Une absence ne redevient pas « non justifiée » : refuser le justificatif, ce qui reste tracé.",
+        ));
+    }
+    if matches!(
+        j.nouveau,
+        StatutAbsence::EnAttente | StatutAbsence::Justifiee
+    ) && !j.motif_donne
+    {
+        return Err(refus(
+            "MOTIF_REQUIS",
+            "Dire pourquoi l'élève était absent : maladie, décès, convocation…",
+        ));
+    }
+    if j.nouveau == StatutAbsence::Justifiee && !j.justificatif_donne {
+        return Err(refus(
+            "JUSTIFICATIF_REQUIS",
+            "Dire ce qui a été présenté : certificat, mot du tuteur, convocation…",
+        ));
+    }
+    if j.jours_ecoules > i64::from(j.delai_jours) && !j.droit_hors_delai {
+        return Err(RefusScolarite {
+            code: "DELAI_DEPASSE",
+            message: format!(
+                "Le délai de justification de l'école est passé ({} jours écoulés, délai de {}) : seul le directeur peut encore trancher.",
+                j.jours_ecoules, j.delai_jours
+            ),
+            saisie: false,
+        });
+    }
+    if j.actuel == j.nouveau {
+        return Err(regle("DEJA_DECIDEE", "Cette absence a déjà ce statut."));
+    }
+    Ok(())
+}
+
+// --- Dispenses (D54) -----------------------------------------------------------------------
+
+/// Une dispense : des dates dans l'ordre et un motif (la base vérifie l'inscription et le
+/// programme).
+pub fn verifier_dispense(
+    debut: time::Date,
+    fin: time::Date,
+    motif: &str,
+) -> Result<(), RefusScolarite> {
+    if fin < debut {
+        return Err(refus(
+            "DATES_INVERSEES",
+            "La fin d'une dispense vient après son début.",
+        ));
+    }
+    if motif.trim().is_empty() {
+        return Err(refus("MOTIF_REQUIS", "Dire pourquoi l'élève est dispensé."));
+    }
+    Ok(())
+}
+
+// --- Enseignants (D55) ---------------------------------------------------------------------
+
+/// L'absence ou le retard d'un enseignant : un retard se compte en minutes, rien d'autre.
+pub fn verifier_absence_enseignant(
+    genre: TypeAbsenceEnseignant,
+    minutes_retard: Option<i16>,
+) -> Result<(), RefusScolarite> {
+    match (genre, minutes_retard) {
+        (TypeAbsenceEnseignant::Retard, Some(m)) if m > 0 => Ok(()),
+        (TypeAbsenceEnseignant::Retard, _) => Err(refus(
+            "MINUTES_RETARD_REQUISES",
+            "Un retard est un nombre de minutes positif.",
+        )),
+        (TypeAbsenceEnseignant::Absence, Some(_)) => Err(refus(
+            "MINUTES_RETARD_INTERDITES",
+            "Seul un retard se compte en minutes.",
+        )),
+        (TypeAbsenceEnseignant::Absence, None) => Ok(()),
+    }
+}
+
+/// La direction tranche le justificatif d'un enseignant : ni délai, ni période.
+pub fn verifier_decision_enseignant(
+    actuel: StatutAbsence,
+    nouveau: StatutAbsence,
+    motif_donne: bool,
+) -> Result<(), RefusScolarite> {
+    verifier_justification(Justification {
+        actuel,
+        nouveau,
+        motif_donne,
+        justificatif_donne: true,
+        jours_ecoules: 0,
+        delai_jours: 0,
+        droit_hors_delai: true,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -233,5 +350,141 @@ mod tests {
         assert!(!absent_au_debut(TypeAbsence::DepartAnticipe));
         assert!(absent_a_la_fin(TypeAbsence::DepartAnticipe));
         assert!(!absent_a_la_fin(TypeAbsence::Retard));
+    }
+
+    #[test]
+    fn justifier_dans_l_ordre() {
+        use StatutAbsence::*;
+        let base = Justification {
+            actuel: NonJustifiee,
+            nouveau: Justifiee,
+            motif_donne: true,
+            justificatif_donne: true,
+            jours_ecoules: 3,
+            delai_jours: 7,
+            droit_hors_delai: false,
+        };
+        let code = |j: Justification| verifier_justification(j).expect_err("refus").code;
+        assert!(verifier_justification(base).is_ok());
+        assert_eq!(
+            code(Justification {
+                nouveau: NonJustifiee,
+                ..base
+            }),
+            "ABSENCE_DEJA_DECIDEE"
+        );
+        assert_eq!(
+            code(Justification {
+                motif_donne: false,
+                ..base
+            }),
+            "MOTIF_REQUIS"
+        );
+        assert_eq!(
+            code(Justification {
+                justificatif_donne: false,
+                ..base
+            }),
+            "JUSTIFICATIF_REQUIS"
+        );
+        // Refuser se fait sans motif ni justificatif.
+        assert!(
+            verifier_justification(Justification {
+                nouveau: Refusee,
+                motif_donne: false,
+                justificatif_donne: false,
+                ..base
+            })
+            .is_ok()
+        );
+        // Le délai : le jour même du délai passe, le lendemain non, sauf droit hors délai.
+        assert!(
+            verifier_justification(Justification {
+                jours_ecoules: 7,
+                ..base
+            })
+            .is_ok()
+        );
+        assert_eq!(
+            code(Justification {
+                jours_ecoules: 8,
+                ..base
+            }),
+            "DELAI_DEPASSE"
+        );
+        assert!(
+            verifier_justification(Justification {
+                jours_ecoules: 8,
+                droit_hors_delai: true,
+                ..base
+            })
+            .is_ok()
+        );
+        assert_eq!(
+            code(Justification {
+                actuel: Justifiee,
+                ..base
+            }),
+            "DEJA_DECIDEE"
+        );
+        // En attente : un motif suffit.
+        assert!(
+            verifier_justification(Justification {
+                nouveau: EnAttente,
+                justificatif_donne: false,
+                ..base
+            })
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn dispenses_et_enseignants() {
+        use TypeAbsenceEnseignant as T;
+        use time::macros::date;
+        let d = date!(2026 - 11 - 02);
+        assert!(verifier_dispense(d, d, "Certificat du médecin").is_ok());
+        assert_eq!(
+            verifier_dispense(d, date!(2026 - 11 - 01), "x")
+                .expect_err("dates")
+                .code,
+            "DATES_INVERSEES"
+        );
+        assert_eq!(
+            verifier_dispense(d, d, "  ").expect_err("motif").code,
+            "MOTIF_REQUIS"
+        );
+        assert!(verifier_absence_enseignant(T::Absence, None).is_ok());
+        assert!(verifier_absence_enseignant(T::Retard, Some(15)).is_ok());
+        assert_eq!(
+            verifier_absence_enseignant(T::Retard, None)
+                .expect_err("minutes")
+                .code,
+            "MINUTES_RETARD_REQUISES"
+        );
+        assert_eq!(
+            verifier_absence_enseignant(T::Absence, Some(5))
+                .expect_err("minutes")
+                .code,
+            "MINUTES_RETARD_INTERDITES"
+        );
+        assert!(
+            verifier_decision_enseignant(
+                StatutAbsence::NonJustifiee,
+                StatutAbsence::Refusee,
+                false
+            )
+            .is_ok()
+        );
+        assert_eq!(
+            verifier_decision_enseignant(
+                StatutAbsence::NonJustifiee,
+                StatutAbsence::Justifiee,
+                false
+            )
+            .expect_err("motif")
+            .code,
+            "MOTIF_REQUIS"
+        );
     }
 }

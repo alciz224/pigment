@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, inscription_id, version FROM note\n              WHERE evaluation_id = $1 AND inscription_id = ANY($2) AND deleted_at IS NULL\n              ORDER BY id FOR UPDATE",
+  "query": "SELECT id, inscription_id, version, statut FROM note\n              WHERE evaluation_id = $1 AND inscription_id = ANY($2) AND deleted_at IS NULL\n              ORDER BY id FOR UPDATE",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,17 @@
             "name": "version"
           }
         }
+      },
+      {
+        "ordinal": 3,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "note",
+            "name": "statut"
+          }
+        }
       }
     ],
     "parameters": {
@@ -46,8 +57,9 @@
     "nullable": [
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "84e97b2e06d8f47a7779c5128c2b7548f0d70893a9b3aa4d3820e5348739a168"
+  "hash": "a4f1db1b228a4bc85ef0e65b5088f7bebc66ca1b2dc1116db956a38fdce08653"
 }

@@ -461,7 +461,27 @@ fois, parfois pas d'appel du tout) ; le moteur ne doit pas être strict.
    compteurs restent en demi-journées (D58), ce qui garde les totaux cohérents.
 4. L'appel du début se corrige même après celui de fin : la journée est recalculée.
 5. Gardé : un appel plus ancien arrivé après un plus récent est refusé (D-028 point 3).
-6. **[HYPOTHÈSE]** en appel unique, un absent compte pour la journée entière (2 demi-journées).
+6. **[VALIDÉE le 2026-12-21]** en appel unique, un absent compte pour la journée entière (2 demi-journées).
+7. **[VALIDÉE le 2026-12-21]** en mode par cours, une demi-journée sans aucun appel de cours est
+   « sans appel » dans `classes_sans_appel`.
+
+## D-031 · 2026-12-21 · PROPOSÉE — assiduité, sous-étape A2
+Repris : D50 (statuts, « non justifiée » ne revient pas), D51 (délai, hors délai, période
+clôturée), D52 (seuil), D53 (notes « absent justifié » proposées, jamais d'office), D54
+(dispenses), D55 (absences des enseignants), D56 (compteurs au bulletin), D58 (une journée en
+une action, compteurs en demi-journées), D59 (départ anticipé), D172.
+1. **[HYPOTHÈSE]** un départ signalé avant 12 h tombe le matin, après sur l'après-midi.
+2. **[HYPOTHÈSE]** un élève déjà noté absent ou en retard à ce moment ne « part » pas
+   (`ELEVE_DEJA_SIGNALE`) : on corrige l'appel.
+3. **[HYPOTHÈSE]** un départ signalé hors appel n'est jamais retiré par un appel, même refait ou
+   reçu plus tard d'un téléphone hors ligne (colonne `absence.signale_hors_appel`).
+4. **[HYPOTHÈSE]** statut d'un départ : motif + justificatif et droit de justifier → justifié ;
+   motif seul → en attente ; sans motif → non justifié.
+5. **[HYPOTHÈSE]** enseignants : un motif donné met l'absence en attente ; la direction tranche
+   sans délai ; chacun ne voit que les siennes sans `absence_enseignant.gerer`.
+6. **[ADAPTATION]** une dispense et une justification suivent l'élève dans ses changements de
+   classe de l'année (chaîne d'inscriptions, D21, D33).
+7. **[HYPOTHÈSE]** le délai se compte en jours civils depuis l'absence, le jour limite inclus.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

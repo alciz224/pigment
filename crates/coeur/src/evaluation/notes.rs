@@ -59,6 +59,46 @@ const CHANGEE: &str =
     "Cette note a été modifiée entre-temps par quelqu'un d'autre : rechargez la feuille.";
 
 /// Écrit les notes d'une évaluation. Une ligne fautive n'empêche pas les autres.
+/// Les élèves de la saisie qui ont, à la date de l'évaluation, une absence justifiée ou une
+/// dispense de sa matière (D53, D54).
+struct Appuis {
+    justifiees: BTreeSet<Uuid>,
+    dispenses: BTreeSet<Uuid>,
+}
+
+async fn appuis(
+    cx: &mut sqlx::PgConnection,
+    evaluation: Uuid,
+    inscriptions: &[Uuid],
+) -> Result<Appuis, Erreur> {
+    let mut a = Appuis {
+        justifiees: BTreeSet::new(),
+        dispenses: BTreeSet::new(),
+    };
+    for r in sqlx::query!(
+        r#"SELECT i AS "inscription!", absence_justifiee_le(i, e.date) AS "justifiee!",
+                  dispense_couvre(i, p.matiere_id, e.date) AS "dispense!"
+             FROM UNNEST($2::uuid[]) AS i
+             CROSS JOIN evaluation e
+             JOIN attribution t ON t.id = e.attribution_id
+             JOIN programme p ON p.id = t.programme_id
+            WHERE e.id = $1"#,
+        evaluation,
+        inscriptions
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    {
+        if r.justifiee {
+            a.justifiees.insert(r.inscription);
+        }
+        if r.dispense {
+            a.dispenses.insert(r.inscription);
+        }
+    }
+    Ok(a)
+}
+
 pub async fn saisir_notes(
     pool: &PgPool,
     ctx: &Contexte,
@@ -98,8 +138,9 @@ pub async fn saisir_notes(
         .into_iter()
         .map(|i| (i.id, i))
         .collect();
-        let existantes: BTreeMap<Uuid, (Uuid, i64)> = sqlx::query!(
-            "SELECT id, inscription_id, version FROM note
+        let appuis = appuis(&mut tx, evaluation.0, &demandees).await?;
+        let existantes: BTreeMap<Uuid, (Uuid, i64, String)> = sqlx::query!(
+            "SELECT id, inscription_id, version, statut FROM note
               WHERE evaluation_id = $1 AND inscription_id = ANY($2) AND deleted_at IS NULL
               ORDER BY id FOR UPDATE",
             evaluation.0,
@@ -108,7 +149,7 @@ pub async fn saisir_notes(
         .fetch_all(&mut *tx)
         .await?
         .into_iter()
-        .map(|n| (n.inscription_id, (n.id, n.version)))
+        .map(|n| (n.inscription_id, (n.id, n.version, n.statut)))
         .collect();
 
         let mut bilan = BilanSaisie::default();
@@ -158,8 +199,31 @@ pub async fn saisir_notes(
                 });
                 continue;
             }
+            // D53, D54 : « absent justifié » et « dispensé » s'appuient sur l'assiduité (la
+            // base le revérifie). Seul un changement de statut se vérifie : un justificatif
+            // refusé après coup ne défait pas la note, sa requalification est proposée.
+            let statut_avant = existantes.get(&qui.0).map(|(_, _, s)| s.as_str());
+            if l.statut == StatutNote::AbsentJustifie
+                && statut_avant != Some(StatutNote::AbsentJustifie.as_str())
+                && !appuis.justifiees.contains(&qui.0)
+            {
+                bilan.refus.push(refus(
+                    qui,
+                    "JUSTIFICATION_INCONNUE",
+                    "L'élève n'a pas d'absence justifiée ce jour-là : justifier d'abord son absence, ou laisser la note « absent ».",
+                ));
+                continue;
+            }
+            if l.statut == StatutNote::Dispense && !appuis.dispenses.contains(&qui.0) {
+                bilan.refus.push(refus(
+                    qui,
+                    "DISPENSE_INCONNUE",
+                    "Aucune dispense ne couvre cette matière ce jour-là : l'accorder d'abord.",
+                ));
+                continue;
+            }
             let existante = existantes.get(&qui.0);
-            if existante.map(|(_, v)| *v) != l.version {
+            if existante.map(|(_, v, _)| *v) != l.version {
                 bilan.refus.push(refus(qui, "MODIFIEE_ENTRE_TEMPS", CHANGEE));
                 continue;
             }
@@ -167,7 +231,7 @@ pub async fn saisir_notes(
             let version = match (l.statut, existante) {
                 (StatutNote::NonSaisie, None) => None,
                 // « Non saisie » efface la note : seule une vraie note reste en base.
-                (StatutNote::NonSaisie, Some((id, _))) => {
+                (StatutNote::NonSaisie, Some((id, _, _))) => {
                     sqlx::query!(
                         "UPDATE note SET deleted_at = now(), modifie_par = $2, appareil_id = $3 WHERE id = $1",
                         id,
@@ -178,7 +242,7 @@ pub async fn saisir_notes(
                     .await?;
                     None
                 }
-                (_, Some((id, _))) => Some(
+                (_, Some((id, _, _))) => Some(
                     sqlx::query_scalar!(
                         "UPDATE note SET statut = $2, valeur = $3::int8 / 100.0,
                                 modifie_par = $4, appareil_id = $5

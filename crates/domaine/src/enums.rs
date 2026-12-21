@@ -131,6 +131,13 @@ enumeration!(
 );
 
 enumeration!(
+    /// D55 : pour un enseignant, une absence ou un retard, par demi-journée.
+    TypeAbsenceEnseignant, "type d'absence d'enseignant", "absence_enseignant.type" {
+        Absence => "absence", Retard => "retard",
+    }
+);
+
+enumeration!(
     /// D49, D59 : choisi par la direction ; il peut changer en cours d'année (D-030).
     /// `Journee` : un appel par jour, un second en fin de journée facultatif.
     ModeAppel, "mode d'appel", "annee_scolaire.mode_appel" {

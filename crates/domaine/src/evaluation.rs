@@ -31,17 +31,10 @@ fn saisie(code: &'static str, message: String) -> RefusScolarite {
     }
 }
 
-fn metier(code: &'static str, message: &str) -> RefusScolarite {
-    RefusScolarite {
-        code,
-        message: message.to_owned(),
-        saisie: false,
-    }
-}
-
 // --- Notes -----------------------------------------------------------------------------
 
-/// D31, D32, D-021 : une note cohérente avec son statut et le barème.
+/// D31, D32, D-021 : une note cohérente avec son statut et le barème. « Absent justifié » et
+/// « dispensé » s'appuient sur l'assiduité (D53, D54) : le cœur et la base le vérifient.
 pub fn verifier_note(
     statut: StatutNote,
     valeur: Option<Centiemes>,
@@ -57,15 +50,6 @@ pub fn verifier_note(
             format!("La note doit être comprise entre 0 et {note_sur}."),
         )),
         (StatutNote::Notee, Some(_)) => Ok(()),
-        // Jusqu'à l'assiduité (T4) : rien ne peut appuyer ces deux statuts (D53, D54).
-        (StatutNote::AbsentJustifie, _) => Err(metier(
-            "JUSTIFICATION_INCONNUE",
-            "Aucune absence justifiée n'est encore enregistrée : laisser la note « non saisie », elle ne compte pas dans la moyenne.",
-        )),
-        (StatutNote::Dispense, _) => Err(metier(
-            "DISPENSE_INCONNUE",
-            "Aucune dispense n'est encore enregistrée : laisser la note « non saisie », elle ne compte pas dans la moyenne.",
-        )),
         (_, Some(_)) => Err(saisie(
             "VALEUR_INTERDITE",
             "Seule une note « notée » a une valeur.".into(),
@@ -338,11 +322,11 @@ mod tests {
         assert_eq!(code(StatutNote::Notee, None), "VALEUR_REQUISE");
         assert_eq!(code(StatutNote::Notee, Some(c(2001))), "NOTE_HORS_BAREME");
         assert_eq!(code(StatutNote::Absent, Some(c(500))), "VALEUR_INTERDITE");
-        assert_eq!(
-            code(StatutNote::AbsentJustifie, None),
-            "JUSTIFICATION_INCONNUE"
-        );
-        assert_eq!(code(StatutNote::Dispense, None), "DISPENSE_INCONNUE");
+        // Sans valeur, « absent justifié » et « dispensé » passent ici : leur appui
+        // (absence justifiée, dispense) se vérifie en base (D53, D54).
+        assert!(verifier_note(StatutNote::AbsentJustifie, None, c(2000)).is_ok());
+        assert!(verifier_note(StatutNote::Dispense, None, c(2000)).is_ok());
+        assert_eq!(code(StatutNote::Dispense, Some(c(500))), "VALEUR_INTERDITE");
     }
 
     #[test]
