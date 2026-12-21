@@ -546,9 +546,14 @@ Points à valider :
 7. **Dépendance** : signature Ed25519 par `ring`, déjà présent par `rustls` (aucune
    bibliothèque nouvelle à télécharger).
 
+## D-035 · 2026-12-21 · VALIDÉE (choix du porteur du projet) — Flutter pour les applications mobiles
+Les applications des téléphones (enseignants, appel, saisie du quotidien) seront écrites
+avec **Flutter**. Elles parlent au serveur d'école par son API (D-026), sans règle métier.
+Le bureau reste à trancher en phase 9 (Tauri recommandé). Rien ne change dans le moteur.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)
-- Technologie desktop du système local (Tauri envisagé).
+- Technologie desktop du système local (Tauri envisagé ; mobiles : Flutter, D-035).
 - Règles guinéennes : cycles, notation (/10, /20), trimestres/semestres, compositions, examens.
 - Comptes élèves : existent-ils ? Parents/tuteurs : comptes ou simples contacts ?
