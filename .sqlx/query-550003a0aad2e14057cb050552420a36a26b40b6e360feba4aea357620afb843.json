@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT count(*) AS \"n!\" FROM inscription\n                        WHERE classe_id = $1 AND statut = 'inscrit' AND deleted_at IS NULL",
+  "query": "SELECT count(*) AS \"n!\" FROM inscription\n                    WHERE classe_id = $1 AND statut = 'inscrit' AND deleted_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -19,5 +19,5 @@
       null
     ]
   },
-  "hash": "2d0822cc1a64f2628c45288d4686f25081300a0b74820f7d45e6b729be712b9b"
+  "hash": "550003a0aad2e14057cb050552420a36a26b40b6e360feba4aea357620afb843"
 }

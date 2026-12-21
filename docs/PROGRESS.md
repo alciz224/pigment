@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous), compilées et testées ; manque à T1 l'import des élèves (Q5) ; T4 à T7 suivront, chacune par les phases 2 à 7 |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; T4 à T7 suivront, chacune par les phases 2 à 7 |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -21,7 +21,7 @@
 | Tranche | Livrable | État |
 |---|---|---|
 | T0 Socle | Une école s'installe, son directeur se connecte, les référentiels sont chargés | Fait |
-| T1 Année et scolarité | L'école ouvre son année, inscrit et répartit ses élèves, connaît ses effectifs | Fait, **sauf l'import Excel/CSV des élèves** (Q5, validé en D-009, jamais codé) |
+| T1 Année et scolarité | L'école ouvre son année, inscrit et répartit ses élèves, connaît ses effectifs | Fait ; import Excel/CSV des élèves (Q5) ajouté le 2026-12-21 (S4) |
 | T2 Évaluations | Des bulletins justes, figés, reproductibles ; fin d'année ; clôture | Fait |
 | T3 Synchronisation | Une école hors ligne une semaine se resynchronise sans perte ni doublon ; clé USB ; restauration ; téléphones | Fait (moteur ; l'application mobile n'est pas commencée) |
 
@@ -36,8 +36,7 @@ jamais `ecole_id` (il vient de l'installation, pas de la requête) ; rien n'est 
 synchronisation est rejouable et tracée ; depuis E-060, tout service peut être servi par HTTP.
 
 **Ce qui reste ouvert dans T0 à T3 :**
-1. Import Excel/CSV des élèves (Q5) : contrôle de tout le fichier, rapport ligne par ligne,
-   puis import en une transaction.
+1. ~~Import Excel/CSV des élèves (Q5)~~ : fait (S4).
 2. Conflits école ↔ cloud (`conflit_sync`) : pas encore de service pour les consulter et les
    trancher (ceux des téléphones le sont).
 3. Recherche de tuteurs insensible aux accents (clé de recherche, comme pour les élèves).
@@ -215,6 +214,17 @@ c'est le premier module fait pour le téléphone, qui s'appuie sur les gestes de
   `evaluations`, `feuille_de_notes`, `moyennes_provisoires`. Répartition : élève noté non déplacé.
 - 168 tests (19 ajoutés), 3 contre-épreuves. D-021.
 
+## Fait (tranche T1 scolarité, sous-étape S4 : import des élèves) — compilé et testé
+- D-027 : `calamine` (xlsx, xls, ods), `csv`, `encoding_rs` (Windows-1252) ; `rust_xlsxwriter`
+  en dépendance de test seulement (vrais classeurs dans les tests).
+- `domaine::import` : colonnes à la façon de l'école, dates, sexes, contrôles d'une ligne,
+  doublons du fichier. `coeur::scolarite::import` : `controler_import` (n'écrit rien),
+  `importer_eleves` (rejuge le fichier, une transaction, un point de reprise par ligne, un
+  import de l'année à la fois, placements en une fois).
+- `inscrire`, `creer_tuteur`, `rattacher_tuteur`, `placer_plusieurs` ont une forme
+  « dans une transaction ouverte ».
+- 14 tests (6 unitaires, 8 PostgreSQL), 7 contre-épreuves.
+
 ## Fait (tranche T1 scolarité, sous-étape S3 : doublons et fusion) — compilé et testé
 - Migration `20261220090800_doublons.sql` (`doublon_potentiel`, `fusion_eleve`, fiche fusionnée
   protégée, exception de fusion dans une année clôturée).
@@ -276,5 +286,6 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-Import Excel/CSV des élèves (Q5, fin de T1), puis T4 Assiduité (phase 2 : modélisation de
-M7, à partir de la référence) — sous réserve de l'accord du porteur du projet.
+**T4 Assiduité** (phase 2 : modélisation de M7 à partir de la référence — appels, absences,
+retards, justifications, dispenses, jours sans cours ; saisie sur téléphone par les gestes de
+Y3) — sous réserve de l'accord du porteur du projet.

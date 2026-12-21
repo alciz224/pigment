@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id, c.nom, c.annee_scolaire_id, c.niveau_id, c.serie_id, s.capacite AS \"capacite?\"\n               FROM classe c LEFT JOIN salle s ON s.id = c.salle_id\n              WHERE c.id = ANY($1) AND c.ecole_id = $2 AND c.deleted_at IS NULL\n              ORDER BY c.id FOR UPDATE OF c",
+  "query": "SELECT c.id, c.nom, c.annee_scolaire_id, c.niveau_id, c.serie_id, s.capacite AS \"capacite?\"\n           FROM classe c LEFT JOIN salle s ON s.id = c.salle_id\n          WHERE c.id = ANY($1) AND c.ecole_id = $2 AND c.deleted_at IS NULL\n          ORDER BY c.id FOR UPDATE OF c",
   "describe": {
     "columns": [
       {
@@ -85,5 +85,5 @@
       true
     ]
   },
-  "hash": "025a1bc04b12e97942b30149869b6969a748c9becbd650db912ff7c7f432d869"
+  "hash": "06aa2f3617998efce9bca4003965dc666a4de7423c63c8f932841a408bdb6d98"
 }

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT i.id, i.annee_scolaire_id, i.niveau_id, i.serie_id, i.classe_id, i.statut,\n                      EXISTS (SELECT 1 FROM tutelle t WHERE t.inscription_id = i.id\n                                 AND t.contact_principal AND t.deleted_at IS NULL) AS \"contact!\"\n                 FROM inscription i\n                WHERE i.id = ANY($1) AND i.ecole_id = $2 AND i.deleted_at IS NULL\n                ORDER BY i.id FOR UPDATE OF i",
+  "query": "SELECT i.id, i.annee_scolaire_id, i.niveau_id, i.serie_id, i.classe_id, i.statut,\n                  EXISTS (SELECT 1 FROM tutelle t WHERE t.inscription_id = i.id\n                             AND t.contact_principal AND t.deleted_at IS NULL) AS \"contact!\"\n             FROM inscription i\n            WHERE i.id = ANY($1) AND i.ecole_id = $2 AND i.deleted_at IS NULL\n            ORDER BY i.id FOR UPDATE OF i",
   "describe": {
     "columns": [
       {
@@ -92,5 +92,5 @@
       null
     ]
   },
-  "hash": "222ad80f9e464f498ac8be64af4e5c528347b59a267ca22255deb88f60f8e3e4"
+  "hash": "827d26237280ecfa974011061fdbf79a7722263011ed3e5e20593fb7a7db0911"
 }

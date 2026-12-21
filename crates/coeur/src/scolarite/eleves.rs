@@ -37,7 +37,7 @@ pub struct EtatCivil {
 }
 
 /// L'état civil vérifié, prêt à écrire.
-struct EtatCivilVerifie {
+pub(crate) struct EtatCivilVerifie {
     nom: Texte,
     prenom: Texte,
     nom_recherche: String,
@@ -47,7 +47,7 @@ struct EtatCivilVerifie {
     avertissement: Option<Avertissement>,
 }
 
-fn verifier(e: &EtatCivil) -> Result<EtatCivilVerifie, Erreur> {
+pub(crate) fn verifier(e: &EtatCivil) -> Result<EtatCivilVerifie, Erreur> {
     let nom = Texte::nouveau("nom", &e.nom)?;
     let prenom = Texte::nouveau("prénom", &e.prenom)?;
     let avertissement = verifier_naissance(e.date_naissance, OffsetDateTime::now_utc().date())?;
@@ -151,136 +151,147 @@ pub async fn inscrire(
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
-        let annee = annee_ouverte(&mut tx, ctx, d.annee.0).await?;
-        let reference = sqlx::query!(
-            "SELECT s.annee_id, a.code FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id
-              WHERE s.id = $1",
-            d.annee.0
-        )
-        .fetch_one(&mut *tx)
-        .await?;
-        let niv = niveau(&mut tx, &d.niveau).await?;
-        exiger_cycle_propose(&mut tx, ctx, niv.cycle_id).await?;
-        let serie_id = serie(&mut tx, niv.id, d.serie.as_deref(), true).await?;
-        let entree = d.date_entree.unwrap_or(annee.debut);
-        verifier_entree(entree, annee.debut, annee.fin)?;
-
-        let mut avertissements = Vec::new();
-        let eleve = match (&d.eleve, &nouveau) {
-            (EleveAInscrire::Nouveau(e), Some(v)) => {
-                let id = EleveId::nouveau();
-                sqlx::query!(
-                    "INSERT INTO eleve (id, nom, prenom, nom_recherche, sexe, date_naissance,
-                                        lieu_naissance, nom_pere, nom_mere, modifie_par, appareil_id)
-                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
-                    id.0,
-                    v.nom.as_str(),
-                    v.prenom.as_str(),
-                    v.nom_recherche,
-                    e.sexe.as_str(),
-                    e.date_naissance,
-                    v.lieu_naissance,
-                    v.nom_pere,
-                    v.nom_mere,
-                    ctx.utilisateur_id.0,
-                    ctx.appareil_id.0
-                )
-                .execute(&mut *tx)
-                .await?;
-                avertissements.extend(v.avertissement.clone());
-                let fiche = Fiche {
-                    eleve: id.0,
-                    nom: v.nom.as_str().to_owned(),
-                    prenom: v.prenom.as_str().to_owned(),
-                    date_naissance: e.date_naissance,
-                    lieu_naissance: v.lieu_naissance.clone(),
-                    nom_pere: v.nom_pere.clone(),
-                    nom_mere: v.nom_mere.clone(),
-                    ..Fiche::default()
-                };
-                avertissements
-                    .extend(avertir_si_doublon(&mut tx, ctx, &fiche, &v.nom_recherche).await?);
-                id
-            }
-            (EleveAInscrire::Connu(id), _) => {
-                exiger_eleve_de_l_ecole(&mut tx, ctx, *id).await?;
-                let deja = sqlx::query_scalar!(
-                    r#"SELECT EXISTS (SELECT 1 FROM inscription
-                                       WHERE ecole_id = $1 AND eleve_id = $2 AND annee_id = $3
-                                         AND statut = 'inscrit' AND deleted_at IS NULL) AS "existe!""#,
-                    ctx.ecole_id.0,
-                    id.0,
-                    reference.annee_id
-                )
-                .fetch_one(&mut *tx)
-                .await?;
-                if deja {
-                    return Err(Erreur::metier(
-                        "ELEVE_DEJA_INSCRIT",
-                        "Cet élève est déjà inscrit cette année dans l'école.",
-                    ));
-                }
-                let sans_date = sqlx::query_scalar!(
-                    r#"SELECT date_naissance IS NULL AS "vide!" FROM eleve WHERE id = $1"#,
-                    id.0
-                )
-                .fetch_one(&mut *tx)
-                .await?;
-                if sans_date {
-                    avertissements.extend(verifier_naissance(None, annee.debut)?);
-                }
-                *id
-            }
-            (EleveAInscrire::Nouveau(_), None) => unreachable!("état civil vérifié plus haut"),
-        };
-
-        let matricule = matricule_de(&mut tx, ctx, eleve, &reference.code).await?;
-        let precedente = sqlx::query_scalar!(
-            "SELECT id FROM inscription
-              WHERE ecole_id = $1 AND eleve_id = $2 AND deleted_at IS NULL
-              ORDER BY date_entree DESC, created_at DESC LIMIT 1",
-            ctx.ecole_id.0,
-            eleve.0
-        )
-        .fetch_optional(&mut *tx)
-        .await?;
-
-        let id = InscriptionId::nouveau();
-        sqlx::query!(
-            "INSERT INTO inscription (id, ecole_id, annee_scolaire_id, annee_id, eleve_id, cycle_id,
-                                      niveau_id, serie_id, date_entree, redoublant,
-                                      modifie_par, appareil_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
-            id.0,
-            ctx.ecole_id.0,
-            d.annee.0,
-            reference.annee_id,
-            eleve.0,
-            niv.cycle_id,
-            niv.id,
-            serie_id,
-            entree,
-            d.redoublant,
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .execute(&mut *tx)
-        .await?;
-
-        let tutelles_reconduites = match precedente {
-            None => 0,
-            Some(p) => reconduire_tutelles(&mut tx, ctx, p, id, d.annee).await?,
-        };
+        let r = inscrire_dans(&mut tx, ctx, d, nouveau.as_ref()).await?;
         tx.commit().await?;
-        Ok(Inscrit {
-            inscription: id,
-            eleve,
-            matricule,
-            tutelles_reconduites,
-            avertissements,
-        })
+        Ok(r)
     })
     .await
+}
+
+/// [`inscrire`] dans une transaction ouverte, droits déjà vérifiés (import, D-027).
+pub(crate) async fn inscrire_dans(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    d: &DemandeInscription,
+    nouveau: Option<&EtatCivilVerifie>,
+) -> Result<Inscrit, Erreur> {
+    let annee = annee_ouverte(&mut *tx, ctx, d.annee.0).await?;
+    let reference = sqlx::query!(
+        "SELECT s.annee_id, a.code FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id
+          WHERE s.id = $1",
+        d.annee.0
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    let niv = niveau(&mut *tx, &d.niveau).await?;
+    exiger_cycle_propose(&mut *tx, ctx, niv.cycle_id).await?;
+    let serie_id = serie(&mut *tx, niv.id, d.serie.as_deref(), true).await?;
+    let entree = d.date_entree.unwrap_or(annee.debut);
+    verifier_entree(entree, annee.debut, annee.fin)?;
+
+    let mut avertissements = Vec::new();
+    let eleve = match (&d.eleve, &nouveau) {
+        (EleveAInscrire::Nouveau(e), Some(v)) => {
+            let id = EleveId::nouveau();
+            sqlx::query!(
+                "INSERT INTO eleve (id, nom, prenom, nom_recherche, sexe, date_naissance,
+                                    lieu_naissance, nom_pere, nom_mere, modifie_par, appareil_id)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+                id.0,
+                v.nom.as_str(),
+                v.prenom.as_str(),
+                v.nom_recherche,
+                e.sexe.as_str(),
+                e.date_naissance,
+                v.lieu_naissance,
+                v.nom_pere,
+                v.nom_mere,
+                ctx.utilisateur_id.0,
+                ctx.appareil_id.0
+            )
+            .execute(&mut *tx)
+            .await?;
+            avertissements.extend(v.avertissement.clone());
+            let fiche = Fiche {
+                eleve: id.0,
+                nom: v.nom.as_str().to_owned(),
+                prenom: v.prenom.as_str().to_owned(),
+                date_naissance: e.date_naissance,
+                lieu_naissance: v.lieu_naissance.clone(),
+                nom_pere: v.nom_pere.clone(),
+                nom_mere: v.nom_mere.clone(),
+                ..Fiche::default()
+            };
+            avertissements
+                .extend(avertir_si_doublon(&mut *tx, ctx, &fiche, &v.nom_recherche).await?);
+            id
+        }
+        (EleveAInscrire::Connu(id), _) => {
+            exiger_eleve_de_l_ecole(&mut *tx, ctx, *id).await?;
+            let deja = sqlx::query_scalar!(
+                r#"SELECT EXISTS (SELECT 1 FROM inscription
+                                   WHERE ecole_id = $1 AND eleve_id = $2 AND annee_id = $3
+                                     AND statut = 'inscrit' AND deleted_at IS NULL) AS "existe!""#,
+                ctx.ecole_id.0,
+                id.0,
+                reference.annee_id
+            )
+            .fetch_one(&mut *tx)
+            .await?;
+            if deja {
+                return Err(Erreur::metier(
+                    "ELEVE_DEJA_INSCRIT",
+                    "Cet élève est déjà inscrit cette année dans l'école.",
+                ));
+            }
+            let sans_date = sqlx::query_scalar!(
+                r#"SELECT date_naissance IS NULL AS "vide!" FROM eleve WHERE id = $1"#,
+                id.0
+            )
+            .fetch_one(&mut *tx)
+            .await?;
+            if sans_date {
+                avertissements.extend(verifier_naissance(None, annee.debut)?);
+            }
+            *id
+        }
+        (EleveAInscrire::Nouveau(_), None) => unreachable!("état civil vérifié plus haut"),
+    };
+
+    let matricule = matricule_de(&mut *tx, ctx, eleve, &reference.code).await?;
+    let precedente = sqlx::query_scalar!(
+        "SELECT id FROM inscription
+          WHERE ecole_id = $1 AND eleve_id = $2 AND deleted_at IS NULL
+          ORDER BY date_entree DESC, created_at DESC LIMIT 1",
+        ctx.ecole_id.0,
+        eleve.0
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let id = InscriptionId::nouveau();
+    sqlx::query!(
+        "INSERT INTO inscription (id, ecole_id, annee_scolaire_id, annee_id, eleve_id, cycle_id,
+                                  niveau_id, serie_id, date_entree, redoublant,
+                                  modifie_par, appareil_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+        id.0,
+        ctx.ecole_id.0,
+        d.annee.0,
+        reference.annee_id,
+        eleve.0,
+        niv.cycle_id,
+        niv.id,
+        serie_id,
+        entree,
+        d.redoublant,
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .execute(&mut *tx)
+    .await?;
+
+    let tutelles_reconduites = match precedente {
+        None => 0,
+        Some(p) => reconduire_tutelles(&mut *tx, ctx, p, id, d.annee).await?,
+    };
+    Ok(Inscrit {
+        inscription: id,
+        eleve,
+        matricule,
+        tutelles_reconduites,
+        avertissements,
+    })
 }
 
 /// Le matricule de l'élève dans l'école, ou un nouveau, pris au compteur de l'année d'entrée.

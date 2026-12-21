@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT tuteur_id, contact_principal FROM tutelle\n              WHERE inscription_id = $1 AND deleted_at IS NULL",
+  "query": "SELECT tuteur_id, contact_principal FROM tutelle\n          WHERE inscription_id = $1 AND deleted_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "dea7e3eec075ff66262b7343a530c0a428a62e7cecf00c0c94d0164944e15ee9"
+  "hash": "430bab23925dac5819dce6ba9c588225dfc1a656887b34e84636b67768dd0dd1"
 }

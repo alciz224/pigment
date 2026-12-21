@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.code,\n                  EXISTS (SELECT 1 FROM ecole_cycle ec\n                           WHERE ec.ecole_id = $1 AND ec.cycle_id = n.cycle_id\n                             AND ec.deleted_at IS NULL) AS \"propose!\",\n                  coalesce(array_agg(s.code ORDER BY s.code) FILTER (WHERE s.id IS NOT NULL),\n                           '{}') AS \"series!\"\n             FROM niveau n\n             LEFT JOIN niveau_serie ns ON ns.niveau_id = n.id AND ns.deleted_at IS NULL\n             LEFT JOIN serie s ON s.id = ns.serie_id AND s.actif AND s.deleted_at IS NULL\n            WHERE n.actif AND n.deleted_at IS NULL\n            GROUP BY n.id, n.code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "propose!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "series!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "90ef1e6f6fff5f56d848947fdbc736d2791701d818eae640ec38c5ed024e53fc"
+}

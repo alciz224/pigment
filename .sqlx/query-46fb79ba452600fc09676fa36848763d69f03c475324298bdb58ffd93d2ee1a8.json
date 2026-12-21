@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT EXISTS (SELECT 1 FROM tuteur\n                               WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL) AS \"existe!\"",
+  "query": "SELECT EXISTS (SELECT 1 FROM tuteur\n                           WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL) AS \"existe!\"",
   "describe": {
     "columns": [
       {
@@ -20,5 +20,5 @@
       null
     ]
   },
-  "hash": "53d243ff18d1731abca3ef96e3d883503c7eeb9123ded6cc602a0ba8f22fc147"
+  "hash": "46fb79ba452600fc09676fa36848763d69f03c475324298bdb58ffd93d2ee1a8"
 }

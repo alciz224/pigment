@@ -11,6 +11,7 @@
 pub mod changement;
 pub mod doublons;
 pub mod eleves;
+pub mod import;
 pub mod lecture;
 pub mod reinscription;
 pub mod repartition;

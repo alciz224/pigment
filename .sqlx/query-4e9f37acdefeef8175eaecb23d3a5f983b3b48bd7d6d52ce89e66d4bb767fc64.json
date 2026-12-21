@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO tuteur (id, ecole_id, nom, prenom, telephone, profession, modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+  "query": "INSERT INTO tuteur (id, ecole_id, nom, prenom, telephone, profession, modifie_par, appareil_id)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
   "describe": {
     "columns": [],
     "parameters": {
@@ -17,5 +17,5 @@
     },
     "nullable": []
   },
-  "hash": "44be04c4e8c5f3ff20bcc1d0660e30e5476d7b2c492690c375bc1c90995240c7"
+  "hash": "4e9f37acdefeef8175eaecb23d3a5f983b3b48bd7d6d52ce89e66d4bb767fc64"
 }

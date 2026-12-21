@@ -46,6 +46,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 42. Un service du cœur doit pouvoir tourner derrière une route Axum : pas de fermeture
     asynchrone générique (`AsyncFnMut`) dans son chemin ; le rejeu s'écrit `rejouer!(async { … })`,
     et un test de route appelle au moins un service. (E-060)
+43. Un test qui compte des lignes « de même personne » compte par une clé **normalisée**
+    (téléphone, forme sans accents ni majuscules), et chaque contre-épreuve doit le faire
+    échouer ; sinon il peut passer sans la protection qu'il prétend vérifier. (E-062)
 39. Synchronisation : une copie en attente est **dépassée** dès qu'une copie plus récente de la même ligne passe ; sinon, réessayée, elle écrase la nouvelle. (E-055)
 
 ## Journal
@@ -404,3 +407,22 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   celui de rustls.
 - Correction : le test installe le fournisseur comme le client du cœur.
 - Parade : tout `reqwest::Client` construit hors de `ClientCloud` installe d'abord le fournisseur.
+
+### E-062 · 2026-12-21 · Tests · Contre-épreuve sans effet sur la reprise des tuteurs
+- Symptôme : sans la reprise d'un tuteur déjà connu (même nom, même téléphone), le test
+  `la_meme_personne_garde_une_seule_fiche_de_tuteur` passait encore.
+- Causes : (1) un cache des tuteurs du fichier doublait la recherche en base, qui retrouve
+  déjà les fiches créées plus tôt dans la même transaction ; (2) le test comptait
+  `nom = 'Traoré'`, alors que la fiche en double se serait appelée « TRAORE ».
+- Corrections : cache retiré (et, sans téléphone, plus de fusion d'homonymes) ; le test compte
+  par téléphone et par nom normalisé ; la contre-épreuve le fait échouer.
+- Parade : règle 43.
+
+### E-063 · 2026-12-21 · Tests · Données de test supposées
+- Symptômes : « 6E » attendu hors cycle (le référentiel dit « 7E ») ; 5 inscriptions au lieu
+  de 4 (l'école de test a déjà une élève « Diallo ») ; avertissements du contrôle absents du
+  résultat de l'import ; « date manquante » dite deux fois.
+- Corrections : codes lus dans `referentiels/pedagogie.json` ; filtre par prénoms du fichier ;
+  avertissements du contrôle reportés, celui de l'inscription sur la date filtré.
+- Parade : règle 3 (valeur figée prise hors du code testé) ; regarder le jeu de données commun
+  (`commun::notes::preparer`) avant de compter.

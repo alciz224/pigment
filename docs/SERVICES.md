@@ -421,6 +421,57 @@ Le logiciel **propose**, une personne décide : jamais de fusion automatique (D9
 - **[VALIDÉE le 2026-12-20]** `designer_contact_principal` en une opération (la référence dit « le changer
   d'abord » sans service dédié).
 
+### Sous-étape S4 — import des élèves (Q5, D-009 ; référence P7 `core/import_eleves.py`, `data/imports.py` ; D-027)
+
+Deux temps, **le même fichier envoyé deux fois** : le contrôle lit et juge sans rien écrire ;
+l'import relit et rejuge le fichier reçu (c'est lui qui fait foi), puis écrit.
+
+#### `controler_import(ctx, demande) -> RapportImport` — `eleve.gerer` (lecture)
+- Demande : `annee`, `nom_fichier`, `contenu` (octets), `niveau_par_defaut`.
+- Fichier : `.xlsx`/`.xlsm` (première feuille) ou CSV (UTF-8 avec ou sans BOM, sinon
+  Windows-1252 ; séparateur `;` ou `,` deviné sur la première ligne). Au plus **5 Mio**.
+  Refus : `FICHIER_TROP_GROS`, `FICHIER_ILLISIBLE`, `FICHIER_VIDE`, `COLONNES_ESSENTIELLES`
+  (ni nom ni prénom reconnus).
+- Colonnes reconnues quelle que soit leur orthographe (accents, majuscules, apostrophes) :
+  nom, prénom, sexe, date de naissance, lieu, niveau, classe, option (série), tuteur (ou père,
+  mère, parent…), téléphone, matricule, redoublant. Les autres sont listées comme ignorées.
+- Par ligne : erreurs (la ligne ne sera pas importée) et avertissements (elle le sera) ;
+  **toutes** les lignes sont lues, une erreur n'arrête pas la lecture.
+  - Erreurs : nom ou prénom manquant ; niveau manquant ou inconnu ; niveau d'un cycle que
+    l'école ne propose pas ; option inconnue ; **sexe manquant ou illisible**
+    **[ADAPTATION]** (le sexe est obligatoire chez nous, facultatif dans la référence) ;
+    élève **déjà inscrit cette année** (même nom, prénom et date de naissance)
+    **[HYPOTHÈSE]** : relancer le même fichier n'inscrit personne deux fois.
+  - Avertissements : date illisible ou absente ; même enfant déjà plus haut dans le fichier ;
+    tuteur sans téléphone ; téléphone illisible (le tuteur est créé sans) ; classe inconnue
+    cette année (inscrit sans classe) ; un élève du même nom déjà inscrit cette année sans date
+    pour trancher ; matricule de l'ancien fichier non repris (l'école numérote) **[HYPOTHÈSE]**.
+- Dates : `jj/mm/aaaa`, `jj-mm-aaaa`, `aaaa-mm-jj`, `jj/mm/aa`, `jj.mm.aaaa`, et les dates
+  d'Excel. Sexe : F, fille, féminin, femme… ; M, G, garçon, masculin, homme…
+
+#### `importer_eleves(ctx, demande, date_entree) -> ResultatImport` — `eleve.gerer`, et `repartition.gerer` pour placer
+- Rejuge le fichier ; écrit les lignes sans erreur, en **une seule transaction**, chaque ligne
+  sous un point de reprise (`SAVEPOINT`) : une ligne refusée à l'écriture (ex. date de
+  naissance impossible) est défaite seule et rapportée ; une panne défait tout
+  **[ADAPTATION]** (la référence écrit ligne par ligne : une coupure laissait un import à
+  moitié fait, et le relancer créait des doublons).
+- Par ligne : `inscrire` (matricule, doublon potentiel signalé, D85, D95) ; tuteur : une fiche
+  et une tutelle, contact principal ; le lien est « père » ou « mère » si la colonne s'appelle
+  ainsi, « tuteur » sinon ; **la même personne** (même nom et même téléphone) dans le fichier
+  ou déjà dans l'école répond de ses enfants sous **une seule fiche** ; sans téléphone, deux
+  homonymes ne sont jamais confondus (nouvelle fiche) **[HYPOTHÈSE]** ; nom en une colonne :
+  le dernier mot est le nom, le reste le prénom (comme la référence).
+- Deux imports de la même année passent l'un après l'autre (verrou consultatif de l'année) :
+  le second voit les élèves du premier comme déjà inscrits.
+- Placement en classe à la fin, en une fois (`placer_plusieurs`, mêmes règles : contact
+  principal exigé, niveau et série de la classe) ; un refus de placement laisse l'élève inscrit
+  sans classe, avec le motif. Sans `repartition.gerer`, personne n'est placé (message).
+- Résultat : inscrits, placés, ignorés, et un message par ligne laissée ou incomplète.
+
+#### Hypothèses de S4
+Déjà inscrit = erreur ; même personne = une seule fiche de tuteur ; matricule de l'ancien
+fichier non repris ; sexe obligatoire **[ADAPTATION]** ; une transaction **[ADAPTATION]**.
+
 ## Tranche T2 — évaluations (module `coeur::evaluation`)
 
 Modèle : `DATA_MODEL.md` § 9 (D-021). Référence : `core/evaluation.py`, `core/moyennes.py`,

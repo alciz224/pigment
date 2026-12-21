@@ -401,6 +401,23 @@ l'application mobile n'est pas développée ici ; elle appellera ces services.
    noté sur l'appareil et sur chaque geste ; au-delà de **5 minutes** **[HYPOTHÈSE]**, la
    réponse demande de régler l'heure.
 
+## D-027 · 2026-12-21 · PRISE (choix techniques ; règles métier : Q5, référence P7) — import des élèves
+1. **Dépendances** (crate `coeur`) :
+   - `calamine` 0.40 : lecture des classeurs `.xlsx` en Rust pur (pas de LibreOffice, pas de
+     compilateur C), dates d'Excel comprises ;
+   - `csv` 1.4 : guillemets, séparateurs et retours à la ligne dans les champs, sans les réécrire ;
+   - `encoding_rs` 0.8 : les CSV enregistrés par Excel sous Windows (Windows-1252).
+   Inconvénient : quelques dizaines de milliers de lignes de dépendances en plus ; c'est le prix
+   d'un fichier lu tel que l'école l'a, sans conversion (règle de la référence).
+2. **Analyse pure dans `domaine::import`** (colonnes, dates, sexes, contrôles d'une ligne,
+   doublons du fichier), sans base ni fichier : testée unitairement. Lecture du fichier et
+   écritures dans `coeur::scolarite::import`.
+3. **Une transaction pour tout l'import**, un point de reprise par ligne (voir SERVICES S4) :
+   écart assumé avec la référence **[ADAPTATION]**.
+4. Les services d'écriture réutilisés (`inscrire`, `creer_tuteur`, `rattacher_tuteur`,
+   `placer_plusieurs`) gagnent une forme « dans une transaction ouverte » ; les droits sont
+   recalculés une fois pour tout l'import.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

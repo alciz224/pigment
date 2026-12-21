@@ -29,14 +29,14 @@ pub struct FicheTuteur {
     pub profession: Option<String>,
 }
 
-struct FicheVerifiee {
+pub(crate) struct FicheVerifiee {
     nom: Texte,
     prenom: Texte,
     telephone: Option<Telephone>,
     profession: Option<String>,
 }
 
-fn verifier(f: &FicheTuteur) -> Result<FicheVerifiee, Erreur> {
+pub(crate) fn verifier(f: &FicheTuteur) -> Result<FicheVerifiee, Erreur> {
     Ok(FicheVerifiee {
         nom: Texte::nouveau("nom", &f.nom)?,
         prenom: Texte::nouveau("prénom", &f.prenom)?,
@@ -56,25 +56,35 @@ pub async fn creer_tuteur(
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
-        let id = TuteurId::nouveau();
-        sqlx::query!(
-            "INSERT INTO tuteur (id, ecole_id, nom, prenom, telephone, profession, modifie_par, appareil_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-            id.0,
-            ctx.ecole_id.0,
-            v.nom.as_str(),
-            v.prenom.as_str(),
-            v.telephone.as_ref().map(Telephone::as_str),
-            v.profession,
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .execute(&mut *tx)
-        .await?;
+        let r = creer_tuteur_dans(&mut tx, ctx, &v).await?;
         tx.commit().await?;
-        Ok(id)
+        Ok(r)
     })
     .await
+}
+
+/// [`creer_tuteur`] dans une transaction ouverte, droits déjà vérifiés (import, D-027).
+pub(crate) async fn creer_tuteur_dans(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    v: &FicheVerifiee,
+) -> Result<TuteurId, Erreur> {
+    let id = TuteurId::nouveau();
+    sqlx::query!(
+        "INSERT INTO tuteur (id, ecole_id, nom, prenom, telephone, profession, modifie_par, appareil_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        id.0,
+        ctx.ecole_id.0,
+        v.nom.as_str(),
+        v.prenom.as_str(),
+        v.telephone.as_ref().map(Telephone::as_str),
+        v.profession,
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .execute(&mut *tx)
+    .await?;
+    Ok(id)
 }
 
 /// Renvoie la nouvelle version.
@@ -181,59 +191,69 @@ pub async fn rattacher_tuteur(
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
-        let i = inscription_modifiable(&mut tx, ctx, d.inscription).await?;
-        let connu = sqlx::query_scalar!(
-            r#"SELECT EXISTS (SELECT 1 FROM tuteur
-                               WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL) AS "existe!""#,
-            d.tuteur.0,
-            ctx.ecole_id.0
-        )
-        .fetch_one(&mut *tx)
-        .await?;
-        if !connu {
-            return Err(Erreur::Introuvable { entite: "tuteur" });
-        }
-        let actuelles = sqlx::query!(
-            "SELECT tuteur_id, contact_principal FROM tutelle
-              WHERE inscription_id = $1 AND deleted_at IS NULL",
-            d.inscription.0
-        )
-        .fetch_all(&mut *tx)
-        .await?;
-        if actuelles.iter().any(|t| t.tuteur_id == d.tuteur.0) {
-            return Err(Erreur::metier(
-                "TUTEUR_DEJA_RATTACHE",
-                "Ce tuteur répond déjà de cet élève cette année.",
-            ));
-        }
-        if d.contact_principal && actuelles.iter().any(|t| t.contact_principal) {
-            return Err(Erreur::metier(
-                "CONTACT_PRINCIPAL_DEJA_DESIGNE",
-                "Un autre tuteur est déjà le contact principal : le changer d'abord.",
-            ));
-        }
-        let id = TutelleId::nouveau();
-        sqlx::query!(
-            "INSERT INTO tutelle (id, ecole_id, annee_scolaire_id, inscription_id, tuteur_id, lien,
-                                  contact_principal, acces_portail, modifie_par, appareil_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
-            id.0,
-            ctx.ecole_id.0,
-            i.annee_scolaire_id,
-            d.inscription.0,
-            d.tuteur.0,
-            d.lien.as_str(),
-            d.contact_principal,
-            d.acces_portail.unwrap_or(d.contact_principal),
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .execute(&mut *tx)
-        .await?;
+        let r = rattacher_tuteur_dans(&mut tx, ctx, d).await?;
         tx.commit().await?;
-        Ok(id)
+        Ok(r)
     })
     .await
+}
+
+/// [`rattacher_tuteur`] dans une transaction ouverte, droits déjà vérifiés (import, D-027).
+pub(crate) async fn rattacher_tuteur_dans(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    d: &DemandeTutelle,
+) -> Result<TutelleId, Erreur> {
+    let i = inscription_modifiable(&mut *tx, ctx, d.inscription).await?;
+    let connu = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM tuteur
+                           WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL) AS "existe!""#,
+        d.tuteur.0,
+        ctx.ecole_id.0
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if !connu {
+        return Err(Erreur::Introuvable { entite: "tuteur" });
+    }
+    let actuelles = sqlx::query!(
+        "SELECT tuteur_id, contact_principal FROM tutelle
+          WHERE inscription_id = $1 AND deleted_at IS NULL",
+        d.inscription.0
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    if actuelles.iter().any(|t| t.tuteur_id == d.tuteur.0) {
+        return Err(Erreur::metier(
+            "TUTEUR_DEJA_RATTACHE",
+            "Ce tuteur répond déjà de cet élève cette année.",
+        ));
+    }
+    if d.contact_principal && actuelles.iter().any(|t| t.contact_principal) {
+        return Err(Erreur::metier(
+            "CONTACT_PRINCIPAL_DEJA_DESIGNE",
+            "Un autre tuteur est déjà le contact principal : le changer d'abord.",
+        ));
+    }
+    let id = TutelleId::nouveau();
+    sqlx::query!(
+        "INSERT INTO tutelle (id, ecole_id, annee_scolaire_id, inscription_id, tuteur_id, lien,
+                              contact_principal, acces_portail, modifie_par, appareil_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+        id.0,
+        ctx.ecole_id.0,
+        i.annee_scolaire_id,
+        d.inscription.0,
+        d.tuteur.0,
+        d.lien.as_str(),
+        d.contact_principal,
+        d.acces_portail.unwrap_or(d.contact_principal),
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .execute(&mut *tx)
+    .await?;
+    Ok(id)
 }
 
 /// Ce tuteur devient le contact principal ; l'ancien ne l'est plus (en une seule opération).

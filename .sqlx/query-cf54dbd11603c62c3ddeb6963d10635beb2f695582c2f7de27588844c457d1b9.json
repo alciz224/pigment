@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.annee_id, a.code FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id\n              WHERE s.id = $1",
+  "query": "SELECT s.annee_id, a.code FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id\n          WHERE s.id = $1",
   "describe": {
     "columns": [
       {
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "976141fd6aaa7d8d81e1fa895079480585737f4881ebc47efb56917f6a059af4"
+  "hash": "cf54dbd11603c62c3ddeb6963d10635beb2f695582c2f7de27588844c457d1b9"
 }

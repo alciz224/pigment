@@ -15,7 +15,7 @@ use domaine::repartition::{
     ClasseDisponible, Contrainte, Critere, EleveARepartir, Raison, proposer,
 };
 use domaine::scolarite::Avertissement;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::lecture::exiger_lecteur;
@@ -72,231 +72,268 @@ pub async fn placer_plusieurs(
 ) -> Result<Bilan, Erreur> {
     rejouer!(async {
         let mut tx = pool.begin().await?;
-        droits::de(&mut tx, ctx).await?.exiger("repartition.gerer")?;
-
-        // 1. Les classes : demandées et actuelles, verrouillées dans l'ordre.
-        let mut actuelles: BTreeMap<Uuid, Option<Uuid>> = BTreeMap::new();
-        for (i, _) in demandes {
-            let c = classe_actuelle(&mut tx, ctx, *i).await?;
-            actuelles.insert(i.0, c);
-        }
-        let ids_classes: Vec<Uuid> = demandes
-            .iter()
-            .map(|(_, c)| c.0)
-            .chain(actuelles.values().flatten().copied())
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect();
-        let classes: BTreeMap<Uuid, ClasseLue> = sqlx::query!(
-            "SELECT c.id, c.nom, c.annee_scolaire_id, c.niveau_id, c.serie_id, s.capacite AS \"capacite?\"
-               FROM classe c LEFT JOIN salle s ON s.id = c.salle_id
-              WHERE c.id = ANY($1) AND c.ecole_id = $2 AND c.deleted_at IS NULL
-              ORDER BY c.id FOR UPDATE OF c",
-            &ids_classes,
-            ctx.ecole_id.0
-        )
-        .map(|r| {
-            (
-                r.id,
-                ClasseLue {
-                    nom: r.nom,
-                    annee_scolaire_id: r.annee_scolaire_id,
-                    niveau_id: r.niveau_id,
-                    serie_id: r.serie_id,
-                    capacite: r.capacite,
-                },
-            )
-        })
-        .fetch_all(&mut *tx)
-        .await?
-        .into_iter()
-        .collect();
-
-        // 2. Les inscriptions, verrouillées dans l'ordre.
-        let ids_inscriptions: Vec<Uuid> = actuelles.keys().copied().collect();
-        let inscriptions: BTreeMap<Uuid, InscriptionLue> = sqlx::query!(
-            r#"SELECT i.id, i.annee_scolaire_id, i.niveau_id, i.serie_id, i.classe_id, i.statut,
-                      EXISTS (SELECT 1 FROM tutelle t WHERE t.inscription_id = i.id
-                                 AND t.contact_principal AND t.deleted_at IS NULL) AS "contact!"
-                 FROM inscription i
-                WHERE i.id = ANY($1) AND i.ecole_id = $2 AND i.deleted_at IS NULL
-                ORDER BY i.id FOR UPDATE OF i"#,
-            &ids_inscriptions,
-            ctx.ecole_id.0
-        )
-        .map(|r| {
-            (
-                r.id,
-                InscriptionLue {
-                    annee_scolaire_id: r.annee_scolaire_id,
-                    niveau_id: r.niveau_id,
-                    serie_id: r.serie_id,
-                    classe_id: r.classe_id,
-                    statut: r.statut,
-                    contact: r.contact,
-                },
-            )
-        })
-        .fetch_all(&mut *tx)
-        .await?
-        .into_iter()
-        .collect();
-
-        // D97 : un élève noté dans sa classe ne se déplace plus. Lu après les verrous, par une
-        // requête à part : une saisie de note attendue est alors visible.
-        let notees: BTreeSet<Uuid> = sqlx::query_scalar!(
-            "SELECT DISTINCT inscription_id FROM note WHERE inscription_id = ANY($1) AND deleted_at IS NULL",
-            &ids_inscriptions
-        )
-        .fetch_all(&mut *tx)
-        .await?
-        .into_iter()
-        .collect();
-
-        // Déplacé entre la lecture et le verrou : sa classe actuelle est verrouillée à son tour
-        // (hors de l'ordre habituel ; un interblocage est rejoué).
-        let deplaces: BTreeSet<Uuid> = inscriptions
-            .iter()
-            .filter(|(id, i)| i.classe_id != actuelles.get(*id).copied().flatten())
-            .filter_map(|(_, i)| i.classe_id)
-            .filter(|c| !classes.contains_key(c))
-            .collect();
-        for c in deplaces {
-            verrouiller_classe(&mut tx, c).await?;
-        }
-        for (id, i) in &inscriptions {
-            actuelles.insert(*id, i.classe_id);
-        }
-
-        // 3. Les années concernées, ouvertes, verrouillées en partage.
-        let mut annees: BTreeMap<Uuid, Result<(), Erreur>> = BTreeMap::new();
-        for a in classes.values().map(|c| c.annee_scolaire_id).collect::<BTreeSet<_>>() {
-            let ouverte = annee_ouverte(&mut tx, ctx, a).await.map(|_| ());
-            annees.insert(a, ouverte);
-        }
-
-        // 4. Les contrôles, élève par élève.
-        let mut bilan = Bilan::default();
-        let mut acceptes: Vec<(Uuid, Uuid)> = Vec::new();
-        let mut vus: BTreeSet<Uuid> = BTreeSet::new();
-        for (i, c) in demandes {
-            let refus = |code: &'static str, message: &str| RefusPlacement {
-                inscription: *i,
-                code,
-                message: message.to_owned(),
-            };
-            let verdict = (|| {
-                if !vus.insert(i.0) {
-                    return Err(refus("DEMANDE_EN_DOUBLE", "Cet élève figure deux fois dans la demande."));
-                }
-                let ins = inscriptions
-                    .get(&i.0)
-                    .ok_or_else(|| refus("INTROUVABLE", "Inscription introuvable."))?;
-                let classe = classes
-                    .get(&c.0)
-                    .ok_or_else(|| refus("INTROUVABLE", "Classe introuvable."))?;
-                if let Some(Err(e)) = annees.get(&classe.annee_scolaire_id) {
-                    return Err(RefusPlacement {
-                        inscription: *i,
-                        code: if e.code() == "ANNEE_CLOTUREE" { "ANNEE_CLOTUREE" } else { "INTROUVABLE" },
-                        message: e.message_utilisateur(),
-                    });
-                }
-                if ins.statut != StatutInscription::Inscrit.as_str() {
-                    return Err(refus("ELEVE_PARTI", "Cet élève a quitté l'école : il ne se place plus."));
-                }
-                if ins.annee_scolaire_id != classe.annee_scolaire_id {
-                    return Err(refus("CLASSE_AUTRE_ANNEE", "Cette classe est celle d'une autre année."));
-                }
-                if ins.niveau_id != classe.niveau_id {
-                    return Err(refus("CLASSE_AUTRE_NIVEAU", "Cette classe est d'un autre niveau que l'élève."));
-                }
-                if ins.serie_id != classe.serie_id {
-                    return Err(refus("CLASSE_AUTRE_SERIE", "Cette classe est celle d'une autre série que l'élève."));
-                }
-                if ins.classe_id == Some(c.0) {
-                    return Err(refus("DEJA_DANS_LA_CLASSE", "Cet élève est déjà dans cette classe."));
-                }
-                if notees.contains(&i.0) {
-                    return Err(refus(
-                        "INSCRIPTION_NOTEE",
-                        "Cet élève a déjà des notes dans sa classe : il ne se déplace plus, un changement de classe crée une nouvelle inscription.",
-                    ));
-                }
-                if !ins.contact {
-                    return Err(refus(
-                        "CONTACT_PRINCIPAL_MANQUANT",
-                        "Désigner le contact principal de l'élève avant de le placer dans une classe.",
-                    ));
-                }
-                Ok(())
-            })();
-            match verdict {
-                Ok(()) => {
-                    acceptes.push((i.0, c.0));
-                    bilan.places.push(*i);
-                }
-                Err(r) => bilan.refus.push(r),
-            }
-        }
-
-        // 5. Les écritures : l'ordre de la demande fixe l'ordre de répartition (D88).
-        if !acceptes.is_empty() {
-            let (ids, cibles): (Vec<Uuid>, Vec<Uuid>) = acceptes.iter().copied().unzip();
-            let maintenant = sqlx::query_scalar!(r#"SELECT clock_timestamp() AS "t!""#)
-                .fetch_one(&mut *tx)
-                .await?;
-            sqlx::query!(
-                "UPDATE inscription i
-                    SET classe_id = n.classe, suffixe_homonyme = NULL,
-                        reparti_le = $3::timestamptz + n.rang * interval '1 microsecond',
-                        modifie_par = $4, appareil_id = $5
-                   FROM unnest($1::uuid[], $2::uuid[]) WITH ORDINALITY AS n (id, classe, rang)
-                  WHERE i.id = n.id",
-                &ids,
-                &cibles,
-                maintenant,
-                ctx.utilisateur_id.0,
-                ctx.appareil_id.0
-            )
-            .execute(&mut *tx)
-            .await?;
-        }
-        let touchees: BTreeSet<Uuid> = acceptes
-            .iter()
-            .flat_map(|(i, c)| [Some(*c), actuelles.get(i).copied().flatten()])
-            .flatten()
-            .collect();
-        for c in &touchees {
-            recalculer_suffixes(&mut tx, ctx, *c).await?;
-        }
-
-        // 6. Les salles trop petites.
-        for c in acceptes.iter().map(|(_, c)| *c).collect::<BTreeSet<_>>() {
-            let classe = &classes[&c];
-            if let Some(places) = classe.capacite {
-                let effectif = sqlx::query_scalar!(
-                    r#"SELECT count(*) AS "n!" FROM inscription
-                        WHERE classe_id = $1 AND statut = 'inscrit' AND deleted_at IS NULL"#,
-                    c
-                )
-                .fetch_one(&mut *tx)
-                .await?;
-                if effectif > i64::from(places) {
-                    bilan.avertissements.push(Avertissement {
-                        code: "SALLE_TROP_PETITE",
-                        message: format!(
-                            "La classe {} a {effectif} élèves pour une salle de {places} places.",
-                            classe.nom
-                        ),
-                    });
-                }
-            }
-        }
+        droits::de(&mut tx, ctx)
+            .await?
+            .exiger("repartition.gerer")?;
+        let r = placer_plusieurs_dans(&mut tx, ctx, demandes).await?;
         tx.commit().await?;
-        Ok(bilan)
+        Ok(r)
     })
     .await
+}
+
+/// [`placer_plusieurs`] dans une transaction ouverte, droits déjà vérifiés (import, D-027).
+pub(crate) async fn placer_plusieurs_dans(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    demandes: &[(InscriptionId, ClasseId)],
+) -> Result<Bilan, Erreur> {
+    // 1. Les classes : demandées et actuelles, verrouillées dans l'ordre.
+    let mut actuelles: BTreeMap<Uuid, Option<Uuid>> = BTreeMap::new();
+    for (i, _) in demandes {
+        let c = classe_actuelle(&mut *tx, ctx, *i).await?;
+        actuelles.insert(i.0, c);
+    }
+    let ids_classes: Vec<Uuid> = demandes
+        .iter()
+        .map(|(_, c)| c.0)
+        .chain(actuelles.values().flatten().copied())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let classes: BTreeMap<Uuid, ClasseLue> = sqlx::query!(
+        "SELECT c.id, c.nom, c.annee_scolaire_id, c.niveau_id, c.serie_id, s.capacite AS \"capacite?\"
+           FROM classe c LEFT JOIN salle s ON s.id = c.salle_id
+          WHERE c.id = ANY($1) AND c.ecole_id = $2 AND c.deleted_at IS NULL
+          ORDER BY c.id FOR UPDATE OF c",
+        &ids_classes,
+        ctx.ecole_id.0
+    )
+    .map(|r| {
+        (
+            r.id,
+            ClasseLue {
+                nom: r.nom,
+                annee_scolaire_id: r.annee_scolaire_id,
+                niveau_id: r.niveau_id,
+                serie_id: r.serie_id,
+                capacite: r.capacite,
+            },
+        )
+    })
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .collect();
+
+    // 2. Les inscriptions, verrouillées dans l'ordre.
+    let ids_inscriptions: Vec<Uuid> = actuelles.keys().copied().collect();
+    let inscriptions: BTreeMap<Uuid, InscriptionLue> = sqlx::query!(
+        r#"SELECT i.id, i.annee_scolaire_id, i.niveau_id, i.serie_id, i.classe_id, i.statut,
+                  EXISTS (SELECT 1 FROM tutelle t WHERE t.inscription_id = i.id
+                             AND t.contact_principal AND t.deleted_at IS NULL) AS "contact!"
+             FROM inscription i
+            WHERE i.id = ANY($1) AND i.ecole_id = $2 AND i.deleted_at IS NULL
+            ORDER BY i.id FOR UPDATE OF i"#,
+        &ids_inscriptions,
+        ctx.ecole_id.0
+    )
+    .map(|r| {
+        (
+            r.id,
+            InscriptionLue {
+                annee_scolaire_id: r.annee_scolaire_id,
+                niveau_id: r.niveau_id,
+                serie_id: r.serie_id,
+                classe_id: r.classe_id,
+                statut: r.statut,
+                contact: r.contact,
+            },
+        )
+    })
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .collect();
+
+    // D97 : un élève noté dans sa classe ne se déplace plus. Lu après les verrous, par une
+    // requête à part : une saisie de note attendue est alors visible.
+    let notees: BTreeSet<Uuid> = sqlx::query_scalar!(
+        "SELECT DISTINCT inscription_id FROM note WHERE inscription_id = ANY($1) AND deleted_at IS NULL",
+        &ids_inscriptions
+    )
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .collect();
+
+    // Déplacé entre la lecture et le verrou : sa classe actuelle est verrouillée à son tour
+    // (hors de l'ordre habituel ; un interblocage est rejoué).
+    let deplaces: BTreeSet<Uuid> = inscriptions
+        .iter()
+        .filter(|(id, i)| i.classe_id != actuelles.get(*id).copied().flatten())
+        .filter_map(|(_, i)| i.classe_id)
+        .filter(|c| !classes.contains_key(c))
+        .collect();
+    for c in deplaces {
+        verrouiller_classe(&mut *tx, c).await?;
+    }
+    for (id, i) in &inscriptions {
+        actuelles.insert(*id, i.classe_id);
+    }
+
+    // 3. Les années concernées, ouvertes, verrouillées en partage.
+    let mut annees: BTreeMap<Uuid, Result<(), Erreur>> = BTreeMap::new();
+    for a in classes
+        .values()
+        .map(|c| c.annee_scolaire_id)
+        .collect::<BTreeSet<_>>()
+    {
+        let ouverte = annee_ouverte(&mut *tx, ctx, a).await.map(|_| ());
+        annees.insert(a, ouverte);
+    }
+
+    // 4. Les contrôles, élève par élève.
+    let mut bilan = Bilan::default();
+    let mut acceptes: Vec<(Uuid, Uuid)> = Vec::new();
+    let mut vus: BTreeSet<Uuid> = BTreeSet::new();
+    for (i, c) in demandes {
+        let refus = |code: &'static str, message: &str| RefusPlacement {
+            inscription: *i,
+            code,
+            message: message.to_owned(),
+        };
+        let verdict = (|| {
+            if !vus.insert(i.0) {
+                return Err(refus(
+                    "DEMANDE_EN_DOUBLE",
+                    "Cet élève figure deux fois dans la demande.",
+                ));
+            }
+            let ins = inscriptions
+                .get(&i.0)
+                .ok_or_else(|| refus("INTROUVABLE", "Inscription introuvable."))?;
+            let classe = classes
+                .get(&c.0)
+                .ok_or_else(|| refus("INTROUVABLE", "Classe introuvable."))?;
+            if let Some(Err(e)) = annees.get(&classe.annee_scolaire_id) {
+                return Err(RefusPlacement {
+                    inscription: *i,
+                    code: if e.code() == "ANNEE_CLOTUREE" {
+                        "ANNEE_CLOTUREE"
+                    } else {
+                        "INTROUVABLE"
+                    },
+                    message: e.message_utilisateur(),
+                });
+            }
+            if ins.statut != StatutInscription::Inscrit.as_str() {
+                return Err(refus(
+                    "ELEVE_PARTI",
+                    "Cet élève a quitté l'école : il ne se place plus.",
+                ));
+            }
+            if ins.annee_scolaire_id != classe.annee_scolaire_id {
+                return Err(refus(
+                    "CLASSE_AUTRE_ANNEE",
+                    "Cette classe est celle d'une autre année.",
+                ));
+            }
+            if ins.niveau_id != classe.niveau_id {
+                return Err(refus(
+                    "CLASSE_AUTRE_NIVEAU",
+                    "Cette classe est d'un autre niveau que l'élève.",
+                ));
+            }
+            if ins.serie_id != classe.serie_id {
+                return Err(refus(
+                    "CLASSE_AUTRE_SERIE",
+                    "Cette classe est celle d'une autre série que l'élève.",
+                ));
+            }
+            if ins.classe_id == Some(c.0) {
+                return Err(refus(
+                    "DEJA_DANS_LA_CLASSE",
+                    "Cet élève est déjà dans cette classe.",
+                ));
+            }
+            if notees.contains(&i.0) {
+                return Err(refus(
+                    "INSCRIPTION_NOTEE",
+                    "Cet élève a déjà des notes dans sa classe : il ne se déplace plus, un changement de classe crée une nouvelle inscription.",
+                ));
+            }
+            if !ins.contact {
+                return Err(refus(
+                    "CONTACT_PRINCIPAL_MANQUANT",
+                    "Désigner le contact principal de l'élève avant de le placer dans une classe.",
+                ));
+            }
+            Ok(())
+        })();
+        match verdict {
+            Ok(()) => {
+                acceptes.push((i.0, c.0));
+                bilan.places.push(*i);
+            }
+            Err(r) => bilan.refus.push(r),
+        }
+    }
+
+    // 5. Les écritures : l'ordre de la demande fixe l'ordre de répartition (D88).
+    if !acceptes.is_empty() {
+        let (ids, cibles): (Vec<Uuid>, Vec<Uuid>) = acceptes.iter().copied().unzip();
+        let maintenant = sqlx::query_scalar!(r#"SELECT clock_timestamp() AS "t!""#)
+            .fetch_one(&mut *tx)
+            .await?;
+        sqlx::query!(
+            "UPDATE inscription i
+                SET classe_id = n.classe, suffixe_homonyme = NULL,
+                    reparti_le = $3::timestamptz + n.rang * interval '1 microsecond',
+                    modifie_par = $4, appareil_id = $5
+               FROM unnest($1::uuid[], $2::uuid[]) WITH ORDINALITY AS n (id, classe, rang)
+              WHERE i.id = n.id",
+            &ids,
+            &cibles,
+            maintenant,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    let touchees: BTreeSet<Uuid> = acceptes
+        .iter()
+        .flat_map(|(i, c)| [Some(*c), actuelles.get(i).copied().flatten()])
+        .flatten()
+        .collect();
+    for c in &touchees {
+        recalculer_suffixes(&mut *tx, ctx, *c).await?;
+    }
+
+    // 6. Les salles trop petites.
+    for c in acceptes.iter().map(|(_, c)| *c).collect::<BTreeSet<_>>() {
+        let classe = &classes[&c];
+        if let Some(places) = classe.capacite {
+            let effectif = sqlx::query_scalar!(
+                r#"SELECT count(*) AS "n!" FROM inscription
+                    WHERE classe_id = $1 AND statut = 'inscrit' AND deleted_at IS NULL"#,
+                c
+            )
+            .fetch_one(&mut *tx)
+            .await?;
+            if effectif > i64::from(places) {
+                bilan.avertissements.push(Avertissement {
+                    code: "SALLE_TROP_PETITE",
+                    message: format!(
+                        "La classe {} a {effectif} élèves pour une salle de {places} places.",
+                        classe.nom
+                    ),
+                });
+            }
+        }
+    }
+    Ok(bilan)
 }
 
 /// Place un élève dans une classe. Renvoie les avertissements (salle trop petite).
