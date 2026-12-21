@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE annee_scolaire\n                SET mode_appel = $3, delai_justification_jours = $4, seuil_alerte_absences = $5,\n                    afficher_absences_bulletin = $6, transmettre_absences_transfert = $7,\n                    modifie_par = $8, appareil_id = $9\n              WHERE id = $1 AND ecole_id = $2 RETURNING version",
+  "query": "UPDATE annee_scolaire\n                SET mode_appel = CASE WHEN $10 THEN $3 ELSE mode_appel END,\n                    delai_justification_jours = $4, seuil_alerte_absences = $5,\n                    afficher_absences_bulletin = $6, transmettre_absences_transfert = $7,\n                    modifie_par = $8, appareil_id = $9\n              WHERE id = $1 AND ecole_id = $2 RETURNING version",
   "describe": {
     "columns": [
       {
@@ -25,12 +25,13 @@
         "Bool",
         "Bool",
         "Uuid",
-        "Uuid"
+        "Uuid",
+        "Bool"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "9ac19d2023946726505962acef301921a09ac375fd001af881229e1b0e4877d3"
+  "hash": "6979827b57d9d3641fab14cfc44b3a04018689b85fd30639573b24b771776900"
 }

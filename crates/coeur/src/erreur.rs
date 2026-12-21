@@ -1118,12 +1118,6 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "Cet élève n'était pas inscrit ce jour-là : vérifier sa date d'entrée ou de départ.",
     ),
     exact(
-        "MODE_APPEL_FIGE",
-        Metier,
-        "MODE_APPEL_FIGE",
-        "Des absences sont déjà saisies cette année : le mode d'appel ne change plus, sinon les compteurs ne compteraient pas la même chose d'une période à l'autre.",
-    ),
-    exact(
         "INSCRIPTION_AVEC_ABSENCES",
         Metier,
         "INSCRIPTION_AVEC_ABSENCES",
@@ -1166,6 +1160,12 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "Un appel de cours porte sur une demi-journée, pas sur la journée entière.",
     ),
     exact(
+        "changement_mode_appel_depuis_unique",
+        Conflit,
+        "MODE_APPEL_EN_DOUBLE",
+        "Un changement du mode d'appel est déjà prévu à partir de ce jour.",
+    ),
+    exact(
         "appel_unique",
         Conflit,
         "APPEL_EN_DOUBLE",
@@ -1200,12 +1200,6 @@ pub const TRADUCTIONS: &[Traduction] = &[
         Validation,
         "ABSENCE_INCOHERENTE",
         "Une absence de cours porte sur une demi-journée, pas sur la journée entière.",
-    ),
-    exact(
-        "absence_confirmation_coherente",
-        Validation,
-        "ABSENCE_INCOHERENTE",
-        "Seule une absence de journée entière attend l'appel de fin.",
     ),
     exact(
         "absence_motif_requis",

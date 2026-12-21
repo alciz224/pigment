@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO changement_mode_appel (id, ecole_id, annee_scolaire_id, depuis,\n                                                        mode_appel, modifie_par, appareil_id)\n                     VALUES ($1, $2, $3, $4, $5, $6, $7)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "174add580fb3528c40d8efba2ae7e53b9d732569f2b9edd12e9d29a8ca1cfeac"
+}

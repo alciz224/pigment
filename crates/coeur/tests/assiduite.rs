@@ -6,10 +6,10 @@ use coeur::Famille;
 use coeur::annee::lecture::annees;
 use coeur::annee::{DemandeAnnee, ouvrir_annee};
 use coeur::assiduite::appel::{BilanAppel, DemandeAppel, LigneAppel, Quand, faire_l_appel};
-use coeur::assiduite::lecture::{appel_du_jour, classes_sans_appel, journees_a_confirmer};
+use coeur::assiduite::lecture::{appel_du_jour, classes_sans_appel};
 use coeur::assiduite::{
-    DemandeJourSansCours, ReglagesAssiduite, declarer_jour_sans_cours, regler_assiduite,
-    retirer_jour_sans_cours,
+    DemandeJourSansCours, ReglagesAssiduite, ReglagesEnregistres, declarer_jour_sans_cours,
+    regler_assiduite, retirer_jour_sans_cours,
 };
 use coeur::contexte::Contexte;
 use commun::notes::{Monde, code, preparer};
@@ -79,9 +79,9 @@ async fn faire(pool: &PgPool, ctx: &Contexte, q: Quand, d: &DemandeAppel) -> Bil
 }
 
 /// Les élèves signalés (type par inscription), lignes vivantes, ce jour-là.
-async fn signales(pool: &PgPool, jour: Date) -> Vec<(InscriptionId, String, bool)> {
-    sqlx::query_as::<_, (uuid::Uuid, String, bool)>(
-        "SELECT inscription_id, type, journee_confirmee FROM absence
+async fn signales(pool: &PgPool, jour: Date) -> Vec<(InscriptionId, String)> {
+    sqlx::query_as::<_, (uuid::Uuid, String)>(
+        "SELECT inscription_id, type FROM absence
           WHERE date = $1 AND deleted_at IS NULL ORDER BY inscription_id",
     )
     .bind(jour)
@@ -89,7 +89,7 @@ async fn signales(pool: &PgPool, jour: Date) -> Vec<(InscriptionId, String, bool
     .await
     .expect("absences")
     .into_iter()
-    .map(|(i, t, c)| (InscriptionId(i), t, c))
+    .map(|(i, t)| (InscriptionId(i), t))
     .collect()
 }
 
@@ -103,7 +103,11 @@ async fn version_annee(pool: &PgPool, m: &Monde) -> i64 {
         .version
 }
 
-async fn regler(pool: &PgPool, m: &Monde, mode: ModeAppel) -> Result<i64, coeur::Erreur> {
+async fn regler(
+    pool: &PgPool,
+    m: &Monde,
+    mode: ModeAppel,
+) -> Result<ReglagesEnregistres, coeur::Erreur> {
     let v = version_annee(pool, m).await;
     regler_assiduite(
         pool,
@@ -195,7 +199,7 @@ async fn appel_refait_est_l_etat_complet(pool: PgPool) {
     assert_eq!((b.signales, b.retires), (2, 1));
     let vus = signales(&pool, date!(2026 - 11 - 02)).await;
     assert_eq!(vus.len(), 2);
-    assert!(vus.iter().all(|(i, t, _)| *i != bah && t == "retard"));
+    assert!(vus.iter().all(|(i, t)| *i != bah && t == "retard"));
     assert_eq!(
         compter(
             &pool,
@@ -254,8 +258,7 @@ async fn appel_sans_absent_se_trace_et_classes_sans_appel(pool: PgPool) {
     let apres = classes_sans_appel(&pool, &m.ctx, m.annee, lundi)
         .await
         .expect("lecture");
-    assert_eq!(apres[0].manquants.len(), 1);
-    assert_eq!(apres[0].manquants[0].demi_journee, DemiJournee::ApresMidi);
+    assert_eq!(apres[0].manquants, [DemiJournee::ApresMidi]);
     // Le dimanche est un jour de repos : rien n'est attendu.
     let dimanche = classes_sans_appel(&pool, &m.ctx, m.annee, date!(2026 - 11 - 08))
         .await
@@ -546,10 +549,13 @@ async fn appel_plus_ancien_arrive_apres(pool: PgPool) {
 // --- Réglages et modes -------------------------------------------------------------------
 
 #[sqlx::test(migrations = false)]
-async fn mode_fige_et_reglages_reconduits(pool: PgPool) {
+async fn le_mode_change_en_cours_d_annee(pool: PgPool) {
     let m = preparer(&pool).await;
-    regler(&pool, &m, ModeAppel::Cours).await.expect("régler");
-    // Mode par cours : une demi-journée sans cours ne se fait plus.
+    let lundi = date!(2026 - 11 - 02);
+    let mardi = date!(2026 - 11 - 03);
+    // Sans appel encore : le mode vaut pour toute l'année.
+    let r = regler(&pool, &m, ModeAppel::Cours).await.expect("régler");
+    assert_eq!(r.mode_appel_depuis, None);
     let r = faire_l_appel(
         &pool,
         &m.ctx,
@@ -566,21 +572,86 @@ async fn mode_fige_et_reglages_reconduits(pool: PgPool) {
     )
     .await;
     assert_eq!(b.signales, 1);
-    // Une absence existe : le mode ne change plus (D58), même via la base.
+
+    // Après des appels, le nouveau mode vaut à partir du lendemain du dernier jour appelé ;
+    // lundi garde le sien (D-030).
+    let r = regler(&pool, &m, ModeAppel::DemiJournee)
+        .await
+        .expect("changer");
+    assert_eq!(r.mode_appel_depuis, Some(mardi));
+    let vue = |jour| appel_du_jour(&pool, &m.ctx, m.cm2a, jour);
+    assert_eq!(vue(lundi).await.expect("lundi").mode, ModeAppel::Cours);
     assert_eq!(
-        code(regler(&pool, &m, ModeAppel::DemiJournee).await),
-        "MODE_APPEL_FIGE"
+        vue(mardi).await.expect("mardi").mode,
+        ModeAppel::DemiJournee
     );
-    let e = refus(
+    let r = faire_l_appel(
         &pool,
-        "UPDATE annee_scolaire SET mode_appel = 'demi_journee'",
+        &m.ctx,
+        Quand::Rattrapage(lundi),
+        &appel(m.cm2a, DemiJournee::ApresMidi, vec![]),
     )
     .await;
-    assert_eq!(e.code(), "MODE_APPEL_FIGE");
-    // Le reste se règle encore.
-    regler(&pool, &m, ModeAppel::Cours)
+    assert_eq!(code(r), "MODE_APPEL_AUTRE");
+    faire(
+        &pool,
+        &m.ctx,
+        Quand::Rattrapage(lundi),
+        &cours(m.cm2a, m.maths, &[m.eleves[0], m.eleves[1]]),
+    )
+    .await;
+    let mardi_8h = Quand::Appareil {
+        fait_le: datetime!(2026-11-03 08:00 UTC),
+        ecart_secondes: None,
+    };
+    faire(
+        &pool,
+        &m.ctx,
+        mardi_8h,
+        &appel(m.cm2a, DemiJournee::Matin, vec![absent(m.eleves[2])]),
+    )
+    .await;
+    // La base refuse une absence de lundi sans cours : lundi reste en mode par cours.
+    let e = refus(
+        &pool,
+        "UPDATE absence SET attribution_id = NULL WHERE date = '2026-11-02'",
+    )
+    .await;
+    assert_eq!(e.code(), "MODE_APPEL_AUTRE");
+
+    // Changer d'avis avant le prochain appel remplace le changement prévu.
+    let r = regler(&pool, &m, ModeAppel::Journee)
         .await
-        .expect("même mode");
+        .expect("journée");
+    assert_eq!(r.mode_appel_depuis, Some(date!(2026 - 11 - 04)));
+    let r = regler(&pool, &m, ModeAppel::Journee).await.expect("même");
+    assert_eq!(r.mode_appel_depuis, None);
+    let r = regler(&pool, &m, ModeAppel::DemiJournee)
+        .await
+        .expect("retour");
+    assert_eq!(r.mode_appel_depuis, None);
+    assert_eq!(
+        compter(
+            &pool,
+            "SELECT count(*) FROM changement_mode_appel WHERE deleted_at IS NULL"
+        )
+        .await,
+        1
+    );
+    assert_eq!(
+        vue(date!(2026 - 11 - 04)).await.expect("mercredi").mode,
+        ModeAppel::DemiJournee
+    );
+    // Le mode de l'année reste celui du début.
+    assert_eq!(
+        compter(
+            &pool,
+            "SELECT count(*) FROM annee_scolaire WHERE mode_appel = 'cours'"
+        )
+        .await,
+        1
+    );
+
     // Version périmée.
     let r = regler_assiduite(
         &pool,
@@ -598,7 +669,7 @@ async fn mode_fige_et_reglages_reconduits(pool: PgPool) {
     .await;
     assert_eq!(code(r), "MODIFIEE_ENTRE_TEMPS");
 
-    // Reconduits à l'année suivante.
+    // L'année suivante reprend les réglages, et le dernier mode en vigueur.
     let suivante = ouvrir_annee(
         &pool,
         &m.ctx,
@@ -619,16 +690,16 @@ async fn mode_fige_et_reglages_reconduits(pool: PgPool) {
     .fetch_one(&pool)
     .await
     .expect("réglages");
-    assert_eq!(r, ("cours".into(), 5, Some(6), false));
+    assert_eq!(r, ("demi_journee".into(), 5, Some(6), false));
 }
 
 #[sqlx::test(migrations = false)]
-async fn mode_debut_et_fin_de_journee(pool: PgPool) {
+async fn appel_de_la_journee_une_ou_deux_fois(pool: PgPool) {
     let m = preparer(&pool).await;
     let [bah, camara, diallo] = [m.eleves[0], m.eleves[1], m.eleves[2]];
-    regler(&pool, &m, ModeAppel::DebutFinJournee)
-        .await
-        .expect("régler");
+    let lundi = date!(2026 - 11 - 02);
+    let mardi = date!(2026 - 11 - 03);
+    regler(&pool, &m, ModeAppel::Journee).await.expect("régler");
     let r = faire_l_appel(
         &pool,
         &m.ctx,
@@ -637,37 +708,30 @@ async fn mode_debut_et_fin_de_journee(pool: PgPool) {
     )
     .await;
     assert_eq!(code(r), "MODE_APPEL_AUTRE");
-    let r = faire_l_appel(
-        &pool,
-        &m.ctx,
-        a_8h(0),
-        &journee(m.cm2a, MomentAppel::Fin, &[bah]),
-    )
-    .await;
-    assert_eq!(code(r), "APPEL_DU_DEBUT_MANQUANT");
+    let attendu = |t: &[(InscriptionId, &str)]| {
+        let mut v: Vec<(InscriptionId, String)> =
+            t.iter().map(|(i, s)| (*i, s.to_string())).collect();
+        v.sort_by_key(|x| x.0.0);
+        v
+    };
 
-    // Début : Bah et Camara manquent ; lignes provisoires.
-    faire(
-        &pool,
-        &m.ctx,
-        a_8h(0),
-        &journee(m.cm2a, MomentAppel::Debut, &[bah, camara]),
-    )
-    .await;
-    let lundi = date!(2026 - 11 - 02);
-    assert!(
-        signales(&pool, lundi)
-            .await
-            .iter()
-            .all(|(_, t, c)| t == "absence" && !c)
+    // Une fois par jour : sans moment dit, c'est l'appel du début ; il est définitif.
+    let mut une_fois = journee(m.cm2a, MomentAppel::Debut, &[bah, camara]);
+    une_fois.moment = None;
+    faire(&pool, &m.ctx, a_8h(0), &une_fois).await;
+    assert_eq!(
+        signales(&pool, lundi).await,
+        attendu(&[(bah, "absence"), (camara, "absence")])
     );
-    let a_confirmer = journees_a_confirmer(&pool, &m.ctx, m.annee, date!(2026 - 11 - 03))
-        .await
-        .expect("lecture");
-    assert_eq!(a_confirmer.len(), 1);
-    assert_eq!(a_confirmer[0].absences, 2);
+    // Un seul appel suffit : la classe n'est pas « sans appel ».
+    assert!(
+        classes_sans_appel(&pool, &m.ctx, m.annee, lundi)
+            .await
+            .expect("lecture")
+            .is_empty()
+    );
 
-    // Fin : Bah toujours absente, Camara revenue, Diallo partie.
+    // Le second appel, facultatif, déduit retards et départs.
     let fin = Quand::Appareil {
         fait_le: datetime!(2026-11-02 16:30 UTC),
         ecart_secondes: None,
@@ -680,12 +744,6 @@ async fn mode_debut_et_fin_de_journee(pool: PgPool) {
     )
     .await;
     assert_eq!(b.signales, 3);
-    let attendu = |t: &[(InscriptionId, &str)]| {
-        let mut v: Vec<(InscriptionId, String, bool)> =
-            t.iter().map(|(i, s)| (*i, s.to_string(), true)).collect();
-        v.sort_by_key(|x| x.0.0);
-        v
-    };
     assert_eq!(
         signales(&pool, lundi).await,
         attendu(&[
@@ -694,15 +752,7 @@ async fn mode_debut_et_fin_de_journee(pool: PgPool) {
             (diallo, "depart_anticipe")
         ])
     );
-    assert!(
-        journees_a_confirmer(&pool, &m.ctx, m.annee, date!(2026 - 11 - 03))
-            .await
-            .expect("lecture")
-            .is_empty()
-    );
-
-    // Fin refaite : Camara manque aussi à la fin (absente au début : la journée entière),
-    // Diallo était là.
+    // Fin refaite : Camara manque aussi à la fin, Diallo était là.
     let fin2 = Quand::Appareil {
         fait_le: datetime!(2026-11-02 16:40 UTC),
         ecart_secondes: None,
@@ -719,25 +769,67 @@ async fn mode_debut_et_fin_de_journee(pool: PgPool) {
         signales(&pool, lundi).await,
         attendu(&[(bah, "absence"), (camara, "absence")])
     );
-    // Le début ne se refait plus après la fin.
-    let r = faire_l_appel(
+    // Le début se corrige même après la fin : Camara était là au début, elle est partie.
+    let b = faire(
         &pool,
         &m.ctx,
         a_8h(30),
-        &journee(m.cm2a, MomentAppel::Debut, &[]),
+        &journee(m.cm2a, MomentAppel::Debut, &[bah]),
     )
     .await;
-    assert_eq!(code(r), "APPEL_DE_FIN_FAIT");
+    assert_eq!(b.signales, 2);
+    assert_eq!(
+        signales(&pool, lundi).await,
+        attendu(&[(bah, "absence"), (camara, "depart_anticipe")])
+    );
+    // Encore corrigé : Diallo manquait aussi au début ; il était là à la fin (retard), et
+    // Camara reste partie (absente à la fin, relue dans son départ).
+    let b = faire(
+        &pool,
+        &m.ctx,
+        a_8h(40),
+        &journee(m.cm2a, MomentAppel::Debut, &[bah, diallo]),
+    )
+    .await;
+    assert_eq!((b.signales, b.retires), (3, 0));
+    let journee_lundi = attendu(&[
+        (bah, "absence"),
+        (camara, "depart_anticipe"),
+        (diallo, "retard"),
+    ]);
+    assert_eq!(signales(&pool, lundi).await, journee_lundi);
     // On n'y coche que des absents ; la ligne refusée de Bah garde son absence.
     let mut d = journee(m.cm2a, MomentAppel::Fin, &[camara]);
     d.manquants.push(ligne(bah, TypeAbsence::Retard, Some(5)));
     let b = faire(&pool, &m.ctx, fin2, &d).await;
     assert_eq!(b.refus[0].code, "TYPE_DEDUIT");
-    assert_eq!((b.signales, b.retires), (1, 0));
+    assert_eq!((b.signales, b.retires), (2, 0));
+    assert_eq!(signales(&pool, lundi).await, journee_lundi);
+
+    // Mardi, seul l'appel du soir est fait : ses absents le sont pour la journée.
+    let soir = Quand::Appareil {
+        fait_le: datetime!(2026-11-03 16:30 UTC),
+        ecart_secondes: None,
+    };
+    faire(
+        &pool,
+        &m.ctx,
+        soir,
+        &journee(m.cm2a, MomentAppel::Fin, &[diallo]),
+    )
+    .await;
     assert_eq!(
-        signales(&pool, lundi).await,
-        attendu(&[(bah, "absence"), (camara, "absence")])
+        signales(&pool, mardi).await,
+        attendu(&[(diallo, "absence")])
     );
+    // Refait seul : Diallo était là.
+    let b = faire(&pool, &m.ctx, soir, &journee(m.cm2a, MomentAppel::Fin, &[])).await;
+    assert_eq!((b.signales, b.retires), (0, 1));
+    // Mercredi sans appel : simple information, rien n'est bloqué.
+    let mercredi = classes_sans_appel(&pool, &m.ctx, m.annee, date!(2026 - 11 - 04))
+        .await
+        .expect("lecture");
+    assert_eq!(mercredi[0].manquants, [DemiJournee::Journee]);
 }
 
 // --- Droits ------------------------------------------------------------------------------
@@ -790,14 +882,18 @@ async fn qui_fait_l_appel(pool: PgPool) {
     appel_du_jour(&pool, &m.prof, m.cm2a, date!(2026 - 11 - 02))
         .await
         .expect("sa classe");
-    // En mode par cours : seulement son cours.
-    executer(&pool, "UPDATE absence SET deleted_at = now()").await;
-    regler(&pool, &m, ModeAppel::Cours).await.expect("régler");
-    faire(&pool, &m.prof, a_8h(0), &cours(m.cm2a, m.maths, &[bah])).await;
-    let r = faire_l_appel(&pool, &m.prof, a_8h(0), &cours(m.cm2a, m.francais, &[bah])).await;
+    // En mode par cours (dès mardi, lendemain du dernier appel) : seulement son cours.
+    let r = regler(&pool, &m, ModeAppel::Cours).await.expect("régler");
+    assert_eq!(r.mode_appel_depuis, Some(date!(2026 - 11 - 03)));
+    let mardi = Quand::Appareil {
+        fait_le: datetime!(2026-11-03 08:00 UTC),
+        ecart_secondes: None,
+    };
+    faire(&pool, &m.prof, mardi, &cours(m.cm2a, m.maths, &[bah])).await;
+    let r = faire_l_appel(&pool, &m.prof, mardi, &cours(m.cm2a, m.francais, &[bah])).await;
     assert_eq!(code(r), "PAS_SON_COURS");
     let secretaire = membre(&pool, &m.ctx, "622000888", "secretaire").await;
-    let r = faire_l_appel(&pool, &secretaire, a_8h(0), &cours(m.cm2a, m.maths, &[])).await;
+    let r = faire_l_appel(&pool, &secretaire, mardi, &cours(m.cm2a, m.maths, &[])).await;
     assert_eq!(r.expect_err("droit").famille(), Famille::Interdit);
 }
 

@@ -460,3 +460,28 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   du début gardée) ; les deux contre-épreuves échouent.
 - Parade : règle 43 (chaque contre-épreuve doit faire échouer un test) appliquée à **chaque
   branche** où la protection est répétée.
+
+### E-068 · 2026-12-21 · Rust · Fermeture qui rend une requête SQLx : durée de vie refusée
+- Symptôme : « lifetime may not live long enough » sur `|cx: &mut PgConnection| query!(…).fetch_one(cx)`.
+- Cause : le futur rendu emprunte la connexion au-delà de ce qu'une fermeture peut exprimer.
+- Correction : petite fonction `async fn mode_appel_du(cx: &mut PgConnection, …)`, réutilisée
+  par l'appel et les réglages.
+- Parade : une requête répétée devient une fonction `async` qui reçoit `&mut PgConnection`
+  (déjà la forme d'une étape réutilisable, skill `/tranche-service`).
+
+### E-069 · 2026-12-21 · Tests · Contre-épreuve sans effet sur la relecture de la fin
+- Symptôme : le début refait relisant la fin dans `absence` et `retard` (au lieu de
+  `absence` et `depart_anticipe`) laissait passer `appel_de_la_journee…`.
+- Cause : au moment de la correction, aucun élève n'était en retard ni parti : les deux
+  relectures donnaient le même ensemble.
+- Correction : seconde correction du début avec un élève en retard et un élève parti.
+- Parade : règle 43 ; un test de relecture met en jeu **chaque** valeur que la relecture trie.
+
+### E-070 · 2026-12-21 · Tests · Base annexe impossible à supprimer, de temps en temps
+- Symptôme : `une_restauration_ne_rend_rien_de_la_voisine` échoue une fois sur la série
+  complète : « permission denied to terminate process » sur `DROP DATABASE … WITH (FORCE)` ;
+  repassé seul, le test réussit.
+- Cause : un processus d'autovacuum (superutilisateur) connecté un instant à la base annexe ;
+  le rôle `school` ne peut pas le couper.
+- Correction : `Base::fermer` réessaie (10 fois, 200 ms) sur cette seule erreur.
+- Parade : un test qui supprime une base qu'il a créée tolère un processus système passager.

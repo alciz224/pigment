@@ -27,7 +27,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 |---|---|
 | `coeur/src/erreur.rs` (3) | Traduction exacte avant suffixe ; message technique sans détail ; familles et codes |
 | `synchro/tests/cloud.rs` (10) | Cloud **en service sur un port local**, école par HTTP : liaison puis montée complète, tables identiques, accusé noté, suite seule, référentiels descendus ; `lier_au_cloud` (permission, adresse, format de clé, saisie en majuscules) ; clé inconnue ou révoquée, jeton d'avant la révocation, sans jeton (401), **empreintes seules au cloud** ; clé empruntée par une autre école (refus du client et 403 du cloud), deuxième clé refusée, clé remplacée ; **coupure** (réponse perdue) sans doublon ni conflit ; **fichier USB** aller et retour, renvoyé, modifié, à contresens, clé révoquée ; **restauration** sur machine neuve (pages de 10, tables identiques, ancien serveur désactivé, `SRV2`, compteurs de matricule, directeur reconnecté, matricule suivant sans doublon, seul le nouveau remonte, seconde restauration refusée) ; rien de la voisine ; clé sans dépôt ; chaque table d'école porte `ecole_id` ; **aucune table locale journalisée** |
-| `coeur/tests/assiduite.rs` (13) | **Appel (T4 A1)** : appel refait = état complet (absent devenu présent retiré, retard ajouté, auteur et appareil) ; appel sans absent tracé, `classes_sans_appel` ; lignes refusées une à une (doublon, autre classe, hors inscription, minutes) **sans toucher au reste** ; décision prise gardée quand l'appel est refait ; **jours sans cours** (jour de repos, fermeture de l'école ou d'un cycle, demi-journée, absences concernées signalées) et leurs refus ; dates (heure de l'appareil, rattrapage au bureau, jour futur refusé, téléphone sans rattrapage) ; **appel plus ancien arrivé après refusé** ; mode figé dès la première absence, réglages reconduits ; mode début et fin de journée (retard et départ déduits, fin sans début, début après fin, journées à confirmer) et mode cours ; qui fait l'appel (surveillant partout, enseignant dans ses classes et ses cours) ; refus de la base ; **concurrence** : deux appels du même moment (6 tours, les deux issues observées) |
+| `coeur/tests/assiduite.rs` (13) | **Appel (T4 A1)** : appel refait = état complet (absent devenu présent retiré, retard ajouté, auteur et appareil) ; appel sans absent tracé, `classes_sans_appel` ; lignes refusées une à une (doublon, autre classe, hors inscription, minutes) **sans toucher au reste** ; décision prise gardée quand l'appel est refait ; **jours sans cours** (jour de repos, fermeture de l'école ou d'un cycle, demi-journée, absences concernées signalées) et leurs refus ; dates (heure de l'appareil, rattrapage au bureau, jour futur refusé, téléphone sans rattrapage) ; **appel plus ancien arrivé après refusé** ; **le mode change en cours d'année** (D-030 : à partir du lendemain du dernier jour appelé, lundi garde le sien y compris au rattrapage et en base, changement prévu remplacé, même mode sans effet, mode de l'année gardé, dernier mode reconduit) ; **appel de la journée une ou deux fois** (appel seul définitif, second appel qui déduit retards et départs, fin refaite, début corrigé après la fin, ligne refusée qui garde l'absence, appel du soir seul, jour sans appel simple information) et mode cours ; qui fait l'appel (surveillant partout, enseignant dans ses classes et ses cours) ; refus de la base ; **concurrence** : deux appels du même moment (6 tours, les deux issues observées) |
 | `domaine/assiduite` (3) | Moment d'appel selon le mode ; ligne vérifiée (type déduit, minutes de retard, heure de départ) ; journée déduite des appels du début et de la fin |
 | `synchro/tests/appareils.rs` (9) | **Appareils (Y3)** : inscription (droit, empreinte seule), session (clé inconnue ou mal formée, mot de passe, expirée, fermée), nouvelle clé (l'ancienne et ses sessions ne valent plus), appareil révoqué ; **horloge** notée (appareil, geste), au-delà de 5 min à régler ; **tirage selon le rôle** (direction : tout ; enseignant : sa classe, ses évaluations et notes, ni tuteurs, ni autre matière, ni autres comptes ; aucune empreinte de mot de passe, aucune table locale) ; **remise à zéro** quand le périmètre change, pas sinon ; **geste renvoyé** (même accusé, rien de plus), appliqué mais accusé perdu, envoyé deux fois en même temps (3 fois) ; **refus gardé**, refus partiel d'une saisie, **panne** à réessayer et file qui attend ; **conflit D38** (deux valeurs, consulter et trancher : droits, garder, appliquer sous l'identité de qui tranche, décision gardée, deux décisions simultanées 3 fois, l'auteur ne tranche pas) ; **routes HTTP** (heure exigée, 401 sans jeton ou session fermée, tirage, geste) ; **appel du matin saisi sur le téléphone** (date de l'appareil, écart noté, appel plus ancien refusé, autre classe refusée, rattrapage du surveillant, tirage de l'assiduité selon le rôle) |
 | `synchro/src/tirage.rs` (1) | Chaque table qui peut partir vers un appareil a son filtre (et aucune autre) |
@@ -108,7 +108,23 @@ ligne au chargement, deux tests de `referentiels.rs` **échouent**.
 - sans le refus `PAS_DE_COURS` du service : `pas_d_appel…` échoue ;
 - filtre d'assiduité du tirage toujours vrai : l'enseignant reçoit l'appel de l'autre classe
   (`l_appel_du_matin…` échoue) ;
-- sans le déclencheur qui fige le mode d'appel : `mode_fige…` échoue.
+- sans le déclencheur qui fige le mode d'appel : `mode_fige…` échoue (déclencheur retiré
+  ensuite par D-030).
+
+**Contre-épreuves des assouplissements D-030 (faites le 2026-12-21) :**
+- l'autre appel de la journée ignoré : le second appel ne déduit plus retards ni départs
+  (`appel_de_la_journee…` échoue) ;
+- le début refait relit la fin dans `absence` et `retard` au lieu de `absence` et
+  `depart_anticipe` : `appel_de_la_journee…` échoue (après E-069) ;
+- `mode_appel_du` qui ignore les changements : mardi garde le mode de lundi
+  (`le_mode_change…` échoue) ;
+- changement prévu pas remplacé : deux changements le même jour, refusés par la base ;
+- même mode redemandé qui recrée un changement : `le_mode_change…` échoue ;
+- mode de l'année écrasé par le changement : `le_mode_change…` échoue ;
+- la base qui contrôle le mode de l'année au lieu de celui du jour : l'appel de mardi est
+  refusé (`le_mode_change…` échoue) ;
+- non contre-éprouvé : un appel seul ne retire que des lignes `absence` (sans effet avant A2,
+  qui signalera des départs pendant la journée ; à éprouver avec A2).
 
 **Contre-épreuves de l'import des élèves (faites le 2026-12-21) :**
 - sans le retour au point de reprise : l'élève d'une ligne refusée reste (`une_ligne_refusee…` échoue) ;

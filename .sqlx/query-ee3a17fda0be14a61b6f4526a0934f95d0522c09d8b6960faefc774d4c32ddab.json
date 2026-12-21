@@ -1,0 +1,49 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH attendus AS (\n               SELECT c.id, c.nom, m.demi\n                 FROM classe c\n                 JOIN annee_scolaire a ON a.id = c.annee_scolaire_id\n                 JOIN (VALUES ('demi_journee', 'matin'),\n                              ('demi_journee', 'apres_midi'),\n                              ('cours', 'matin'),\n                              ('cours', 'apres_midi'),\n                              ('journee', 'journee')) AS m (mode, demi)\n                   ON m.mode = mode_appel_du(a.id, $3)\n                WHERE c.annee_scolaire_id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL\n                  AND $3 BETWEEN a.date_debut AND a.date_fin)\n           SELECT t.id AS \"id!\", t.nom AS \"nom!\", t.demi AS \"demi!\"\n             FROM attendus t\n            WHERE pas_de_cours(t.id, $3, t.demi) IS NULL\n              AND EXISTS (SELECT 1 FROM inscription i\n                           WHERE i.classe_id = t.id AND i.deleted_at IS NULL\n                             AND i.date_entree <= $3 AND (i.date_sortie IS NULL OR i.date_sortie >= $3))\n              AND NOT EXISTS (SELECT 1 FROM appel p\n                               WHERE p.classe_id = t.id AND p.date = $3 AND p.demi_journee = t.demi\n                                 AND p.deleted_at IS NULL)\n            ORDER BY t.nom, t.demi",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "demi!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "ee3a17fda0be14a61b6f4526a0934f95d0522c09d8b6960faefc774d4c32ddab"
+}

@@ -95,7 +95,8 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "attribution"
         | "ponderation"
         | "reouverture_periode"
-        | "jour_sans_cours" => Tous,
+        | "jour_sans_cours"
+        | "changement_mode_appel" => Tous,
         "utilisateur" => Compte,
         "affectation" => Affectation,
         "ajustement_permission" | "historique_droit" => Personnel,

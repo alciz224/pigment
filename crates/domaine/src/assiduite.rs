@@ -37,11 +37,11 @@ pub fn verifier_moment(
     moment: Option<MomentAppel>,
 ) -> Result<(), RefusScolarite> {
     match mode {
-        ModeAppel::DebutFinJournee => {
+        ModeAppel::Journee => {
             if demi != DemiJournee::Journee || cours_donne || moment.is_none() {
                 return Err(regle(
                     "MODE_APPEL_AUTRE",
-                    "Cette année, l'appel se fait au début et à la fin de la journée : dire lequel des deux, pour la journée entière.",
+                    "En ce moment, l'appel se fait pour la journée entière (un appel, et si l'école le veut un second en fin de journée).",
                 ));
             }
         }
@@ -72,13 +72,13 @@ pub fn verifier_ligne(
     minutes_retard: Option<i16>,
     heure_depart: Option<Time>,
 ) -> Result<(), RefusScolarite> {
-    if mode == ModeAppel::DebutFinJournee {
-        // L'application déduit retard et départ en comparant les deux appels (D59) : on ne
-        // signale que les absents, sans durée.
+    if mode == ModeAppel::Journee {
+        // Retard et départ se déduisent des deux appels quand les deux sont faits (D59) :
+        // on ne signale que les absents, sans durée.
         if genre != TypeAbsence::Absence || minutes_retard.is_some() || heure_depart.is_some() {
             return Err(refus(
                 "TYPE_DEDUIT",
-                "En début et fin de journée, on coche seulement les absents : retards et départs se déduisent des deux appels.",
+                "Dans l'appel de la journée, on coche seulement les absents : retards et départs se déduisent du second appel, s'il est fait.",
             ));
         }
         return Ok(());
@@ -114,7 +114,8 @@ pub fn verifier_ligne(
     Ok(())
 }
 
-/// Ce que les deux appels du mode début et fin disent d'un élève (D59).
+/// Ce que les deux appels de la journée disent d'un élève, quand les deux sont faits (D59).
+/// Un appel seul est définitif : ses absents le sont pour la journée (D-030).
 ///
 /// | Début | Fin | Situation |
 /// |---|---|---|
@@ -146,6 +147,12 @@ pub fn absent_au_debut(genre: TypeAbsence) -> bool {
     matches!(genre, TypeAbsence::Absence | TypeAbsence::Retard)
 }
 
+/// Ce qu'un appel de fin de journée a laissé : les lignes `absence` et `depart_anticipe`
+/// sont les élèves absents à la fin.
+pub fn absent_a_la_fin(genre: TypeAbsence) -> bool {
+    matches!(genre, TypeAbsence::Absence | TypeAbsence::DepartAnticipe)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -159,13 +166,9 @@ mod tests {
         assert!(verifier_moment(M::DemiJournee, Matin, true, None).is_err());
         assert!(verifier_moment(M::Cours, ApresMidi, true, None).is_ok());
         assert!(verifier_moment(M::Cours, ApresMidi, false, None).is_err());
-        assert!(
-            verifier_moment(M::DebutFinJournee, Journee, false, Some(MomentAppel::Fin)).is_ok()
-        );
-        assert!(verifier_moment(M::DebutFinJournee, Journee, false, None).is_err());
-        assert!(
-            verifier_moment(M::DebutFinJournee, Matin, false, Some(MomentAppel::Debut)).is_err()
-        );
+        assert!(verifier_moment(M::Journee, Journee, false, Some(MomentAppel::Fin)).is_ok());
+        assert!(verifier_moment(M::Journee, Journee, false, None).is_err());
+        assert!(verifier_moment(M::Journee, Matin, false, Some(MomentAppel::Debut)).is_err());
         let e = verifier_moment(M::Cours, Journee, true, None).expect_err("refus attendu");
         assert_eq!(e.code, "MODE_APPEL_AUTRE");
     }
@@ -202,7 +205,7 @@ mod tests {
                 .code,
             "HEURE_DEPART_INTERDITE"
         );
-        let j = ModeAppel::DebutFinJournee;
+        let j = ModeAppel::Journee;
         assert!(verifier_ligne(j, Absence, None, None).is_ok());
         assert_eq!(
             verifier_ligne(j, Retard, Some(5), None)
@@ -228,5 +231,7 @@ mod tests {
         assert!(deduire_la_journee::<u8>(&BTreeSet::new(), &BTreeSet::new()).is_empty());
         assert!(absent_au_debut(TypeAbsence::Retard));
         assert!(!absent_au_debut(TypeAbsence::DepartAnticipe));
+        assert!(absent_a_la_fin(TypeAbsence::DepartAnticipe));
+        assert!(!absent_a_la_fin(TypeAbsence::Retard));
     }
 }

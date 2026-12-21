@@ -39,15 +39,39 @@ pub struct ReglagesAssiduite {
     pub transmettre_absences_transfert: bool,
 }
 
-/// Règle l'assiduité de l'année ; renvoie la nouvelle version. Le mode d'appel ne change plus
-/// dès la première absence de l'année (BD, `MODE_APPEL_FIGE`).
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ReglagesEnregistres {
+    /// La nouvelle version de l'année.
+    pub version: i64,
+    /// Le jour d'où vaut le nouveau mode d'appel, quand il a changé après des appels ; vide :
+    /// toute l'année (aucun appel encore) ou mode inchangé.
+    pub mode_appel_depuis: Option<Date>,
+}
+
+/// Le mode d'appel en vigueur un jour donné (D-030).
+pub(crate) async fn mode_appel_du(
+    cx: &mut PgConnection,
+    annee: AnneeScolaireId,
+    jour: Date,
+) -> Result<ModeAppel, Erreur> {
+    Ok(
+        sqlx::query_scalar!(r#"SELECT mode_appel_du($1, $2) AS "mode!""#, annee.0, jour)
+            .fetch_one(cx)
+            .await?
+            .parse()?,
+    )
+}
+
+/// Règle l'assiduité de l'année. Le mode d'appel peut changer en cours d'année (D-030) : sans
+/// appel encore, il vaut pour toute l'année ; sinon à partir du lendemain du dernier jour
+/// appelé, et les jours déjà appelés gardent le leur.
 pub async fn regler_assiduite(
     pool: &PgPool,
     ctx: &Contexte,
     annee: AnneeScolaireId,
     version: i64,
     r: &ReglagesAssiduite,
-) -> Result<i64, Erreur> {
+) -> Result<ReglagesEnregistres, Erreur> {
     if r.delai_justification_jours < 0 {
         return Err(Erreur::validation(
             "VALEUR_NON_POSITIVE",
@@ -83,9 +107,56 @@ pub async fn regler_assiduite(
         if a.version != version {
             return Err(Erreur::modifiee_entre_temps());
         }
+        let dernier: Option<Date> = sqlx::query_scalar!(
+            "SELECT max(date) AS dernier FROM (
+                 SELECT date FROM appel WHERE annee_scolaire_id = $1 AND deleted_at IS NULL
+                 UNION ALL
+                 SELECT date FROM absence WHERE annee_scolaire_id = $1 AND deleted_at IS NULL) j",
+            annee.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        let mut depuis = None;
+        if let Some(jour) = dernier {
+            let lendemain = jour.next_day().ok_or(Erreur::Introuvable { entite: "date" })?;
+            let mut mode = mode_appel_du(&mut tx, annee, lendemain).await?;
+            if mode != r.mode_appel {
+                // Un changement prévu à partir de ce jour, jamais utilisé, est remplacé.
+                sqlx::query!(
+                    "UPDATE changement_mode_appel SET deleted_at = now(), modifie_par = $3, appareil_id = $4
+                      WHERE annee_scolaire_id = $1 AND depuis >= $2 AND deleted_at IS NULL",
+                    annee.0,
+                    lendemain,
+                    ctx.utilisateur_id.0,
+                    ctx.appareil_id.0
+                )
+                .execute(&mut *tx)
+                .await?;
+                mode = mode_appel_du(&mut tx, annee, lendemain).await?;
+            }
+            if mode != r.mode_appel {
+                sqlx::query!(
+                    "INSERT INTO changement_mode_appel (id, ecole_id, annee_scolaire_id, depuis,
+                                                        mode_appel, modifie_par, appareil_id)
+                     VALUES ($1, $2, $3, $4, $5, $6, $7)",
+                    Uuid::now_v7(),
+                    ctx.ecole_id.0,
+                    annee.0,
+                    lendemain,
+                    r.mode_appel.as_str(),
+                    ctx.utilisateur_id.0,
+                    ctx.appareil_id.0
+                )
+                .execute(&mut *tx)
+                .await?;
+                depuis = Some(lendemain);
+            }
+        }
+        // Sans appel encore, le mode de l'année entière change ; sinon il reste celui du début.
         let nouvelle = sqlx::query_scalar!(
             "UPDATE annee_scolaire
-                SET mode_appel = $3, delai_justification_jours = $4, seuil_alerte_absences = $5,
+                SET mode_appel = CASE WHEN $10 THEN $3 ELSE mode_appel END,
+                    delai_justification_jours = $4, seuil_alerte_absences = $5,
                     afficher_absences_bulletin = $6, transmettre_absences_transfert = $7,
                     modifie_par = $8, appareil_id = $9
               WHERE id = $1 AND ecole_id = $2 RETURNING version",
@@ -97,12 +168,16 @@ pub async fn regler_assiduite(
             r.afficher_absences_bulletin,
             r.transmettre_absences_transfert,
             ctx.utilisateur_id.0,
-            ctx.appareil_id.0
+            ctx.appareil_id.0,
+            dernier.is_none()
         )
         .fetch_one(&mut *tx)
         .await?;
         tx.commit().await?;
-        Ok(nouvelle)
+        Ok(ReglagesEnregistres {
+            version: nouvelle,
+            mode_appel_depuis: depuis,
+        })
     })
     .await
 }

@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO absence (id, ecole_id, annee_scolaire_id, classe_id, inscription_id,\n                                              date, demi_journee, attribution_id, type, minutes_retard,\n                                              heure_depart, commentaire,\n                                              signalee_par, modifie_par, appareil_id)\n                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $14)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Text",
+        "Uuid",
+        "Text",
+        "Int2",
+        "Time",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0a3af795b7b1371651573a3a3df5982b8c957b79e18c77cdae1eb8b6f0283506"
+}

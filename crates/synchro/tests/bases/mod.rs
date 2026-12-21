@@ -72,13 +72,26 @@ impl Base {
         }
     }
 
+    /// Un nettoyage automatique de PostgreSQL (autovacuum, compte superutilisateur) peut être
+    /// connecté un instant à la base : le rôle de test ne peut pas le couper, on réessaie
+    /// (E-070).
     pub async fn fermer(self) {
         self.pool.close().await;
-        executer(
-            &self.admin,
-            &format!("DROP DATABASE {} WITH (FORCE)", self.nom),
-        )
-        .await;
+        let sql = format!("DROP DATABASE {} WITH (FORCE)", self.nom);
+        for essai in 1..=10 {
+            match sqlx::query(sqlx::AssertSqlSafe(sql.clone()))
+                .execute(&self.admin)
+                .await
+            {
+                Ok(_) => return,
+                Err(e)
+                    if essai < 10 && e.to_string().contains("permission denied to terminate") =>
+                {
+                    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                }
+                Err(e) => panic!("{sql} : {e}"),
+            }
+        }
     }
 }
 

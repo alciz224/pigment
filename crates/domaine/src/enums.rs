@@ -131,9 +131,10 @@ enumeration!(
 );
 
 enumeration!(
-    /// D49, D59 : choisi par la direction pour l'année, figé dès la première absence.
+    /// D49, D59 : choisi par la direction ; il peut changer en cours d'année (D-030).
+    /// `Journee` : un appel par jour, un second en fin de journée facultatif.
     ModeAppel, "mode d'appel", "annee_scolaire.mode_appel" {
-        DemiJournee => "demi_journee", Cours => "cours", DebutFinJournee => "debut_fin_journee",
+        DemiJournee => "demi_journee", Cours => "cours", Journee => "journee",
     }
 );
 

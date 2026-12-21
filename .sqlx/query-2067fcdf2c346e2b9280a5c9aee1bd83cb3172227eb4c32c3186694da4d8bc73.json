@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT mode_appel_du(c.annee_scolaire_id, $4) AS \"mode_appel!\",\n                  EXISTS (SELECT 1 FROM attribution t JOIN enseignant e ON e.id = t.enseignant_id\n                           WHERE t.classe_id = c.id AND e.utilisateur_id = $3\n                             AND t.deleted_at IS NULL AND e.deleted_at IS NULL) AS \"enseigne!\"\n             FROM classe c\n            WHERE c.id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "mode_appel!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "enseigne!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "2067fcdf2c346e2b9280a5c9aee1bd83cb3172227eb4c32c3186694da4d8bc73"
+}

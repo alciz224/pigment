@@ -8,18 +8,24 @@
 //!
 //! Deux appels du même moment arrivés dans le désordre : le plus récent selon l'heure de
 //! l'appareil l'emporte ; un plus ancien qui arrive ensuite est refusé (D-028, point 3).
+//!
+//! Souplesse (D-030) : aucun appel n'est obligatoire. En mode « journée », un appel seul est
+//! définitif ; le second, s'il est fait, dans n'importe quel ordre et refait autant qu'il le
+//! faut, permet de déduire retards et départs. Le mode est celui du jour appelé.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use domaine::assiduite::{absent_au_debut, deduire_la_journee, verifier_ligne, verifier_moment};
+use domaine::assiduite::{
+    absent_a_la_fin, absent_au_debut, deduire_la_journee, verifier_ligne, verifier_moment,
+};
 use domaine::enums::{DemiJournee, ModeAppel, MomentAppel, StatutAbsence, TypeAbsence};
 use domaine::evaluation::inscrit_a_la_date;
-use domaine::id::{AppelId, AttributionId, ClasseId, InscriptionId};
+use domaine::id::{AnneeScolaireId, AppelId, AttributionId, ClasseId, InscriptionId};
 use sqlx::{PgConnection, PgPool};
 use time::{Date, OffsetDateTime, Time, UtcOffset};
 use uuid::Uuid;
 
-use super::date_fr;
+use super::{date_fr, mode_appel_du};
 use crate::Erreur;
 use crate::acces::droits;
 use crate::annee::annee_ouverte;
@@ -66,7 +72,7 @@ pub struct DemandeAppel {
     /// En mode par cours : le cours appelé.
     #[serde(default)]
     pub attribution: Option<AttributionId>,
-    /// En mode début et fin de journée : lequel des deux appels.
+    /// En mode journée : lequel des deux appels ; vide = celui du début.
     #[serde(default)]
     pub moment: Option<MomentAppel>,
     pub manquants: Vec<LigneAppel>,
@@ -189,9 +195,8 @@ pub async fn faire_l_appel(
     rejouer!(async {
         let mut tx = pool.begin().await?;
         let c = sqlx::query!(
-            "SELECT c.annee_scolaire_id, a.mode_appel FROM classe c
-               JOIN annee_scolaire a ON a.id = c.annee_scolaire_id
-              WHERE c.id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL",
+            "SELECT annee_scolaire_id FROM classe
+              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
             d.classe.0,
             ctx.ecole_id.0
         )
@@ -202,8 +207,20 @@ pub async fn faire_l_appel(
         let partout = exiger_droit(&mut tx, ctx, d.classe.0, attribution).await?;
         // L'année en partage : son mode ne change pas pendant l'appel.
         let annee = annee_ouverte(&mut tx, ctx, c.annee_scolaire_id).await?;
-        let mode: ModeAppel = c.mode_appel.parse()?;
-        verifier_moment(mode, d.demi_journee, attribution.is_some(), d.moment)?;
+        let (date, fait_le, ecart) = dater(quand, partout)?;
+        if date < annee.debut || date > annee.fin {
+            return Err(Erreur::validation(
+                "HORS_ANNEE",
+                "Cette date ne tombe pas dans l'année scolaire.",
+            ));
+        }
+        // Le mode en vigueur ce jour-là (D-030).
+        let mode = mode_appel_du(&mut tx, AnneeScolaireId(c.annee_scolaire_id), date).await?;
+        let moment_appele = match mode {
+            ModeAppel::Journee => Some(d.moment.unwrap_or(MomentAppel::Debut)),
+            _ => d.moment,
+        };
+        verifier_moment(mode, d.demi_journee, attribution.is_some(), moment_appele)?;
         if let Some(a) = attribution {
             let de_la_classe = sqlx::query_scalar!(
                 r#"SELECT EXISTS (SELECT 1 FROM attribution
@@ -219,13 +236,6 @@ pub async fn faire_l_appel(
                     "Ce cours n'est pas celui de cette classe.",
                 ));
             }
-        }
-        let (date, fait_le, ecart) = dater(quand, partout)?;
-        if date < annee.debut || date > annee.fin {
-            return Err(Erreur::validation(
-                "HORS_ANNEE",
-                "Cette date ne tombe pas dans l'année scolaire.",
-            ));
         }
         let demi = d.demi_journee.as_str();
         let ferme: Option<String> = sqlx::query_scalar!(
@@ -243,8 +253,8 @@ pub async fn faire_l_appel(
             ));
         }
 
-        // Un seul appel à la fois pour ce moment ; en début et fin, les deux appels de la
-        // journée se suivent (celui de fin lit ce que celui du début a laissé).
+        // Un seul appel à la fois pour ce moment ; en mode journée, les deux appels du jour se
+        // suivent (chacun lit ce que l'autre a laissé).
         let cle = format!(
             "appel:{}:{date}:{demi}:{}",
             d.classe.0,
@@ -253,7 +263,7 @@ pub async fn faire_l_appel(
         sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", cle)
             .execute(&mut *tx)
             .await?;
-        let moment = d.moment.map(|m| m.as_str());
+        let moment = moment_appele.map(|m| m.as_str());
         let traces = sqlx::query!(
             "SELECT id, moment, fait_le FROM appel
               WHERE classe_id = $1 AND date = $2 AND demi_journee = $3
@@ -275,23 +285,14 @@ pub async fn faire_l_appel(
                 "Un appel plus récent de ce moment est déjà arrivé : celui-ci, fait avant, ne le remplace pas.",
             ));
         }
-        let fin_faite = traces.iter().any(|t| t.moment.as_deref() == Some("fin"));
-        let debut_fait = traces.iter().any(|t| t.moment.as_deref() == Some("debut"));
-        match d.moment {
-            Some(MomentAppel::Debut) if fin_faite => {
-                return Err(Erreur::metier(
-                    "APPEL_DE_FIN_FAIT",
-                    "L'appel de fin de journée est déjà fait : c'est lui qui a tranché retards et départs. Corriger l'appel de fin.",
-                ));
-            }
-            Some(MomentAppel::Fin) if !debut_fait => {
-                return Err(Erreur::metier(
-                    "APPEL_DU_DEBUT_MANQUANT",
-                    "L'appel du début de journée n'est pas fait : sans lui, un absent du soir ne se distingue pas d'un élève parti avant la fin.",
-                ));
-            }
-            _ => {}
-        }
+        // L'autre appel de la journée est-il fait ?
+        let autre_fait = moment_appele.is_some_and(|m| {
+            let autre = match m {
+                MomentAppel::Debut => "fin",
+                MomentAppel::Fin => "debut",
+            };
+            traces.iter().any(|t| t.moment.as_deref() == Some(autre))
+        });
 
         // Les élèves de la classe, en partage : un changement de classe attend l'appel.
         let inscriptions: BTreeMap<Uuid, (Date, Option<Date>)> = sqlx::query!(
@@ -395,30 +396,43 @@ pub async fn faire_l_appel(
             .collect();
 
         // Ce qui sera écrit, et ce qui partira, selon le moment.
-        let confirmee = d.moment != Some(MomentAppel::Debut);
-        let (cibles, a_retirer): (BTreeMap<Uuid, Cible>, Vec<Uuid>) = match d.moment {
-            None | Some(MomentAppel::Debut) => {
+        let (cibles, a_retirer): (BTreeMap<Uuid, Cible>, Vec<Uuid>) = match moment_appele {
+            None => {
                 let retirer = existantes
                     .iter()
-                    .filter(|(i, e)| {
-                        !signales.contains_key(i)
-                            && !refuses.contains(i)
-                            // Un départ signalé pendant la journée n'est pas un absent du début.
-                            && (d.moment.is_none() || e.genre == TypeAbsence::Absence)
-                    })
+                    .filter(|(i, _)| !signales.contains_key(i) && !refuses.contains(i))
                     .map(|(_, e)| e.id)
                     .collect();
                 (signales, retirer)
             }
-            Some(MomentAppel::Fin) => {
-                let debut: BTreeSet<Uuid> = existantes
-                    .iter()
-                    .filter(|(i, e)| absent_au_debut(e.genre) && !refuses.contains(i))
-                    .map(|(i, _)| *i)
-                    .collect();
-                let fin: BTreeSet<Uuid> = signales.keys().copied().collect();
+            Some(m) => {
+                let appeles: BTreeSet<Uuid> = signales.keys().copied().collect();
+                let journee = if autre_fait {
+                    // Les deux appels sont faits : l'autre se relit dans ce qu'il a laissé.
+                    let laisses: BTreeSet<Uuid> = existantes
+                        .iter()
+                        .filter(|(i, e)| {
+                            !refuses.contains(i)
+                                && match m {
+                                    MomentAppel::Debut => absent_a_la_fin(e.genre),
+                                    MomentAppel::Fin => absent_au_debut(e.genre),
+                                }
+                        })
+                        .map(|(i, _)| *i)
+                        .collect();
+                    match m {
+                        MomentAppel::Debut => deduire_la_journee(&appeles, &laisses),
+                        MomentAppel::Fin => deduire_la_journee(&laisses, &appeles),
+                    }
+                } else {
+                    // Un appel seul est définitif : ses absents le sont pour la journée.
+                    appeles
+                        .iter()
+                        .map(|i| (*i, TypeAbsence::Absence))
+                        .collect()
+                };
                 let mut cibles = BTreeMap::new();
-                for (i, genre) in deduire_la_journee(&debut, &fin) {
+                for (i, genre) in journee {
                     let commentaire = signales.get_mut(&i).and_then(|c| c.commentaire.take());
                     cibles.insert(
                         i,
@@ -432,7 +446,13 @@ pub async fn faire_l_appel(
                 }
                 let retirer = existantes
                     .iter()
-                    .filter(|(i, _)| !cibles.contains_key(i) && !refuses.contains(i))
+                    .filter(|(i, e)| {
+                        !cibles.contains_key(i)
+                            && !refuses.contains(i)
+                            // Seul, l'appel ne retire que ce qu'un appel seul a pu écrire : un
+                            // départ signalé pendant la journée reste.
+                            && (autre_fait || e.genre == TypeAbsence::Absence)
+                    })
                     .map(|(_, e)| e.id)
                     .collect();
                 (cibles, retirer)
@@ -447,15 +467,14 @@ pub async fn faire_l_appel(
                             SET type = $2, minutes_retard = $3,
                                 heure_depart = CASE WHEN $2 = 'depart_anticipe'
                                                     THEN coalesce($4, heure_depart) END,
-                                commentaire = coalesce($5, commentaire), journee_confirmee = $6,
-                                modifie_par = $7, appareil_id = $8
+                                commentaire = coalesce($5, commentaire),
+                                modifie_par = $6, appareil_id = $7
                           WHERE id = $1",
                         e.id,
                         cible.genre.as_str(),
                         cible.minutes_retard,
                         cible.heure_depart,
                         cible.commentaire,
-                        confirmee,
                         ctx.utilisateur_id.0,
                         ctx.appareil_id.0
                     )
@@ -466,9 +485,9 @@ pub async fn faire_l_appel(
                     sqlx::query!(
                         "INSERT INTO absence (id, ecole_id, annee_scolaire_id, classe_id, inscription_id,
                                               date, demi_journee, attribution_id, type, minutes_retard,
-                                              heure_depart, commentaire, journee_confirmee,
+                                              heure_depart, commentaire,
                                               signalee_par, modifie_par, appareil_id)
-                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14, $15)",
+                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $14)",
                         Uuid::now_v7(),
                         ctx.ecole_id.0,
                         c.annee_scolaire_id,
@@ -481,7 +500,6 @@ pub async fn faire_l_appel(
                         cible.minutes_retard,
                         cible.heure_depart,
                         cible.commentaire,
-                        confirmee,
                         ctx.utilisateur_id.0,
                         ctx.appareil_id.0
                     )

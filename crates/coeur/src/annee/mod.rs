@@ -128,7 +128,7 @@ pub async fn ouvrir_annee(
                                          afficher_absences_bulletin, transmettre_absences_transfert,
                                          modifie_par, appareil_id)
              SELECT $1, $2, $3, $4, $5, coalesce(p.jours_de_repos, '{7}'),
-                    coalesce(p.delai_abandon_jours, 30), coalesce(p.mode_appel, 'demi_journee'),
+                    coalesce(p.delai_abandon_jours, 30), coalesce(mode_appel_du(p.id, 'infinity'), 'demi_journee'),
                     coalesce(p.delai_justification_jours, 7), p.seuil_alerte_absences,
                     coalesce(p.afficher_absences_bulletin, true),
                     coalesce(p.transmettre_absences_transfert, true), $7, $8

@@ -121,6 +121,7 @@ pub const TABLES: &[Table] = &[
     // Assiduité (tranche T4)
     t("motif_absence", Nationale, Partout),
     t("jour_sans_cours", EcoleAnnee, Partout),
+    t("changement_mode_appel", EcoleAnnee, Partout),
     t("appel", EcoleAnnee, Partout),
     t("absence", EcoleAnnee, Partout),
 ];

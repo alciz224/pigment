@@ -418,7 +418,7 @@ l'application mobile n'est pas développée ici ; elle appellera ces services.
    `placer_plusieurs`) gagnent une forme « dans une transaction ouverte » ; les droits sont
    recalculés une fois pour tout l'import.
 
-## D-028 · 2026-12-21 · VALIDÉE (porteur du projet, 2026-12-21, points 1 à 7) — modèle de T4 (assiduité)
+## D-028 · 2026-12-21 · VALIDÉE (porteur du projet, 2026-12-21, points 1 à 7 ; assouplie par D-030) — modèle de T4 (assiduité)
 Détail : `DATA_MODEL.md` § 10. Règles reprises : D49 à D59, D97, D171, D172, D174 à D176.
 Points propres à ce projet :
 1. **Séances** (emploi du temps, M9) pas encore là : l'absence en mode `cours` désigne
@@ -446,6 +446,22 @@ Fonction `serde-human-readable` du crate `time` (déjà utilisé) activée dans 
 `Date` se sérialisent en « 2026-11-02 » au lieu de `[2026, 306]` (E-064). Pas de nouvelle
 dépendance : une fonction du même crate, nécessaire dès que des dates partent vers un
 téléphone (résultat des gestes, T4).
+
+## D-030 · 2026-12-21 · VALIDÉE (porteur du projet, 2026-12-21) — assiduité souple
+Le porteur du projet : chaque école guinéenne a ses habitudes d'appel (une fois par jour, deux
+fois, parfois pas d'appel du tout) ; le moteur ne doit pas être strict.
+1. Trois modes : `demi_journee`, `journee` (un appel ; un second en fin de journée facultatif,
+   qui permet de déduire retards et départs), `cours`. Le mode `debut_fin_journee` devient
+   `journee` **[ADAPTATION de D59]** : l'appel de fin n'est plus attendu ni signalé.
+2. Aucun appel n'est obligatoire : un jour sans appel n'est jamais une faute ; « classes sans
+   appel » est une information que la direction demande, pas une alerte. Un appel seul est
+   définitif (plus de « journée à confirmer »).
+3. Le mode change en cours d'année **[ÉCART à D58, signalé et accepté]** : il vaut à partir du
+   lendemain du dernier jour appelé ; les absences déjà notées gardent leur forme. Les
+   compteurs restent en demi-journées (D58), ce qui garde les totaux cohérents.
+4. L'appel du début se corrige même après celui de fin : la journée est recalculée.
+5. Gardé : un appel plus ancien arrivé après un plus récent est refusé (D-028 point 3).
+6. **[HYPOTHÈSE]** en appel unique, un absent compte pour la journée entière (2 demi-journées).
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

@@ -802,12 +802,20 @@ Référence : section 12 et `JourSansCours` (section 14) de `modele-donnees.md`,
 
 ### Sous-étape A1 — réglages, jours sans cours, appel
 
-#### `regler_assiduite(ctx, annee, version, reglages) -> version` — `annee.gerer`
+Assouplie le 2026-12-21 (D-030) : aucun appel n'est obligatoire, le mode « journée » prend
+un ou deux appels, le mode change en cours d'année.
+
+#### `regler_assiduite(ctx, annee, version, reglages) -> {version, mode_appel_depuis}` — `annee.gerer`
 - Mode d'appel, délai de justification (≥ 0, `VALEUR_NON_POSITIVE`), seuil d'alerte (vide ou
   > 0), impression au bulletin, envoi au transfert. Verrou optimiste sur l'année
   (`MODIFIEE_ENTRE_TEMPS`) ; année clôturée : `ANNEE_CLOTUREE`.
-- Le mode ne change plus dès la première absence de l'année : `MODE_APPEL_FIGE` (BD, D58).
-- Reconduits par `ouvrir_annee` depuis l'année précédente.
+- Mode d'appel : `demi_journee`, `journee` (un appel par jour, un second en fin de journée
+  facultatif) ou `cours`. Il change quand l'école le veut (D-030, **écart à D58**) : sans
+  appel encore dans l'année, pour toute l'année ; sinon à partir du lendemain du dernier jour
+  appelé (`changement_mode_appel`), rendu dans `mode_appel_depuis`. Les jours déjà appelés
+  gardent leur mode ; un changement prévu et pas encore utilisé est remplacé ; redemander le
+  mode en vigueur ne change rien.
+- Reconduits par `ouvrir_annee` depuis l'année précédente (le dernier mode en vigueur).
 
 #### `declarer_jour_sans_cours(ctx, annee, demande)`, `modifier_jour_sans_cours(ctx, id, version, demande)`, `retirer_jour_sans_cours(ctx, id, version)` — `jour_sans_cours.gerer`
 - Demande : dates (fin ≥ début, `DATES_INVERSEES` ; dans l'année, `JOUR_SANS_COURS_HORS_ANNEE`),
@@ -820,23 +828,25 @@ Référence : section 12 et `JourSansCours` (section 14) de `modele-donnees.md`,
 - `quand` : `Maintenant` (bureau), `Appareil {fait_le, ecart}` (geste rejoué : la date est celle
   de l'horloge de l'appareil, D174), `Rattrapage(date)` (bureau, `absence.saisir` seulement,
   jamais un jour futur : `DATE_FUTURE`) — D-028 point 4.
-- Demande : classe, demi-journée, cours (mode par cours), moment (`debut` | `fin`, mode début
-  et fin), élèves qui manquent (type, minutes de retard, heure de départ, commentaire).
+- Demande : classe, demi-journée, cours (mode par cours), moment (`debut` | `fin`, mode
+  journée ; vide = `debut`), élèves qui manquent (type, minutes de retard, heure de départ, commentaire).
 - Droits : `absence.saisir` partout ; `absence.saisir_siennes` dans une classe où l'on a un
   cours (`PAS_SA_CLASSE`), et en mode par cours pour son propre cours (`PAS_SON_COURS`).
 - Refus de tout l'appel : classe inconnue ; année clôturée ; moment qui n'est pas celui du
   mode (`MODE_APPEL_AUTRE`) ; cours d'une autre classe (`COURS_AUTRE_CLASSE`) ; date hors
   année (`HORS_ANNEE`) ; jour sans cours ou de repos (`PAS_DE_COURS`, avec le libellé) ; appel
-  plus récent du même moment déjà reçu (`APPEL_PLUS_RECENT`, D-028 point 3) ; appel du début
-  après celui de fin (`APPEL_DE_FIN_FAIT`) ; appel de fin sans appel du début
-  (`APPEL_DU_DEBUT_MANQUANT`).
+  plus récent du même moment déjà reçu (`APPEL_PLUS_RECENT`, D-028 point 3). Le mode est celui
+  du jour appelé.
 - Refus d'une ligne (le reste passe ; ce qui existe pour cet élève ne bouge pas) :
   `DEMANDE_EN_DOUBLE`, `ELEVE_AUTRE_CLASSE`, `ABSENCE_HORS_INSCRIPTION`,
   `MINUTES_RETARD_REQUISES`, `MINUTES_RETARD_INTERDITES`, `HEURE_DEPART_INTERDITE`,
-  `TYPE_DEDUIT` (mode début et fin : on ne coche que des absents).
+  `TYPE_DEDUIT` (mode journée : on ne coche que des absents).
 - Écritures : l'appel est l'état complet du moment ; un élève qui n'y figure plus voit sa
-  ligne retirée si elle est encore `non_justifiee`. Début de journée : absences non
-  confirmées ; fin : retard, absence de la journée, départ anticipé (D59). Trace `appel`
+  ligne retirée si elle est encore `non_justifiee`. Mode journée (D-030) : un appel seul, du
+  début ou de la fin, est définitif (ses absents le sont pour la journée) ; quand les deux
+  sont faits, dans n'importe quel ordre, chacun relit l'autre dans les lignes laissées et en
+  déduit retard, absence de la journée, départ anticipé (D59). Seul, un appel ne retire que
+  des lignes `absence` (un départ signalé dans la journée reste). Trace `appel`
   créée ou mise à jour (auteur, heure de l'appareil, heure du serveur, écart, signalés).
 - Verrous : année en partage ; verrou consultatif du moment (classe, date, demi-journée,
   cours) ; traces d'appel du moment ; inscriptions de la classe en partage ; absences du
@@ -847,17 +857,19 @@ Référence : section 12 et `JourSansCours` (section 14) de `modele-donnees.md`,
 - `appel_du_jour(ctx, classe, date)` : mode, demi-journées fermées (motif), appels faits (qui,
   heure de l'appareil, heure de réception, signalés), élèves signalés. Droits : `absence.saisir`
   ou `absence.justifier`, ou `absence.saisir_siennes` dans une classe où l'on enseigne.
-- `classes_sans_appel(ctx, annee, date)` : par classe ayant des élèves ce jour-là, les moments
-  sans appel, hors jours sans cours et de repos. **[HYPOTHÈSE]** en mode par cours, sans emploi
-  du temps : au moins un appel de cours par demi-journée.
-- `journees_a_confirmer(ctx, annee, avant)` : classes et dates dont l'appel de fin manque.
+- `classes_sans_appel(ctx, annee, date)` : simple information demandée par la direction,
+  jamais une alerte (D-030). Par classe ayant des élèves ce jour-là, hors jours sans cours et
+  de repos : les demi-journées sans appel (mode demi-journée), la journée sans aucun des deux
+  appels (mode journée), la demi-journée sans aucun appel de cours (mode par cours,
+  **[HYPOTHÈSE]**).
+- `journees_a_confirmer` : retirée (D-030 : un appel seul est définitif).
 
 #### Hypothèses et adaptations de A1
-- Points 1 à 5 de D-028 (validés). En plus **[HYPOTHÈSE]** : un appel de fin exige l'appel du
-  début ; l'appel du début ne se refait plus après celui de fin ; une ligne refusée ne retire
+- Points 1 à 5 de D-028 (validés), D-030 (validée). En plus **[HYPOTHÈSE]** : une ligne refusée ne retire
   pas la ligne existante de l'élève (la référence la retirait) ; un appel de fin refait
   relit les absents du début dans les lignes `absence` et `retard` (la référence ne relisait
-  que `absence`, ce qui changeait un absent de la journée en départ anticipé).
+  que `absence`, ce qui changeait un absent de la journée en départ anticipé) ; de même un
+  appel du début refait relit les absents de la fin dans `absence` et `depart_anticipe`.
 - **[ADAPTATION]** la classe est recopiée dans l'absence (clé composite vers le cours).
 - Horloge de l'appareil au-delà de 5 minutes : l'appel garde l'heure de l'appareil et l'écart
   mesuré est enregistré sur la trace, visible de la direction **[HYPOTHÈSE]**.

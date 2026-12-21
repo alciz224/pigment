@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO annee_scolaire (id, ecole_id, annee_id, date_debut, date_fin,\n                                         jours_de_repos, delai_abandon_jours, mode_appel,\n                                         delai_justification_jours, seuil_alerte_absences,\n                                         afficher_absences_bulletin, transmettre_absences_transfert,\n                                         modifie_par, appareil_id)\n             SELECT $1, $2, $3, $4, $5, coalesce(p.jours_de_repos, '{7}'),\n                    coalesce(p.delai_abandon_jours, 30), coalesce(mode_appel_du(p.id, 'infinity'), 'demi_journee'),\n                    coalesce(p.delai_justification_jours, 7), p.seuil_alerte_absences,\n                    coalesce(p.afficher_absences_bulletin, true),\n                    coalesce(p.transmettre_absences_transfert, true), $7, $8\n               FROM (VALUES (1)) AS v (x) LEFT JOIN annee_scolaire p ON p.id = $6",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "411bc1c5713a518c7eba73cf149c467c033394996893e74c488007545c550dc9"
+}

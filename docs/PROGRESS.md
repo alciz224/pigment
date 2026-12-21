@@ -294,6 +294,13 @@ c'est le premier module fait pour le téléphone, qui s'appuie sur les gestes de
 - Tests : 13 (cœur) + 3 (domaine) + 1 (téléphone) ; 248 au total, tous réussis ;
   contre-épreuves dans `TESTING.md`.
 
+## Fait (T4, assouplissements D-030) — compilé et testé le 2026-12-21
+- Migration `commun/20261222100000_assiduite_souple.sql` : mode `journee` (un ou deux appels),
+  `changement_mode_appel` et `mode_appel_du`, plus de mode figé ni de journée à confirmer.
+- `regler_assiduite` date le changement de mode (lendemain du dernier jour appelé) ;
+  `faire_l_appel` suit le mode du jour, accepte un appel seul, l'appel du soir sans celui du
+  matin, et la correction du matin après le soir ; `journees_a_confirmer` retirée.
+
 ## Décisions en attente
 Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).

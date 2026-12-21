@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.version, a.inscription_id, e.nom, e.prenom, a.demi_journee,\n                a.attribution_id, a.type, a.minutes_retard, a.heure_depart, a.statut,\n                a.journee_confirmee, a.commentaire\n           FROM absence a\n           JOIN inscription i ON i.id = a.inscription_id\n           JOIN eleve e ON e.id = i.eleve_id\n          WHERE a.classe_id = $1 AND a.date = $2 AND a.deleted_at IS NULL\n          ORDER BY e.nom_recherche, a.demi_journee, a.id",
+  "query": "SELECT a.id, a.version, a.inscription_id, e.nom, e.prenom, a.demi_journee,\n                a.attribution_id, a.type, a.minutes_retard, a.heure_depart, a.statut,\n                a.commentaire\n           FROM absence a\n           JOIN inscription i ON i.id = a.inscription_id\n           JOIN eleve e ON e.id = i.eleve_id\n          WHERE a.classe_id = $1 AND a.date = $2 AND a.deleted_at IS NULL\n          ORDER BY e.nom_recherche, a.demi_journee, a.id",
   "describe": {
     "columns": [
       {
@@ -126,17 +126,6 @@
       },
       {
         "ordinal": 11,
-        "name": "journee_confirmee",
-        "type_info": "Bool",
-        "origin": {
-          "Table": {
-            "table": "absence",
-            "name": "journee_confirmee"
-          }
-        }
-      },
-      {
-        "ordinal": 12,
         "name": "commentaire",
         "type_info": "Text",
         "origin": {
@@ -165,9 +154,8 @@
       true,
       true,
       false,
-      false,
       true
     ]
   },
-  "hash": "9891555b563e2d40c6c59576f9aa20513741a4f062612127451b1c83d9c56b3b"
+  "hash": "a9c499a59124acbb97f6aa1f97ff04b6f0ceb88cc196e65d32c568b282dc8ff4"
 }

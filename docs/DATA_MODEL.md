@@ -855,3 +855,13 @@ Modifiables avec `annee.gerer` ; reconduits à l'ouverture de l'année suivante.
   l'inscription, inscrit à la date, jour de cours), `inscription_garder_absences`,
   `attribution_garder_appels`, `jour_sans_cours_controler` (dans l'année).
 - `dispense` et `absence_enseignant` : avec A2.
+
+### Assouplissements (D-030, migration `commun/20261222100000_assiduite_souple.sql`)
+- `annee_scolaire.mode_appel` : `demi_journee` | `journee` | `cours` (`debut_fin_journee`
+  devient `journee`) ; c'est le mode du **début** de l'année. Déclencheur
+  `annee_scolaire_figer_mode` retiré (écart à D58).
+- `changement_mode_appel` (école + année) : `depuis` (premier jour du nouveau mode),
+  `mode_appel` ; un seul changement vivant par jour (`changement_mode_appel_depuis_unique`).
+- `mode_appel_du(annee, jour)` : le mode en vigueur ce jour-là ; `assiduite_controler_annee`
+  le consulte, si bien que la base refuse une absence qui ne suit pas le mode de son jour.
+- `absence.journee_confirmee` et sa contrainte retirées : un appel seul est définitif.
