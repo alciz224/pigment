@@ -469,6 +469,9 @@ l'import relit et rejuge le fichier reçu (c'est lui qui fait foi), puis écrit.
 - Résultat : inscrits, placés, ignorés, et un message par ligne laissée ou incomplète.
 
 #### Hypothèses de S4
+
+> **Validées par le porteur du projet le 2026-12-21.**
+
 Déjà inscrit = erreur ; même personne = une seule fiche de tuteur ; matricule de l'ancien
 fichier non repris ; sexe obligatoire **[ADAPTATION]** ; une transaction **[ADAPTATION]**.
 

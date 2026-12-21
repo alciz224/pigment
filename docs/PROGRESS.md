@@ -286,6 +286,6 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**T4 Assiduité** (phase 2 : modélisation de M7 à partir de la référence — appels, absences,
-retards, justifications, dispenses, jours sans cours ; saisie sur téléphone par les gestes de
-Y3) — sous réserve de l'accord du porteur du projet.
+**T4 Assiduité** : modèle rédigé (`DATA_MODEL.md` § 10, D-028 proposée), **en attente de
+validation** ; puis A1 (appel, absences, jours sans cours, geste téléphone) et A2
+(justifications, dispenses, enseignants, notes, compteurs).

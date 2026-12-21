@@ -724,3 +724,115 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
 - `etat_synchro.dernier_accuse` : ce que le partenaire a confirmé avoir reçu d'ici.
 - Les tables locales (`etat_synchro`, `conflit_sync`, `liaison_ecole`, `jeton_liaison`) ne sont
   pas journalisées (E-057).
+
+## 10. Tranche T4 — Assiduité (section 12 de la référence, et `JourSansCours` de la section 14)
+
+Principe (D49) : **on n'enregistre que ce qui manque** — aucune ligne « présent ». Une trace
+`appel` dit qu'un appel a été fait, même sans absent (D176). Les compteurs sont **toujours en
+demi-journées** (D58). Proposition : D-028 (à valider).
+
+### Paramètres ajoutés à `annee_scolaire` — D49, D51, D52, D56, D58, D59
+| Colonne | Type | Règle |
+|---|---|---|
+| `mode_appel` | text | `demi_journee` (défaut), `cours`, `debut_fin_journee` ; **figé dès la première absence de l'année** (CŒUR + DÉCL) |
+| `delai_justification_jours` | smallint | ≥ 0, défaut 7 |
+| `seuil_alerte_absences` | smallint | vide = pas d'alerte, sinon > 0 (demi-journées non justifiées dans une période) |
+| `afficher_absences_bulletin` | boolean | défaut vrai |
+| `transmettre_absences_transfert` | boolean | défaut vrai (servira au transfert, T7) |
+Modifiables avec `annee.gerer` ; reconduits à l'ouverture de l'année suivante.
+
+### `motif_absence` (nationale) — D50
+`code` unique (MALADIE, DECES_FAMILLE, CONVOCATION, RAISON_FAMILIALE, AUTRE), `libelle`,
+`actif`. Chargée depuis `referentiels/` comme les autres.
+
+### `jour_sans_cours` (école + année) — D171, D172, D175
+- `date_debut`, `date_fin` (≥ début, dans l'année), `demi_journee` (vide = journées entières,
+  sinon `matin` | `apres_midi`), `cycle_id` (vide = toute l'école ; sinon un cycle offert),
+  `motif` (`ferie`, `vacances`, `examen`, `evenement`, `empechement_politique`,
+  `empechement_naturel`, `autre`), `libelle` (obligatoire). Chevauchements permis.
+- **Couvre** une classe, une date, une demi-journée : date dans l'intervalle, cycle vide ou
+  celui du niveau de la classe, demi-journée vide ou la même. Un appel `journee` n'est couvert
+  que par une journée entière. Les **jours de repos** de l'année (`jours_de_repos`, D175) ont
+  le même effet.
+- Pas d'appel ni d'absence sur ce qui est couvert (refus `PAS_DE_COURS` avec le libellé).
+- **Déclaré après coup** (D172) : les absences de ces jours restent, mais **ne comptent plus**
+  (compteurs, alerte, bulletin) ; retirer la déclaration les fait compter de nouveau.
+- `jour_sans_cours.gerer` ; retirer = `deleted_at`. Envoyée aux téléphones (l'appel s'y fait
+  hors ligne).
+
+### `appel` (école + année) — D176, D174
+- `classe_id`, `date`, `demi_journee` (`matin`, `apres_midi`, `journee`), `attribution_id`
+  (mode `cours`, de la classe ; vide sinon), `moment` (`debut` | `fin` en mode
+  `debut_fin_journee` ; vide sinon), `fait_par` (l'auteur de la saisie, pas le compte qui
+  synchronise), `fait_le` (heure de l'appareil), `recu_le` (heure du serveur),
+  `ecart_horloge_secondes`, `signales` (≥ 0).
+- Unique `(classe, date, demi_journee, attribution, moment)`, vides compris (index partiels,
+  comme `programme.option`). Un appel refait **met la ligne à jour**.
+- Cohérence par CHECK : `journee` ⇔ `moment` renseigné ; `attribution` ⇒ ni `journee` ni `moment`.
+
+### `absence` (école + année) — D49, D50, D58, D59, D172
+| Colonne | Règle |
+|---|---|
+| `inscription_id` | inscription `inscrit`, **répartie**, inscrite à la date ; clé composite (école, année) |
+| `classe_id` | la classe de l'inscription au moment de l'appel (copie, pour la clé et l'attribution) |
+| `date`, `demi_journee` | `journee` seulement en mode `debut_fin_journee` |
+| `attribution_id` | obligatoire en mode `cours` (de la classe), vide sinon |
+| `type` | `absence`, `retard`, `depart_anticipe` |
+| `minutes_retard` | > 0 ; obligatoire pour un retard sauf en `debut_fin_journee` ; vide pour les autres types |
+| `heure_depart` | seulement pour un départ anticipé |
+| `statut` | `non_justifiee` (défaut), `en_attente`, `justifiee`, `refusee` |
+| `journee_confirmee` | défaut vrai ; faux après l'appel du début tant que celui de fin n'est pas fait |
+| `motif_absence_id` | obligatoire si `en_attente` ou `justifiee` |
+| `justificatif` | `certificat_medical`, `mot_tuteur`, `convocation`, `autre` ; obligatoire si `justifiee` |
+| `commentaire` | facultatif (un second événement sur la même clé y est noté) |
+| `signalee_par` | obligatoire |
+| `decidee_par`, `decidee_le` | obligatoires ensemble si `justifiee` ou `refusee`, vides sinon |
+- Unique `(inscription, date, demi_journee, attribution)`, vide compris (index partiels).
+- Tous ces liens sont garantis par CHECK et clés composites ; le mode et le jour sans cours
+  par CŒUR + DÉCL (déclencheur : `PAS_DE_COURS`, `MODE_APPEL_AUTRE`).
+- **Appel refait = état complet** de la demi-journée : un élève qui n'est plus signalé voit
+  sa ligne retirée (`deleted_at`), **sauf** si elle a déjà un statut autre que
+  `non_justifiee` (une décision prise reste).
+- Mode `debut_fin_journee` (D59) : l'appel du début crée des `absence` non confirmées ; celui
+  de fin les transforme (présent à la fin = `retard`, absent aux deux = `absence` qui compte
+  2 demi-journées, présent au début puis absent = `depart_anticipe`).
+- **Justifier** (D50, D51) : `absence.justifier` dans le délai, `absence.justifier_hors_delai`
+  au-delà ; **jamais** après la clôture de la période qui contient la date, sauf réouverture
+  en cours pour la classe. Une décision s'applique à **toutes les absences de l'élève ce
+  jour-là, du même type** (D58). Une absence ne redevient jamais `non_justifiee`.
+- Table ordinaire pour la synchronisation (pas sensible, D38).
+
+### `dispense` (école + année) — D54
+- `inscription_id`, `matiere_id` (au programme de la classe de l'inscription), `date_debut`,
+  `date_fin` (≥ début, dans les dates de l'inscription), `motif` (obligatoire), `justificatif`
+  (obligatoire), `accordee_par` (`dispense.gerer`).
+- Liée à l'inscription : après un changement de classe avec nouvelle inscription, il faut la
+  reconduire (le service le propose).
+
+### `absence_enseignant` (école + année) — D55
+- `enseignant_id` (de l'école), `date` (dans l'année), `demi_journee` (`matin` |
+  `apres_midi`), `type` (`absence` | `retard`), `minutes_retard` (> 0 si retard, vide sinon),
+  `statut`, `motif_absence_id` (obligatoire si `en_attente` ou `justifiee`), `commentaire`,
+  `saisie_par`, `decidee_par`, `decidee_le`. Unique `(enseignant, date, demi_journee)`.
+- `absence_enseignant.gerer` ; lisible avec ce droit, et par l'enseignant pour lui-même.
+- **Ne va pas aux téléphones des enseignants** (sauf les siennes) [HYPOTHÈSE].
+
+### Liens avec T1 et T2
+- **Notes** (D53, D54) : le refus « jusqu'à T4 » de D-021 est levé. `absent_justifie` exige
+  une absence ou un départ anticipé `justifiee` de l'élève (chaîne d'inscriptions) à la date
+  de l'évaluation ; `dispense` exige une dispense qui couvre la matière et la date (DÉCL). Les
+  requalifications sont **proposées**, jamais faites d'office (lecture `notes_a_requalifier`).
+- **Bulletin** (D56) : quatre compteurs figés à la clôture (`absences_justifiees`,
+  `absences_non_justifiees`, `retards`, `departs_anticipes`), sur la chaîne d'inscriptions et
+  les dates de la période, sans les jours sans cours. Bulletins générés avant T4 : vides.
+- **Répartition** (D97) : refaire la répartition d'un élève qui a une absence en mode
+  `cours` est refusé (l'absence désigne un cours de l'ancienne classe) ; dans les autres
+  modes, l'absence suit l'inscription.
+
+### Découpage proposé
+- **A1** : paramètres de l'année, motifs, jours sans cours, `appel`, `absence` ; services
+  `regler_assiduite`, `gerer_jour_sans_cours`, `faire_l_appel` (demi-journée et cours),
+  `appel_de_la_journee` (début et fin) ; geste téléphone `faire_l_appel` (Y3) ; lectures
+  `appel_de_la_classe`, `classes_sans_appel`, `journees_a_confirmer`.
+- **A2** : justifications, départ anticipé signalé en journée, dispenses, absences des
+  enseignants, notes appuyées (D53, D54), compteurs au bulletin, élèves au-dessus du seuil.

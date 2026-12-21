@@ -401,7 +401,7 @@ l'application mobile n'est pas développée ici ; elle appellera ces services.
    noté sur l'appareil et sur chaque geste ; au-delà de **5 minutes** **[HYPOTHÈSE]**, la
    réponse demande de régler l'heure.
 
-## D-027 · 2026-12-21 · PRISE (choix techniques ; règles métier : Q5, référence P7) — import des élèves
+## D-027 · 2026-12-21 · VALIDÉE (porteur du projet, 2026-12-21 ; choix techniques ; règles métier : Q5, référence P7) — import des élèves
 1. **Dépendances** (crate `coeur`) :
    - `calamine` 0.40 : lecture des classeurs `.xlsx` en Rust pur (pas de LibreOffice, pas de
      compilateur C), dates d'Excel comprises ;
@@ -417,6 +417,29 @@ l'application mobile n'est pas développée ici ; elle appellera ces services.
 4. Les services d'écriture réutilisés (`inscrire`, `creer_tuteur`, `rattacher_tuteur`,
    `placer_plusieurs`) gagnent une forme « dans une transaction ouverte » ; les droits sont
    recalculés une fois pour tout l'import.
+
+## D-028 · 2026-12-21 · PROPOSÉE (à valider par le porteur du projet) — modèle de T4 (assiduité)
+Détail : `DATA_MODEL.md` § 10. Règles reprises : D49 à D59, D97, D171, D172, D174 à D176.
+Points propres à ce projet :
+1. **Séances** (emploi du temps, M9) pas encore là : l'absence en mode `cours` désigne
+   l'attribution ; `seance_id` viendra avec M9 **[ADAPTATION]**.
+2. **Exclusion temporaire** (discipline, T7) : personne n'est exclu avant T7 ; la question est
+   posée à un seul endroit pour que T7 la remplisse (comme la référence) **[ADAPTATION]**.
+3. **Deux appels du même créneau arrivés dans le désordre** (deux téléphones hors ligne) :
+   l'appel le plus récent selon l'heure de l'appareil l'emporte ; un appel plus ancien qui
+   arrive ensuite est refusé (« un appel plus récent existe ») et ne touche à rien
+   **[HYPOTHÈSE]**. La référence garde le dernier reçu, ce qui peut effacer un appel plus
+   juste fait après.
+4. **Date de l'appel** : celle de l'horloge de l'appareil (D174), contrôlée à 5 minutes près
+   (D-026) ; Conakry est à l'heure UTC. Au bureau, `absence.saisir` peut rattraper un jour
+   passé de l'année, jamais un jour futur ; le téléphone ne choisit pas la date **[HYPOTHÈSE]**.
+5. **Départ anticipé signalé pendant la journée** avec un justificatif : il est `justifiee`
+   tout de suite seulement si l'auteur a aussi `absence.justifier` ; sinon `en_attente`
+   **[HYPOTHÈSE]**.
+6. **Absences des enseignants** : jamais envoyées aux téléphones, sauf celles de l'enseignant
+   lui-même **[HYPOTHÈSE]** (confidentialité, D55).
+7. Messages aux familles (M12) et justification depuis le portail parent (D78) : plus tard,
+   avec T6 ; les services exposent ce qu'il faut pour les brancher.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
