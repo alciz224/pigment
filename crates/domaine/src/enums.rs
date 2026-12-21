@@ -130,6 +130,64 @@ enumeration!(
     }
 );
 
+enumeration!(
+    /// D49, D59 : choisi par la direction pour l'année, figé dès la première absence.
+    ModeAppel, "mode d'appel", "annee_scolaire.mode_appel" {
+        DemiJournee => "demi_journee", Cours => "cours", DebutFinJournee => "debut_fin_journee",
+    }
+);
+
+enumeration!(
+    /// La journée entière n'existe qu'en mode début et fin de journée (D59).
+    DemiJournee, "demi-journée", "absence.demi_journee" {
+        Matin => "matin", ApresMidi => "apres_midi", Journee => "journee",
+    }
+);
+
+enumeration!(
+    /// La partie de journée qu'un jour sans cours ferme ; vide = la journée entière.
+    DemiJourneeFermee, "demi-journée", "jour_sans_cours.demi_journee" {
+        Matin => "matin", ApresMidi => "apres_midi",
+    }
+);
+
+enumeration!(
+    /// Lequel des deux appels du mode début et fin de journée (D59).
+    MomentAppel, "moment de l'appel", "appel.moment" { Debut => "debut", Fin => "fin" }
+);
+
+enumeration!(
+    /// D59 : un départ anticipé se signale dans tous les modes.
+    TypeAbsence, "type d'absence", "absence.type" {
+        Absence => "absence", Retard => "retard", DepartAnticipe => "depart_anticipe",
+    }
+);
+
+enumeration!(
+    /// D50 : « en attente » et « refusée » comptent comme non justifiées.
+    StatutAbsence, "statut de l'absence", "absence.statut" {
+        NonJustifiee => "non_justifiee", EnAttente => "en_attente", Justifiee => "justifiee",
+        Refusee => "refusee",
+    }
+);
+
+enumeration!(
+    /// D50.
+    Justificatif, "justificatif", "absence.justificatif" {
+        CertificatMedical => "certificat_medical", MotTuteur => "mot_tuteur",
+        Convocation => "convocation", Autre => "autre",
+    }
+);
+
+enumeration!(
+    /// D171.
+    MotifJourSansCours, "motif", "jour_sans_cours.motif" {
+        Ferie => "ferie", Vacances => "vacances", Examen => "examen", Evenement => "evenement",
+        EmpechementPolitique => "empechement_politique", EmpechementNaturel => "empechement_naturel",
+        Autre => "autre",
+    }
+);
+
 enumeration!(PorteeRole, "portée", "role.portee" { Plateforme => "plateforme", Ecole => "ecole" });
 
 enumeration!(

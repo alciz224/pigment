@@ -50,6 +50,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     (téléphone, forme sans accents ni majuscules), et chaque contre-épreuve doit le faire
     échouer ; sinon il peut passer sans la protection qu'il prétend vérifier. (E-062)
 39. Synchronisation : une copie en attente est **dépassée** dès qu'une copie plus récente de la même ligne passe ; sinon, réessayée, elle écrase la nouvelle. (E-055)
+44. Un service qui crée une ligne ne la réécrit pas dans la même transaction (la version
+    passe à 2 alors que l'appelant attend 1) : tout calculer dans l'`INSERT … SELECT`. (E-066)
+45. Disque du conteneur limité : `CARGO_INCREMENTAL=0` pour les longues séries de builds,
+    `cargo clean` si `target` dépasse quelques dizaines de Go. (E-065)
 
 ## Journal
 
@@ -426,3 +430,33 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   avertissements du contrôle reportés, celui de l'inscription sur la date filtré.
 - Parade : règle 3 (valeur figée prise hors du code testé) ; regarder le jeu de données commun
   (`commun::notes::preparer`) avant de compter.
+
+### E-064 · 2026-12-21 · Rust · Dates envoyées au téléphone sous forme `[2026, 306]`
+- Symptôme : dans le résultat JSON d'un geste, la date de l'appel valait `[2026, 306]`.
+- Cause : sans la fonction `serde-human-readable` du crate `time`, `Date` se sérialise en
+  (année, jour de l'année).
+- Correction : fonction activée dans `domaine` (D-029) ; les dates partent en « 2026-11-02 ».
+- Parade : un test de geste vérifie la date telle que le téléphone la lit.
+
+### E-065 · 2026-12-21 · Outils · Disque plein pendant l'édition des liens
+- Symptôme : « No space left on device » au lien des tests ; `target` pesait 60 Go.
+- Cause : compilation incrémentale gardée pour chaque contre-épreuve (une copie par variante).
+- Correction : `cargo clean`, puis `CARGO_INCREMENTAL=0`.
+- Parade : règle 45.
+
+### E-066 · 2026-12-21 · Rust · Année ouverte en version 2
+- Symptôme : `une_annee_se_prepare_demarre_et_se_cloture` refusé (`MODIFIEE_ENTRE_TEMPS`).
+- Cause : la reconduction des réglages d'assiduité était un `UPDATE` après l'`INSERT` de
+  l'année, qui faisait passer sa version à 2.
+- Correction : un seul `INSERT … SELECT` qui lit les réglages de l'année précédente.
+- Parade : règle 44.
+
+### E-067 · 2026-12-21 · Tests · Une branche de la protection sans test
+- Symptôme : sans le filtre des lignes refusées dans l'appel de **fin** de journée, tous les
+  tests passaient (la contre-épreuve visait la branche `fin`, le test la demi-journée).
+- Cause : la même protection est écrite dans deux branches (`demi-journée`/`début` et `fin`)
+  et un seul test l'exerçait.
+- Correction : cas ajouté à `mode_debut_et_fin_de_journee` (ligne refusée à la fin, absence
+  du début gardée) ; les deux contre-épreuves échouent.
+- Parade : règle 43 (chaque contre-épreuve doit faire échouer un test) appliquée à **chaque
+  branche** où la protection est répétée.

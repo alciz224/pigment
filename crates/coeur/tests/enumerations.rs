@@ -57,7 +57,15 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         ModeAcces,
         TypePrefecture,
         TypeCommune,
-        TypeLocalite
+        TypeLocalite,
+        ModeAppel,
+        DemiJournee,
+        DemiJourneeFermee,
+        MomentAppel,
+        TypeAbsence,
+        StatutAbsence,
+        Justificatif,
+        MotifJourSansCours
     );
 }
 

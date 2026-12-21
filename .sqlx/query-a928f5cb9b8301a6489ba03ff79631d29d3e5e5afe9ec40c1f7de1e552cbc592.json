@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE absence\n                            SET type = $2, minutes_retard = $3,\n                                heure_depart = CASE WHEN $2 = 'depart_anticipe'\n                                                    THEN coalesce($4, heure_depart) END,\n                                commentaire = coalesce($5, commentaire), journee_confirmee = $6,\n                                modifie_par = $7, appareil_id = $8\n                          WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int2",
+        "Time",
+        "Text",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a928f5cb9b8301a6489ba03ff79631d29d3e5e5afe9ec40c1f7de1e552cbc592"
+}

@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE jour_sans_cours\n                SET date_debut = $2, date_fin = $3, demi_journee = $4, cycle_id = $5, motif = $6,\n                    libelle = $7, modifie_par = $8, appareil_id = $9\n              WHERE id = $1 RETURNING version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "jour_sans_cours",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Date",
+        "Text",
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "74c62d776d37930e50e32b41c5fbf3a27a10fc6e4865fb584fcc1bd4579844ab"
+}

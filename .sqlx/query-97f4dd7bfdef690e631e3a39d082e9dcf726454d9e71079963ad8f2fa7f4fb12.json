@@ -1,0 +1,108 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.demi_journee, p.attribution_id, p.moment,\n                  u.prenom || ' ' || u.nom AS \"fait_par!\", p.fait_le, p.recu_le, p.signales\n             FROM appel p JOIN utilisateur u ON u.id = p.fait_par\n            WHERE p.classe_id = $1 AND p.date = $2 AND p.deleted_at IS NULL\n            ORDER BY p.demi_journee, p.moment, p.fait_le",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appel",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "demi_journee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appel",
+            "name": "demi_journee"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "attribution_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appel",
+            "name": "attribution_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "moment",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appel",
+            "name": "moment"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "fait_par!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "fait_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "appel",
+            "name": "fait_le"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "recu_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "appel",
+            "name": "recu_le"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "signales",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "appel",
+            "name": "signales"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      null,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "97f4dd7bfdef690e631e3a39d082e9dcf726454d9e71079963ad8f2fa7f4fb12"
+}

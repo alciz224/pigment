@@ -729,7 +729,7 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
 
 Principe (D49) : **on n'enregistre que ce qui manque** — aucune ligne « présent ». Une trace
 `appel` dit qu'un appel a été fait, même sans absent (D176). Les compteurs sont **toujours en
-demi-journées** (D58). Proposition : D-028 (à valider).
+demi-journées** (D58). Validé : D-028 (2026-12-21).
 
 ### Paramètres ajoutés à `annee_scolaire` — D49, D51, D52, D56, D58, D59
 | Colonne | Type | Règle |
@@ -836,3 +836,22 @@ Modifiables avec `annee.gerer` ; reconduits à l'ouverture de l'année suivante.
   `appel_de_la_classe`, `classes_sans_appel`, `journees_a_confirmer`.
 - **A2** : justifications, départ anticipé signalé en journée, dispenses, absences des
   enseignants, notes appuyées (D53, D54), compteurs au bulletin, élèves au-dessus du seuil.
+
+### Mise en œuvre de A1 (migration `commun/20261222090000_assiduite.sql`)
+- Réglages ajoutés à `annee_scolaire` (`mode_appel`, `delai_justification_jours`,
+  `seuil_alerte_absences`, `afficher_absences_bulletin`, `transmettre_absences_transfert`),
+  reconduits de l'année précédente par `ouvrir_annee` ; le mode se fige dès la première
+  absence (déclencheur `annee_scolaire_figer_mode`, D58).
+- `motif_absence` : référentiel national (`referentiels/vie_scolaire.json`).
+- Unicités de `appel` et `absence` par **contrainte d'exclusion** (`appel_unique`,
+  `absence_unique`) : l'attribution et le moment sont nuls hors mode `cours` et hors
+  `debut_fin`, d'où `coalesce` dans la clé, et seules les lignes non retirées comptent.
+- `classe` reçoit `classe_id_annee_unique (id, ecole_id, annee_scolaire_id)` : l'absence et
+  l'appel pointent leur classe **dans la bonne année** par clé composite.
+- Fonctions SQL partagées par le cœur et les déclencheurs : `jour_sans_cours_couvre`,
+  `pas_de_cours` (jour de repos ou jour sans cours, avec son libellé) et
+  `assiduite_controler_annee` (année ouverte en partage, date dans l'année, mode d'appel).
+- Déclencheurs de garde : `appel_controler`, `absence_controler` (même classe que
+  l'inscription, inscrit à la date, jour de cours), `inscription_garder_absences`,
+  `attribution_garder_appels`, `jour_sans_cours_controler` (dans l'année).
+- `dispense` et `absence_enseignant` : avec A2.

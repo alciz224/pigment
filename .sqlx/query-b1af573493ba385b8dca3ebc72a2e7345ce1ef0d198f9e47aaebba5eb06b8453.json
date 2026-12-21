@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM absence a\n             JOIN classe c ON c.id = a.classe_id\n             JOIN jour_sans_cours j ON j.id = $1 AND j.annee_scolaire_id = a.annee_scolaire_id\n            WHERE a.deleted_at IS NULL AND jour_sans_cours_couvre(j, c.cycle_id, a.date, a.demi_journee)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b1af573493ba385b8dca3ebc72a2e7345ce1ef0d198f9e47aaebba5eb06b8453"
+}

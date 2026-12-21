@@ -793,3 +793,71 @@ d'administration de la plateforme n'existe pas encore ; sous-commandes de `serve
     nouvelles valeurs ;
   - le tirage de l'enseignant suit ses attributions et ses classes de titulaire (toutes années).
 
+
+## Tranche T4 — assiduité (module `coeur::assiduite`, D-028)
+
+Référence : section 12 et `JourSansCours` (section 14) de `modele-donnees.md`,
+`server/core/assiduite.py`, `server/data/assiduite.py`, tests `test_assiduite.py` et
+`test_trace_des_appels.py`. Décisions D49 à D59, D97, D171, D172, D174 à D176.
+
+### Sous-étape A1 — réglages, jours sans cours, appel
+
+#### `regler_assiduite(ctx, annee, version, reglages) -> version` — `annee.gerer`
+- Mode d'appel, délai de justification (≥ 0, `VALEUR_NON_POSITIVE`), seuil d'alerte (vide ou
+  > 0), impression au bulletin, envoi au transfert. Verrou optimiste sur l'année
+  (`MODIFIEE_ENTRE_TEMPS`) ; année clôturée : `ANNEE_CLOTUREE`.
+- Le mode ne change plus dès la première absence de l'année : `MODE_APPEL_FIGE` (BD, D58).
+- Reconduits par `ouvrir_annee` depuis l'année précédente.
+
+#### `declarer_jour_sans_cours(ctx, annee, demande)`, `modifier_jour_sans_cours(ctx, id, version, demande)`, `retirer_jour_sans_cours(ctx, id, version)` — `jour_sans_cours.gerer`
+- Demande : dates (fin ≥ début, `DATES_INVERSEES` ; dans l'année, `JOUR_SANS_COURS_HORS_ANNEE`),
+  demi-journée (vide = journées entières), code de cycle (vide = toute l'école ; cycle non
+  offert : `CYCLE_NON_OFFERT`), motif (D171), libellé obligatoire.
+- Rend le nombre d'absences déjà saisies que la déclaration couvre : elles restent et ne
+  comptent plus (D172). Retirer rend le nombre d'absences qui comptent de nouveau.
+
+#### `faire_l_appel(ctx, quand, demande) -> BilanAppel` — `absence.saisir`, ou `absence.saisir_siennes`
+- `quand` : `Maintenant` (bureau), `Appareil {fait_le, ecart}` (geste rejoué : la date est celle
+  de l'horloge de l'appareil, D174), `Rattrapage(date)` (bureau, `absence.saisir` seulement,
+  jamais un jour futur : `DATE_FUTURE`) — D-028 point 4.
+- Demande : classe, demi-journée, cours (mode par cours), moment (`debut` | `fin`, mode début
+  et fin), élèves qui manquent (type, minutes de retard, heure de départ, commentaire).
+- Droits : `absence.saisir` partout ; `absence.saisir_siennes` dans une classe où l'on a un
+  cours (`PAS_SA_CLASSE`), et en mode par cours pour son propre cours (`PAS_SON_COURS`).
+- Refus de tout l'appel : classe inconnue ; année clôturée ; moment qui n'est pas celui du
+  mode (`MODE_APPEL_AUTRE`) ; cours d'une autre classe (`COURS_AUTRE_CLASSE`) ; date hors
+  année (`HORS_ANNEE`) ; jour sans cours ou de repos (`PAS_DE_COURS`, avec le libellé) ; appel
+  plus récent du même moment déjà reçu (`APPEL_PLUS_RECENT`, D-028 point 3) ; appel du début
+  après celui de fin (`APPEL_DE_FIN_FAIT`) ; appel de fin sans appel du début
+  (`APPEL_DU_DEBUT_MANQUANT`).
+- Refus d'une ligne (le reste passe ; ce qui existe pour cet élève ne bouge pas) :
+  `DEMANDE_EN_DOUBLE`, `ELEVE_AUTRE_CLASSE`, `ABSENCE_HORS_INSCRIPTION`,
+  `MINUTES_RETARD_REQUISES`, `MINUTES_RETARD_INTERDITES`, `HEURE_DEPART_INTERDITE`,
+  `TYPE_DEDUIT` (mode début et fin : on ne coche que des absents).
+- Écritures : l'appel est l'état complet du moment ; un élève qui n'y figure plus voit sa
+  ligne retirée si elle est encore `non_justifiee`. Début de journée : absences non
+  confirmées ; fin : retard, absence de la journée, départ anticipé (D59). Trace `appel`
+  créée ou mise à jour (auteur, heure de l'appareil, heure du serveur, écart, signalés).
+- Verrous : année en partage ; verrou consultatif du moment (classe, date, demi-journée,
+  cours) ; traces d'appel du moment ; inscriptions de la classe en partage ; absences du
+  moment pour modification. La base revérifie tout (`absence_controle`, `appel_controle`).
+- Geste d'appareil `faire_l_appel` (Y3) : même service, `Quand::Appareil`.
+
+#### Lectures — `assiduite::lecture`
+- `appel_du_jour(ctx, classe, date)` : mode, demi-journées fermées (motif), appels faits (qui,
+  heure de l'appareil, heure de réception, signalés), élèves signalés. Droits : `absence.saisir`
+  ou `absence.justifier`, ou `absence.saisir_siennes` dans une classe où l'on enseigne.
+- `classes_sans_appel(ctx, annee, date)` : par classe ayant des élèves ce jour-là, les moments
+  sans appel, hors jours sans cours et de repos. **[HYPOTHÈSE]** en mode par cours, sans emploi
+  du temps : au moins un appel de cours par demi-journée.
+- `journees_a_confirmer(ctx, annee, avant)` : classes et dates dont l'appel de fin manque.
+
+#### Hypothèses et adaptations de A1
+- Points 1 à 5 de D-028 (validés). En plus **[HYPOTHÈSE]** : un appel de fin exige l'appel du
+  début ; l'appel du début ne se refait plus après celui de fin ; une ligne refusée ne retire
+  pas la ligne existante de l'élève (la référence la retirait) ; un appel de fin refait
+  relit les absents du début dans les lignes `absence` et `retard` (la référence ne relisait
+  que `absence`, ce qui changeait un absent de la journée en départ anticipé).
+- **[ADAPTATION]** la classe est recopiée dans l'absence (clé composite vers le cours).
+- Horloge de l'appareil au-delà de 5 minutes : l'appel garde l'heure de l'appareil et l'écart
+  mesuré est enregistré sur la trace, visible de la direction **[HYPOTHÈSE]**.

@@ -5,6 +5,7 @@
 
 pub mod acces;
 pub mod annee;
+pub mod assiduite;
 pub mod base;
 pub mod contexte;
 pub mod erreur;

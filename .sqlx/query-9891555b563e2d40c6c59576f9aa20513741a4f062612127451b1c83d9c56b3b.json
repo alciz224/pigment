@@ -1,0 +1,173 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.version, a.inscription_id, e.nom, e.prenom, a.demi_journee,\n                a.attribution_id, a.type, a.minutes_retard, a.heure_depart, a.statut,\n                a.journee_confirmee, a.commentaire\n           FROM absence a\n           JOIN inscription i ON i.id = a.inscription_id\n           JOIN eleve e ON e.id = i.eleve_id\n          WHERE a.classe_id = $1 AND a.date = $2 AND a.deleted_at IS NULL\n          ORDER BY e.nom_recherche, a.demi_journee, a.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "demi_journee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "demi_journee"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "attribution_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "attribution_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "minutes_retard",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "minutes_retard"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "heure_depart",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "heure_depart"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "journee_confirmee",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "journee_confirmee"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "commentaire",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "commentaire"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "9891555b563e2d40c6c59576f9aa20513741a4f062612127451b1c83d9c56b3b"
+}

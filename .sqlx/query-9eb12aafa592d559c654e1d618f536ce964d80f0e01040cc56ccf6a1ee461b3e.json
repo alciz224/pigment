@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE appel SET fait_par = $2, fait_le = $3, recu_le = now(),\n                                      ecart_horloge_secondes = $4, signales = $5,\n                                      modifie_par = $2, appareil_id = $6\n                      WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Int4",
+        "Int4",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9eb12aafa592d559c654e1d618f536ce964d80f0e01040cc56ccf6a1ee461b3e"
+}

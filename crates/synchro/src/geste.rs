@@ -9,6 +9,7 @@
 
 use std::collections::BTreeMap;
 
+use coeur::assiduite::appel::{DemandeAppel, Quand, faire_l_appel};
 use coeur::contexte::Contexte;
 use coeur::evaluation::notes::{BilanSaisie, LigneNote, saisir_notes};
 use coeur::evaluation::{DemandeEvaluation, creer_evaluation_identifiee};
@@ -35,6 +36,9 @@ pub enum Action {
         evaluation: EvaluationId,
         lignes: Vec<LigneNote>,
     },
+    /// L'appel d'une classe (T4). Sa date est celle de l'horloge de l'appareil au moment du
+    /// geste, pas un choix (D174).
+    FaireLAppel { appel: DemandeAppel },
 }
 
 impl Action {
@@ -42,6 +46,7 @@ impl Action {
         match self {
             Action::CreerEvaluation { .. } => "creer_evaluation",
             Action::SaisirNotes { .. } => "saisir_notes",
+            Action::FaireLAppel { .. } => "faire_l_appel",
         }
     }
 }
@@ -199,9 +204,10 @@ async fn bilan_de_saisie(
 async fn rejouer_geste(
     pool: &PgPool,
     ctx: &Contexte,
-    action: &Action,
+    g: &Geste,
+    horloge: Horloge,
 ) -> Result<(Statut, Value), Erreur> {
-    match action {
+    match &g.action {
         Action::CreerEvaluation {
             evaluation,
             demande,
@@ -212,6 +218,17 @@ async fn rejouer_geste(
         Action::SaisirNotes { evaluation, lignes } => {
             let bilan = saisir_notes(pool, ctx, *evaluation, lignes).await?;
             bilan_de_saisie(pool, *evaluation, lignes, &bilan).await
+        }
+        Action::FaireLAppel { appel } => {
+            let quand = Quand::Appareil {
+                fait_le: g.fait_le,
+                ecart_secondes: Some(horloge.ecart_secondes),
+            };
+            let bilan = faire_l_appel(pool, ctx, quand, appel).await?;
+            Ok((
+                Statut::Applique,
+                serde_json::to_value(&bilan).map_err(Erreur::technique)?,
+            ))
         }
     }
 }
@@ -279,7 +296,7 @@ pub async fn recevoir_gestes(
             ..*ctx
         };
         let (statut, code, message, resultat, gagnant) =
-            match rejouer_geste(pool, &ctx_geste, &g.action).await {
+            match rejouer_geste(pool, &ctx_geste, g, horloge).await {
                 Ok((statut, resultat)) => (statut, None, None, Some(resultat), true),
                 // Appliqué par un envoi précédent (ou un envoi simultané) dont l'accusé n'est
                 // pas encore gardé : c'est ce même geste, pas un refus.

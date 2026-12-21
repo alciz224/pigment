@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; T4 à T7 suivront, chacune par les phases 2 à 7 |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 : A1 faite**, A2 ensuite ; T5 à T7 suivront, chacune par les phases 2 à 7 |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -281,11 +281,24 @@ c'est le premier module fait pour le téléphone, qui s'appuie sur les gestes de
 - Le conteneur est éphémère : relancer `./scripts/dev-db.sh` à chaque session
   (et réinstaller sqlx-cli si le script de setup de l'environnement n'est pas en place).
 
+## Fait (T4, sous-étape A1 : appel et absences) — compilé et testé le 2026-12-21
+- D-028 validée (points 1 à 7) ; D-029 (dates lisibles en JSON).
+- Migration `commun/20261222090000_assiduite.sql` : réglages d'assiduité de l'année,
+  `motif_absence`, `jour_sans_cours`, `appel`, `absence`, déclencheurs de garde.
+- `coeur::assiduite` : `regler_assiduite`, jours sans cours (déclarer, modifier, retirer),
+  `faire_l_appel` (trois modes, appel refait = état complet, lignes refusées une à une,
+  appel plus ancien refusé, rattrapage au bureau), lectures `appel_du_jour`,
+  `classes_sans_appel`, `journees_a_confirmer`.
+- Téléphone : geste `faire_l_appel` (heure de l'appareil, écart noté), tirage de l'assiduité
+  selon le rôle.
+- Tests : 13 (cœur) + 3 (domaine) + 1 (téléphone) ; 248 au total, tous réussis ;
+  contre-épreuves dans `TESTING.md`.
+
 ## Décisions en attente
 Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**T4 Assiduité** : modèle rédigé (`DATA_MODEL.md` § 10, D-028 proposée), **en attente de
-validation** ; puis A1 (appel, absences, jours sans cours, geste téléphone) et A2
-(justifications, dispenses, enseignants, notes, compteurs).
+**T4 A2** : justifications (délai, hors délai, période clôturée, une journée en une fois),
+départ anticipé signalé en journée, dispenses, absences des enseignants, notes « absent
+justifié » et « dispensé » adossées aux justifications, compteurs du bulletin, alertes de seuil.

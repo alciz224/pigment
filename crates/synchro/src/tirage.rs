@@ -30,9 +30,14 @@ pub struct Perimetre {
     pub resultats: bool,
     /// Gestion du personnel : comptes, affectations, droits de tous.
     pub personnel: bool,
+    /// Surveillance et direction : l'appel et les absences de toutes les classes, avec leurs
+    /// élèves (`absence.saisir`, `absence.justifier`).
+    pub assiduite: bool,
     pub utilisateur: Uuid,
     /// Enseignant : ses attributions, et les inscriptions et élèves de ses classes.
     pub attributions: BTreeSet<Uuid>,
+    /// Ses classes (par une attribution ou comme titulaire) : leurs appels et absences.
+    pub classes: BTreeSet<Uuid>,
     pub inscriptions: BTreeSet<Uuid>,
     pub eleves: BTreeSet<Uuid>,
     /// Les évaluations de ses attributions (pas dans l'empreinte : une évaluation nouvelle
@@ -61,6 +66,8 @@ enum Filtre {
     Note,
     /// Bulletins, distinctions, décisions : les résultats seulement.
     Resultats,
+    /// Appels et absences : par classe.
+    Assiduite,
 }
 
 /// Le filtre de chaque table qui peut partir vers un appareil ; une table absente ne part
@@ -70,7 +77,9 @@ fn filtre(table: &str) -> Option<Filtre> {
     Some(match table {
         "region" | "prefecture" | "commune" | "localite" | "cycle" | "niveau" | "serie"
         | "niveau_serie" | "matiere" | "annee" | "type_periode" | "periode" | "role"
-        | "permission" | "role_permission" | "type_evaluation" | "mention" => Tous,
+        | "permission" | "role_permission" | "type_evaluation" | "mention" | "motif_absence" => {
+            Tous
+        }
         "ecole"
         | "appareil"
         | "ecole_cycle"
@@ -85,7 +94,8 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "classe"
         | "attribution"
         | "ponderation"
-        | "reouverture_periode" => Tous,
+        | "reouverture_periode"
+        | "jour_sans_cours" => Tous,
         "utilisateur" => Compte,
         "affectation" => Affectation,
         "ajustement_permission" | "historique_droit" => Personnel,
@@ -96,6 +106,7 @@ fn filtre(table: &str) -> Option<Filtre> {
         "evaluation" => Evaluation,
         "note" => Note,
         "bulletin" | "bulletin_ligne" | "distinction" | "decision_fin_annee" => Resultats,
+        "appel" | "absence" => Assiduite,
         _ => return None,
     })
 }
@@ -117,7 +128,8 @@ impl Perimetre {
             utilisateur: ctx.utilisateur_id.0,
             ..Perimetre::default()
         };
-        if !p.resultats && a("evaluation.gerer_siennes") {
+        p.assiduite = a("absence.saisir") || a("absence.justifier");
+        if a("evaluation.gerer_siennes") || a("absence.saisir_siennes") {
             let attributions: Vec<Uuid> = sqlx::query_scalar!(
                 "SELECT a.id FROM attribution a JOIN enseignant e ON e.id = a.enseignant_id
                   WHERE a.ecole_id = $1 AND e.utilisateur_id = $2
@@ -127,31 +139,42 @@ impl Perimetre {
             )
             .fetch_all(&mut *tx)
             .await?;
-            p.evaluations = sqlx::query_scalar!(
-                "SELECT id FROM evaluation WHERE ecole_id = $1 AND attribution_id = ANY($2)",
+            if !p.resultats {
+                p.evaluations = sqlx::query_scalar!(
+                    "SELECT id FROM evaluation WHERE ecole_id = $1 AND attribution_id = ANY($2)",
+                    ctx.ecole_id.0,
+                    &attributions
+                )
+                .fetch_all(&mut *tx)
+                .await?
+                .into_iter()
+                .collect();
+                p.attributions = attributions.into_iter().collect();
+            }
+            // Ses classes : par une attribution ou comme titulaire.
+            p.classes = sqlx::query_scalar!(
+                r#"SELECT a.classe_id AS "id!" FROM attribution a
+                     JOIN enseignant e ON e.id = a.enseignant_id
+                    WHERE a.ecole_id = $1 AND e.utilisateur_id = $2
+                      AND a.deleted_at IS NULL AND e.deleted_at IS NULL
+                   UNION
+                   SELECT c.id FROM classe c JOIN enseignant e ON e.id = c.titulaire_id
+                    WHERE c.ecole_id = $1 AND e.utilisateur_id = $2
+                      AND c.deleted_at IS NULL AND e.deleted_at IS NULL"#,
                 ctx.ecole_id.0,
-                &attributions
+                ctx.utilisateur_id.0
             )
             .fetch_all(&mut *tx)
             .await?
             .into_iter()
             .collect();
-            p.attributions = attributions.into_iter().collect();
-            if !p.scolarite {
-                // Ses classes : par une attribution ou comme titulaire.
+            if !p.scolarite && !p.resultats && !p.assiduite {
+                let classes: Vec<Uuid> = p.classes.iter().copied().collect();
                 for r in sqlx::query!(
-                    r#"SELECT i.id, i.eleve_id FROM inscription i
-                        WHERE i.ecole_id = $1 AND i.deleted_at IS NULL AND i.classe_id IN (
-                              SELECT a.classe_id FROM attribution a
-                                JOIN enseignant e ON e.id = a.enseignant_id
-                               WHERE a.ecole_id = $1 AND e.utilisateur_id = $2
-                                 AND a.deleted_at IS NULL AND e.deleted_at IS NULL
-                              UNION
-                              SELECT c.id FROM classe c JOIN enseignant e ON e.id = c.titulaire_id
-                               WHERE c.ecole_id = $1 AND e.utilisateur_id = $2
-                                 AND c.deleted_at IS NULL AND e.deleted_at IS NULL)"#,
+                    "SELECT id, eleve_id FROM inscription
+                      WHERE ecole_id = $1 AND deleted_at IS NULL AND classe_id = ANY($2)",
                     ctx.ecole_id.0,
-                    ctx.utilisateur_id.0
+                    &classes
                 )
                 .fetch_all(&mut *tx)
                 .await?
@@ -186,14 +209,22 @@ impl Perimetre {
                 self.personnel || uuid_de(l, "utilisateur_id") == Some(self.utilisateur)
             }
             Filtre::Personnel => self.personnel,
-            Filtre::Eleve(c) => self.scolarite || self.resultats || dans(c, &self.eleves),
+            Filtre::Eleve(c) => {
+                self.scolarite || self.resultats || self.assiduite || dans(c, &self.eleves)
+            }
             Filtre::Inscription => {
-                self.scolarite || self.resultats || self.inscriptions.contains(&l.id)
+                self.scolarite
+                    || self.resultats
+                    || self.assiduite
+                    || self.inscriptions.contains(&l.id)
             }
             Filtre::Scolarite => self.scolarite,
             Filtre::Evaluation => self.resultats || dans("attribution_id", &self.attributions),
             Filtre::Note => self.resultats || dans("evaluation_id", &self.evaluations),
             Filtre::Resultats => self.resultats,
+            Filtre::Assiduite => {
+                self.scolarite || self.assiduite || dans("classe_id", &self.classes)
+            }
         }
     }
 }

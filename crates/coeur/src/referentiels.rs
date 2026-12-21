@@ -25,6 +25,7 @@ pub mod fichiers {
     pub const TEMPS: &str = include_str!("../../../referentiels/temps.json");
     pub const PERMISSIONS: &str = include_str!("../../../referentiels/permissions.json");
     pub const EVALUATION: &str = include_str!("../../../referentiels/evaluation.json");
+    pub const VIE_SCOLAIRE: &str = include_str!("../../../referentiels/vie_scolaire.json");
 }
 
 // --- Fichiers ---------------------------------------------------------------------
@@ -113,6 +114,12 @@ pub struct Periode {
     pub ordre: i16,
 }
 
+/// Assiduité (T4) : motifs d'absence (D50).
+#[derive(Debug, Clone, Deserialize)]
+pub struct VieScolaire {
+    pub motifs_absence: Vec<Simple>,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Evaluation {
     pub types_evaluation: Vec<Simple>,
@@ -163,6 +170,7 @@ pub struct Referentiels {
     pub temps: Temps,
     pub droits: Droits,
     pub evaluation: Evaluation,
+    pub vie_scolaire: VieScolaire,
 }
 
 impl Referentiels {
@@ -175,6 +183,7 @@ impl Referentiels {
             temps: serde_json::from_str(fichiers::TEMPS)?,
             droits: serde_json::from_str(fichiers::PERMISSIONS)?,
             evaluation: serde_json::from_str(fichiers::EVALUATION)?,
+            vie_scolaire: serde_json::from_str(fichiers::VIE_SCOLAIRE)?,
         })
     }
 }
@@ -377,6 +386,7 @@ async fn charger_dans(cx: &mut PgConnection, r: &Referentiels) -> Result<Bilan, 
     let t = &r.temps;
     let d = &r.droits;
     let e = &r.evaluation;
+    let v = &r.vie_scolaire;
 
     macro_rules! table {
         ($nom:literal, $genre:expr, $ids:expr, [$($col:expr),* $(,)?]) => {
@@ -607,6 +617,16 @@ async fn charger_dans(cx: &mut PgConnection, r: &Referentiels) -> Result<Bilan, 
                 "appreciation_proposee",
                 col(&e.mentions, |x| x.appreciation.clone()),
             ),
+        ]
+    );
+
+    table!(
+        "motif_absence",
+        Genre::Code,
+        col(&v.motifs_absence, |x| ref_id("motif_absence", &x.code)),
+        [
+            Colonne::Texte("code", col(&v.motifs_absence, |x| x.code.clone())),
+            Colonne::Texte("libelle", col(&v.motifs_absence, |x| x.libelle.clone())),
         ]
     );
 

@@ -118,6 +118,11 @@ pub const TABLES: &[Table] = &[
     t("bulletin_ligne", EcoleAnnee, Partout),
     t("distinction", EcoleAnnee, Partout),
     t("decision_fin_annee", EcoleAnnee, Partout),
+    // Assiduité (tranche T4)
+    t("motif_absence", Nationale, Partout),
+    t("jour_sans_cours", EcoleAnnee, Partout),
+    t("appel", EcoleAnnee, Partout),
+    t("absence", EcoleAnnee, Partout),
 ];
 
 /// La déclaration d'une table, si elle existe.

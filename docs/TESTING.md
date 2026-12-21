@@ -21,13 +21,15 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à T3, import des élèves compris) — 231 tests, tous réussis le 2026-12-21
+## Tests en place (phases 4 à T4 A1) — 248 tests, tous réussis le 2026-12-21
 
 | Fichier | Ce qui est vérifié |
 |---|---|
 | `coeur/src/erreur.rs` (3) | Traduction exacte avant suffixe ; message technique sans détail ; familles et codes |
 | `synchro/tests/cloud.rs` (10) | Cloud **en service sur un port local**, école par HTTP : liaison puis montée complète, tables identiques, accusé noté, suite seule, référentiels descendus ; `lier_au_cloud` (permission, adresse, format de clé, saisie en majuscules) ; clé inconnue ou révoquée, jeton d'avant la révocation, sans jeton (401), **empreintes seules au cloud** ; clé empruntée par une autre école (refus du client et 403 du cloud), deuxième clé refusée, clé remplacée ; **coupure** (réponse perdue) sans doublon ni conflit ; **fichier USB** aller et retour, renvoyé, modifié, à contresens, clé révoquée ; **restauration** sur machine neuve (pages de 10, tables identiques, ancien serveur désactivé, `SRV2`, compteurs de matricule, directeur reconnecté, matricule suivant sans doublon, seul le nouveau remonte, seconde restauration refusée) ; rien de la voisine ; clé sans dépôt ; chaque table d'école porte `ecole_id` ; **aucune table locale journalisée** |
-| `synchro/tests/appareils.rs` (8) | **Appareils (Y3)** : inscription (droit, empreinte seule), session (clé inconnue ou mal formée, mot de passe, expirée, fermée), nouvelle clé (l'ancienne et ses sessions ne valent plus), appareil révoqué ; **horloge** notée (appareil, geste), au-delà de 5 min à régler ; **tirage selon le rôle** (direction : tout ; enseignant : sa classe, ses évaluations et notes, ni tuteurs, ni autre matière, ni autres comptes ; aucune empreinte de mot de passe, aucune table locale) ; **remise à zéro** quand le périmètre change, pas sinon ; **geste renvoyé** (même accusé, rien de plus), appliqué mais accusé perdu, envoyé deux fois en même temps (3 fois) ; **refus gardé**, refus partiel d'une saisie, **panne** à réessayer et file qui attend ; **conflit D38** (deux valeurs, consulter et trancher : droits, garder, appliquer sous l'identité de qui tranche, décision gardée, deux décisions simultanées 3 fois, l'auteur ne tranche pas) ; **routes HTTP** (heure exigée, 401 sans jeton ou session fermée, tirage, geste) |
+| `coeur/tests/assiduite.rs` (13) | **Appel (T4 A1)** : appel refait = état complet (absent devenu présent retiré, retard ajouté, auteur et appareil) ; appel sans absent tracé, `classes_sans_appel` ; lignes refusées une à une (doublon, autre classe, hors inscription, minutes) **sans toucher au reste** ; décision prise gardée quand l'appel est refait ; **jours sans cours** (jour de repos, fermeture de l'école ou d'un cycle, demi-journée, absences concernées signalées) et leurs refus ; dates (heure de l'appareil, rattrapage au bureau, jour futur refusé, téléphone sans rattrapage) ; **appel plus ancien arrivé après refusé** ; mode figé dès la première absence, réglages reconduits ; mode début et fin de journée (retard et départ déduits, fin sans début, début après fin, journées à confirmer) et mode cours ; qui fait l'appel (surveillant partout, enseignant dans ses classes et ses cours) ; refus de la base ; **concurrence** : deux appels du même moment (6 tours, les deux issues observées) |
+| `domaine/assiduite` (3) | Moment d'appel selon le mode ; ligne vérifiée (type déduit, minutes de retard, heure de départ) ; journée déduite des appels du début et de la fin |
+| `synchro/tests/appareils.rs` (9) | **Appareils (Y3)** : inscription (droit, empreinte seule), session (clé inconnue ou mal formée, mot de passe, expirée, fermée), nouvelle clé (l'ancienne et ses sessions ne valent plus), appareil révoqué ; **horloge** notée (appareil, geste), au-delà de 5 min à régler ; **tirage selon le rôle** (direction : tout ; enseignant : sa classe, ses évaluations et notes, ni tuteurs, ni autre matière, ni autres comptes ; aucune empreinte de mot de passe, aucune table locale) ; **remise à zéro** quand le périmètre change, pas sinon ; **geste renvoyé** (même accusé, rien de plus), appliqué mais accusé perdu, envoyé deux fois en même temps (3 fois) ; **refus gardé**, refus partiel d'une saisie, **panne** à réessayer et file qui attend ; **conflit D38** (deux valeurs, consulter et trancher : droits, garder, appliquer sous l'identité de qui tranche, décision gardée, deux décisions simultanées 3 fois, l'auteur ne tranche pas) ; **routes HTTP** (heure exigée, 401 sans jeton ou session fermée, tirage, geste) ; **appel du matin saisi sur le téléphone** (date de l'appareil, écart noté, appel plus ancien refusé, autre classe refusée, rattrapage du surveillant, tirage de l'assiduité selon le rôle) |
 | `synchro/src/tirage.rs` (1) | Chaque table qui peut partir vers un appareil a son filtre (et aucune autre) |
 | `coeur/tests/import.rs` (8) | **Import des élèves (S4)** : CSV de Windows (`;`, Windows-1252) lu tel quel, colonnes à la façon de l'école, le contrôle n'écrit rien ; erreurs par ligne (nom, niveau hors cycle, déjà inscrit, date future) et avertissements (date illisible, doublon du fichier) ; import : matricules, tuteur père d'après la colonne, contact principal, placement, classe inconnue, sans tuteur pas placé, auteur et appareil ; **vrai classeur Excel** (cellule de date, téléphone numérique, nom de fichier trompeur) ; **relancé** sans double inscription, **deux imports simultanés** (3 fois) ; une seule fiche pour la même personne, pas de fusion sans téléphone ; ligne refusée à l'écriture **défaite seule** ; **panne : tout défait** ; droits (comptable, enseignant ; secrétaire sans droit de répartir) ; fichiers vides, trop gros, pas une liste, Excel abîmé |
 | `domaine/import` (6) | Colonnes (orthographes, « Né(e) le », lien père), dates (7 écritures, années à deux chiffres, refus), sexes, une ligne fautive n'arrête pas la lecture, doublon du fichier, nom du tuteur coupé |
@@ -91,6 +93,22 @@ ligne au chargement, deux tests de `referentiels.rs` **échouent**.
   deux d'écart (test des effectifs égaux) ;
 - sans le verrou des classes dans `placer_plusieurs`, deux homonymes placés en même temps
   restent tous deux sans numéro (3 fois sur 3).
+
+**Contre-épreuves de T4 A1 (faites le 2026-12-21) :**
+- appel refait qui retire aussi une absence déjà décidée (sans `statut = 'non_justifiee'`) :
+  `decision_prise…` échoue ;
+- sans le refus de l'appel plus ancien arrivé après : `appel_plus_ancien…` échoue ;
+- sans le verrou de l'appel (`pg_advisory_xact_lock`) : deux appels du même moment
+  en même temps → `deux_appels…` échoue ;
+- sans le filtre des lignes refusées (demi-journée) : l'absence de Camara est retirée
+  (`lignes_refusees…` échoue) ; même filtre dans l'appel de fin : `mode_debut_et_fin…`
+  échoue (après E-067) ;
+- retard non compté comme « absent au début » : un départ devient une absence
+  (`mode_debut_et_fin…` échoue) ;
+- sans le refus `PAS_DE_COURS` du service : `pas_d_appel…` échoue ;
+- filtre d'assiduité du tirage toujours vrai : l'enseignant reçoit l'appel de l'autre classe
+  (`l_appel_du_matin…` échoue) ;
+- sans le déclencheur qui fige le mode d'appel : `mode_fige…` échoue.
 
 **Contre-épreuves de l'import des élèves (faites le 2026-12-21) :**
 - sans le retour au point de reprise : l'élève d'une ligne refusée reste (`une_ligne_refusee…` échoue) ;

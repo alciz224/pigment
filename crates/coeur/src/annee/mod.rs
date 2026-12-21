@@ -111,7 +111,7 @@ pub async fn ouvrir_annee(
         .await?
         .ok_or_else(|| inconnu("ANNEE_INCONNUE", "Année", &d.annee))?;
         let precedente = sqlx::query!(
-            "SELECT id, jours_de_repos, delai_abandon_jours FROM annee_scolaire
+            "SELECT id FROM annee_scolaire
               WHERE ecole_id = $1 AND deleted_at IS NULL
               ORDER BY date_debut DESC LIMIT 1",
             ctx.ecole_id.0
@@ -119,19 +119,26 @@ pub async fn ouvrir_annee(
         .fetch_optional(&mut *tx)
         .await?;
         let id = AnneeScolaireId::nouveau();
-        let jours: Option<Vec<i16>> = precedente.as_ref().map(|p| p.jours_de_repos.clone());
-        let delai: Option<i16> = precedente.as_ref().map(|p| p.delai_abandon_jours);
+        // Réglages de l'année précédente reconduits (jours de repos, abandon, assiduité), ou
+        // les valeurs par défaut pour une première année.
         sqlx::query!(
             "INSERT INTO annee_scolaire (id, ecole_id, annee_id, date_debut, date_fin,
-                                         jours_de_repos, delai_abandon_jours, modifie_par, appareil_id)
-             VALUES ($1, $2, $3, $4, $5, coalesce($6::int2[], '{7}'), coalesce($7::int2, 30), $8, $9)",
+                                         jours_de_repos, delai_abandon_jours, mode_appel,
+                                         delai_justification_jours, seuil_alerte_absences,
+                                         afficher_absences_bulletin, transmettre_absences_transfert,
+                                         modifie_par, appareil_id)
+             SELECT $1, $2, $3, $4, $5, coalesce(p.jours_de_repos, '{7}'),
+                    coalesce(p.delai_abandon_jours, 30), coalesce(p.mode_appel, 'demi_journee'),
+                    coalesce(p.delai_justification_jours, 7), p.seuil_alerte_absences,
+                    coalesce(p.afficher_absences_bulletin, true),
+                    coalesce(p.transmettre_absences_transfert, true), $7, $8
+               FROM (VALUES (1)) AS v (x) LEFT JOIN annee_scolaire p ON p.id = $6",
             id.0,
             ctx.ecole_id.0,
             annee_id,
             d.date_debut,
             d.date_fin,
-            jours.as_deref(),
-            delai,
+            precedente.as_ref().map(|p| p.id),
             ctx.utilisateur_id.0,
             ctx.appareil_id.0
         )

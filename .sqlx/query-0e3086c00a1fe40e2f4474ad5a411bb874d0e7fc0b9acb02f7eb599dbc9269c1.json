@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.classe_id AS \"id!\" FROM attribution a\n                     JOIN enseignant e ON e.id = a.enseignant_id\n                    WHERE a.ecole_id = $1 AND e.utilisateur_id = $2\n                      AND a.deleted_at IS NULL AND e.deleted_at IS NULL\n                   UNION\n                   SELECT c.id FROM classe c JOIN enseignant e ON e.id = c.titulaire_id\n                    WHERE c.ecole_id = $1 AND e.utilisateur_id = $2\n                      AND c.deleted_at IS NULL AND e.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "0e3086c00a1fe40e2f4474ad5a411bb874d0e7fc0b9acb02f7eb599dbc9269c1"
+}

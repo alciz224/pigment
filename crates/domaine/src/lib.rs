@@ -4,6 +4,7 @@
 //! quelques millisecondes et n'existe qu'à un seul endroit.
 
 pub mod annee;
+pub mod assiduite;
 pub mod connexion;
 pub mod doublons;
 pub mod droits;

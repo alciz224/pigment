@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO appel (id, ecole_id, annee_scolaire_id, classe_id, date, demi_journee,\n                                        attribution_id, moment, fait_par, fait_le, recu_le,\n                                        ecart_horloge_secondes, signales, modifie_par, appareil_id)\n                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now(), $11, $12, $9, $13)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Text",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Timestamptz",
+        "Int4",
+        "Int4",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c76dd5878b3d341e0ba4de97bf752b09e94677c8fd12fd556add539782b34f4e"
+}

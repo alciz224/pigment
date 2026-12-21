@@ -418,7 +418,7 @@ l'application mobile n'est pas développée ici ; elle appellera ces services.
    `placer_plusieurs`) gagnent une forme « dans une transaction ouverte » ; les droits sont
    recalculés une fois pour tout l'import.
 
-## D-028 · 2026-12-21 · PROPOSÉE (à valider par le porteur du projet) — modèle de T4 (assiduité)
+## D-028 · 2026-12-21 · VALIDÉE (porteur du projet, 2026-12-21, points 1 à 7) — modèle de T4 (assiduité)
 Détail : `DATA_MODEL.md` § 10. Règles reprises : D49 à D59, D97, D171, D172, D174 à D176.
 Points propres à ce projet :
 1. **Séances** (emploi du temps, M9) pas encore là : l'absence en mode `cours` désigne
@@ -440,6 +440,12 @@ Points propres à ce projet :
    lui-même **[HYPOTHÈSE]** (confidentialité, D55).
 7. Messages aux familles (M12) et justification depuis le portail parent (D78) : plus tard,
    avec T6 ; les services exposent ce qu'il faut pour les brancher.
+
+## D-029 · 2026-12-21 · PRISE (choix technique) — dates lisibles en JSON
+Fonction `serde-human-readable` du crate `time` (déjà utilisé) activée dans `domaine` : les
+`Date` se sérialisent en « 2026-11-02 » au lieu de `[2026, 306]` (E-064). Pas de nouvelle
+dépendance : une fonction du même crate, nécessaire dès que des dates partent vers un
+téléphone (résultat des gestes, T4).
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

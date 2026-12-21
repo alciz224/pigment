@@ -942,3 +942,105 @@ async fn les_routes_des_appareils(pool: PgPool) {
         .expect("envoi");
     assert_eq!(r.status(), 401, "session fermée");
 }
+
+/// T4 : l'appel fait sur le téléphone arrive au serveur et respecte les règles ; daté par
+/// l'horloge du téléphone (D174) ; chacun ne reçoit que les appels qu'il peut voir.
+#[sqlx::test(migrations = false)]
+async fn l_appel_du_matin_saisi_sur_le_telephone(pool: PgPool) {
+    use coeur::assiduite::appel::{DemandeAppel, LigneAppel, Quand, faire_l_appel};
+    use domaine::enums::{DemiJournee, TypeAbsence};
+    use time::macros::datetime;
+
+    let m = notes::preparer(&pool).await;
+    let ailleurs = notes::eleve(&pool, &m.ctx, m.annee, "Sow", m.cm2b).await;
+    let appel = |classe, qui: InscriptionId| DemandeAppel {
+        classe,
+        demi_journee: DemiJournee::Matin,
+        attribution: None,
+        moment: None,
+        manquants: vec![LigneAppel {
+            inscription: qui,
+            genre: TypeAbsence::Absence,
+            minutes_retard: None,
+            heure_depart: None,
+            commentaire: None,
+        }],
+    };
+    let prof = sur_appareil(&pool, &m, "T02", PROF).await;
+    let g = Geste {
+        cle: Uuid::now_v7(),
+        fait_le: datetime!(2026-11-02 08:05 UTC),
+        action: Action::FaireLAppel {
+            appel: appel(m.cm2a, m.eleves[0]),
+        },
+    };
+    let decale = appareil::Horloge {
+        ecart_secondes: 40,
+        a_regler: false,
+    };
+    let a = recevoir_gestes(&pool, &prof, decale, std::slice::from_ref(&g))
+        .await
+        .expect("recevoir");
+    assert_eq!(a[0].statut, Statut::Applique, "{:?}", a[0]);
+    let r = a[0].resultat.as_ref().expect("bilan");
+    assert_eq!(r["date"], "2026-11-02");
+    assert_eq!(r["signales"], 1);
+    assert_eq!(
+        compter(
+            &pool,
+            &format!(
+                "SELECT count(*) FROM appel WHERE fait_par = '{}' AND ecart_horloge_secondes = 40
+                   AND fait_le = '2026-11-02 08:05Z' AND appareil_id = '{}'",
+                m.prof.utilisateur_id.0, prof.appareil_id.0
+            )
+        )
+        .await,
+        1
+    );
+    // Un appel plus ancien du même moment, arrivé après : refusé, gardé avec son motif.
+    let ancien = Geste {
+        cle: Uuid::now_v7(),
+        fait_le: datetime!(2026-11-02 08:00 UTC),
+        action: Action::FaireLAppel {
+            appel: appel(m.cm2a, m.eleves[1]),
+        },
+    };
+    let a = recevoir(&pool, &prof, &[ancien]).await;
+    assert_eq!(a[0].statut, Statut::Refuse);
+    assert_eq!(a[0].code.as_deref(), Some("APPEL_PLUS_RECENT"));
+    // Une classe où il n'enseigne pas : refusé.
+    let autre = geste(Action::FaireLAppel {
+        appel: appel(m.cm2b, ailleurs),
+    });
+    let a = recevoir(&pool, &prof, &[autre]).await;
+    assert_eq!(a[0].code.as_deref(), Some("PAS_SA_CLASSE"));
+
+    // Le surveillant fait l'appel de l'autre classe, au bureau.
+    commun::membre(&pool, &m.ctx, "622000777", "surveillant").await;
+    let surveillant = sur_appareil(&pool, &m, "T03", "622000777").await;
+    faire_l_appel(
+        &pool,
+        &surveillant,
+        Quand::Rattrapage(date!(2026 - 11 - 02)),
+        &appel(m.cm2b, ailleurs),
+    )
+    .await
+    .expect("appel du surveillant");
+
+    let (p, _, _) = tout_tirer(&pool, &prof).await;
+    let (s, _, _) = tout_tirer(&pool, &surveillant).await;
+    assert_eq!(
+        ids(&p, "appel").len(),
+        1,
+        "l'enseignant : sa classe seulement"
+    );
+    assert_eq!(ids(&p, "absence").len(), 1);
+    assert_eq!(
+        ids(&s, "appel").len(),
+        2,
+        "le surveillant : toutes les classes"
+    );
+    assert_eq!(ids(&s, "absence").len(), 2);
+    assert_eq!(ids(&s, "inscription").len(), 4, "avec leurs élèves");
+    assert!(!ids(&p, "motif_absence").is_empty());
+}

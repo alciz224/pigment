@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE absence SET deleted_at = now(), modifie_par = $3, appareil_id = $4\n              WHERE id = ANY($1) AND statut = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bcfe0ba1d7fa23b9b4957f5960b8aeada735c9561911d8921af866d9e055c15c"
+}
