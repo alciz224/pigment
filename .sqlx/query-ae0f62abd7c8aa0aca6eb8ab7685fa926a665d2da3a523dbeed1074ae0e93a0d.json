@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT type_frais_id, consequence, jours_apres_echeance, montant_minimum\n           FROM politique_impaye\n          WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND actif AND deleted_at IS NULL\n          ORDER BY id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "type_frais_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "politique_impaye",
+            "name": "type_frais_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "consequence",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "politique_impaye",
+            "name": "consequence"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "jours_apres_echeance",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "politique_impaye",
+            "name": "jours_apres_echeance"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "montant_minimum",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "politique_impaye",
+            "name": "montant_minimum"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "ae0f62abd7c8aa0aca6eb8ab7685fa926a665d2da3a523dbeed1074ae0e93a0d"
+}

@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT eleve_id, annee_scolaire_id FROM inscription\n          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "annee_scolaire_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "201e9df79d22287c75f03e4a3bfe61fae9c17d9add98c844fe917607dbd6fbbd"
+}

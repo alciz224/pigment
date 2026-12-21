@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE derogation_impaye SET statut = 'retiree', retiree_par = $2, retiree_le = now(),\n                                         modifie_par = $2, appareil_id = $3\n              WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "605df60f70d8f6404f7018e58111fe9f74e2feac9847abe4508e67decf0947ef"
+}

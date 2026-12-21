@@ -91,6 +91,28 @@ pub async fn compte(
     .fetch_optional(&mut *cx)
     .await?
     .ok_or_else(|| Erreur::validation("INSCRIPTION_INCONNUE", "Cette inscription n'existe pas."))?;
+    compte_de(
+        &mut cx,
+        ctx,
+        inscription,
+        i.eleve_id,
+        i.annee_scolaire_id,
+        i.date_fin,
+        le,
+    )
+    .await
+}
+
+/// Le compte d'un élève pour une année, sans contrôle de droits (impayés, blocages).
+pub(crate) async fn compte_de(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+    eleve: Uuid,
+    annee: Uuid,
+    fin_annee: Date,
+    le: Date,
+) -> Result<Compte, Erreur> {
     let lignes = sqlx::query!(
         "SELECT f.id, f.version, f.inscription_id, t.code, t.libelle, t.categorie, f.statut,
                 f.motif_annulation, f.montant_initial
@@ -99,8 +121,8 @@ pub async fn compte(
             AND f.deleted_at IS NULL
           ORDER BY f.statut, t.libelle, f.created_at",
         ctx.ecole_id.0,
-        i.eleve_id,
-        i.annee_scolaire_id
+        eleve,
+        annee
     )
     .fetch_all(&mut *cx)
     .await?;
@@ -115,13 +137,13 @@ pub async fn compte(
         impaye: 0,
     };
     for f in lignes {
-        let reductions = reductions_de(&mut cx, f.id).await?;
+        let reductions = reductions_de(&mut *cx, f.id).await?;
         let total_reductions: i64 = reductions
             .iter()
             .filter(|r| r.statut == StatutReduction::Active)
             .map(|r| r.montant)
             .sum();
-        let verse = super::eleves::verse_sur(&mut cx, f.id).await?;
+        let verse = super::eleves::verse_sur(&mut *cx, f.id).await?;
         let mut echeances = sqlx::query_as!(
             Echeance,
             "SELECT libelle, date_limite, montant FROM echeance_eleve
@@ -135,7 +157,7 @@ pub async fn compte(
         if sans_echeancier && du > 0 {
             echeances.push(Echeance {
                 libelle: "Fin d'année".into(),
-                date_limite: i.date_fin,
+                date_limite: fin_annee,
                 montant: du,
             });
         }

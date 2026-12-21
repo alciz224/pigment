@@ -236,6 +236,13 @@ pub(crate) async fn inscrire_dans(
                     "Cet élève est déjà inscrit cette année dans l'école.",
                 ));
             }
+            // D143 : la dette d'une année précédente, si l'école la fait bloquer.
+            if let Some(m) =
+                crate::finances::impayes::reinscription_bloquee(&mut *tx, ctx, id.0, d.annee.0)
+                    .await?
+            {
+                return Err(Erreur::metier("REINSCRIPTION_BLOQUEE", m));
+            }
             let sans_date = sqlx::query_scalar!(
                 r#"SELECT date_naissance IS NULL AS "vide!" FROM eleve WHERE id = $1"#,
                 id.0

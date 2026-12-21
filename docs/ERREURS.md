@@ -67,6 +67,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     relire la version après elle avant un service à verrou optimiste. Et quand service et
     base gardent la même règle avec le même code et la même famille, la contre-épreuve se
     fait sur chacun par un test qui contourne l'autre (SQL direct pour la base). (E-077)
+50. Après **toute** retouche d'une requête `query!` (même un paramètre), relancer
+    `./scripts/sqlx-prepare.sh` avant les tests : le cache hors ligne ne la connaît plus.
+    Une fonction générique du domaine sur des codes (`String`) borne par `Clone`, pas
+    `Copy`. (E-078)
 
 ## Journal
 
@@ -563,3 +567,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   téléphone et du frais payé gardés par le service **et** la base avec le même code et la
   même famille → un test SQL direct pour chaque garde de la base.
 - Parade : règle 49.
+
+### E-078 · 2026-12-21 · Compilation · Cache SQLx périmé ; borne `Copy` sur un code (F4)
+- Symptômes : `no cached data for this query` après l'ajout d'un verrou dans
+  `accorder_derogation` ; `String: Copy` non satisfait pour `retards`.
+- Causes : tests lancés sans régénérer le cache après la retouche d'une requête ; borne
+  `Copy` choisie pour des identifiants alors que le cœur passe des codes de type de frais.
+- Corrections : `sqlx-prepare.sh` puis tests ; borne `Clone`.
+- Parade : règle 50.

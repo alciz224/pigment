@@ -137,6 +137,8 @@ pub const TABLES: &[Table] = &[
     t("arrete_caisse", EcoleAnnee, Partout),
     t("paiement", EcoleAnnee, Partout),
     t("paiement_ligne", EcoleAnnee, Partout),
+    t("politique_impaye", EcoleAnnee, Partout),
+    t("derogation_impaye", EcoleAnnee, Partout),
     t("appel", EcoleAnnee, Partout),
     t("absence", EcoleAnnee, Partout),
 ];

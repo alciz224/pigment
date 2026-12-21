@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO derogation_impaye (id, ecole_id, annee_scolaire_id, inscription_id, eleve_id,\n                                            consequence, motif, date_fin, accordee_par,\n                                            modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Date",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cffc4e4552f5deab7193efe0785aa81bd08a80ede6edb40c0cfe58190619a03e"
+}

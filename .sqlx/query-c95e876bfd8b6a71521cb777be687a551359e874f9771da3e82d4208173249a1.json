@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT consequence FROM derogation_impaye\n          WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND eleve_id = $3\n            AND statut = 'active' AND deleted_at IS NULL\n            AND (date_fin IS NULL OR date_fin >= $4)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "consequence",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "consequence"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c95e876bfd8b6a71521cb777be687a551359e874f9771da3e82d4208173249a1"
+}

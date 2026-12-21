@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.version, d.consequence, d.motif, d.date_fin, d.statut,\n                u.prenom || ' ' || u.nom AS \"accordee_par!\"\n           FROM derogation_impaye d\n           JOIN inscription i ON i.id = $1 AND i.ecole_id = d.ecole_id\n                             AND i.annee_scolaire_id = d.annee_scolaire_id AND i.eleve_id = d.eleve_id\n           JOIN utilisateur u ON u.id = d.accordee_par\n          WHERE d.ecole_id = $2 AND d.deleted_at IS NULL\n          ORDER BY d.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "consequence",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "consequence"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "motif",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "motif"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "accordee_par!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "9b90e7288619ae2686ea1b514a36fedbaaf031dd0a097f4c517fd6aa916b4679"
+}

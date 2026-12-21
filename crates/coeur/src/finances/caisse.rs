@@ -82,7 +82,18 @@ pub async fn encaisser(
                 "Les paiements s'encaissent au bureau de l'école, pas sur un téléphone (D-032).",
             ));
         }
-        let dates = annee_ouverte(&mut tx, ctx, d.annee.0).await?;
+        // Une année close ou finie reste payable : ses arriérés se règlent (D143).
+        let dates = sqlx::query!(
+            "SELECT date_debut, date_fin FROM annee_scolaire
+              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR SHARE",
+            d.annee.0,
+            ctx.ecole_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(Erreur::Introuvable {
+            entite: "année scolaire",
+        })?;
         let m = sqlx::query!(
             r#"SELECT m.id, m.reference_obligatoire,
                       EXISTS (SELECT 1 FROM ecole_mode_paiement e
@@ -139,8 +150,8 @@ pub async fn encaisser(
             d.montant,
             &d.payeur,
             date,
-            dates.debut,
-            dates.fin,
+            dates.date_debut,
+            dates.date_fin.max(aujourd_hui()),
             &d.lignes,
             &restants,
         ) {
@@ -197,7 +208,7 @@ pub async fn encaisser(
         let numero = numero_de_recu(
             &code_ecole(ecole.code_officiel.as_deref(), &ecole.nom),
             &appareil.code,
-            dates.debut.year(),
+            dates.date_debut.year(),
             sequence,
         );
         let id = PaiementId::nouveau();
@@ -346,7 +357,7 @@ pub async fn annuler_paiement(
         let mut tx = pool.begin().await?;
         let d = droits::de(&mut tx, ctx).await?;
         let p = sqlx::query!(
-            "SELECT annee_scolaire_id, statut, version, encaisse_par, arrete_caisse_id
+            "SELECT statut, version, encaisse_par, arrete_caisse_id
                FROM paiement WHERE id = $1 AND ecole_id = $2 FOR UPDATE",
             paiement.0,
             ctx.ecole_id.0
@@ -367,7 +378,7 @@ pub async fn annuler_paiement(
                 "Ce paiement est déjà annulé.",
             ));
         }
-        annee_ouverte(&mut tx, ctx, p.annee_scolaire_id).await?;
+        // Permise sur une année close : un arriéré mal saisi se corrige (D143).
         sqlx::query!(
             "UPDATE paiement SET statut = 'annule', motif_annulation = $2, annule_par = $3,
                                  annule_le = now(), modifie_par = $3, appareil_id = $4
@@ -609,7 +620,6 @@ impl Totaux {
 async fn recus_a_arreter(
     cx: &mut PgConnection,
     ctx: &Contexte,
-    annee: Uuid,
     utilisateur: Uuid,
     jour: Date,
     arrete: Option<Uuid>,
@@ -617,12 +627,11 @@ async fn recus_a_arreter(
     // Sans arrêté : on lit ; avec : on rattache, et on compte ce qui a été rattaché.
     let recus: Vec<(i64, bool, bool)> = match arrete {
         None => sqlx::query!(
-            r#"SELECT p.montant, m.code = 'ESPECES' AS "especes!", p.date_paiement < $4 AS "tard!"
+            r#"SELECT p.montant, m.code = 'ESPECES' AS "especes!", p.date_paiement < $3 AS "tard!"
                  FROM paiement p JOIN mode_paiement m ON m.id = p.mode_paiement_id
-                WHERE p.ecole_id = $1 AND p.annee_scolaire_id = $2 AND p.encaisse_par = $3
-                  AND p.date_paiement <= $4 AND p.statut = 'valide' AND p.arrete_caisse_id IS NULL"#,
+                WHERE p.ecole_id = $1 AND p.encaisse_par = $2
+                  AND p.date_paiement <= $3 AND p.statut = 'valide' AND p.arrete_caisse_id IS NULL"#,
             ctx.ecole_id.0,
-            annee,
             utilisateur,
             jour
         )
@@ -632,14 +641,13 @@ async fn recus_a_arreter(
         .map(|r| (r.montant, r.especes, r.tard))
         .collect(),
         Some(a) => sqlx::query!(
-            r#"UPDATE paiement p SET arrete_caisse_id = $5, modifie_par = $6, appareil_id = $7
+            r#"UPDATE paiement p SET arrete_caisse_id = $4, modifie_par = $5, appareil_id = $6
                  FROM mode_paiement m
                 WHERE m.id = p.mode_paiement_id
-                  AND p.ecole_id = $1 AND p.annee_scolaire_id = $2 AND p.encaisse_par = $3
-                  AND p.date_paiement <= $4 AND p.statut = 'valide' AND p.arrete_caisse_id IS NULL
-            RETURNING p.montant, m.code = 'ESPECES' AS "especes!", p.date_paiement < $4 AS "tard!""#,
+                  AND p.ecole_id = $1 AND p.encaisse_par = $2
+                  AND p.date_paiement <= $3 AND p.statut = 'valide' AND p.arrete_caisse_id IS NULL
+            RETURNING p.montant, m.code = 'ESPECES' AS "especes!", p.date_paiement < $3 AS "tard!""#,
             ctx.ecole_id.0,
-            annee,
             utilisateur,
             jour,
             a,
@@ -656,12 +664,11 @@ async fn recus_a_arreter(
         None => {
             sqlx::query_scalar!(
                 "SELECT p.montant FROM paiement p JOIN mode_paiement m ON m.id = p.mode_paiement_id
-              WHERE p.ecole_id = $1 AND p.annee_scolaire_id = $2 AND p.annule_par = $3
+              WHERE p.ecole_id = $1 AND p.annule_par = $2
                 AND p.statut = 'annule' AND p.arrete_caisse_id IS NOT NULL
                 AND p.arrete_annulation_id IS NULL AND m.code = 'ESPECES'
-                AND p.annule_le::date <= $4",
+                AND p.annule_le::date <= $3",
                 ctx.ecole_id.0,
-                annee,
                 utilisateur,
                 jour
             )
@@ -670,16 +677,15 @@ async fn recus_a_arreter(
         }
         Some(a) => {
             sqlx::query_scalar!(
-            "UPDATE paiement p SET arrete_annulation_id = $5, modifie_par = $6, appareil_id = $7
+            "UPDATE paiement p SET arrete_annulation_id = $4, modifie_par = $5, appareil_id = $6
                FROM mode_paiement m
               WHERE m.id = p.mode_paiement_id
-                AND p.ecole_id = $1 AND p.annee_scolaire_id = $2 AND p.annule_par = $3
+                AND p.ecole_id = $1 AND p.annule_par = $2
                 AND p.statut = 'annule' AND p.arrete_caisse_id IS NOT NULL
                 AND p.arrete_annulation_id IS NULL AND m.code = 'ESPECES'
-                AND p.annule_le::date <= $4
+                AND p.annule_le::date <= $3
             RETURNING p.montant",
             ctx.ecole_id.0,
-            annee,
             utilisateur,
             jour,
             a,
@@ -788,7 +794,7 @@ pub async fn caisse_du_jour(
 ) -> Result<Caisse, Erreur> {
     let mut cx = pool.acquire().await?;
     droits::de(&mut cx, ctx).await?.exiger("caisse.arreter")?;
-    let totaux = recus_a_arreter(&mut cx, ctx, annee.0, ctx.utilisateur_id.0, jour, None).await?;
+    let totaux = recus_a_arreter(&mut cx, ctx, ctx.utilisateur_id.0, jour, None).await?;
     let arrete = arretes_de(
         &mut cx,
         ctx,
@@ -837,10 +843,10 @@ pub async fn arreter_caisse(
         }
         verrou(
             &mut tx,
-            format!("caisse:{}:{}", annee.0, ctx.utilisateur_id.0),
+            format!("caisse:{}:{}", ctx.ecole_id.0, ctx.utilisateur_id.0),
         )
         .await?;
-        let t = recus_a_arreter(&mut tx, ctx, annee.0, ctx.utilisateur_id.0, jour, None).await?;
+        let t = recus_a_arreter(&mut tx, ctx, ctx.utilisateur_id.0, jour, None).await?;
         let ecart = especes_comptees - t.especes_attendues();
         verifier_arrete(especes_comptees, ecart, commentaire.unwrap_or(""))?;
         let existant = sqlx::query!(
@@ -950,7 +956,7 @@ pub async fn valider_arrete(
         // Le verrou de la caisse d'abord (comme `arreter_caisse`), puis l'arrêté.
         verrou(
             &mut tx,
-            format!("caisse:{}:{}", a.annee_scolaire_id, a.utilisateur_id),
+            format!("caisse:{}:{}", ctx.ecole_id.0, a.utilisateur_id),
         )
         .await?;
         let v = sqlx::query_scalar!(
@@ -972,7 +978,6 @@ pub async fn valider_arrete(
         let t = recus_a_arreter(
             &mut tx,
             ctx,
-            a.annee_scolaire_id,
             a.utilisateur_id,
             a.jour,
             Some(arrete.0),

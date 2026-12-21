@@ -4,6 +4,7 @@
 
 use time::{Date, Duration, Month};
 
+use crate::enums::Consequence;
 use crate::scolarite::RefusScolarite;
 
 fn refus(code: &'static str, message: impl Into<String>) -> RefusScolarite {
@@ -503,6 +504,9 @@ pub struct Ligne<T> {
 /// Un encaissement : la somme des lignes fait le montant du reçu, aucune ligne ne dépasse
 /// le restant dû de son frais (pas de trop-perçu, D66). `restants` : chaque frais réglable
 /// et ce qu'il en reste.
+///
+/// `fin` : la dernière date permise, soit la fin de l'année, soit aujourd'hui s'il est plus
+/// tard (un arriéré se paie après la fin de l'année, jamais à une date future).
 pub fn verifier_paiement<T: Copy + PartialEq>(
     montant: i64,
     payeur: &str,
@@ -742,6 +746,156 @@ pub fn en_lettres(montant: i64) -> String {
         ""
     };
     format!("{} {de}franc{p} guinéen{p}", v.join(" "), p = s(m))
+}
+
+// --- Impayés (D68, D143) -----------------------------------------------------------------------
+
+/// Une conséquence que l'école a choisie, telle que l'évaluation la lit. `type_frais` vide :
+/// tous les types.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Politique<T> {
+    pub consequence: Consequence,
+    pub type_frais: Option<T>,
+    pub jours_apres_echeance: i32,
+    pub montant_minimum: Option<i64>,
+}
+
+/// Ce qui est en retard sur un type de frais, et depuis quand (l'échéance impayée la plus
+/// ancienne).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Retard<T> {
+    pub type_frais: T,
+    pub montant: i64,
+    pub plus_ancienne: Date,
+}
+
+/// Les retards d'un élève par type de frais, à la date `le` : les échéances passées
+/// (`date_limite < le`) et pas encore réglées.
+pub fn retards<T: Clone + PartialEq>(
+    frais: &[(T, &[EcheanceRemplie])],
+    le: Date,
+) -> Vec<Retard<T>> {
+    let mut v: Vec<Retard<T>> = Vec::new();
+    for (t, echeances) in frais {
+        for e in echeances
+            .iter()
+            .filter(|e| e.date_limite < le && e.reste() > 0)
+        {
+            match v.iter_mut().find(|r| r.type_frais == *t) {
+                Some(r) => {
+                    r.montant += e.reste();
+                    r.plus_ancienne = r.plus_ancienne.min(e.date_limite);
+                }
+                None => v.push(Retard {
+                    type_frais: t.clone(),
+                    montant: e.reste(),
+                    plus_ancienne: e.date_limite,
+                }),
+            }
+        }
+    }
+    v
+}
+
+/// Une politique : délai en jours ≥ 0, montant minimum vide ou > 0.
+pub fn verifier_politique(jours: i32, montant_minimum: Option<i64>) -> Result<(), RefusScolarite> {
+    if jours < 0 {
+        return Err(refus(
+            "DELAI_NEGATIF",
+            "Un délai après échéance se compte en jours, à partir de 0.",
+        ));
+    }
+    if montant_minimum.is_some_and(|m| m <= 0) {
+        return Err(refus(
+            "MONTANT_NON_POSITIF",
+            "Le montant minimum est une somme en francs guinéens, ou rien du tout pour déclencher dès le premier franc.",
+        ));
+    }
+    Ok(())
+}
+
+/// Cette politique se déclenche-t-elle à la date `le` ? Il faut, sur les types qu'elle
+/// vise, un retard dont le **délai de l'école** est écoulé (une famille qui paie le 6 pour
+/// une échéance du 5 n'est pas bloquée), et au moins le **montant minimum** (bloquer une
+/// réinscription pour mille francs oubliés ferait plus de mal que de bien).
+pub fn politique_declenchee<T: PartialEq>(
+    p: &Politique<T>,
+    retards: &[Retard<T>],
+    le: Date,
+) -> bool {
+    let montant: i64 = retards
+        .iter()
+        .filter(|r| p.type_frais.as_ref().is_none_or(|t| *t == r.type_frais))
+        .filter(|r| (le - r.plus_ancienne).whole_days() >= i64::from(p.jours_apres_echeance))
+        .map(|r| r.montant)
+        .sum();
+    montant > 0 && p.montant_minimum.is_none_or(|m| montant >= m)
+}
+
+/// Les conséquences qui s'appliquent à cet élève à la date `le`, dans l'ordre des
+/// politiques, chacune une fois. Une dérogation retire **sa** conséquence seulement :
+/// autoriser la remise d'un bulletin n'autorise pas la réinscription.
+pub fn consequences_applicables<T: PartialEq>(
+    politiques: &[Politique<T>],
+    retards: &[Retard<T>],
+    le: Date,
+    derogations: &[Consequence],
+) -> Vec<Consequence> {
+    let mut v = Vec::new();
+    for p in politiques {
+        if derogations.contains(&p.consequence) || v.contains(&p.consequence) {
+            continue;
+        }
+        if politique_declenchee(p, retards, le) {
+            v.push(p.consequence);
+        }
+    }
+    v
+}
+
+/// Accorder une dérogation : un motif (il expliquera en juin pourquoi cet élève a eu son
+/// bulletin et un autre non) ; une date de fin pas déjà passée, et pas au-delà de l'année
+/// tant qu'elle court (`fin_annee` vide : l'année est finie ou close).
+pub fn verifier_derogation(
+    motif: &str,
+    date_fin: Option<Date>,
+    aujourd_hui: Date,
+    fin_annee: Option<Date>,
+) -> Result<(), RefusScolarite> {
+    if motif.trim().is_empty() {
+        return Err(refus(
+            "MOTIF_OBLIGATOIRE",
+            "Dire pourquoi cette dérogation est accordée.",
+        ));
+    }
+    if let Some(d) = date_fin {
+        if d < aujourd_hui {
+            return Err(refus(
+                "DATE_FIN_PASSEE",
+                "Cette dérogation serait déjà terminée le jour où on l'accorde.",
+            ));
+        }
+        if fin_annee.is_some_and(|f| d > f) {
+            return Err(refus(
+                "DATE_HORS_ANNEE",
+                "Une dérogation ne dépasse pas la fin de l'année : la reconduire l'année suivante est une nouvelle décision.",
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Ce qu'on dit à la personne devant l'écran : le montant, et qu'une dérogation existe.
+pub fn message_de_blocage(consequence: Consequence, montant: i64) -> String {
+    match consequence {
+        Consequence::BloquerDelivranceBulletin => format!(
+            "La remise du bulletin est bloquée : {montant} GNF en retard. Le bulletin reste imprimable pour les archives de l'école, et le directeur peut accorder une dérogation."
+        ),
+        Consequence::BloquerReinscription => format!(
+            "La réinscription est bloquée : {montant} GNF restent dus d'une année précédente. Régler la dette, ou demander une dérogation au directeur."
+        ),
+        _ => format!("{montant} GNF en retard."),
+    }
 }
 
 #[cfg(test)]
@@ -1150,6 +1304,143 @@ mod tests {
         assert_eq!(
             message_d_arrete(-500, 1),
             "Manque de 500 GNF. 1 encaissement(s) d'un jour précédent entrent dans cet arrêté."
+        );
+    }
+
+    fn ech(d: Date, montant: i64, verse: i64) -> EcheanceRemplie {
+        EcheanceRemplie {
+            libelle: "x".into(),
+            date_limite: d,
+            montant,
+            verse,
+            etat: EtatEcheance::EnRetard,
+        }
+    }
+
+    #[test]
+    fn les_retards_par_type() {
+        let a = [
+            ech(date!(2026 - 10 - 31), 200, 150),
+            ech(date!(2027 - 01 - 31), 200, 0),
+        ];
+        let b = [ech(date!(2026 - 11 - 30), 30, 0)];
+        let c = [ech(date!(2026 - 10 - 31), 10, 10)];
+        let r = retards(
+            &[(1u8, &a[..]), (2, &b[..]), (1, &c[..])],
+            date!(2026 - 12 - 01),
+        );
+        assert_eq!(
+            r,
+            [
+                Retard {
+                    type_frais: 1,
+                    montant: 50,
+                    plus_ancienne: date!(2026 - 10 - 31)
+                },
+                Retard {
+                    type_frais: 2,
+                    montant: 30,
+                    plus_ancienne: date!(2026 - 11 - 30)
+                },
+            ]
+        );
+        assert!(
+            retards(&[(1u8, &a[..])], date!(2026 - 10 - 31)).is_empty(),
+            "le jour même : pas encore"
+        );
+    }
+
+    #[test]
+    fn une_politique_se_declenche() {
+        let le = date!(2026 - 12 - 01);
+        let r = [
+            Retard {
+                type_frais: 1u8,
+                montant: 50_000,
+                plus_ancienne: date!(2026 - 10 - 31),
+            },
+            Retard {
+                type_frais: 2,
+                montant: 30_000,
+                plus_ancienne: date!(2026 - 11 - 30),
+            },
+        ];
+        let p = |t: Option<u8>, jours: i32, min: Option<i64>| Politique {
+            consequence: Consequence::BloquerDelivranceBulletin,
+            type_frais: t,
+            jours_apres_echeance: jours,
+            montant_minimum: min,
+        };
+        assert!(politique_declenchee(&p(None, 0, None), &r, le));
+        assert!(
+            politique_declenchee(&p(Some(2), 1, None), &r, le),
+            "un jour écoulé"
+        );
+        assert!(
+            !politique_declenchee(&p(Some(2), 2, None), &r, le),
+            "délai pas écoulé"
+        );
+        assert!(
+            !politique_declenchee(&p(Some(3), 0, None), &r, le),
+            "autre type"
+        );
+        assert!(politique_declenchee(&p(None, 0, Some(80_000)), &r, le));
+        assert!(!politique_declenchee(&p(None, 0, Some(80_001)), &r, le));
+        // Le minimum se compte sur les retards dont le délai est écoulé.
+        assert!(!politique_declenchee(&p(None, 10, Some(60_000)), &r, le));
+        assert!(!politique_declenchee(&p(None, 0, None), &[], le));
+        let mut alerte = p(None, 0, None);
+        alerte.consequence = Consequence::Alerte;
+        let toutes = [
+            alerte.clone(),
+            p(None, 0, None),
+            alerte,
+            p(Some(3), 0, None),
+        ];
+        assert_eq!(
+            consequences_applicables(&toutes, &r, le, &[]),
+            [Consequence::Alerte, Consequence::BloquerDelivranceBulletin]
+        );
+        assert_eq!(
+            consequences_applicables(&toutes, &r, le, &[Consequence::BloquerDelivranceBulletin]),
+            [Consequence::Alerte],
+            "la dérogation ne retire que sa conséquence"
+        );
+        assert_eq!(
+            verifier_politique(-1, None).map_err(|e| e.code),
+            Err("DELAI_NEGATIF")
+        );
+        assert_eq!(
+            verifier_politique(0, Some(0)).map_err(|e| e.code),
+            Err("MONTANT_NON_POSITIF")
+        );
+        assert!(verifier_politique(0, None).is_ok());
+    }
+
+    #[test]
+    fn une_derogation_se_verifie() {
+        let (le, fin) = (date!(2026 - 12 - 01), Some(date!(2027 - 06 - 30)));
+        let v = |m: &str, d: Option<Date>, f: Option<Date>| {
+            verifier_derogation(m, d, le, f).map_err(|e| e.code)
+        };
+        assert_eq!(v(" ", None, fin), Err("MOTIF_OBLIGATOIRE"));
+        assert_eq!(
+            v("Accord", Some(date!(2026 - 11 - 30)), fin),
+            Err("DATE_FIN_PASSEE")
+        );
+        assert_eq!(
+            v("Accord", Some(date!(2027 - 07 - 01)), fin),
+            Err("DATE_HORS_ANNEE")
+        );
+        assert_eq!(
+            v("Accord", Some(date!(2027 - 07 - 01)), None),
+            Ok(()),
+            "année finie"
+        );
+        assert_eq!(v("Accord", Some(le), fin), Ok(()));
+        assert!(
+            message_de_blocage(Consequence::BloquerReinscription, 150_000)
+                .contains("150000 GNF restent dus")
         );
     }
 }

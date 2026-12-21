@@ -73,6 +73,8 @@ identifiant!(
     ReductionId,
     PaiementId,
     ArreteId,
+    PolitiqueId,
+    DerogationId,
 );
 
 /// Espace de noms des identifiants de référentiels (UUID v5). Ne jamais le changer :

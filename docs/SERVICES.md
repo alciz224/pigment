@@ -1225,3 +1225,83 @@ seulement** (serveur ou poste de l'école ; un appareil `mobile` est refusé :
 - **[HYPOTHÈSE]** annulation d'un paiement déjà arrêté : comptée en moins dans l'arrêté
   suivant de qui l'annule.
 - **[HYPOTHÈSE]** validation refusée si la caisse a changé depuis le brouillon.
+
+### Sous-étape F4 — politiques d'impayés, dérogations, liste, blocages, arriérés
+
+Reprend D68, D143 (référence `core/finances.py` : `politique_declenchee`,
+`consequences_applicables`, `peut_deroger`, `message_de_blocage` ; `data/finances.py` :
+`impayes_de_l_ecole`, `delivrance_du_bulletin_bloquee`, `reinscription_bloquee`). Esprit de
+D-032 point 1 : **sans politique, rien n'est bloqué**. Rien n'est écrit quand une
+conséquence s'évalue : elle se calcule au moment de l'action (un blocage stocké survivrait
+au paiement qui l'a levé).
+
+#### Règle (domaine) : une politique se déclenche-t-elle ?
+- Retards d'un élève, par type de frais : pour chaque frais actif de sa chaîne de l'année,
+  les échéances dont la date est passée (`date_limite < le`) et qui ne sont pas réglées ;
+  montant = ce qui en reste ; depuis = la plus ancienne.
+- Une politique (conséquence, type de frais ou tous, délai en jours, montant minimum) se
+  déclenche si, sur les types qu'elle vise, les retards dont le délai est écoulé
+  (`le − plus ancienne ≥ délai`) font au moins un franc et au moins le minimum.
+- Une dérogation active (date de fin vide ou ≥ `le`) retire **sa** conséquence seulement.
+- L'exclusion n'est **jamais** automatique : `signaler_exclusion` ne fait que signaler.
+
+#### `poser_politique(ctx, demande) -> PolitiquePosee{id, version}` — `finance.parametrer`
+- Demande : année, conséquence, code du type de frais (vide : tous), délai ≥ 0, montant
+  minimum (vide, ou > 0). Une seule politique par (année, conséquence, type) : la reposer
+  la corrige et la réactive (référence), sans refus. Refus : `DELAI_NEGATIF`,
+  `MONTANT_NON_POSITIF`, `TYPE_FRAIS_INCONNU`, année close.
+#### `retirer_politique(ctx, id, version)` — `finance.parametrer`
+- La rend inactive (elle reste lisible) ; verrou optimiste.
+#### `politiques(ctx, annee)` — lecture (`finance.parametrer` ou `impaye.consulter`).
+- Reconduction : `ouvrir_annee` reprend les politiques actives de l'année précédente
+  (`AnneeOuverte.politiques_reconduites`).
+
+#### `accorder_derogation(ctx, demande) -> DerogationId` — `impaye.deroger`
+- Demande : inscription, conséquence, motif (obligatoire), date de fin (vide : sans fin).
+- Refus : `MOTIF_OBLIGATOIRE` ; `DATE_FIN_PASSEE` (avant aujourd'hui) ;
+  `DATE_HORS_ANNEE` (au-delà de la fin de l'année, tant que l'année n'est pas finie).
+- **[ADAPTATION]** permise sur une année close ou finie (c'est là qu'une dette bloque la
+  réinscription, D143) ; la date de fin n'y est pas bornée par la fin de l'année.
+- Une seule dérogation active par (élève, année, conséquence) : une nouvelle **remplace**
+  l'ancienne, qui passe `retiree` (par qui, quand) dans la même transaction.
+#### `retirer_derogation(ctx, id, version)` — `impaye.deroger` : `retiree`, tracée.
+#### `derogations(ctx, inscription)` — lecture `impaye.consulter`.
+
+#### `impayes(ctx, annee, le) -> Vec<Impaye>` — lecture `impaye.consulter`
+- Les élèves inscrits de l'année sur qui une conséquence se déclenche, le plus gros
+  impayé d'abord : nom, prénom, matricule, classe, impayé, restant, conséquences.
+  Sans politique : liste vide (c'est l'école qui décide de ce qu'elle poursuit).
+
+#### `delivrance_autorisee(ctx, inscription, le) -> Delivrance{autorisee, impaye, message}`
+- Lecture (`impaye.consulter`, `bulletin.apprecier_toutes` ou `periode.cloturer`
+  **[HYPOTHÈSE]**). Le bulletin reste calculé, figé et imprimable pour les archives : seule
+  sa **remise** est conditionnée (D68). L'étape des documents la consultera (D-032 point 6).
+
+#### Blocage de la réinscription (D143) — dans `inscrire` (donc `reinscrire`)
+- Un élève **déjà connu** inscrit dans une année de l'école : pour chaque année
+  précédente de la même école, si `bloquer_reinscription` de **cette année-là** se
+  déclenche aujourd'hui (dérogations de cette année-là comprises) →
+  `REINSCRIPTION_BLOQUEE` (Métier), message avec le reste dû. La dette de l'année en
+  cours ne bloque pas.
+- `proposer_reinscriptions` montre le blocage sur chaque ligne (`blocage`).
+
+#### Arriérés (choix du porteur du projet, 2026-12-21)
+- **Le reste dû d'une année passée se paie après sa fin, même close** : `encaisser`
+  accepte une date postérieure à la fin de l'année si elle n'est pas dans le futur ;
+  `annuler_paiement` reste permis sur une année close. Rien d'autre ne change dans une
+  année close (frais, réductions, échéanciers restent figés). Base : `paiement`,
+  `paiement_ligne` et `derogation_impaye` échappent au verrou de clôture (le déclencheur
+  du paiement garde ses propres règles).
+- Le reçu garde la séquence de **son** année (numéro `…-2026-0153` pour une dette de
+  2026-2027 payée en 2027).
+- Arrêté de caisse : il compte les reçus de la personne **toutes années confondues**
+  (un arriéré payé en septembre entre dans l'arrêté du jour de la nouvelle année) ; le lien
+  de l'arrêté ne porte donc plus l'année.
+
+#### Hypothèses de F4
+- **[HYPOTHÈSE]** délivrance lisible par `impaye.consulter`, `bulletin.apprecier_toutes`
+  ou `periode.cloturer`.
+- **[HYPOTHÈSE]** une dérogation nouvelle remplace l'active de même conséquence.
+- **[HYPOTHÈSE]** la liste des impayés calcule le compte de chaque élève (pas de cache) ;
+  à revoir si une grande école la trouve lente.
+- Pas de geste téléphone en F4 : l'encaissement est au bureau (D-032 point 5).

@@ -1559,6 +1559,37 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "FRAIS_PAYE",
         "Ce frais a reçu des paiements : les annuler avant d'annuler le frais.",
     ),
+    // --- Finances, F4 (D68, D143)
+    exact(
+        "politique_impaye_unique",
+        Conflit,
+        "POLITIQUE_EN_DOUBLE",
+        "Cette conséquence est déjà posée pour ce type de frais : la corriger plutôt que d'en ajouter une.",
+    ),
+    exact(
+        "politique_impaye_delai_positif",
+        Validation,
+        "DELAI_NEGATIF",
+        "Un délai après échéance se compte en jours, à partir de 0.",
+    ),
+    exact(
+        "derogation_impaye_active_unique",
+        Conflit,
+        "DEROGATION_EN_DOUBLE",
+        "Cet élève a déjà une dérogation active pour cette conséquence.",
+    ),
+    exact(
+        "derogation_impaye_retrait_coherent",
+        Integrite,
+        "RETRAIT_INCOHERENT",
+        "Une dérogation retirée dit par qui et quand.",
+    ),
+    exact(
+        "DEROGATION_FIGEE",
+        Metier,
+        "DEROGATION_FIGEE",
+        "Une dérogation ne se modifie pas : la retirer, puis en accorder une nouvelle.",
+    ),
     // --- Règles par suffixe (conventions de nommage des migrations)
     suffixe(
         "_version_positive",

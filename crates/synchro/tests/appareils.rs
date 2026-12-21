@@ -1171,6 +1171,20 @@ async fn le_parametrage_financier_au_tirage(pool: PgPool) {
     )
     .await
     .expect("paiement");
+    // F4 : une politique d'impayé.
+    coeur::finances::impayes::poser_politique(
+        &pool,
+        &m.ctx,
+        &coeur::finances::impayes::DemandePolitique {
+            annee: m.annee,
+            consequence: domaine::enums::Consequence::Alerte,
+            type_frais: None,
+            jours_apres_echeance: 0,
+            montant_minimum: None,
+        },
+    )
+    .await
+    .expect("politique");
     let prof = sur_appareil(&pool, &m, "T02", PROF).await;
     commun::membre(&pool, &m.ctx, "622000777", "surveillant").await;
     let surveillant = sur_appareil(&pool, &m, "T03", "622000777").await;
@@ -1182,7 +1196,7 @@ async fn le_parametrage_financier_au_tirage(pool: PgPool) {
             assert_eq!(ids(&l, table).len(), attendu, "{table}");
         }
         assert_eq!(ids(&l, "frais_du").len(), 3 * attendu, "frais des élèves");
-        for table in ["paiement", "paiement_ligne"] {
+        for table in ["paiement", "paiement_ligne", "politique_impaye"] {
             assert_eq!(ids(&l, table).len(), attendu, "{table}");
         }
         assert!(

@@ -581,7 +581,7 @@ async fn annuler_un_paiement(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = false)]
-async fn le_recu_se_reimprime_apres_la_cloture(pool: PgPool) {
+async fn apres_la_cloture_le_recu_et_les_arrieres(pool: PgPool) {
     let m = ouvrir(&pool).await;
     let fa = scolarite(&pool, &m, m.eleves[0]).await;
     let p = encaisser(
@@ -595,30 +595,25 @@ async fn le_recu_se_reimprime_apres_la_cloture(pool: PgPool) {
     cloturer_d_office(&pool, m.annee.0).await;
     let r = imprimer_recu(&pool, &m.ctx, p).await.expect("réimpression");
     assert_eq!(r.impressions, 1);
+    // F4 : une année close reste payable (arriérés, D143) et ses paiements s'annulent ;
+    // ses frais, eux, restent figés.
+    encaisser(
+        &pool,
+        &m.ctx,
+        &demande(&m, date!(2026 - 11 - 02), "ESPECES", &[(fa, 1_000)]),
+    )
+    .await
+    .expect("payé après la clôture");
     let v = version(&pool, &m, p).await;
-    assert_eq!(
-        code(annuler_paiement(&pool, &m.ctx, p, v, "Erreur").await),
-        "ANNEE_CLOTUREE"
-    );
-    assert_eq!(
-        code(
-            encaisser(
-                &pool,
-                &m.ctx,
-                &demande(&m, date!(2026 - 11 - 02), "ESPECES", &[(fa, 1_000)])
-            )
-            .await
-        ),
-        "ANNEE_CLOTUREE"
-    );
-    assert_eq!(
-        refus(
-            &pool,
-            "UPDATE paiement SET statut = 'annule', motif_annulation = 'x',
-                                 annule_par = encaisse_par, annule_le = now()"
-        )
+    annuler_paiement(&pool, &m.ctx, p, v, "Erreur")
         .await
-        .code(),
+        .expect("annulé après la clôture");
+    let c = compte(&pool, &m.ctx, m.eleves[0], date!(2026 - 12 - 01))
+        .await
+        .expect("compte");
+    assert_eq!(c.verse, 1_000);
+    assert_eq!(
+        code(annuler_frais(&pool, &m.ctx, fa, c.frais[0].version, "Erreur").await),
         "ANNEE_CLOTUREE"
     );
 }

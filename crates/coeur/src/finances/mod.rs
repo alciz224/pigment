@@ -6,6 +6,7 @@
 pub mod caisse;
 pub mod compte;
 pub mod eleves;
+pub mod impayes;
 pub mod lecture;
 
 use domaine::enums::CategorieFrais;

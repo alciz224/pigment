@@ -129,7 +129,9 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "reduction"
         | "arrete_caisse"
         | "paiement"
-        | "paiement_ligne" => Finances,
+        | "paiement_ligne"
+        | "politique_impaye"
+        | "derogation_impaye" => Finances,
         _ => return None,
     })
 }

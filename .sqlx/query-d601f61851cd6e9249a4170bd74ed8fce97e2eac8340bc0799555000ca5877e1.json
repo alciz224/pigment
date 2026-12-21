@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.consequence, t.code AS \"type_frais?\", p.jours_apres_echeance, p.montant_minimum\n             FROM politique_impaye p LEFT JOIN type_frais t ON t.id = p.type_frais_id\n            WHERE p.ecole_id = $1 AND p.annee_scolaire_id = $2 AND p.actif\n              AND p.deleted_at IS NULL\n            ORDER BY p.consequence, t.code NULLS FIRST",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "consequence",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "politique_impaye",
+            "name": "consequence"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "type_frais?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_frais",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "jours_apres_echeance",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "politique_impaye",
+            "name": "jours_apres_echeance"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "montant_minimum",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "politique_impaye",
+            "name": "montant_minimum"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "d601f61851cd6e9249a4170bd74ed8fce97e2eac8340bc0799555000ca5877e1"
+}

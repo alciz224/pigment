@@ -274,3 +274,21 @@ enumeration!(
         Brouillon => "brouillon", Valide => "valide",
     }
 );
+
+enumeration!(
+    /// D68 : ce qu'une école applique en cas d'impayé. Aucune ne touche une note ni un
+    /// bulletin figé ; l'exclusion n'est jamais automatique.
+    Consequence, "conséquence d'impayé", "politique_impaye.consequence" {
+        Alerte => "alerte",
+        BloquerDelivranceBulletin => "bloquer_delivrance_bulletin",
+        BloquerReinscription => "bloquer_reinscription",
+        SignalerExclusion => "signaler_exclusion",
+    }
+);
+
+enumeration!(
+    /// Une dérogation retirée ne revient pas.
+    StatutDerogation, "statut de dérogation", "derogation_impaye.statut" {
+        Active => "active", Retiree => "retiree",
+    }
+);

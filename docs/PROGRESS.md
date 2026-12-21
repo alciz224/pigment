@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 : F1 à F3 faites** ; F4 puis T6 et T7 suivront, chacune par les phases 2 à 7 |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; T6 et T7 suivront, chacune par les phases 2 à 7 |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -364,6 +364,21 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   `caisse_du_jour`, `arretes`. Le compte de l'élève compte désormais les paiements.
 - 9 tests `caisse`, 4 tests de domaine, tirage étendu, 12 contre-épreuves ; 304 tests réussis.
 
+## Fait (T5 F4 : impayés, dérogations, blocages, arriérés) — compilé et testé le 2026-12-21
+- D-033 (choix du porteur du projet) : le reste dû d'une année passée se paie après sa
+  fin, même close ; le reçu entre dans l'arrêté du jour.
+- Migration `commun/20261223120000_finances_impayes.sql` : `politique_impaye`,
+  `derogation_impaye` ; verrou de clôture levé pour paiements et dérogations ; date
+  d'arriéré ; lien paiement → arrêté sans l'année.
+- Domaine : retards par type, politique déclenchée (délai, minimum, type), conséquences
+  applicables (dérogations), vérification d'une dérogation, message de blocage.
+- Services `poser_politique`, `retirer_politique`, `accorder_derogation`,
+  `retirer_derogation` ; lectures `politiques`, `derogations`, `impayes`,
+  `delivrance_autorisee` ; blocage de la réinscription dans `inscrire` (D143) et dans la
+  proposition ; politiques reconduites par `ouvrir_annee`.
+- 5 tests `impayes`, 3 tests de domaine, tirage étendu, 10 contre-épreuves ; 312 tests
+  réussis. **T5 Finances est terminée.**
+
 ## Prochaine tâche
-**T5 F4** : politiques d'impayés, dérogations, liste des impayés, blocages (réinscription,
-délivrance), tirage.
+**T6 — Portails et communication** (M12, comptes parents et élèves, demandes du portail) :
+modèle à proposer et faire valider d'abord.

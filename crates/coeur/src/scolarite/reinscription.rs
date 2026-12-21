@@ -29,6 +29,9 @@ pub struct Reinscription {
     pub serie: Option<String>,
     pub redoublant: bool,
     pub deja_reinscrit: bool,
+    /// D143 : la dette d'une année précédente bloque sa réinscription (message), si l'école
+    /// l'a décidé. Calculé seulement pour qui n'est pas encore réinscrit.
+    pub blocage: Option<String>,
 }
 
 struct Ligne {
@@ -105,6 +108,7 @@ async fn lignes(
                     niveau: r.niveau,
                     serie: r.serie,
                     deja_reinscrit: r.deja,
+                    blocage: None,
                 },
             })
         })
@@ -120,11 +124,18 @@ pub async fn proposer_reinscriptions(
     let mut tx = pool.begin().await?;
     droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
     tx.commit().await?;
-    Ok(lignes(pool, ctx, annee)
+    let mut v: Vec<Reinscription> = lignes(pool, ctx, annee)
         .await?
         .into_iter()
         .map(|l| l.r)
-        .collect())
+        .collect();
+    let mut cx = pool.acquire().await?;
+    for r in v.iter_mut().filter(|r| !r.deja_reinscrit) {
+        r.blocage =
+            crate::finances::impayes::reinscription_bloquee(&mut cx, ctx, r.eleve.0, annee.0)
+                .await?;
+    }
+    Ok(v)
 }
 
 #[derive(Debug, Clone, serde::Serialize)]

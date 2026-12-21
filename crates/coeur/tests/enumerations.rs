@@ -72,7 +72,9 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         ModeReduction,
         StatutReduction,
         StatutPaiement,
-        StatutArrete
+        StatutArrete,
+        Consequence,
+        StatutDerogation
     );
 }
 

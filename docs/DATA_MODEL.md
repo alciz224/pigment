@@ -1033,6 +1033,19 @@ bulletin figé (D43).
   (espèces) entre en « espèces rendues » dans l'arrêté suivant de celui qui annule
   (`arrete_annulation_id`).
 
+### Mise en œuvre de F4 (2026-12-21)
+- `politique_impaye` : une par (année, conséquence, type de frais ; vide = tous), index
+  unique `NULLS NOT DISTINCT` ; délai ≥ 0, minimum vide ou > 0 ; retirer = `actif` faux ;
+  reconduite par `ouvrir_annee`.
+- `derogation_impaye` : porte `eleve_id` (clé composite vers l'inscription) ; une active
+  par (élève, année, conséquence) ; une nouvelle remplace l'ancienne, qui passe `retiree`
+  (par qui, quand) **[HYPOTHÈSE]** ; figée sinon (`DEROGATION_FIGEE`). Pas de date de fin :
+  sans fin.
+- Arriérés (D-033) : le verrou de clôture laisse passer `paiement`, `paiement_ligne` et
+  `derogation_impaye` ; la date d'un paiement est dans l'année ou après sa fin sans être
+  future ; le lien paiement → arrêté ne porte plus l'année (`(arrete_caisse_id, ecole_id)`).
+- Rien n'est stocké des conséquences : elles se calculent à la lecture.
+
 ### Découpage proposé
 - **F1** : modes acceptés, types de frais, tarifs, échéanciers (quatre modèles),
   reconduction.

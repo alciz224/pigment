@@ -92,6 +92,8 @@ pub struct AnneeOuverte {
     pub programme_reconduit: u64,
     /// Tarifs repris de l'année précédente, avec leur échéancier quand il tient dans l'année.
     pub tarifs_reconduits: u64,
+    /// Politiques d'impayés actives reprises de l'année précédente (D68).
+    pub politiques_reconduites: u64,
 }
 
 /// Ouvre une année en préparation, même si une autre est en cours (D90). Reprend les réglages
@@ -190,11 +192,18 @@ pub async fn ouvrir_annee(
                 .await?
             }
         };
+        let politiques_reconduites = match &precedente {
+            None => 0,
+            Some(p) => {
+                crate::finances::impayes::reconduire_politiques(&mut tx, ctx, p.id, id.0).await?
+            }
+        };
         tx.commit().await?;
         Ok(AnneeOuverte {
             id,
             programme_reconduit,
             tarifs_reconduits,
+            politiques_reconduites,
         })
     })
     .await

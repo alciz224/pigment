@@ -507,6 +507,18 @@ Points propres à ce projet :
    l'impression et l'envoi la consulteront avec l'étape des documents (Q6) **[ADAPTATION]**.
 7. **Téléphones** : aucune donnée financière sans permission financière **[HYPOTHÈSE]**.
 
+## D-033 · 2026-12-21 · VALIDÉE (choix du porteur du projet) — arriérés payables après la fin de l'année
+Contexte : D143 bloque la réinscription « jusqu'au règlement » de la dette d'une année
+précédente ; or un paiement devait être daté dans l'année (la référence a le même trou).
+Options : (A) payer l'ancienne année après sa fin ; (B) reporter le reste dû en frais
+« Arriéré » de la nouvelle année ; (C) dérogation seulement.
+**Retenu : A.** Le reste dû d'une année passée se paie après sa fin, même close (date pas
+dans le futur) ; son annulation reste permise ; frais, réductions et échéanciers restent
+figés. Le reçu garde la séquence de son année ; il entre dans l'arrêté du jour (celui de
+l'année en cours), qui compte les reçus de la personne toutes années confondues. Les
+dérogations s'accordent aussi sur une année close. Avantage : le compte de l'ancienne année
+reste juste et montre la dette réglée. Détail : SERVICES.md « Sous-étape F4 ».
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)
