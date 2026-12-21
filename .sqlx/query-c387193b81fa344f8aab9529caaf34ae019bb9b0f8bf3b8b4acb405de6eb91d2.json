@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT statut, code, message, resultat, appareil_id, utilisateur_id\n           FROM geste_recu WHERE cle = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "message"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "resultat",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "resultat"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "appareil_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "appareil_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "utilisateur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "utilisateur_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "c387193b81fa344f8aab9529caaf34ae019bb9b0f8bf3b8b4acb405de6eb91d2"
+}

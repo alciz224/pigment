@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT resultat FROM geste_recu WHERE cle = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "resultat",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "resultat"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "71f9eee51aebaf16ff39a19e8dcf50904baa536f664e297bb13a12ee8e8cf06b"
+}

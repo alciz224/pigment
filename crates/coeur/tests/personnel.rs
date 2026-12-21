@@ -5,7 +5,7 @@ mod commun;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use coeur::acces::{self, CibleAffectation, DemandeAppareil, DemandeFonction, droits, lecture};
-use coeur::transaction::rejouer;
+use coeur::rejouer;
 use coeur::{Erreur, Famille};
 use commun::{compter, installer, membre};
 use domaine::enums::{Portail, TypeAppareil};
@@ -286,7 +286,7 @@ async fn liste_du_personnel(pool: PgPool) {
 async fn rejeu_automatique(pool: PgPool) {
     let interblocage = "DO $$ BEGIN RAISE EXCEPTION 'simulé' USING ERRCODE = '40P01'; END $$";
     let essais = AtomicU32::new(0);
-    let resultat = rejouer(async || {
+    let resultat = rejouer!(async {
         let n = essais.fetch_add(1, Ordering::SeqCst);
         if n < 2 {
             sqlx::query(interblocage).execute(&pool).await?;
@@ -297,7 +297,7 @@ async fn rejeu_automatique(pool: PgPool) {
     assert_eq!(resultat.expect("réussi au troisième essai"), 2);
 
     essais.store(0, Ordering::SeqCst);
-    let e = rejouer(async || {
+    let e = rejouer!(async {
         essais.fetch_add(1, Ordering::SeqCst);
         sqlx::query(interblocage).execute(&pool).await?;
         Ok::<_, Erreur>(())
@@ -308,7 +308,7 @@ async fn rejeu_automatique(pool: PgPool) {
     assert_eq!(essais.load(Ordering::SeqCst), coeur::transaction::ESSAIS);
 
     essais.store(0, Ordering::SeqCst);
-    let _ = rejouer(async || {
+    let _ = rejouer!(async {
         essais.fetch_add(1, Ordering::SeqCst);
         Err::<(), _>(Erreur::metier("X", "refus métier"))
     })

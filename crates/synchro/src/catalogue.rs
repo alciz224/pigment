@@ -18,6 +18,10 @@ pub(crate) fn circule(table: &str, sens: Sens) -> bool {
                 Portee::Ecole | Portee::EcoleAnnee | Portee::Globale,
                 Sens::Montant
             ) | (Portee::Nationale, Sens::Descendant)
+                | (
+                    Portee::Ecole | Portee::EcoleAnnee | Portee::Globale | Portee::Nationale,
+                    Sens::Appareil
+                )
         )
     })
 }

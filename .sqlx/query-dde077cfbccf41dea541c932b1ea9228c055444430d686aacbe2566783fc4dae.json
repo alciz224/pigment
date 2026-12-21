@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id FROM attribution a JOIN enseignant e ON e.id = a.enseignant_id\n                  WHERE a.ecole_id = $1 AND e.utilisateur_id = $2\n                    AND a.deleted_at IS NULL AND e.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "dde077cfbccf41dea541c932b1ea9228c055444430d686aacbe2566783fc4dae"
+}

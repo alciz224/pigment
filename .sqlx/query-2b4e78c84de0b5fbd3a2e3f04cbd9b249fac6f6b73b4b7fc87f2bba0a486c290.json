@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE geste_recu\n            SET statut = $2, resolu_par = $3, resolu_le = now(),\n                resultat = coalesce($4, resultat)\n          WHERE cle = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2b4e78c84de0b5fbd3a2e3f04cbd9b249fac6f6b73b4b7fc87f2bba0a486c290"
+}

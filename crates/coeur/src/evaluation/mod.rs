@@ -22,7 +22,7 @@ use crate::Erreur;
 use crate::acces::droits;
 use crate::annee::{annee_ouverte, inconnu};
 use crate::contexte::Contexte;
-use crate::transaction::rejouer;
+use crate::rejouer;
 
 // --- Droits ------------------------------------------------------------------------------
 
@@ -118,7 +118,7 @@ pub async fn ponderer(
     d: &DemandePonderation,
 ) -> Result<PonderationId, Erreur> {
     let poids = Centiemes::lire_positif("poids", &d.poids)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("calendrier.gerer")?;
         annee_ouverte(&mut tx, ctx, d.annee.0).await?;
@@ -170,7 +170,7 @@ pub async fn retirer_ponderation(
     ctx: &Contexte,
     ponderation: PonderationId,
 ) -> Result<(), Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("calendrier.gerer")?;
         let p = sqlx::query!(
@@ -263,7 +263,7 @@ pub(crate) async fn reconduire_ponderations(
 
 // --- Évaluations -----------------------------------------------------------------------
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct DemandeEvaluation {
     pub attribution: AttributionId,
     /// Code du type, ex. « DEVOIR ».
@@ -282,9 +282,20 @@ pub async fn creer_evaluation(
     ctx: &Contexte,
     d: &DemandeEvaluation,
 ) -> Result<EvaluationId, Erreur> {
+    creer_evaluation_identifiee(pool, ctx, EvaluationId::nouveau(), d).await
+}
+
+/// Comme [`creer_evaluation`], avec l'identifiant choisi par l'appareil qui l'a créée hors
+/// réseau (D-026, point 4) : les notes saisies ensuite sur l'appareil la retrouvent.
+pub async fn creer_evaluation_identifiee(
+    pool: &PgPool,
+    ctx: &Contexte,
+    id: EvaluationId,
+    d: &DemandeEvaluation,
+) -> Result<EvaluationId, Erreur> {
     let libelle = Texte::nouveau("libellé", &d.libelle)?;
     let note_sur = Centiemes::lire_positif("note sur", &d.note_sur)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         let a = sqlx::query!(
             "SELECT a.annee_scolaire_id, a.classe_id, a.enseignant_id, c.cycle_id
@@ -320,7 +331,6 @@ pub async fn creer_evaluation(
         if d.compte_dans_moyenne && !type_pondere(&mut tx, p.calendrier_id, t).await? {
             return Err(non_pondere());
         }
-        let id = EvaluationId::nouveau();
         sqlx::query!(
             "INSERT INTO evaluation (id, ecole_id, annee_scolaire_id, classe_id, cycle_id,
                                      calendrier_id, calendrier_periode_id, attribution_id,
@@ -445,7 +455,7 @@ pub async fn modifier_evaluation(
 ) -> Result<i64, Erreur> {
     let libelle = Texte::nouveau("libellé", &m.libelle)?;
     let note_sur = Centiemes::lire_positif("note sur", &m.note_sur)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         let e = evaluation_verrouillee(&mut tx, ctx, evaluation).await?;
         exiger_droit_sur(&mut tx, ctx, e.enseignant_actuel).await?;
@@ -509,7 +519,7 @@ pub async fn supprimer_evaluation(
     evaluation: EvaluationId,
     version: i64,
 ) -> Result<(), Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         let e = evaluation_verrouillee(&mut tx, ctx, evaluation).await?;
         exiger_droit_sur(&mut tx, ctx, e.enseignant_actuel).await?;

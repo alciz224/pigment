@@ -1,0 +1,265 @@
+//! Les appareils de l'école côté serveur d'école (Y3, D-026 points 1, 2 et 6 ; D173, D174) :
+//! la clé d'un appareil inscrit, la session d'une personne sur cet appareil, son horloge.
+//!
+//! Le serveur ne garde que des empreintes (clé, jeton) ; les empreintes de mot de passe ne
+//! quittent jamais le serveur (la connexion passe par `coeur::acces::se_connecter`).
+
+use coeur::Erreur;
+use coeur::acces::appareils::{DemandeAppareil, enregistrer_appareil_dans};
+use coeur::contexte::{self, Contexte};
+use coeur::rejouer;
+use domaine::id::{AppareilId, EcoleId, UtilisateurId};
+use domaine::valeurs::CodeAppareil;
+use sqlx::{PgConnection, PgPool};
+use time::OffsetDateTime;
+use uuid::Uuid;
+
+use crate::liaison::{cle_bien_formee, empreinte, tirer};
+
+/// Durée d'une session d'appareil, en jours (D-026, point 2) **[HYPOTHÈSE]**.
+pub const SESSION_JOURS: i64 = 30;
+/// Écart d'horloge toléré, en secondes (D-026, point 6) **[HYPOTHÈSE]**.
+pub const ECART_TOLERE: i32 = 300;
+
+/// Un appareil inscrit : sa clé n'est montrée qu'ici, une fois (à mettre dans le code à
+/// scanner, avec l'identité de l'école).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct AppareilInscrit {
+    pub appareil: AppareilId,
+    pub code: String,
+    pub cle: String,
+    pub ecole: EcoleId,
+}
+
+/// Inscrit un appareil et lui donne sa clé, dans la même transaction — `appareil.gerer`.
+pub async fn inscrire_appareil(
+    pool: &PgPool,
+    ctx: &Contexte,
+    d: &DemandeAppareil,
+) -> Result<AppareilInscrit, Erreur> {
+    let cle = tirer()?;
+    let code = CodeAppareil::nouveau(&d.code)?;
+    let appareil = rejouer!(async {
+        let mut tx = pool.begin().await?;
+        let id = enregistrer_appareil_dans(&mut tx, ctx, d).await?;
+        sqlx::query!(
+            "INSERT INTO cle_appareil (appareil_id, empreinte) VALUES ($1, $2)",
+            id.0,
+            empreinte(&cle)
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(id)
+    })
+    .await?;
+    Ok(AppareilInscrit {
+        appareil,
+        code: code.as_str().to_owned(),
+        cle,
+        ecole: ctx.ecole_id,
+    })
+}
+
+/// Donne une nouvelle clé à un appareil (l'ancienne ne vaut plus, ses sessions sont fermées
+/// **[HYPOTHÈSE]**) — `appareil.gerer`. Un appareil révoqué n'en reçoit pas.
+pub async fn nouvelle_cle_appareil(
+    pool: &PgPool,
+    ctx: &Contexte,
+    code: &str,
+) -> Result<String, Erreur> {
+    let code = CodeAppareil::nouveau(code)?;
+    let cle = tirer()?;
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        coeur::acces::droits::de(&mut tx, ctx)
+            .await?
+            .exiger("appareil.gerer")?;
+        let appareil = sqlx::query!(
+            r#"SELECT id, (actif AND deleted_at IS NULL) AS "actif!" FROM appareil
+                WHERE ecole_id = $1 AND code = $2 FOR UPDATE"#,
+            ctx.ecole_id.0,
+            code.as_str()
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(Erreur::Introuvable { entite: "appareil" })?;
+        if !appareil.actif {
+            return Err(Erreur::metier(
+                "APPAREIL_DEJA_REVOQUE",
+                format!("L'appareil {} est révoqué.", code.as_str()),
+            ));
+        }
+        sqlx::query!(
+            "INSERT INTO cle_appareil (appareil_id, empreinte) VALUES ($1, $2)
+             ON CONFLICT (appareil_id) DO UPDATE SET empreinte = EXCLUDED.empreinte, creee_le = now()",
+            appareil.id,
+            empreinte(&cle)
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query!(
+            "UPDATE session_appareil SET fermee_le = now() WHERE appareil_id = $1 AND fermee_le IS NULL",
+            appareil.id
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    })
+    .await?;
+    Ok(cle)
+}
+
+/// L'horloge de l'appareil vue du serveur (D174).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Horloge {
+    /// Heure de l'appareil moins heure du serveur, en secondes.
+    pub ecart_secondes: i32,
+    /// Au-delà de l'écart toléré : demander à la personne de régler l'heure.
+    pub a_regler: bool,
+}
+
+impl Horloge {
+    fn de(ecart_secondes: i32) -> Horloge {
+        Horloge {
+            ecart_secondes,
+            a_regler: ecart_secondes.unsigned_abs() > ECART_TOLERE.unsigned_abs(),
+        }
+    }
+}
+
+/// Note l'heure donnée par l'appareil et l'écart avec le serveur.
+async fn noter_horloge(
+    cx: &mut PgConnection,
+    appareil: AppareilId,
+    heure_appareil: OffsetDateTime,
+) -> Result<Horloge, Erreur> {
+    let ecart = sqlx::query_scalar!(
+        r#"INSERT INTO etat_appareil (appareil_id, vu_le, ecart_horloge_secondes)
+           VALUES ($1, now(), round(extract(epoch FROM ($2::timestamptz - now())))::int4)
+           ON CONFLICT (appareil_id) DO UPDATE
+              SET vu_le = EXCLUDED.vu_le, ecart_horloge_secondes = EXCLUDED.ecart_horloge_secondes
+           RETURNING ecart_horloge_secondes"#,
+        appareil.0,
+        heure_appareil
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    Ok(Horloge::de(ecart))
+}
+
+/// Une session ouverte : le jeton n'est montré qu'ici.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct Session {
+    pub jeton: String,
+    #[serde(with = "time::serde::rfc3339")]
+    pub expire_le: OffsetDateTime,
+    pub ecole: EcoleId,
+    pub appareil: AppareilId,
+    pub utilisateur: UtilisateurId,
+    pub horloge: Horloge,
+}
+
+fn cle_inconnue() -> Erreur {
+    Erreur::metier(
+        "CLE_APPAREIL_INCONNUE",
+        "Cet appareil n'est pas reconnu par l'école : scanner à nouveau son code d'inscription.",
+    )
+}
+
+fn session_expiree() -> Erreur {
+    Erreur::metier(
+        "SESSION_EXPIREE",
+        "La session a expiré : se reconnecter. Rien de ce qui a été saisi n'est perdu.",
+    )
+}
+
+/// Connecte une personne sur un appareil inscrit, sur le réseau de l'école (D-026, point 2).
+pub async fn ouvrir_session(
+    pool: &PgPool,
+    cle_appareil: &str,
+    identifiant: &str,
+    mot_de_passe: &str,
+    heure_appareil: OffsetDateTime,
+) -> Result<Session, Erreur> {
+    let cle = cle_appareil.trim().to_lowercase();
+    let appareil: Option<Uuid> = if cle_bien_formee(&cle) {
+        sqlx::query_scalar!(
+            "SELECT appareil_id FROM cle_appareil WHERE empreinte = $1",
+            empreinte(&cle)
+        )
+        .fetch_optional(pool)
+        .await?
+    } else {
+        None
+    };
+    let appareil = AppareilId(appareil.ok_or_else(cle_inconnue)?);
+    let utilisateur = coeur::acces::comptes::se_connecter(pool, identifiant, mot_de_passe).await?;
+    let jeton = tirer()?;
+    let mut tx = pool.begin().await?;
+    let ctx = Contexte::ouvrir_ecole(&mut tx, utilisateur, appareil).await?;
+    let expire_le = sqlx::query_scalar!(
+        "INSERT INTO session_appareil (id, appareil_id, utilisateur_id, empreinte, expire_le)
+         VALUES ($1, $2, $3, $4, now() + make_interval(days => $5::int4))
+         RETURNING expire_le",
+        Uuid::now_v7(),
+        appareil.0,
+        utilisateur.0,
+        empreinte(&jeton),
+        SESSION_JOURS as i32
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    let horloge = noter_horloge(&mut tx, appareil, heure_appareil).await?;
+    tx.commit().await?;
+    Ok(Session {
+        jeton,
+        expire_le,
+        ecole: ctx.ecole_id,
+        appareil,
+        utilisateur,
+        horloge,
+    })
+}
+
+/// Reconnaît le jeton d'une session : le contexte de la personne sur cet appareil. L'appareil
+/// révoqué et le compte désactivé ne passent plus, même avec une session en cours.
+pub async fn reconnaitre_session(
+    pool: &PgPool,
+    jeton: &str,
+    heure_appareil: OffsetDateTime,
+) -> Result<(Contexte, Horloge), Erreur> {
+    let mut tx = pool.begin().await?;
+    let session = sqlx::query!(
+        "SELECT appareil_id, utilisateur_id FROM session_appareil
+          WHERE empreinte = $1 AND fermee_le IS NULL AND expire_le > now()",
+        empreinte(jeton)
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(session_expiree)?;
+    let appareil = AppareilId(session.appareil_id);
+    let ctx =
+        Contexte::ouvrir_ecole(&mut tx, UtilisateurId(session.utilisateur_id), appareil).await?;
+    let horloge = noter_horloge(&mut tx, appareil, heure_appareil).await?;
+    tx.commit().await?;
+    Ok((ctx, horloge))
+}
+
+/// Ferme une session (déconnexion). Un jeton inconnu ou déjà fermé ne change rien.
+pub async fn fermer_session(pool: &PgPool, jeton: &str) -> Result<(), Erreur> {
+    sqlx::query!(
+        "UPDATE session_appareil SET fermee_le = now() WHERE empreinte = $1 AND fermee_le IS NULL",
+        empreinte(jeton)
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// L'école de ce serveur (pour le code à scanner).
+pub async fn ecole_installee(pool: &PgPool) -> Result<EcoleId, Erreur> {
+    let mut cx = pool.acquire().await?;
+    Ok(contexte::installation(&mut cx).await?.0)
+}

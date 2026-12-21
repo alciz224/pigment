@@ -20,8 +20,8 @@ use uuid::Uuid;
 use crate::Erreur;
 use crate::acces::droits;
 use crate::contexte::Contexte;
+use crate::rejouer;
 use crate::scolarite::facultatif;
-use crate::transaction::rejouer;
 
 // --- Lecture et calcul ---------------------------------------------------------------------
 
@@ -377,7 +377,7 @@ pub async fn decider(
     ctx: &Contexte,
     demande: &DemandeDecisions,
 ) -> Result<BilanDecisions, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("decision.gerer")?;
         let classe = demande.classe;

@@ -11,14 +11,17 @@
 //! ([`liaison`], T15) dit au cloud quelle école parle ; [`restauration`] rend une école à une
 //! machine neuve.
 
+pub mod appareil;
 mod catalogue;
 pub mod client;
 mod emission;
 pub mod fichier;
+pub mod geste;
 pub mod http;
 pub mod liaison;
 mod reception;
 pub mod restauration;
+pub mod tirage;
 
 use domaine::id::EcoleId;
 use uuid::Uuid;
@@ -32,6 +35,9 @@ pub use reception::{Rapport, Refus, appliquer, dernier_accuse, dernier_recu, not
 pub enum Sens {
     Montant,
     Descendant,
+    /// Vers un appareil de l'école (Y3, D-026) : tout ce qui n'est pas local, filtré ensuite
+    /// selon le rôle de la personne. Aucun paquet de ce sens n'est jamais appliqué.
+    Appareil,
 }
 
 /// Qui a envoyé le paquet, tel que le récepteur l'a authentifié (Y2 : liaison).

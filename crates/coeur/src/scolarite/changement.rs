@@ -19,7 +19,7 @@ use crate::Erreur;
 use crate::acces::droits;
 use crate::annee::annee_ouverte;
 use crate::contexte::Contexte;
-use crate::transaction::rejouer;
+use crate::rejouer;
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct ChangementDeClasse {
@@ -38,7 +38,7 @@ pub async fn changer_de_classe(
     classe: ClasseId,
     date: Date,
 ) -> Result<ChangementDeClasse, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx)
             .await?

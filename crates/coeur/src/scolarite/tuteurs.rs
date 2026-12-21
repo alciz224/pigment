@@ -18,7 +18,8 @@ use crate::Erreur;
 use crate::acces::droits;
 use crate::annee::annee_ouverte;
 use crate::contexte::Contexte;
-use crate::transaction::{controler_version, rejouer};
+use crate::rejouer;
+use crate::transaction::controler_version;
 
 #[derive(Debug, Clone)]
 pub struct FicheTuteur {
@@ -52,7 +53,7 @@ pub async fn creer_tuteur(
     f: &FicheTuteur,
 ) -> Result<TuteurId, Erreur> {
     let v = verifier(f)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
         let id = TuteurId::nouveau();
@@ -85,7 +86,7 @@ pub async fn modifier_tuteur(
     f: &FicheTuteur,
 ) -> Result<i64, Erreur> {
     let v = verifier(f)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
         let nouvelle = sqlx::query_scalar!(
@@ -177,7 +178,7 @@ pub async fn rattacher_tuteur(
     ctx: &Contexte,
     d: &DemandeTutelle,
 ) -> Result<TutelleId, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
         let i = inscription_modifiable(&mut tx, ctx, d.inscription).await?;
@@ -242,7 +243,7 @@ pub async fn designer_contact_principal(
     inscription: InscriptionId,
     tuteur: TuteurId,
 ) -> Result<(), Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
         inscription_modifiable(&mut tx, ctx, inscription).await?;
@@ -283,7 +284,7 @@ pub async fn regler_acces_portail(
     tuteur: TuteurId,
     acces: bool,
 ) -> Result<(), Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
         inscription_modifiable(&mut tx, ctx, inscription).await?;
@@ -312,7 +313,7 @@ pub async fn detacher_tuteur(
     inscription: InscriptionId,
     tuteur: TuteurId,
 ) -> Result<(), Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
         // La classe d'abord, comme la répartition : « placé » ne change pas pendant ce retrait.

@@ -1,0 +1,944 @@
+//! T3 Y3 : les appareils de l'école (D-026) — inscription et clé, session, tirage selon le
+//! rôle, gestes rejoués une seule fois, refus gardés, pannes, conflits tranchés (D38),
+//! horloge (D174), routes HTTP du serveur d'école. Moteur seulement : l'appareil est simulé.
+
+mod bases;
+#[path = "../../coeur/tests/commun/mod.rs"]
+mod commun;
+
+use std::collections::BTreeSet;
+
+use coeur::acces::{DemandeAppareil, revoquer_appareil};
+use coeur::contexte::Contexte;
+use coeur::evaluation::creer_evaluation_identifiee;
+use coeur::evaluation::notes::LigneNote;
+use domaine::enums::TypeAppareil;
+use domaine::id::{EvaluationId, InscriptionId};
+use sqlx::PgPool;
+use synchro::Ligne;
+use synchro::appareil::{
+    self, AppareilInscrit, fermer_session, inscrire_appareil, nouvelle_cle_appareil,
+    ouvrir_session, reconnaitre_session,
+};
+use synchro::geste::{
+    Accuse, Action, Choix, Geste, Statut, gestes_en_conflit, recevoir_gestes, trancher_geste,
+};
+use synchro::tirage::tirer;
+use time::macros::date;
+use time::{Duration, OffsetDateTime};
+use uuid::Uuid;
+
+use commun::notes::{self, Monde};
+use commun::{MOT_DE_PASSE, compter, executer};
+
+fn code<T: std::fmt::Debug>(r: Result<T, coeur::Erreur>) -> String {
+    r.expect_err("refus attendu").code().to_owned()
+}
+
+fn maintenant() -> OffsetDateTime {
+    OffsetDateTime::now_utc()
+}
+
+async fn inscrire(pool: &PgPool, m: &Monde, code: &str) -> AppareilInscrit {
+    inscrire_appareil(
+        pool,
+        &m.ctx,
+        &DemandeAppareil {
+            nom: format!("Tablette {code}"),
+            code: code.into(),
+            type_appareil: TypeAppareil::Mobile,
+        },
+    )
+    .await
+    .expect("inscrire l'appareil")
+}
+
+/// Le contexte d'une personne connectée sur un appareil neuf.
+async fn sur_appareil(pool: &PgPool, m: &Monde, code: &str, identifiant: &str) -> Contexte {
+    let a = inscrire(pool, m, code).await;
+    let s = ouvrir_session(pool, &a.cle, identifiant, MOT_DE_PASSE, maintenant())
+        .await
+        .expect("session");
+    reconnaitre_session(pool, &s.jeton, maintenant())
+        .await
+        .expect("reconnaître")
+        .0
+}
+
+const DIRECTEUR: &str = "622000111";
+const PROF: &str = "622000555";
+
+fn horloge() -> appareil::Horloge {
+    appareil::Horloge {
+        ecart_secondes: 0,
+        a_regler: false,
+    }
+}
+
+fn geste(action: Action) -> Geste {
+    Geste {
+        cle: Uuid::now_v7(),
+        fait_le: maintenant(),
+        action,
+    }
+}
+
+fn saisie(evaluation: EvaluationId, lignes: Vec<LigneNote>) -> Geste {
+    geste(Action::SaisirNotes { evaluation, lignes })
+}
+
+fn version(l: LigneNote, v: i64) -> LigneNote {
+    LigneNote {
+        version: Some(v),
+        ..l
+    }
+}
+
+async fn recevoir(pool: &PgPool, ctx: &Contexte, gestes: &[Geste]) -> Vec<Accuse> {
+    recevoir_gestes(pool, ctx, horloge(), gestes)
+        .await
+        .expect("recevoir")
+}
+
+/// Tout ce que l'appareil reçoit, depuis zéro, lot après lot ; et l'empreinte du périmètre.
+async fn tout_tirer(pool: &PgPool, ctx: &Contexte) -> (Vec<Ligne>, String, i64) {
+    let mut lignes = Vec::new();
+    let mut depuis = 0;
+    let mut perimetre: Option<String> = None;
+    loop {
+        let t = tirer(pool, ctx, depuis, perimetre.as_deref(), 50)
+            .await
+            .expect("tirer");
+        if t.reinitialiser {
+            lignes.clear();
+        }
+        perimetre = Some(t.perimetre);
+        if t.paquet.vide() {
+            return (lignes, perimetre.expect("périmètre"), depuis);
+        }
+        depuis = t.paquet.jusqu_a;
+        lignes.extend(t.paquet.lignes);
+    }
+}
+
+fn ids(lignes: &[Ligne], table: &str) -> BTreeSet<Uuid> {
+    lignes
+        .iter()
+        .filter(|l| l.table == table)
+        .map(|l| l.id)
+        .collect()
+}
+
+/// D-026 (1, 2) : la clé ouvre une session ; le serveur ne garde que des empreintes ; une
+/// nouvelle clé ferme les sessions ; un appareil révoqué n'ouvre plus rien.
+#[sqlx::test(migrations = false)]
+async fn un_appareil_inscrit_ouvre_une_session_et_rien_d_autre(pool: PgPool) {
+    let m = notes::preparer(&pool).await;
+    let a = inscrire(&pool, &m, "T01").await;
+    assert_eq!(a.ecole, m.ctx.ecole_id);
+    assert_eq!(a.cle.len(), 64);
+    assert_eq!(
+        compter(
+            &pool,
+            &format!(
+                "SELECT count(*) FROM cle_appareil WHERE empreinte = '{}'",
+                a.cle
+            )
+        )
+        .await,
+        0,
+        "la clé elle-même n'est pas gardée"
+    );
+    // Sans le droit, pas d'inscription.
+    let r = inscrire_appareil(
+        &pool,
+        &m.prof,
+        &DemandeAppareil {
+            nom: "Tablette pirate".into(),
+            code: "T99".into(),
+            type_appareil: TypeAppareil::Mobile,
+        },
+    )
+    .await;
+    assert_eq!(code(r), "INTERDIT");
+    assert_eq!(
+        compter(&pool, "SELECT count(*) FROM appareil WHERE code = 'T99'").await,
+        0
+    );
+
+    let s = ouvrir_session(&pool, &a.cle, PROF, MOT_DE_PASSE, maintenant())
+        .await
+        .expect("session");
+    assert_eq!(s.appareil, a.appareil);
+    assert_eq!(s.utilisateur, m.prof.utilisateur_id);
+    assert!(s.expire_le > maintenant() + Duration::days(29));
+    let (ctx, h) = reconnaitre_session(&pool, &s.jeton, maintenant())
+        .await
+        .expect("reconnaître");
+    assert_eq!(ctx.appareil_id, a.appareil);
+    assert_eq!(ctx.utilisateur_id, m.prof.utilisateur_id);
+    assert!(!h.a_regler);
+
+    let inconnue = "0".repeat(64);
+    assert_eq!(
+        code(ouvrir_session(&pool, &inconnue, PROF, MOT_DE_PASSE, maintenant()).await),
+        "CLE_APPAREIL_INCONNUE"
+    );
+    assert_eq!(
+        code(ouvrir_session(&pool, "pas une clé", PROF, MOT_DE_PASSE, maintenant()).await),
+        "CLE_APPAREIL_INCONNUE"
+    );
+    assert_eq!(
+        code(ouvrir_session(&pool, &a.cle, PROF, "mauvais-mot", maintenant()).await),
+        "IDENTIFIANTS_INCORRECTS"
+    );
+    assert_eq!(
+        code(reconnaitre_session(&pool, &"f".repeat(64), maintenant()).await),
+        "SESSION_EXPIREE"
+    );
+
+    // Une session expirée ne passe plus.
+    executer(
+        &pool,
+        "UPDATE session_appareil SET ouverte_le = now() - interval '31 days',
+                                     expire_le = now() - interval '1 day'",
+    )
+    .await;
+    assert_eq!(
+        code(reconnaitre_session(&pool, &s.jeton, maintenant()).await),
+        "SESSION_EXPIREE"
+    );
+
+    // Nouvelle clé : l'ancienne ne vaut plus, la session en cours est fermée.
+    let s = ouvrir_session(&pool, &a.cle, PROF, MOT_DE_PASSE, maintenant())
+        .await
+        .expect("session");
+    let nouvelle = nouvelle_cle_appareil(&pool, &m.ctx, "T01")
+        .await
+        .expect("nouvelle clé");
+    assert_ne!(nouvelle, a.cle);
+    assert_eq!(
+        code(reconnaitre_session(&pool, &s.jeton, maintenant()).await),
+        "SESSION_EXPIREE"
+    );
+    assert_eq!(
+        code(ouvrir_session(&pool, &a.cle, PROF, MOT_DE_PASSE, maintenant()).await),
+        "CLE_APPAREIL_INCONNUE"
+    );
+    let s = ouvrir_session(&pool, &nouvelle, PROF, MOT_DE_PASSE, maintenant())
+        .await
+        .expect("session avec la nouvelle clé");
+
+    // Déconnexion.
+    let s2 = ouvrir_session(&pool, &nouvelle, PROF, MOT_DE_PASSE, maintenant())
+        .await
+        .expect("seconde session");
+    fermer_session(&pool, &s2.jeton).await.expect("fermer");
+    assert_eq!(
+        code(reconnaitre_session(&pool, &s2.jeton, maintenant()).await),
+        "SESSION_EXPIREE"
+    );
+
+    // Révoqué : la session en cours ne passe plus, et rien ne s'ouvre.
+    revoquer_appareil(&pool, &m.ctx, "T01")
+        .await
+        .expect("révoquer");
+    assert_eq!(
+        code(reconnaitre_session(&pool, &s.jeton, maintenant()).await),
+        "APPAREIL_NON_AUTORISE"
+    );
+    assert_eq!(
+        code(ouvrir_session(&pool, &nouvelle, PROF, MOT_DE_PASSE, maintenant()).await),
+        "APPAREIL_NON_AUTORISE"
+    );
+    assert_eq!(
+        code(nouvelle_cle_appareil(&pool, &m.ctx, "T01").await),
+        "APPAREIL_DEJA_REVOQUE"
+    );
+    assert_eq!(
+        code(nouvelle_cle_appareil(&pool, &m.ctx, "T77").await),
+        "INTROUVABLE"
+    );
+}
+
+/// D174 : l'écart d'horloge est noté sur l'appareil et sur chaque geste ; au-delà de cinq
+/// minutes, la réponse demande de régler l'heure.
+#[sqlx::test(migrations = false)]
+async fn l_horloge_de_l_appareil_est_notee(pool: PgPool) {
+    let m = notes::preparer(&pool).await;
+    let a = inscrire(&pool, &m, "T01").await;
+    let s = ouvrir_session(
+        &pool,
+        &a.cle,
+        PROF,
+        MOT_DE_PASSE,
+        maintenant() + Duration::minutes(2),
+    )
+    .await
+    .expect("session");
+    assert!(!s.horloge.a_regler);
+    assert!(
+        (110..=130).contains(&s.horloge.ecart_secondes),
+        "{:?}",
+        s.horloge
+    );
+
+    let (ctx, h) = reconnaitre_session(&pool, &s.jeton, maintenant() - Duration::minutes(10))
+        .await
+        .expect("reconnaître");
+    assert!(h.a_regler);
+    assert!((-610..=-590).contains(&h.ecart_secondes), "{h:?}");
+    assert_eq!(
+        compter(
+            &pool,
+            &format!(
+                "SELECT count(*) FROM etat_appareil WHERE appareil_id = '{}'
+                    AND ecart_horloge_secondes BETWEEN -610 AND -590",
+                a.appareil.0
+            )
+        )
+        .await,
+        1
+    );
+    let e = notes::evaluation(&pool, &m.prof, m.maths, "DEVOIR", date!(2026 - 10 - 12)).await;
+    let g = saisie(e, vec![notes::notee(m.eleves[0], "12")]);
+    let acc = recevoir_gestes(&pool, &ctx, h, std::slice::from_ref(&g))
+        .await
+        .expect("recevoir");
+    assert_eq!(acc[0].statut, Statut::Applique);
+    assert_eq!(
+        compter(
+            &pool,
+            &format!(
+                "SELECT count(*) FROM geste_recu WHERE cle = '{}' AND ecart_horloge_secondes = {}",
+                g.cle, h.ecart_secondes
+            )
+        )
+        .await,
+        1
+    );
+}
+
+/// D-026 (3), choix du porteur du projet : chacun reçoit selon son rôle ; aucune empreinte de
+/// mot de passe ne part.
+#[sqlx::test(migrations = false)]
+async fn chacun_recoit_selon_son_role(pool: PgPool) {
+    let m = notes::preparer(&pool).await;
+    // Un élève d'une autre classe, une évaluation d'une autre matière, des notes.
+    let ailleurs = notes::eleve(&pool, &m.ctx, m.annee, "Sow", m.cm2b).await;
+    let maths = notes::evaluation(&pool, &m.prof, m.maths, "DEVOIR", date!(2026 - 10 - 12)).await;
+    notes::noter(&pool, &m.prof, maths, &[notes::notee(m.eleves[0], "14")]).await;
+    let francais =
+        notes::evaluation(&pool, &m.ctx, m.francais, "DEVOIR", date!(2026 - 10 - 13)).await;
+    notes::noter(&pool, &m.ctx, francais, &[notes::notee(m.eleves[1], "9")]).await;
+
+    let directeur = sur_appareil(&pool, &m, "T01", DIRECTEUR).await;
+    let prof = sur_appareil(&pool, &m, "T02", PROF).await;
+    let (d, _, _) = tout_tirer(&pool, &directeur).await;
+    let (p, _, _) = tout_tirer(&pool, &prof).await;
+
+    for lignes in [&d, &p] {
+        let texte = serde_json::to_string(lignes).expect("json");
+        assert!(
+            !texte.contains("mot_de_passe_hash"),
+            "empreinte de mot de passe partie"
+        );
+        assert!(!texte.contains("code_activation_hash"));
+        assert!(
+            !texte.contains("$argon2"),
+            "empreinte de mot de passe partie"
+        );
+        for table in [
+            "journal_modification",
+            "cle_appareil",
+            "session_appareil",
+            "geste_recu",
+        ] {
+            assert!(ids(lignes, table).is_empty(), "table locale {table} partie");
+        }
+        // Pour tous : référentiels et structure.
+        for table in [
+            "niveau",
+            "matiere",
+            "classe",
+            "attribution",
+            "enseignant",
+            "programme",
+        ] {
+            assert!(!ids(lignes, table).is_empty(), "{table} manque");
+        }
+    }
+
+    // La direction : toute la scolarité, tuteurs compris, toutes les notes, tous les comptes.
+    let inscriptions_d = ids(&d, "inscription");
+    assert!(inscriptions_d.contains(&ailleurs.0));
+    assert_eq!(inscriptions_d.len(), 4);
+    assert_eq!(ids(&d, "eleve").len(), 4);
+    assert_eq!(ids(&d, "tuteur").len(), 4);
+    assert_eq!(ids(&d, "tutelle").len(), 4);
+    assert_eq!(ids(&d, "evaluation"), BTreeSet::from([maths.0, francais.0]));
+    assert_eq!(ids(&d, "note").len(), 2);
+    assert!(ids(&d, "utilisateur").contains(&m.prof.utilisateur_id.0));
+    assert!(ids(&d, "affectation").len() >= 2);
+
+    // L'enseignant : les élèves de sa classe, ses évaluations et leurs notes ; ni tuteurs, ni
+    // l'autre matière, ni les autres comptes.
+    let siennes: BTreeSet<Uuid> = m.eleves.iter().map(|i| i.0).collect();
+    assert_eq!(ids(&p, "inscription"), siennes);
+    assert_eq!(ids(&p, "eleve").len(), 3);
+    assert_eq!(ids(&p, "matricule_ecole").len(), 3);
+    assert!(ids(&p, "tuteur").is_empty());
+    assert!(ids(&p, "tutelle").is_empty());
+    assert_eq!(ids(&p, "evaluation"), BTreeSet::from([maths.0]));
+    assert_eq!(ids(&p, "note").len(), 1);
+    assert_eq!(
+        ids(&p, "utilisateur"),
+        BTreeSet::from([m.prof.utilisateur_id.0])
+    );
+    assert_eq!(ids(&p, "affectation").len(), 1);
+    assert!(ids(&p, "historique_droit").is_empty());
+}
+
+/// D-026 (3) : quand le périmètre change (un élève arrive dans sa classe), l'appareil
+/// recommence depuis zéro ; sinon il reprend où il en était.
+#[sqlx::test(migrations = false)]
+async fn le_perimetre_change_tout_recommence(pool: PgPool) {
+    let m = notes::preparer(&pool).await;
+    let prof = sur_appareil(&pool, &m, "T02", PROF).await;
+    let (_, perimetre, depuis) = tout_tirer(&pool, &prof).await;
+
+    // Rien de nouveau : rien à recevoir, pas de remise à zéro.
+    let t = tirer(&pool, &prof, depuis, Some(&perimetre), 50)
+        .await
+        .expect("tirer");
+    assert!(!t.reinitialiser);
+    assert!(t.paquet.vide());
+
+    // Un élève dans une autre classe : le périmètre de l'enseignant ne change pas, la ligne
+    // ne lui parvient pas.
+    notes::eleve(&pool, &m.ctx, m.annee, "Sow", m.cm2b).await;
+    let t = tirer(&pool, &prof, depuis, Some(&perimetre), 500)
+        .await
+        .expect("tirer");
+    assert!(!t.reinitialiser);
+    assert!(!t.paquet.vide());
+    assert!(
+        t.paquet
+            .lignes
+            .iter()
+            .all(|l| l.table != "inscription" && l.table != "eleve")
+    );
+    let depuis = t.paquet.jusqu_a;
+
+    // Un élève arrive dans sa classe : tout recommence.
+    let nouveau = notes::eleve(&pool, &m.ctx, m.annee, "Keita", m.cm2a).await;
+    let t = tirer(&pool, &prof, depuis, Some(&perimetre), 50)
+        .await
+        .expect("tirer");
+    assert!(t.reinitialiser);
+    assert_eq!(t.paquet.depuis, 0);
+    assert_ne!(t.perimetre, perimetre);
+    let (p, _, _) = tout_tirer(&pool, &prof).await;
+    assert!(ids(&p, "inscription").contains(&nouveau.0));
+    assert_eq!(ids(&p, "inscription").len(), 4);
+}
+
+/// T17, D-026 (4) : une évaluation créée hors réseau garde son identifiant, ses notes la
+/// suivent ; un geste renvoyé (réponse perdue) ne s'applique pas deux fois.
+#[sqlx::test(migrations = false)]
+async fn un_geste_renvoye_ne_s_applique_qu_une_fois(pool: PgPool) {
+    let m = notes::preparer(&pool).await;
+    let prof = sur_appareil(&pool, &m, "T02", PROF).await;
+    let id = EvaluationId(Uuid::now_v7());
+    let file = vec![
+        geste(Action::CreerEvaluation {
+            evaluation: id,
+            demande: notes::demande(
+                m.maths,
+                "DEVOIR",
+                "Dictée de nombres",
+                date!(2026 - 10 - 12),
+                "20",
+            ),
+        }),
+        saisie(
+            id,
+            m.eleves.iter().map(|i| notes::notee(*i, "13")).collect(),
+        ),
+    ];
+    let acc = recevoir(&pool, &prof, &file).await;
+    assert!(
+        acc.iter()
+            .all(|a| a.statut == Statut::Applique && !a.deja_recu),
+        "{acc:?}"
+    );
+    let evaluation = format!("SELECT count(*) FROM evaluation WHERE id = '{}'", id.0);
+    let notes_ = format!(
+        "SELECT count(*) FROM note WHERE evaluation_id = '{}' AND deleted_at IS NULL",
+        id.0
+    );
+    assert_eq!(compter(&pool, &evaluation).await, 1);
+    assert_eq!(compter(&pool, &notes_).await, 3);
+    // Auteur et appareil : la personne, sur son appareil.
+    assert_eq!(
+        compter(
+            &pool,
+            &format!(
+                "SELECT count(*) FROM note WHERE evaluation_id = '{}' AND modifie_par = '{}'
+                    AND appareil_id = '{}'",
+                id.0, prof.utilisateur_id.0, prof.appareil_id.0
+            )
+        )
+        .await,
+        3
+    );
+
+    // Renvoyée telle quelle : mêmes accusés, rien de plus.
+    let encore = recevoir(&pool, &prof, &file).await;
+    assert!(encore.iter().all(|a| a.deja_recu));
+    assert_eq!(
+        encore
+            .iter()
+            .map(|a| (a.cle, a.statut, a.resultat.clone()))
+            .collect::<Vec<_>>(),
+        acc.iter()
+            .map(|a| (a.cle, a.statut, a.resultat.clone()))
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(compter(&pool, &evaluation).await, 1);
+    assert_eq!(compter(&pool, &notes_).await, 3);
+
+    // Appliqué, mais l'accusé s'est perdu avant d'être gardé (coupure) : pas rejoué.
+    let id2 = EvaluationId(Uuid::now_v7());
+    let g = geste(Action::CreerEvaluation {
+        evaluation: id2,
+        demande: notes::demande(m.maths, "DEVOIR", "Problèmes", date!(2026 - 10 - 14), "20"),
+    });
+    let Action::CreerEvaluation { demande, .. } = &g.action else {
+        unreachable!()
+    };
+    creer_evaluation_identifiee(
+        &pool,
+        &Contexte {
+            geste: Some(g.cle),
+            ..prof
+        },
+        id2,
+        demande,
+    )
+    .await
+    .expect("appliqué une première fois");
+    let acc = recevoir(&pool, &prof, std::slice::from_ref(&g)).await;
+    assert_eq!(acc[0].statut, Statut::Applique);
+    assert!(acc[0].deja_recu);
+    assert_eq!(
+        compter(
+            &pool,
+            &format!("SELECT count(*) FROM evaluation WHERE id = '{}'", id2.0)
+        )
+        .await,
+        1
+    );
+
+    // Le même geste envoyé deux fois en même temps : une seule application.
+    for _ in 0..3 {
+        let id3 = EvaluationId(Uuid::now_v7());
+        let file = vec![
+            geste(Action::CreerEvaluation {
+                evaluation: id3,
+                demande: notes::demande(m.maths, "DEVOIR", "Calcul", date!(2026 - 10 - 15), "20"),
+            }),
+            saisie(id3, vec![notes::notee(m.eleves[0], "11")]),
+        ];
+        let (a, b) = tokio::join!(
+            recevoir_gestes(&pool, &prof, horloge(), &file),
+            recevoir_gestes(&pool, &prof, horloge(), &file)
+        );
+        let (a, b) = (a.expect("a"), b.expect("b"));
+        for (x, y) in a.iter().zip(&b) {
+            assert_eq!(x.statut, Statut::Applique, "{a:?} {b:?}");
+            assert_eq!(y.statut, Statut::Applique, "{a:?} {b:?}");
+        }
+        assert_eq!(
+            compter(
+                &pool,
+                &format!("SELECT count(*) FROM evaluation WHERE id = '{}'", id3.0)
+            )
+            .await,
+            1
+        );
+        assert_eq!(
+            compter(
+                &pool,
+                &format!(
+                    "SELECT count(*) FROM journal_modification j JOIN note n ON n.id = j.ligne_id
+                      WHERE n.evaluation_id = '{}'",
+                    id3.0
+                )
+            )
+            .await,
+            1,
+            "la note n'est écrite qu'une fois"
+        );
+    }
+}
+
+/// T17 : un refus est gardé avec son motif, et rendu tel quel si le geste revient ; une
+/// panne n'est pas un refus, et la suite de la file attend.
+#[sqlx::test(migrations = false)]
+async fn un_refus_est_garde_une_panne_se_reessaie(pool: PgPool) {
+    let m = notes::preparer(&pool).await;
+    let prof = sur_appareil(&pool, &m, "T02", PROF).await;
+    // Le français n'est pas à lui.
+    let refuse = geste(Action::CreerEvaluation {
+        evaluation: EvaluationId(Uuid::now_v7()),
+        demande: notes::demande(m.francais, "DEVOIR", "Dictée", date!(2026 - 10 - 12), "20"),
+    });
+    let acc = recevoir(&pool, &prof, std::slice::from_ref(&refuse)).await;
+    assert_eq!(acc[0].statut, Statut::Refuse);
+    assert_eq!(acc[0].code.as_deref(), Some("INTERDIT"));
+    assert_eq!(
+        compter(
+            &pool,
+            &format!(
+                "SELECT count(*) FROM geste_recu WHERE cle = '{}' AND statut = 'refuse'
+                    AND code = 'INTERDIT' AND nature = 'creer_evaluation'",
+                refuse.cle
+            )
+        )
+        .await,
+        1
+    );
+    let encore = recevoir(&pool, &prof, std::slice::from_ref(&refuse)).await;
+    assert_eq!(encore[0].statut, Statut::Refuse);
+    assert!(encore[0].deja_recu);
+
+    // Une note hors barème : la saisie passe pour le reste, le refus est dans le bilan.
+    let e = notes::evaluation(&pool, &m.prof, m.maths, "DEVOIR", date!(2026 - 10 - 12)).await;
+    let acc = recevoir(
+        &pool,
+        &prof,
+        &[saisie(
+            e,
+            vec![
+                notes::notee(m.eleves[0], "25"),
+                notes::notee(m.eleves[1], "10"),
+            ],
+        )],
+    )
+    .await;
+    assert_eq!(acc[0].statut, Statut::Applique);
+    let r = acc[0].resultat.as_ref().expect("bilan");
+    assert_eq!(r["enregistrees"].as_array().map(Vec::len), Some(1));
+    assert_eq!(r["refus"].as_array().map(Vec::len), Some(1));
+
+    // Panne (la table des évaluations est indisponible) : à réessayer, rien de gardé, et la
+    // saisie qui suit attend.
+    let id = EvaluationId(Uuid::now_v7());
+    let file = vec![
+        geste(Action::CreerEvaluation {
+            evaluation: id,
+            demande: notes::demande(m.maths, "COMPO", "Composition", date!(2026 - 11 - 20), "20"),
+        }),
+        saisie(id, vec![notes::notee(m.eleves[2], "15")]),
+    ];
+    executer(
+        &pool,
+        "ALTER TABLE evaluation RENAME TO evaluation_en_panne",
+    )
+    .await;
+    let acc = recevoir(&pool, &prof, &file).await;
+    executer(
+        &pool,
+        "ALTER TABLE evaluation_en_panne RENAME TO evaluation",
+    )
+    .await;
+    assert!(
+        acc.iter().all(|a| a.statut == Statut::AReessayer),
+        "{acc:?}"
+    );
+    assert_eq!(
+        compter(
+            &pool,
+            &format!(
+                "SELECT count(*) FROM geste_recu WHERE cle IN ('{}', '{}')",
+                file[0].cle, file[1].cle
+            )
+        )
+        .await,
+        0
+    );
+    let acc = recevoir(&pool, &prof, &file).await;
+    assert!(
+        acc.iter()
+            .all(|a| a.statut == Statut::Applique && !a.deja_recu),
+        "{acc:?}"
+    );
+}
+
+/// Prépare un conflit (D38) : le professeur a lu la note de Bah (version 1) sur sa tablette ;
+/// la direction la change ; la tablette envoie sa saisie. Renvoie le geste en conflit.
+async fn un_conflit(pool: &PgPool, m: &Monde, prof: &Contexte, e: EvaluationId) -> Geste {
+    notes::noter(pool, &m.prof, e, &[notes::notee(m.eleves[0], "10")]).await;
+    let v = compter(
+        pool,
+        &format!(
+            "SELECT version FROM note WHERE evaluation_id = '{}' AND inscription_id = '{}'
+                AND deleted_at IS NULL",
+            e.0, m.eleves[0].0
+        ),
+    )
+    .await;
+    notes::noter(
+        pool,
+        &m.ctx,
+        e,
+        &[version(notes::notee(m.eleves[0], "12"), v)],
+    )
+    .await;
+    let g = saisie(
+        e,
+        vec![
+            version(notes::notee(m.eleves[0], "16"), v),
+            notes::notee(m.eleves[1], "8"),
+        ],
+    );
+    let acc = recevoir(pool, prof, std::slice::from_ref(&g)).await;
+    assert_eq!(acc[0].statut, Statut::Conflit, "{acc:?}");
+    let r = acc[0].resultat.as_ref().expect("bilan");
+    let conflits = r["conflits"].as_array().expect("conflits");
+    assert_eq!(conflits.len(), 1);
+    assert_eq!(conflits[0]["appareil"]["valeur"], "16");
+    assert_eq!(conflits[0]["serveur"]["valeur"], "12.00");
+    g
+}
+
+async fn valeur(pool: &PgPool, e: EvaluationId, i: InscriptionId) -> String {
+    sqlx::query_scalar::<_, String>(
+        "SELECT valeur::text FROM note WHERE evaluation_id = $1 AND inscription_id = $2
+            AND deleted_at IS NULL",
+    )
+    .bind(e.0)
+    .bind(i.0)
+    .fetch_one(pool)
+    .await
+    .expect("note")
+}
+
+/// D38, D-026 (5) : une note changée entre-temps ne s'écrase pas ; la direction garde la
+/// valeur du serveur ou applique celle de l'appareil ; l'auteur ne tranche pas.
+#[sqlx::test(migrations = false)]
+async fn un_conflit_se_tranche_dans_un_sens_ou_dans_l_autre(pool: PgPool) {
+    let m = notes::preparer(&pool).await;
+    let prof = sur_appareil(&pool, &m, "T02", PROF).await;
+    let e = notes::evaluation(&pool, &m.prof, m.maths, "DEVOIR", date!(2026 - 10 - 12)).await;
+    let g = un_conflit(&pool, &m, &prof, e).await;
+    // Le reste de la saisie est passé ; la note en conflit n'a pas bougé.
+    assert_eq!(valeur(&pool, e, m.eleves[1]).await, "8.00");
+    assert_eq!(valeur(&pool, e, m.eleves[0]).await, "12.00");
+
+    // Qui consulte, qui tranche.
+    assert_eq!(code(gestes_en_conflit(&pool, &m.prof).await), "INTERDIT");
+    assert_eq!(
+        code(trancher_geste(&pool, &m.prof, g.cle, Choix::AppliquerAppareil).await),
+        "INTERDIT"
+    );
+    let liste = gestes_en_conflit(&pool, &m.ctx).await.expect("liste");
+    assert_eq!(liste.len(), 1);
+    assert_eq!(liste[0].cle, g.cle);
+    assert_eq!(liste[0].auteur, m.prof.utilisateur_id);
+
+    // Garder la valeur du serveur.
+    let a = trancher_geste(&pool, &m.ctx, g.cle, Choix::GarderServeur)
+        .await
+        .expect("trancher");
+    assert_eq!(a.statut, Statut::Abandonne);
+    assert_eq!(valeur(&pool, e, m.eleves[0]).await, "12.00");
+    assert_eq!(
+        code(trancher_geste(&pool, &m.ctx, g.cle, Choix::AppliquerAppareil).await),
+        "GESTE_PAS_EN_CONFLIT"
+    );
+    assert_eq!(
+        compter(
+            &pool,
+            &format!(
+                "SELECT count(*) FROM geste_recu WHERE cle = '{}' AND resolu_par = '{}'
+                    AND resolu_le IS NOT NULL",
+                g.cle, m.ctx.utilisateur_id.0
+            )
+        )
+        .await,
+        1,
+        "la décision est gardée"
+    );
+    // L'appareil qui renvoie le geste reçoit la décision.
+    let acc = recevoir(&pool, &prof, std::slice::from_ref(&g)).await;
+    assert_eq!(acc[0].statut, Statut::Abandonne);
+
+    // Appliquer la valeur de l'appareil, sur une autre évaluation.
+    let e2 = notes::evaluation(&pool, &m.prof, m.maths, "DEVOIR", date!(2026 - 10 - 19)).await;
+    let g2 = un_conflit(&pool, &m, &prof, e2).await;
+    let a = trancher_geste(&pool, &m.ctx, g2.cle, Choix::AppliquerAppareil)
+        .await
+        .expect("trancher");
+    assert_eq!(a.statut, Statut::Force);
+    assert_eq!(valeur(&pool, e2, m.eleves[0]).await, "16.00");
+    assert_eq!(
+        compter(
+            &pool,
+            &format!(
+                "SELECT count(*) FROM note WHERE evaluation_id = '{}' AND inscription_id = '{}'
+                    AND modifie_par = '{}' AND deleted_at IS NULL",
+                e2.0, m.eleves[0].0, m.ctx.utilisateur_id.0
+            )
+        )
+        .await,
+        1,
+        "écrite sous l'identité de qui tranche"
+    );
+    assert_eq!(valeur(&pool, e2, m.eleves[1]).await, "8.00");
+    assert!(
+        gestes_en_conflit(&pool, &m.ctx)
+            .await
+            .expect("liste")
+            .is_empty()
+    );
+
+    // Deux décisions en même temps : une seule passe.
+    for n in 0..3 {
+        let e3 = notes::evaluation(&pool, &m.prof, m.maths, "DEVOIR", date!(2026 - 10 - 20)).await;
+        let g3 = un_conflit(&pool, &m, &prof, e3).await;
+        let (a, b) = tokio::join!(
+            trancher_geste(&pool, &m.ctx, g3.cle, Choix::AppliquerAppareil),
+            trancher_geste(&pool, &m.ctx, g3.cle, Choix::GarderServeur)
+        );
+        let passees = [a.is_ok(), b.is_ok()].iter().filter(|x| **x).count();
+        assert_eq!(passees, 1, "essai {n} : {a:?} {b:?}");
+        let refus = if a.is_err() { a } else { b };
+        assert_eq!(code(refus), "GESTE_PAS_EN_CONFLIT");
+    }
+
+    // Le directeur qui saisit lui-même sur sa tablette ne tranche pas son propre conflit.
+    let directeur = sur_appareil(&pool, &m, "T03", DIRECTEUR).await;
+    let e4 = notes::evaluation(&pool, &m.prof, m.maths, "DEVOIR", date!(2026 - 10 - 21)).await;
+    let g4 = un_conflit(&pool, &m, &directeur, e4).await;
+    assert_eq!(
+        code(trancher_geste(&pool, &m.ctx, g4.cle, Choix::GarderServeur).await),
+        "AUTEUR_DU_GESTE"
+    );
+}
+
+/// Les routes du serveur d'école : session, tirage, gestes ; heure et jeton exigés.
+#[sqlx::test(migrations = false)]
+async fn les_routes_des_appareils(pool: PgPool) {
+    let m = notes::preparer(&pool).await;
+    let a = inscrire(&pool, &m, "T02").await;
+    let ecoute = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("port");
+    let adresse = format!("http://{}", ecoute.local_addr().expect("adresse"));
+    let routes = synchro::http::routeur_ecole(pool.clone());
+    tokio::spawn(async move { axum::serve(ecoute, routes).await.expect("serveur") });
+    // Le fournisseur de chiffrement de rustls, comme le fait `ClientCloud::nouveau`.
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let client = reqwest::Client::new();
+    let heure = maintenant()
+        .format(&time::format_description::well_known::Rfc3339)
+        .expect("heure");
+    let corps =
+        serde_json::json!({"cle": a.cle, "identifiant": PROF, "mot_de_passe": MOT_DE_PASSE});
+
+    let r = client
+        .post(format!("{adresse}/appareil/session"))
+        .json(&corps)
+        .send()
+        .await
+        .expect("envoi");
+    assert_eq!(r.status(), 422, "sans l'heure de l'appareil");
+    let r = client
+        .post(format!("{adresse}/appareil/session"))
+        .header("X-Heure-Appareil", &heure)
+        .json(&serde_json::json!({"cle": "0".repeat(64), "identifiant": PROF, "mot_de_passe": MOT_DE_PASSE}))
+        .send()
+        .await
+        .expect("envoi");
+    assert_eq!(r.status(), 401);
+    let s: appareil::Session = client
+        .post(format!("{adresse}/appareil/session"))
+        .header("X-Heure-Appareil", &heure)
+        .json(&corps)
+        .send()
+        .await
+        .expect("envoi")
+        .json()
+        .await
+        .expect("session");
+
+    let r = client
+        .get(format!("{adresse}/appareil/tirage?depuis=0"))
+        .header("X-Heure-Appareil", &heure)
+        .send()
+        .await
+        .expect("envoi");
+    assert_eq!(r.status(), 401, "sans jeton");
+    let t: serde_json::Value = client
+        .get(format!("{adresse}/appareil/tirage?depuis=0&limite=2000"))
+        .header("X-Heure-Appareil", &heure)
+        .bearer_auth(&s.jeton)
+        .send()
+        .await
+        .expect("envoi")
+        .json()
+        .await
+        .expect("tirage");
+    assert_eq!(t["reinitialiser"], true);
+    assert_eq!(t["horloge"]["a_regler"], false);
+    assert!(!t["paquet"]["lignes"].as_array().expect("lignes").is_empty());
+
+    let id = Uuid::now_v7();
+    let file = serde_json::json!([{
+        "cle": Uuid::now_v7(),
+        "fait_le": heure,
+        "nature": "creer_evaluation",
+        "evaluation": id,
+        "demande": notes::demande(m.maths, "DEVOIR", "Tables", date!(2026 - 10 - 12), "20"),
+    }]);
+    let r: serde_json::Value = client
+        .post(format!("{adresse}/appareil/gestes"))
+        .header("X-Heure-Appareil", &heure)
+        .bearer_auth(&s.jeton)
+        .json(&file)
+        .send()
+        .await
+        .expect("envoi")
+        .json()
+        .await
+        .expect("accusés");
+    assert_eq!(r["accuses"][0]["statut"], "applique", "{r}");
+    assert_eq!(
+        compter(
+            &pool,
+            &format!("SELECT count(*) FROM evaluation WHERE id = '{id}'")
+        )
+        .await,
+        1
+    );
+
+    let r = client
+        .delete(format!("{adresse}/appareil/session"))
+        .bearer_auth(&s.jeton)
+        .send()
+        .await
+        .expect("envoi");
+    assert!(r.status().is_success());
+    let r = client
+        .post(format!("{adresse}/appareil/gestes"))
+        .header("X-Heure-Appareil", &heure)
+        .bearer_auth(&s.jeton)
+        .json(&file)
+        .send()
+        .await
+        .expect("envoi");
+    assert_eq!(r.status(), 401, "session fermée");
+}

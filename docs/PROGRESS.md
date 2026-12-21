@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **En cours** : 6a, 6b, T1 (organisation de l’année, scolarité S1 à S3) T2 (évaluations E1 à E3) et T3 Y1-Y2 (synchronisation : paquets, liaison, transport, restauration) terminées (2026-12-21), compilées et testées |
+| 6 | Services et selectors | **En cours** : 6a, 6b, T1 (organisation de l’année, scolarité S1 à S3) T2 (évaluations E1 à E3) et T3 Y1-Y3 (synchronisation : paquets, liaison, transport, restauration, appareils et gestes) terminées (2026-12-21), compilées et testées |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -97,6 +97,20 @@
   `poser/modifier/retirer_programme`, `creer/modifier_classe`, `attribuer`,
   `retirer_attribution`, et les lectures. Garde `ROLE_ENSEIGNANT_LIE` (validée).
 - 93 tests (23 ajoutés), 6 contre-épreuves de T1. D-017.
+
+## Fait (tranche T3 synchronisation, sous-étape Y3 : appareils, gestes, conflits) — compilé et testé
+- D-026 validée (point 3, « selon le rôle », par le porteur du projet). **Moteur seulement** :
+  l'application mobile n'est pas développée.
+- Migration `ecole/…_appareils_gestes.sql` : `cle_appareil`, `session_appareil`,
+  `etat_appareil`, `geste_marque`, `geste_recu` (locales, hors journal).
+- `synchro::appareil` (inscription avec clé, nouvelle clé, session de 30 jours, horloge),
+  `synchro::tirage` (périmètre selon le rôle, empreinte, remise à zéro, secrets retirés),
+  `synchro::geste` (gestes rejoués une seule fois, refus gardés, pannes à réessayer, conflits
+  tranchés par `conflit.resoudre`), `http::routeur_ecole` servi par `serveur-ecole`.
+- `coeur` : `Contexte::geste` (marque posée par `droits::de` dans la transaction du service),
+  `creer_evaluation_identifiee`, `enregistrer_appareil_dans` ; `rejouer!` devient une macro
+  (E-060) : tout service peut désormais être servi par Axum.
+- 9 tests (8 d'intégration, 1 unitaire), 7 contre-épreuves.
 
 ## Fait (tranche T3 synchronisation, sous-étape Y2 : liaison, transport, restauration) — compilé et testé
 - D-025 (choix techniques) : clé de liaison (T15) montrée une fois, empreinte seule au cloud,
@@ -201,7 +215,14 @@
 - Retrait d'un cycle et suppression d'un calendrier : pas encore de service.
 - Une réouverture de période ne signale pas encore les décisions de fin d'année à revoir (E3).
 - Synchronisation : deux lignes qui échangent leurs noms (unicité croisée) restent en attente
-  toutes les deux ; la résolution des conflits viendra en Y3 (D38).
+  toutes les deux ; Y3 tranche les conflits de **gestes** d'appareils (D38) ; les conflits
+  école ↔ cloud de `conflit_sync` n'ont pas encore de service de résolution.
+- Appareils : deux gestes seulement pour commencer (créer une évaluation, saisir des notes) ;
+  les autres saisies du téléphone (absences, paiements…) viendront avec leurs modules. Pas
+  encore de commande pour inscrire un appareil (il faut une session de direction : viendra
+  avec l'interface) ; le service existe et est testé.
+- Tirage d'un appareil : une remise à zéro relit tout le journal de l'école (correct, mais lent
+  sur une grosse école) ; à optimiser si besoin, en phase 8.
 - L'installation réelle d'un serveur devra donner au rôle de la base le droit
   `SET ON PARAMETER session_replication_role` (fait par `dev-db.sh` en développement ; script
   d'installation en phase 8).
@@ -217,6 +238,6 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-**T3 — Synchronisation, sous-étape Y3** : appareils et téléphones (gestes rejoués avec clé
-d'idempotence, T17 ; tirage par appareil ; heure du téléphone, D174 ; résolution des conflits
-par un directeur ou un censeur, D38) (D-024, point 1).
+Clôture de la phase 6 : bilan des tranches T1 à T3 (ce qui reste des modules du catalogue :
+vie scolaire, finances ; résolution des conflits école ↔ cloud), puis choix de la suite avec le
+porteur du projet.

@@ -707,3 +707,35 @@ d'administration de la plateforme n'existe pas encore ; sous-commandes de `serve
   compteurs de matricule recalculés, numéro du journal porté après celui du cloud, liaison
   enregistrée. Enfin, descente des référentiels.
 
+### Sous-étape Y3 — appareils, gestes, conflits (D-026 ; moteur seulement)
+- `inscrire_appareil(ctx, nom, code, type) -> {appareil, code, cle, ecole}` — `appareil.gerer` ;
+  refus de `enregistrer_appareil` (code déjà pris, nom, second serveur). `nouvelle_cle_appareil(ctx,
+  code)` : `APPAREIL_DEJA_REVOQUE`, `INTROUVABLE`.
+- `ouvrir_session(cle_appareil, identifiant, mot_de_passe, heure_appareil) -> {jeton,
+  valable_jours, contexte, horloge}` : `CLE_APPAREIL_INCONNUE`, `APPAREIL_NON_AUTORISE` (révoqué),
+  refus de `se_connecter` (mot de passe, compte, accès). `reconnaitre_session(jeton,
+  heure_appareil) -> (Contexte, Horloge)` : `SESSION_EXPIREE` (inconnue, expirée, fermée),
+  `APPAREIL_NON_AUTORISE`, `COMPTE_DESACTIVE`. `fermer_session(jeton)`.
+- `tirer(ctx, depuis, perimetre_connu, limite) -> {paquet, perimetre, reinitialiser}` : lignes
+  du périmètre du rôle (D-026, point 3), empreintes de mot de passe retirées.
+- `recevoir_gestes(ctx, horloge, gestes) -> Vec<Accuse>` : dans l'ordre ; accusé `applique`,
+  `refuse` (code, message), `conflit`, `deja_recu`, `a_reessayer` (panne). Un geste déjà reçu
+  rend son accusé d'origine.
+- `gestes_en_conflit(ctx)` — `conflit.consulter`. `trancher_geste(ctx, cle, choix)` —
+  `conflit.resoudre` ; `GESTE_PAS_EN_CONFLIT` ; `garder_serveur` → `abandonne`,
+  `appliquer_appareil` → les lignes en conflit sont réécrites sur la version actuelle, `force`.
+- Routes du serveur d'école : `POST /appareil/session`, `DELETE /appareil/session`,
+  `GET /appareil/tirage`, `POST /appareil/gestes` (jeton de session, en-tête
+  `X-Heure-Appareil` ; sans lui `HEURE_APPAREIL_MANQUANTE`). 401 : `CLE_APPAREIL_INCONNUE`,
+  `SESSION_EXPIREE` ; 403 : `APPAREIL_NON_AUTORISE`.
+- Précisions de la mise en œuvre :
+  - une nouvelle clé ferme les sessions de l'appareil **[HYPOTHÈSE]** ;
+  - seule une erreur technique est une panne ; toute règle qui refuse (validation, métier,
+    droit, conflit) est un refus gardé ; à la première panne, le reste de la file attend ;
+  - une clé de geste déjà reçue d'un autre appareil ou d'une autre personne :
+    `GESTE_D_UN_AUTRE` (rien n'est gardé) ;
+  - l'auteur du geste ne tranche pas son propre conflit : `AUTEUR_DU_GESTE` ;
+  - « appliquer l'appareil » : si la note a encore changé, le geste reste en conflit avec les
+    nouvelles valeurs ;
+  - le tirage de l'enseignant suit ses attributions et ses classes de titulaire (toutes années).
+

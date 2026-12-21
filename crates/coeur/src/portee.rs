@@ -54,6 +54,11 @@ pub const TABLES: &[Table] = &[
     t("conflit_sync", Locale, Partout),
     t("installation", Locale, EcoleSeulement),
     t("liaison_cloud", Locale, EcoleSeulement),
+    t("cle_appareil", Locale, EcoleSeulement),
+    t("session_appareil", Locale, EcoleSeulement),
+    t("etat_appareil", Locale, EcoleSeulement),
+    t("geste_marque", Locale, EcoleSeulement),
+    t("geste_recu", Locale, EcoleSeulement),
     t("liaison_ecole", Locale, CloudSeulement),
     t("jeton_liaison", Locale, CloudSeulement),
     // Référentiels nationaux

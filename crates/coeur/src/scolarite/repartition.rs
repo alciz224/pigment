@@ -26,7 +26,7 @@ use crate::Erreur;
 use crate::acces::droits;
 use crate::annee::{annee_ouverte, niveau, serie};
 use crate::contexte::Contexte;
-use crate::transaction::rejouer;
+use crate::rejouer;
 
 /// Un élève qui n'a pas pu être placé, et pourquoi.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -70,7 +70,7 @@ pub async fn placer_plusieurs(
     ctx: &Contexte,
     demandes: &[(InscriptionId, ClasseId)],
 ) -> Result<Bilan, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("repartition.gerer")?;
 
@@ -322,7 +322,7 @@ pub async fn retirer_de_la_classe(
     ctx: &Contexte,
     inscription: InscriptionId,
 ) -> Result<(), Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx)
             .await?

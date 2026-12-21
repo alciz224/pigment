@@ -359,6 +359,48 @@ réseau ou clé USB), D39, 0.1.9 de la référence (à quelle école est une lig
    `hmac`, `hex` ; `axum` dans `synchro` pour que les routes se testent sans lancer
    l'exécutable. `sha2`, `hmac`, `hex` et `ring` étaient déjà dans `Cargo.lock`.
 
+## D-026 · 2026-12-21 · VALIDÉE (point 3 par le porteur du projet ; le reste délégué) — Y3 : appareils, gestes, conflits
+Règles reprises : T17 (lignes et gestes ; la file part avant le tirage ; un refus est gardé
+avec son motif), D38 (conflits des tables sensibles tranchés par `conflit.resoudre`), D173 (un
+téléphone, une école à la fois ; l'identité de l'école, pas son adresse), D174 (heure de
+l'appareil vérifiée à chaque synchronisation, auteur de chaque saisie). **Moteur seulement** :
+l'application mobile n'est pas développée ici ; elle appellera ces services.
+1. **Inscrire un appareil** : la direction (`appareil.gerer`) enregistre l'appareil ; une clé
+   d'appareil (64 caractères, montrée une fois, à mettre dans le code à scanner avec
+   l'identité de l'école) est produite ; le serveur n'en garde que l'empreinte. Nouvelle clé
+   possible sans changer de code ; un appareil révoqué n'ouvre plus rien.
+2. **Session sur l'appareil** : clé de l'appareil + identifiant et mot de passe de la personne,
+   sur le réseau de l'école → jeton de **30 jours** **[HYPOTHÈSE]**, pour travailler hors
+   réseau. Expiré : la personne se reconnecte, rien n'est perdu (T17). Les empreintes de mot de
+   passe ne quittent jamais le serveur.
+3. **Ce que reçoit un appareil : selon le rôle** (choix du porteur du projet, 2026-12-21). Pour
+   tous : les référentiels et la structure de l'école (année, calendrier, classes, salles,
+   programme, attributions, enseignants). **Direction et secrétariat** (`eleve.gerer`,
+   `repartition.gerer` ou `transfert.gerer`) : toute la scolarité, tuteurs compris.
+   **Direction pédagogique** (`evaluation.gerer_toutes`) : toutes les évaluations et notes,
+   bulletins et décisions. **Enseignant** (`evaluation.gerer_siennes`) : les élèves de ses
+   classes (attribution ou titulaire), les évaluations et notes de ses attributions ; ni
+   tuteurs, ni bulletins, ni finances. Personnel et droits : `utilisateur.affecter` seulement ;
+   sinon, sa propre affectation et son propre compte. Quand ce périmètre change (nouvelle
+   classe, élève arrivé), l'appareil **recommence depuis zéro** : rien ne manque, rien ne reste
+   de ce qui n'est plus à lui **[HYPOTHÈSE]**.
+4. **Gestes** (T17) : tout ce qu'une personne saisit sur l'appareil part comme un geste (pour
+   commencer : créer une évaluation, saisir des notes), avec une **clé** tirée par l'appareil
+   et l'heure de l'appareil. Le serveur rejoue le service : toutes les règles s'appliquent au
+   moment de l'arrivée. La clé est marquée **dans la transaction du service** : un geste
+   renvoyé (réponse perdue) ne s'applique jamais deux fois. Un refus est gardé avec son motif ;
+   une panne ou une session expirée ne sont pas des refus. Une évaluation créée hors réseau
+   garde l'identifiant donné par l'appareil, pour que les notes qui la suivent la retrouvent.
+   **[ADAPTATION]** Y3 ne reçoit pas de lignes d'un appareil, seulement des gestes : les
+   règles ne sont jamais contournées.
+5. **Conflit (D38)** : une note changée entre-temps par quelqu'un d'autre ne s'écrase pas ; le
+   geste passe en `conflit`, avec les deux valeurs. Un directeur ou un censeur
+   (`conflit.resoudre`) garde la valeur du serveur ou applique celle de l'appareil ; la
+   décision est tracée. L'auteur ne tranche pas.
+6. **Horloge (D174)** : chaque appel de l'appareil donne son heure ; l'écart avec le serveur est
+   noté sur l'appareil et sur chaque geste ; au-delà de **5 minutes** **[HYPOTHÈSE]**, la
+   réponse demande de régler l'heure.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

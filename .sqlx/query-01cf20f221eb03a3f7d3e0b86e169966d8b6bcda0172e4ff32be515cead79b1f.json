@@ -1,0 +1,110 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT cle, appareil_id, utilisateur_id, nature, fait_le, recu_le,\n                ecart_horloge_secondes, resultat\n           FROM geste_recu WHERE statut = 'conflit' ORDER BY recu_le, cle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cle",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "cle"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "appareil_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "appareil_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "utilisateur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "utilisateur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "nature",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "nature"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "fait_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "fait_le"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "recu_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "recu_le"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "ecart_horloge_secondes",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "ecart_horloge_secondes"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "resultat",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "geste_recu",
+            "name": "resultat"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "01cf20f221eb03a3f7d3e0b86e169966d8b6bcda0172e4ff32be515cead79b1f"
+}

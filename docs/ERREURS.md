@@ -43,6 +43,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 38. Deux appels de service en parallèle dans un test : `tokio::join!`, pas `tokio::spawn` (« Send n'est pas assez général »). (E-054)
 40. Une table **locale** n'a pas de déclencheur de journal (`DROP TRIGGER <t>_journal` après `outil_preparer_table`) : un test le vérifie pour chaque base. (E-057)
 41. Un état reçu d'un partenaire dit **de qui** il parle ; le client vérifie que c'est bien lui avant d'agir dessus. (E-058)
+42. Un service du cœur doit pouvoir tourner derrière une route Axum : pas de fermeture
+    asynchrone générique (`AsyncFnMut`) dans son chemin ; le rejeu s'écrit `rejouer!(async { … })`,
+    et un test de route appelle au moins un service. (E-060)
 39. Synchronisation : une copie en attente est **dépassée** dès qu'une copie plus récente de la même ligne passe ; sinon, réessayée, elle écrase la nouvelle. (E-055)
 
 ## Journal
@@ -384,3 +387,20 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Causes : une requête qui renvoie une colonne se lit (`query_scalar!` + `fetch_one`) ; rustls pousse aws-lc-rs (compilateur C) ; la table n'a pas d'`id` ; l'école de test a moins de lignes que supposé.
 - Corrections : `query_scalar!` ; `#[allow(deprecated)]` justifié (D-025) ; tri par `to_jsonb(t)::text` ; pages de 10.
 - Parade : un test qui compare des tables trie par le contenu, pas par une colonne supposée.
+
+### E-060 · 2026-12-21 · Rust · Route Axum refusée : « Send n'est pas assez général »
+- Symptôme : `implementation of Send is not general enough` sur `post(gestes)` (Y3) ; une
+  future mise en boîte (`Box::pin`) ne suffit pas.
+- Cause : `rejouer` prenait une fermeture asynchrone (`impl AsyncFnMut`) ; le compilateur ne
+  prouve pas que la future qu'elle rend est `Send` pour toute durée de vie. C'est E-054 vu
+  d'Axum : **aucun** service du cœur n'aurait pu être servi par une route.
+- Correction : `rejouer!` devient une macro qui recopie un bloc `async` dans sa boucle (64
+  appels convertis) ; plus de fermeture, plus de boîte.
+- Parade : règle 42 ; `les_routes_des_appareils` appelle de vrais services par HTTP.
+
+### E-061 · 2026-12-21 · Tests · Client HTTP sans fournisseur de chiffrement
+- Symptôme : panique de reqwest (« no process-level CryptoProvider ») dans un test de route.
+- Cause : reqwest est compilé sans fournisseur (D-025) ; seul `ClientCloud::nouveau` installe
+  celui de rustls.
+- Correction : le test installe le fournisseur comme le client du cœur.
+- Parade : tout `reqwest::Client` construit hors de `ClientCloud` installe d'abord le fournisseur.

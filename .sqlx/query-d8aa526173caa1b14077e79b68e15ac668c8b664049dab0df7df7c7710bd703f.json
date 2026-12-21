@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO session_appareil (id, appareil_id, utilisateur_id, empreinte, expire_le)\n         VALUES ($1, $2, $3, $4, now() + make_interval(days => $5::int4))\n         RETURNING expire_le",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "expire_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "session_appareil",
+            "name": "expire_le"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d8aa526173caa1b14077e79b68e15ac668c8b664049dab0df7df7c7710bd703f"
+}

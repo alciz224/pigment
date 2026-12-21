@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE session_appareil SET fermee_le = now() WHERE empreinte = $1 AND fermee_le IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d281e0f766c52f5de3f536e5f14b6e04839cae0ee0b2799a663782f63595eb2a"
+}

@@ -477,6 +477,7 @@ async fn directeur_restaure(pool: &PgPool) -> Contexte {
         ecole_id: ecole,
         utilisateur_id: id,
         appareil_id: appareil,
+        geste: None,
     }
 }
 

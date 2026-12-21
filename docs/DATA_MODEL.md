@@ -704,6 +704,17 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
   partiel des attentes par partenaire et motif.
 - Les deux tables existent dans chaque base et ne circulent jamais.
 
+### Mise en œuvre de Y3 (D-026)
+- École seulement, locales, hors journal : `cle_appareil` (empreinte de la clé, une par
+  appareil, `cle_appareil_empreinte_unique`), `session_appareil` (personne, appareil, empreinte
+  du jeton, ouverture, expiration, fermeture ; `session_appareil_dates_coherentes`),
+  `etat_appareil` (dernière vue, écart d'horloge), `geste_marque` (clé du geste et transaction
+  qui l'a posée), `geste_recu` (appareil, auteur, nature, contenu, heure de l'appareil, écart,
+  statut `applique | refuse | conflit | force | abandonne`, motif, bilan, qui a tranché et
+  quand ; `geste_recu_resolution_coherente`).
+- `appareil.derniere_sync` n'est pas touchée par les appareils (table journalisée : la toucher
+  à chaque tirage ferait partir une modification à chaque fois, E-057) : `etat_appareil` la remplace.
+
 ### Mise en œuvre de Y2 (D-025)
 - Cloud seulement : `liaison_ecole` (nom déclaré, empreinte SHA-256 de la clé, école fixée au
   premier dépôt, `actif`, `revoquee_le`, dernière utilisation ; une seule clé active par école,

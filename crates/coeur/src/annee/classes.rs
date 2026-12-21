@@ -11,7 +11,8 @@ use super::{annee_ouverte, exiger_cycle_propose, niveau, serie};
 use crate::Erreur;
 use crate::acces::droits;
 use crate::contexte::Contexte;
-use crate::transaction::{controler_version, rejouer};
+use crate::rejouer;
+use crate::transaction::controler_version;
 
 /// La salle est une salle de l'école.
 async fn exiger_salle(
@@ -85,7 +86,7 @@ pub async fn creer_classe(
     d: &DemandeClasse,
 ) -> Result<ClasseId, Erreur> {
     let nom = Texte::nouveau("nom de la classe", &d.nom)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
         annee_ouverte(&mut tx, ctx, annee.0).await?;
@@ -144,7 +145,7 @@ pub async fn modifier_classe(
     m: &ModificationClasse,
 ) -> Result<i64, Erreur> {
     let nom = Texte::nouveau("nom de la classe", &m.nom)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
         exiger_salle(&mut tx, ctx, m.salle).await?;
@@ -191,7 +192,7 @@ pub async fn attribuer(
     ligne: ProgrammeId,
     enseignant: EnseignantId,
 ) -> Result<AttributionId, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
         let c = sqlx::query!(
@@ -270,7 +271,7 @@ pub async fn retirer_attribution(
     attribution: AttributionId,
     version: i64,
 ) -> Result<(), Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
         let n = sqlx::query!(

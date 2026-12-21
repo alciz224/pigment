@@ -5,13 +5,13 @@
 use domaine::enums::TypeAppareil;
 use domaine::id::AppareilId;
 use domaine::valeurs::{CodeAppareil, Texte};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::droits;
 use crate::Erreur;
 use crate::contexte::Contexte;
-use crate::transaction::rejouer;
+use crate::rejouer;
 
 #[derive(Debug, Clone)]
 pub struct DemandeAppareil {
@@ -29,11 +29,27 @@ pub async fn enregistrer_appareil(
     ctx: &Contexte,
     d: &DemandeAppareil,
 ) -> Result<AppareilId, Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        let id = enregistrer_appareil_dans(&mut tx, ctx, d).await?;
+        tx.commit().await?;
+        Ok(id)
+    })
+    .await
+}
+
+/// [`enregistrer_appareil`] dans une transaction ouverte, pour qu'un appelant y ajoute ce qui
+/// doit naître avec l'appareil (Y3 : sa clé).
+pub async fn enregistrer_appareil_dans(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    d: &DemandeAppareil,
+) -> Result<AppareilId, Erreur> {
     let nom = Texte::nouveau("nom de l'appareil", &d.nom)?;
     let code = CodeAppareil::nouveau(&d.code)?;
-    rejouer(async || {
-        let mut tx = pool.begin().await?;
-        droits::de(&mut tx, ctx).await?.exiger("appareil.gerer")?;
+    {
+        let tx = &mut *cx;
+        droits::de(tx, ctx).await?.exiger("appareil.gerer")?;
         let id = AppareilId::nouveau();
         sqlx::query!(
             "INSERT INTO appareil (id, ecole_id, nom, code, type, modifie_par, appareil_id)
@@ -48,17 +64,15 @@ pub async fn enregistrer_appareil(
         )
         .execute(&mut *tx)
         .await?;
-        tx.commit().await?;
         Ok(id)
-    })
-    .await
+    }
 }
 
 /// Coupe un appareil perdu ou volé, sans effacer ce qu'il a déjà envoyé. Le seul serveur
 /// actif ne se révoque pas : l'école s'arrêterait.
 pub async fn revoquer_appareil(pool: &PgPool, ctx: &Contexte, code: &str) -> Result<(), Erreur> {
     let code = CodeAppareil::nouveau(code)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("appareil.gerer")?;
         // Tous les appareils actifs de l'école sont verrouillés : deux révocations simultanées

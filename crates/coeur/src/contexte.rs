@@ -15,6 +15,9 @@ pub struct Contexte {
     pub ecole_id: EcoleId,
     pub utilisateur_id: UtilisateurId,
     pub appareil_id: AppareilId,
+    /// Le geste d'appareil en cours de rejeu (T17, D-026) : sa clé est marquée dans la
+    /// transaction du service, qui ne s'applique donc jamais deux fois. Vide hors rejeu.
+    pub geste: Option<Uuid>,
 }
 
 /// L'école et l'appareil serveur de cette installation.
@@ -72,6 +75,7 @@ impl Contexte {
                 ecole_id,
                 utilisateur_id,
                 appareil_id,
+                geste: None,
             }),
         }
     }

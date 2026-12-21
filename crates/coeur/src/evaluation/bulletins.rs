@@ -18,8 +18,8 @@ use crate::Erreur;
 use crate::acces::droits;
 use crate::annee::annee_ouverte;
 use crate::contexte::Contexte;
+use crate::rejouer;
 use crate::scolarite::facultatif;
-use crate::transaction::rejouer;
 
 fn bulletin_annule() -> Erreur {
     Erreur::metier(
@@ -67,7 +67,7 @@ pub async fn apprecier_bulletin(
     texte: &str,
 ) -> Result<i64, Erreur> {
     let texte = facultatif(Some(texte));
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         let b = sqlx::query!(
             "SELECT annee_scolaire_id, classe_id, statut FROM bulletin
@@ -113,7 +113,7 @@ pub async fn apprecier_matiere(
     texte: &str,
 ) -> Result<i64, Erreur> {
     let texte = facultatif(Some(texte));
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         let l = sqlx::query!(
             "SELECT l.programme_id, b.annee_scolaire_id, b.classe_id, b.statut
@@ -204,7 +204,7 @@ pub async fn accorder_distinction(
     d: &DemandeDistinction,
 ) -> Result<DistinctionId, Erreur> {
     let motif = facultatif(d.motif.as_deref());
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx)
             .await?
@@ -304,7 +304,7 @@ pub async fn retirer_distinction(
     ctx: &Contexte,
     distinction: DistinctionId,
 ) -> Result<(), Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx)
             .await?

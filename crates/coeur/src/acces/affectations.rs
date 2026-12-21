@@ -9,7 +9,7 @@ use super::droits;
 use super::trace::{Action, TableTracee, photo, tracer};
 use crate::Erreur;
 use crate::contexte::Contexte;
-use crate::transaction::rejouer;
+use crate::rejouer;
 
 /// Ce que l'on donne ou retire : un rôle national ou une fonction de l'école, par son code.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -143,7 +143,7 @@ pub async fn affecter(
     utilisateur: UtilisateurId,
     cible: &CibleAffectation,
 ) -> Result<AffectationId, Erreur> {
-    rejouer(async || affecter_une_fois(pool, ctx, utilisateur, cible).await).await
+    rejouer!(async { affecter_une_fois(pool, ctx, utilisateur, cible).await }).await
 }
 
 async fn affecter_une_fois(
@@ -174,7 +174,7 @@ pub async fn retirer_affectation(
     utilisateur: UtilisateurId,
     cible: &CibleAffectation,
 ) -> Result<(), Erreur> {
-    rejouer(async || retirer_affectation_une_fois(pool, ctx, utilisateur, cible).await).await
+    rejouer!(async { retirer_affectation_une_fois(pool, ctx, utilisateur, cible).await }).await
 }
 
 async fn retirer_affectation_une_fois(
@@ -268,7 +268,8 @@ pub async fn ajuster_permission(
     permission: &str,
     accordee: bool,
 ) -> Result<(), Erreur> {
-    rejouer(async || ajuster_permission_une_fois(pool, ctx, role, permission, accordee).await).await
+    rejouer!(async { ajuster_permission_une_fois(pool, ctx, role, permission, accordee).await })
+        .await
 }
 
 async fn ajuster_permission_une_fois(
@@ -328,7 +329,7 @@ pub async fn annuler_ajustement(
     role: &str,
     permission: &str,
 ) -> Result<(), Erreur> {
-    rejouer(async || annuler_ajustement_une_fois(pool, ctx, role, permission).await).await
+    rejouer!(async { annuler_ajustement_une_fois(pool, ctx, role, permission).await }).await
 }
 
 async fn annuler_ajustement_une_fois(

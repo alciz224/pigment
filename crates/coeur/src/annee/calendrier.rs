@@ -11,7 +11,7 @@ use super::{annee_ouverte, exiger_cycle_propose, inconnu};
 use crate::Erreur;
 use crate::acces::droits;
 use crate::contexte::Contexte;
-use crate::transaction::rejouer;
+use crate::rejouer;
 
 /// 20 est la base la plus répandue ; c'est ce que propose une école neuve (référence).
 pub const BASE_NOTATION_PAR_DEFAUT: Centiemes = Centiemes::entier(20);
@@ -40,7 +40,7 @@ pub async fn ouvrir_calendrier(
         .as_deref()
         .map(|b| Centiemes::lire_positif("base de notation", b))
         .transpose()?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("calendrier.gerer")?;
         annee_ouverte(&mut tx, ctx, annee.0).await?;
@@ -124,7 +124,7 @@ pub async fn poser_periode(
         .map(|p| Centiemes::lire_positif("poids dans la moyenne annuelle", p))
         .transpose()?
         .unwrap_or(Centiemes::entier(1));
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx)
             .await?

@@ -14,10 +14,10 @@ use super::{exiger_droit_sur, periode_ouverte};
 use crate::Erreur;
 use crate::annee::annee_ouverte;
 use crate::contexte::Contexte;
-use crate::transaction::rejouer;
+use crate::rejouer;
 
 /// Une ligne de la feuille de notes.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct LigneNote {
     pub inscription: InscriptionId,
     pub statut: StatutNote,
@@ -65,7 +65,7 @@ pub async fn saisir_notes(
     evaluation: EvaluationId,
     lignes: &[LigneNote],
 ) -> Result<BilanSaisie, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         let e = sqlx::query!(
             r#"SELECT e.annee_scolaire_id, e.classe_id, e.calendrier_periode_id, e.date,

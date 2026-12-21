@@ -9,7 +9,8 @@ use uuid::Uuid;
 use crate::Erreur;
 use crate::acces::droits;
 use crate::contexte::Contexte;
-use crate::transaction::{controler_version, rejouer};
+use crate::rejouer;
+use crate::transaction::controler_version;
 
 // --- Localité et cycles -------------------------------------------------------------
 
@@ -21,7 +22,7 @@ pub async fn situer_ecole(
     localite: Option<&str>,
     version: i64,
 ) -> Result<i64, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("ecole.situer")?;
         let localite_id: Option<Uuid> = match localite {
@@ -63,7 +64,7 @@ pub async fn ajouter_cycles(
     ctx: &Contexte,
     codes: &[String],
 ) -> Result<Vec<String>, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("ecole.situer")?;
         let cycles: Vec<(Uuid, String)> =
@@ -112,7 +113,7 @@ pub async fn creer_salle(
     d: &DemandeSalle,
 ) -> Result<SalleId, Erreur> {
     let nom = Texte::nouveau("nom de la salle", &d.nom)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
         let id = SalleId::nouveau();
@@ -135,7 +136,7 @@ pub async fn modifier_salle(
     d: &DemandeSalle,
 ) -> Result<i64, Erreur> {
     let nom = Texte::nouveau("nom de la salle", &d.nom)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
         let nouvelle: Option<i64> = sqlx::query_scalar!("UPDATE salle SET nom = $4, capacite = $5, type = $6, partageable = $7, modifie_par = $8, appareil_id = $9
@@ -223,7 +224,7 @@ pub async fn creer_enseignant(
     d: &DemandeEnseignant,
 ) -> Result<EnseignantId, Erreur> {
     let e = verifier_enseignant(d)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("enseignant.gerer")?;
         exiger_role_enseignant(&mut tx, ctx, d.compte).await?;
@@ -247,7 +248,7 @@ pub async fn modifier_enseignant(
     d: &DemandeEnseignant,
 ) -> Result<i64, Erreur> {
     let e = verifier_enseignant(d)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("enseignant.gerer")?;
         exiger_role_enseignant(&mut tx, ctx, d.compte).await?;
@@ -271,7 +272,7 @@ pub async fn retirer_enseignant(
     enseignant: EnseignantId,
     version: i64,
 ) -> Result<i64, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("enseignant.gerer")?;
         let nouvelle: Option<i64> = sqlx::query_scalar!("UPDATE enseignant SET actif = false, modifie_par = $4, appareil_id = $5

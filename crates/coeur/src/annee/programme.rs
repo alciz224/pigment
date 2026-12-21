@@ -10,7 +10,8 @@ use super::{annee_ouverte, exiger_cycle_propose, inconnu, niveau, serie};
 use crate::Erreur;
 use crate::acces::droits;
 use crate::contexte::Contexte;
-use crate::transaction::{controler_version, rejouer};
+use crate::rejouer;
+use crate::transaction::controler_version;
 
 #[derive(Debug, Clone)]
 pub struct DemandeProgramme {
@@ -44,7 +45,7 @@ pub async fn poser_programme(
     d: &DemandeProgramme,
 ) -> Result<ProgrammeId, Erreur> {
     let (coefficient, heures) = nombres(&d.coefficient, &d.heures_semaine)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx)
             .await?
@@ -103,7 +104,7 @@ pub async fn modifier_programme(
     m: &ModificationProgramme,
 ) -> Result<i64, Erreur> {
     let (coefficient, heures) = nombres(&m.coefficient, &m.heures_semaine)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx)
             .await?
@@ -148,7 +149,7 @@ pub async fn retirer_programme(
     ligne: ProgrammeId,
     version: i64,
 ) -> Result<(), Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx)
             .await?

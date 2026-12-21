@@ -22,7 +22,7 @@ use uuid::Uuid;
 use crate::Erreur;
 use crate::acces::droits;
 use crate::contexte::Contexte;
-use crate::transaction::rejouer;
+use crate::rejouer;
 
 impl From<RefusAnnee> for Erreur {
     fn from(r: RefusAnnee) -> Self {
@@ -100,7 +100,7 @@ pub async fn ouvrir_annee(
     d: &DemandeAnnee,
 ) -> Result<AnneeOuverte, Erreur> {
     verifier_dates(d.date_debut, d.date_fin)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("annee.gerer")?;
         let annee_id = sqlx::query_scalar!(
@@ -204,7 +204,7 @@ pub async fn parametrer_annee(
             "Le délai d'abandon est un nombre de jours, zéro ou plus.",
         ));
     }
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("annee.gerer")?;
         let statut = statut_verrouille(&mut tx, ctx, annee, version).await?;
@@ -270,7 +270,7 @@ pub async fn demarrer_annee(
     annee: AnneeScolaireId,
     version: i64,
 ) -> Result<i64, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("annee.gerer")?;
         let statut = statut_verrouille(&mut tx, ctx, annee, version).await?;
@@ -313,7 +313,7 @@ pub async fn cloturer_annee(
     annee: AnneeScolaireId,
     version: i64,
 ) -> Result<i64, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("annee.gerer")?;
         let statut = statut_verrouille(&mut tx, ctx, annee, version).await?;

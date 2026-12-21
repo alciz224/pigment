@@ -22,22 +22,39 @@ impl Erreur {
     }
 }
 
-/// Exécute `service` (une transaction complète) et le rejoue, jusqu'à [`ESSAIS`] fois en tout,
-/// tant que l'échec est rejouable. Toute autre erreur est rendue aussitôt.
-pub async fn rejouer<T>(mut service: impl AsyncFnMut() -> Result<T, Erreur>) -> Result<T, Erreur> {
-    let mut essai = 1;
-    loop {
-        match service().await {
-            Err(e) if e.est_rejouable() && essai < ESSAIS => {
-                tracing::warn!(
-                    essai,
-                    "transaction rejouée après interblocage ou conflit de sérialisation"
-                );
-                essai += 1;
+/// Exécute `service` (un bloc `async` qui fait une transaction complète) et le rejoue, jusqu'à
+/// [`ESSAIS`] fois en tout, tant que l'échec est rejouable. Toute autre erreur est rendue
+/// aussitôt. S'écrit `rejouer!(async { … }).await`.
+///
+/// Une macro plutôt qu'une fonction prenant une fermeture asynchrone : avec une fermeture, le
+/// compilateur ne prouve pas que la future du service est `Send` pour toute durée de vie, et
+/// Axum refuse alors toute route qui appelle un service (E-060). Le bloc est recopié dans la
+/// boucle : chaque essai part d'un bloc neuf.
+#[macro_export]
+macro_rules! rejouer {
+    ($service:expr) => {
+        async {
+            let mut essai = 1;
+            loop {
+                let resultat: Result<_, $crate::Erreur> = $service.await;
+                match resultat {
+                    Err(e) if e.est_rejouable() && essai < $crate::transaction::ESSAIS => {
+                        $crate::transaction::noter_rejeu(essai);
+                        essai += 1;
+                    }
+                    resultat => break resultat,
+                }
             }
-            resultat => return resultat,
         }
-    }
+    };
+}
+
+#[doc(hidden)]
+pub fn noter_rejeu(essai: u32) {
+    tracing::warn!(
+        essai,
+        "transaction rejouée après interblocage ou conflit de sérialisation"
+    );
 }
 
 /// Après un `UPDATE … WHERE id = … AND ecole_id = … AND version = …` : aucune ligne touchée

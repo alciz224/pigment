@@ -3,6 +3,9 @@
 //!
 //! Qui appelle : un serveur d'école, reconnu par son jeton (`Authorization: Bearer …`).
 //! Seul `POST /sync/fichier` s'en passe : le fichier porte sa propre signature.
+//!
+//! [`routeur_ecole`] : les routes des appareils au serveur d'école (Y3, D-026), avec le
+//! jeton de session de la personne et l'heure de l'appareil (`X-Heure-Appareil`, RFC 3339).
 
 use axum::extract::{DefaultBodyLimit, Query, State};
 use axum::http::{HeaderMap, StatusCode, header};
@@ -18,6 +21,7 @@ use crate::fichier::{self, Fichier};
 use crate::liaison::{self, Jeton, Liaison};
 use crate::restauration::{self, Curseur, PageRestauration};
 use crate::{Depot, Paquet, Partenaire, Sens, appliquer, dernier_recu, preparer_paquet};
+use crate::{appareil, geste, tirage};
 
 /// Taille de lot par défaut et plafond.
 pub const LIMITE_PAR_DEFAUT: i64 = 500;
@@ -41,8 +45,14 @@ pub struct CorpsErreur {
 
 fn statut(e: &Erreur) -> StatusCode {
     match e.code() {
-        "CLE_INCONNUE" | "CLE_REVOQUEE" | "JETON_INVALIDE" => return StatusCode::UNAUTHORIZED,
-        "AUTRE_ECOLE" | "FICHIER_INCONNU" | "FICHIER_ALTERE" => return StatusCode::FORBIDDEN,
+        "CLE_INCONNUE"
+        | "CLE_REVOQUEE"
+        | "JETON_INVALIDE"
+        | "CLE_APPAREIL_INCONNUE"
+        | "SESSION_EXPIREE" => return StatusCode::UNAUTHORIZED,
+        "AUTRE_ECOLE" | "FICHIER_INCONNU" | "FICHIER_ALTERE" | "APPAREIL_NON_AUTORISE" => {
+            return StatusCode::FORBIDDEN;
+        }
         _ => {}
     }
     match e.famille() {
@@ -206,4 +216,131 @@ async fn restauration(
 
 async fn depot_fichier(State(pool): State<PgPool>, Json(f): Json<Fichier>) -> Resultat<Depot> {
     Ok(Json(fichier::deposer_fichier(&pool, &f).await?))
+}
+
+// --- Serveur d'école : les appareils (Y3) -------------------------------------------------
+
+/// L'en-tête qui porte l'heure de l'appareil (D174).
+pub const HEURE_APPAREIL: &str = "x-heure-appareil";
+
+fn heure_appareil(en_tetes: &HeaderMap) -> Result<time::OffsetDateTime, ErreurHttp> {
+    en_tetes
+        .get(HEURE_APPAREIL)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| {
+            time::OffsetDateTime::parse(v, &time::format_description::well_known::Rfc3339).ok()
+        })
+        .ok_or_else(|| {
+            ErreurHttp(Erreur::validation(
+                "HEURE_APPAREIL_MANQUANTE",
+                "Donner l'heure de l'appareil (en-tête X-Heure-Appareil, RFC 3339).",
+            ))
+        })
+}
+
+fn jeton_de(en_tetes: &HeaderMap) -> Result<&str, ErreurHttp> {
+    en_tetes
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .ok_or_else(|| {
+            ErreurHttp(Erreur::metier(
+                "SESSION_EXPIREE",
+                "Se connecter (en-tête Authorization).",
+            ))
+        })
+}
+
+async fn session_de(
+    pool: &PgPool,
+    en_tetes: &HeaderMap,
+) -> Result<(coeur::contexte::Contexte, appareil::Horloge), ErreurHttp> {
+    let heure = heure_appareil(en_tetes)?;
+    Ok(appareil::reconnaitre_session(pool, jeton_de(en_tetes)?, heure).await?)
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct DemandeSession {
+    pub cle: String,
+    pub identifiant: String,
+    pub mot_de_passe: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct DemandeTirage {
+    pub depuis: i64,
+    pub perimetre: Option<String>,
+    pub limite: Option<i64>,
+}
+
+/// La réponse d'un appel d'appareil, avec son horloge.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct AvecHorloge<T> {
+    #[serde(flatten)]
+    pub reponse: T,
+    pub horloge: appareil::Horloge,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct Accuses {
+    pub accuses: Vec<geste::Accuse>,
+}
+
+/// Les routes des appareils au serveur d'école.
+pub fn routeur_ecole(pool: PgPool) -> Router {
+    Router::new()
+        .route(
+            "/appareil/session",
+            post(ouvrir_session).delete(fermer_session),
+        )
+        .route("/appareil/tirage", get(tirage))
+        .route("/appareil/gestes", post(gestes))
+        .layer(DefaultBodyLimit::max(64 * 1024 * 1024))
+        .with_state(pool)
+}
+
+async fn ouvrir_session(
+    State(pool): State<PgPool>,
+    en_tetes: HeaderMap,
+    Json(d): Json<DemandeSession>,
+) -> Resultat<appareil::Session> {
+    let heure = heure_appareil(&en_tetes)?;
+    Ok(Json(
+        appareil::ouvrir_session(&pool, &d.cle, &d.identifiant, &d.mot_de_passe, heure).await?,
+    ))
+}
+
+async fn fermer_session(State(pool): State<PgPool>, en_tetes: HeaderMap) -> Resultat<()> {
+    appareil::fermer_session(&pool, jeton_de(&en_tetes)?).await?;
+    Ok(Json(()))
+}
+
+async fn tirage(
+    State(pool): State<PgPool>,
+    en_tetes: HeaderMap,
+    Query(d): Query<DemandeTirage>,
+) -> Resultat<AvecHorloge<tirage::Tirage>> {
+    let (ctx, horloge) = session_de(&pool, &en_tetes).await?;
+    let reponse = tirage::tirer(
+        &pool,
+        &ctx,
+        d.depuis,
+        d.perimetre.as_deref(),
+        borner(d.limite),
+    )
+    .await?;
+    Ok(Json(AvecHorloge { reponse, horloge }))
+}
+
+async fn gestes(
+    State(pool): State<PgPool>,
+    en_tetes: HeaderMap,
+    Json(gestes): Json<Vec<geste::Geste>>,
+) -> Resultat<AvecHorloge<Accuses>> {
+    let (ctx, horloge) = session_de(&pool, &en_tetes).await?;
+    let accuses = geste::recevoir_gestes(&pool, &ctx, horloge, &gestes).await?;
+    Ok(Json(AvecHorloge {
+        reponse: Accuses { accuses },
+        horloge,
+    }))
 }

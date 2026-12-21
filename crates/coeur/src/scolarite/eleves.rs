@@ -21,7 +21,7 @@ use crate::Erreur;
 use crate::acces::droits;
 use crate::annee::{annee_ouverte, exiger_cycle_propose, niveau, serie};
 use crate::contexte::Contexte;
-use crate::transaction::rejouer;
+use crate::rejouer;
 
 /// L'état civil d'un élève (D20). Les noms du père et de la mère sont de l'état civil, pas des
 /// contacts : les contacts sont les tuteurs.
@@ -148,7 +148,7 @@ pub async fn inscrire(
         EleveAInscrire::Nouveau(e) => Some(verifier(e)?),
         EleveAInscrire::Connu(_) => None,
     };
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
         let annee = annee_ouverte(&mut tx, ctx, d.annee.0).await?;
@@ -378,7 +378,7 @@ pub async fn modifier_eleve(
     e: &EtatCivil,
 ) -> Result<(i64, Option<Avertissement>), Erreur> {
     let v = verifier(e)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
         exiger_eleve_de_l_ecole(&mut tx, ctx, eleve).await?;
@@ -443,7 +443,7 @@ pub async fn quitter(
     motif: StatutInscription,
     date_sortie: Option<Date>,
 ) -> Result<i64, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
         let i = inscription_et_classe_verrouillees(&mut tx, ctx, inscription).await?;

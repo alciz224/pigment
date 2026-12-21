@@ -32,7 +32,7 @@ pub fn empreinte(secret: &str) -> String {
 }
 
 /// 32 octets tirés au sort, en hexadécimal (64 caractères).
-fn tirer() -> Result<String, Erreur> {
+pub(crate) fn tirer() -> Result<String, Erreur> {
     let mut octets = [0u8; 32];
     getrandom::fill(&mut octets).map_err(|e| Erreur::technique(Panne(e.to_string())))?;
     Ok(hex::encode(octets))

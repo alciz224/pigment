@@ -36,6 +36,7 @@ async fn installer(pool: &PgPool) -> (Installation, Contexte) {
         ecole_id: i.ecole_id,
         utilisateur_id: i.directeur_id,
         appareil_id: i.appareil_id,
+        geste: None,
     };
     (i, ctx)
 }

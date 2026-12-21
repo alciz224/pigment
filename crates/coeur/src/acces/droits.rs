@@ -8,6 +8,7 @@ use domaine::droits::{
 use domaine::enums::{ModeAcces, PorteeRole};
 use domaine::id::{EcoleId, UtilisateurId};
 use sqlx::PgConnection;
+use uuid::Uuid;
 
 use crate::Erreur;
 use crate::contexte::Contexte;
@@ -166,10 +167,36 @@ pub async fn situation(
 
 /// Les droits de l'auteur de l'appel, dans la transaction en cours.
 pub async fn de(cx: &mut PgConnection, ctx: &Contexte) -> Result<Droits, Erreur> {
+    if let Some(cle) = ctx.geste {
+        marquer_geste(cx, cle).await?;
+    }
     Ok(Droits {
         catalogue: catalogue(cx).await?,
         situation: situation(cx, ctx.ecole_id, ctx.utilisateur_id).await?,
     })
+}
+
+/// Marque un geste d'appareil dans la transaction du service qui le rejoue (T17, D-026) : si
+/// elle valide, le geste est appliqué et ne le sera plus jamais ; si elle échoue, la marque
+/// part avec elle. Tout service d'écriture recalcule ses droits, donc passe par ici. Une
+/// marque déjà posée par cette même transaction (droits relus) n'est pas un doublon.
+async fn marquer_geste(cx: &mut PgConnection, cle: Uuid) -> Result<(), Erreur> {
+    let posee = sqlx::query_scalar!(
+        r#"INSERT INTO geste_marque (cle) VALUES ($1)
+           ON CONFLICT (cle) DO UPDATE SET cle = EXCLUDED.cle
+             WHERE geste_marque.txid = txid_current()
+           RETURNING true AS "posee!""#,
+        cle
+    )
+    .fetch_optional(&mut *cx)
+    .await?;
+    if posee.is_none() {
+        return Err(Erreur::metier(
+            "GESTE_DEJA_APPLIQUE",
+            "Ce geste a déjà été appliqué : il n'est pas rejoué.",
+        ));
+    }
+    Ok(())
 }
 
 /// Sérialise les changements de droits d'une école (SERVICES.md) : à prendre **avant** de

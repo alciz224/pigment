@@ -23,7 +23,7 @@ use super::{facultatif, recalculer_suffixes, verrouiller_classe};
 use crate::Erreur;
 use crate::acces::droits;
 use crate::contexte::Contexte;
-use crate::transaction::rejouer;
+use crate::rejouer;
 
 const PERMISSION: &str = "eleve.fusionner_local";
 
@@ -112,7 +112,7 @@ pub async fn rechercher_doublons(
     pool: &PgPool,
     ctx: &Contexte,
 ) -> Result<Vec<PaireAExaminer>, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger(PERMISSION)?;
         let fiches = fiches_de_l_ecole(&mut tx, ctx, None).await?;
@@ -200,7 +200,7 @@ pub async fn ecarter_doublon(
     ctx: &Contexte,
     doublon: DoublonId,
 ) -> Result<(), Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger(PERMISSION)?;
         let statut = statut_verrouille(&mut tx, ctx, doublon).await?;
@@ -283,7 +283,7 @@ pub async fn fusionner_eleves(
     d: &DemandeFusion,
 ) -> Result<Fusion, Erreur> {
     let choix = choix_verifie(&d.choix)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger(PERMISSION)?;
         let paire = sqlx::query!(

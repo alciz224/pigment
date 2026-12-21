@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT appareil_id, utilisateur_id FROM session_appareil\n          WHERE empreinte = $1 AND fermee_le IS NULL AND expire_le > now()",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "appareil_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "session_appareil",
+            "name": "appareil_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "utilisateur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "session_appareil",
+            "name": "utilisateur_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "f9039fe57914434725162db9f6745fd945144c9c3fae5c96b3dd0d5c6f1c8192"
+}

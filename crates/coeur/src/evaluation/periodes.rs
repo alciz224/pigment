@@ -21,7 +21,7 @@ use crate::Erreur;
 use crate::acces::droits;
 use crate::annee::annee_ouverte;
 use crate::contexte::Contexte;
-use crate::transaction::rejouer;
+use crate::rejouer;
 
 /// Une période du calendrier d'un cycle.
 pub(crate) struct PeriodeLue {
@@ -365,7 +365,7 @@ pub async fn cloturer_periode(
     periode: CalendrierPeriodeId,
     confirmer: bool,
 ) -> Result<BilanCloture, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx)
             .await?
@@ -439,7 +439,7 @@ pub async fn rouvrir_periode(
     motif: &str,
 ) -> Result<Reouverture, Erreur> {
     let motif = Texte::nouveau("motif", motif)?;
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx)
             .await?
@@ -545,7 +545,7 @@ pub async fn fermer_reouverture(
     ctx: &Contexte,
     reouverture: ReouvertureId,
 ) -> Result<Fermeture, Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx)
             .await?

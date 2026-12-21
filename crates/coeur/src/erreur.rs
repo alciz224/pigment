@@ -1056,6 +1056,30 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "LIAISON_UNIQUE",
         "Une seule liaison au cloud par serveur d'école.",
     ),
+    exact(
+        "cle_appareil_empreinte_unique",
+        Integrite,
+        "CLE_EN_DOUBLE",
+        "Cette clé d'appareil existe déjà.",
+    ),
+    exact(
+        "session_appareil_empreinte_unique",
+        Integrite,
+        "JETON_EN_DOUBLE",
+        "Jeton de session en double.",
+    ),
+    exact(
+        "session_appareil_dates_coherentes",
+        Integrite,
+        "SESSION_INCOHERENTE",
+        "Session incohérente : elle expire avant d'être ouverte.",
+    ),
+    exact(
+        "geste_recu_resolution_coherente",
+        Integrite,
+        "GESTE_INCOHERENT",
+        "Geste incohérent : un geste tranché porte son auteur et sa date, et seulement lui.",
+    ),
     // --- Règles par suffixe (conventions de nommage des migrations)
     suffixe(
         "_version_positive",

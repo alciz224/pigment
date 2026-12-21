@@ -52,7 +52,10 @@ async fn demarrer() -> Result<(), String> {
         return commande(&pool, &arguments).await;
     }
 
-    let routes = Router::new().route("/sante", get(|| async { "ok" }));
+    // Les appareils de l'école : session, tirage selon le rôle, gestes (Y3, D-026).
+    let routes = Router::new()
+        .route("/sante", get(|| async { "ok" }))
+        .merge(synchro::http::routeur_ecole(pool.clone()));
     let ecoute = tokio::net::TcpListener::bind(&adresse)
         .await
         .map_err(|e| format!("Impossible d'écouter sur {adresse} : {e}"))?;

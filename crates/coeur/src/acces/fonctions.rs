@@ -18,7 +18,7 @@ use super::droits;
 use super::trace::{Action, TableTracee, photo, tracer};
 use crate::Erreur;
 use crate::contexte::Contexte;
-use crate::transaction::rejouer;
+use crate::rejouer;
 
 #[derive(Debug, Clone)]
 pub struct DemandeFonction {
@@ -74,7 +74,7 @@ pub async fn creer_fonction(
         }
         .into());
     }
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::verrouiller(&mut tx, ctx.ecole_id).await?;
         let dr = droits::de(&mut tx, ctx).await?;
@@ -141,7 +141,7 @@ pub async fn definir_permissions_fonction(
     code: &str,
     permissions: &[String],
 ) -> Result<(usize, usize), Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::verrouiller(&mut tx, ctx.ecole_id).await?;
         let dr = droits::de(&mut tx, ctx).await?;
@@ -176,7 +176,7 @@ pub async fn definir_permissions_fonction(
 /// La fonction ne s'attribue plus et ne donne plus aucun droit ; les affectations passées
 /// restent dans l'historique.
 pub async fn desactiver_fonction(pool: &PgPool, ctx: &Contexte, code: &str) -> Result<(), Erreur> {
-    rejouer(async || {
+    rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::verrouiller(&mut tx, ctx.ecole_id).await?;
         let dr = droits::de(&mut tx, ctx).await?;

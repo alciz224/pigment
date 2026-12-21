@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO etat_appareil (appareil_id, vu_le, ecart_horloge_secondes)\n           VALUES ($1, now(), round(extract(epoch FROM ($2::timestamptz - now())))::int4)\n           ON CONFLICT (appareil_id) DO UPDATE\n              SET vu_le = EXCLUDED.vu_le, ecart_horloge_secondes = EXCLUDED.ecart_horloge_secondes\n           RETURNING ecart_horloge_secondes",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ecart_horloge_secondes",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "etat_appareil",
+            "name": "ecart_horloge_secondes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a68d67675d40b46920e76724af4f395e14bab1b4e0e5a161b9e0f0dc6cabad29"
+}

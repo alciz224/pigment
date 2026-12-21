@@ -149,6 +149,7 @@ pub async fn installer_ecole(
         ecole_id,
         utilisateur_id: directeur_id,
         appareil_id,
+        geste: None,
     };
     for (cycle, _) in &cycles {
         sqlx::query!("INSERT INTO ecole_cycle (id, ecole_id, cycle_id, modifie_par, appareil_id) VALUES ($1, $2, $3, $4, $5)", Uuid::now_v7(), ecole_id.0, cycle, directeur_id.0, appareil_id.0)

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT appareil_id FROM cle_appareil WHERE empreinte = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "appareil_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "cle_appareil",
+            "name": "appareil_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7a2fce8f1862d9056cd0096e94014600dc57f74389832309a2fbf680509b5d1b"
+}
