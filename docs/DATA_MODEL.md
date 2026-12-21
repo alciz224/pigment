@@ -1057,7 +1057,7 @@ bulletin figé (D43).
 - **F4** : politiques d'impayés, dérogations, liste des impayés, blocages (réinscription,
   délivrance), tirage et geste téléphone s'il est retenu.
 
-## 12. Tranche T6 — Portails et communication (sections 10 et 17 de la référence) — PROPOSÉ (D-034)
+## 12. Tranche T6 — Portails et communication (sections 10 et 17 de la référence) — VALIDÉ (D-034)
 
 Règles reprises : D72 à D79, D84 (portails et comptes), D125 à D132, D168 à D170
 (communication), D39 (le cloud n'écrit pas les données de l'école), D68 (bulletin délivrable).

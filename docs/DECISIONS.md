@@ -519,7 +519,7 @@ l'année en cours), qui compte les reçus de la personne toutes années confondu
 dérogations s'accordent aussi sur une année close. Avantage : le compte de l'ancienne année
 reste juste et montre la dette réglée. Détail : SERVICES.md « Sous-étape F4 ».
 
-## D-034 · 2026-12-21 · PROPOSÉE — modèle de T6 (portails et communication)
+## D-034 · 2026-12-21 · VALIDÉE (porteur du projet, 2026-12-21) — modèle de T6 (portails et communication)
 Détail : `DATA_MODEL.md` § 12. Règles reprises : D72 à D79, D84, D125 à D132, D168 à D170,
 D39, D68. Toujours sans interface : services, lectures, et routes JSON au cloud (Q4).
 Points à valider :
