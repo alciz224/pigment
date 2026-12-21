@@ -110,7 +110,7 @@
   succès partiel). `coeur::scolarite::changement::changer_de_classe` (élève noté : inscription
   fermée la veille, nouvelle inscription reliée).
 - Répartition : critères `niveau_melanger` et `niveau_regrouper` (dernière décision).
-- 189 tests (12 ajoutés), 3 contre-épreuves démontrées. Hypothèses D-023 **à valider**.
+- 189 tests (12 ajoutés), 3 contre-épreuves démontrées. D-023 validée.
 
 ## Fait (tranche T2 évaluations, sous-étape E2 : clôture, bulletins, réouverture) — compilé et testé
 - Migration `commun/20261220091000_bulletin.sql` : `reouverture_periode`, `bulletin`,
@@ -183,5 +183,5 @@ Voir `docs/DECISIONS.md` § En attente.
 Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
-Faire valider D-023 (hypothèses de E3). Ensuite : **T3** (frais et paiements), selon la feuille
-de route de `DOMAIN.md`.
+**T3 — Synchronisation** (feuille de route de `DOMAIN.md`) : faire valider le modèle D-024,
+puis sous-étape **Y1** (paquets et application d'une base à l'autre).

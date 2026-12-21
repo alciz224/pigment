@@ -265,7 +265,7 @@ Règles reprises : D43, D44, D45, D46, D160 (référence). Choix faits faute de 
    (modifiables, jamais imposées).
 7. Compteurs d'absences, retards, conduite et exclusion du bulletin : ajoutés avec T4 et T7.
 
-## D-023 · 2026-12-20 · PROPOSÉE (à valider) — hypothèses de E3 (fin d'année)
+## D-023 · 2026-12-20 · VALIDÉE (porteur du projet, 2026-12-21) — hypothèses de E3 (fin d'année)
 Règles reprises : D34 (décision, seule exception de l'année clôturée), D42 (moyenne annuelle),
 D44 (rang), D97 (clôture), D25 (tutelles reconduites), D33 (chaîne d'inscriptions), D-019.
 Choix faits faute de règle :
@@ -283,6 +283,40 @@ Choix faits faute de règle :
    à une date où une **période clôturée** court encore, ni avant sa dernière note.
 7. Niveau scolaire (répartition) : trois groupes, moins de 50 %, 50 à 70 %, 70 % et plus de
    la base, sur la dernière décision de l'élève dans l'école.
+
+## D-024 · 2026-12-21 · PROPOSÉE (à valider) — modèle de T3 (synchronisation)
+Règles reprises : D36, D37, D38, D39, D173, D174 ; section 11 du modèle ; T12, T15, T17, T18 de
+l'architecture de la référence ; nos D-004, D-005, D-006, D-009 (Q1, Q2) et le journal K12.
+1. **Trois sous-étapes.** **Y1** : paquets et application (le moteur seul, d'une base à
+   l'autre). **Y2** : liaison école ↔ cloud (clé de liaison, T15), routes HTTP, fichier sur
+   clé USB, restauration d'une école depuis le cloud. **Y3** : appareils et téléphones
+   (gestes rejoués avec clé d'idempotence, T17 ; tirage par appareil ; heure du téléphone,
+   D174 ; résolution des conflits, D38).
+2. **Ce qui voyage** : des lignes entières, lues dans le journal (numéro donné à la
+   validation, K12), par lots, parents d'abord, avec les parents pas encore partis (reprend
+   la 0.1.9 de la référence). Le numéro du récepteur ne voyage pas (D37).
+3. **Sens** (D39, T18) : l'école envoie ses tables d'école, d'école-année et globales ; le
+   cloud envoie les référentiels nationaux. Une ligne d'une autre école, ou d'une table qui
+   ne circule pas dans ce sens, est refusée et tracée.
+4. **Recevoir = recopier.** **[ADAPTATION]** La ligne est écrite telle quelle (même version,
+   mêmes dates) sans rejouer les règles de l'émetteur : les déclencheurs métier et les clés
+   étrangères sont suspendus le temps de l'application (mode « réplique » de PostgreSQL).
+   Raison : l'émetteur, seul écrivain, a déjà appliqué les règles ; sans cela, une note
+   arrivée avec la clôture de sa période dans le même lot serait refusée. Coût : un droit à
+   donner une fois au rôle de la base à l'installation.
+5. **Décision par ligne** (section 11, D37, D38, 0.1.8 de la référence) : ligne inconnue,
+   créée ; même version et même contenu, ignorée (lot renvoyé) ; version plus haute, appliquée.
+   Version plus basse ou égale avec un autre contenu : table ordinaire, la reçue gagne et
+   l'ancienne valeur est gardée dans `conflit_sync` ; **table sensible** (note, évaluation,
+   inscription, décision, puis paiement et sanction), refusée et mise en attente d'un
+   directeur ou d'un censeur. **[ADAPTATION]** Venant de l'école propriétaire, une version
+   plus haute est toujours acceptée, même par saut (plusieurs modifications entre deux envois) ;
+   la référence n'acceptait que la suivante immédiate.
+6. **Aucun refus pour une question de version du logiciel** (T12, Q1) : une colonne inconnue
+   est ignorée, une colonne absente garde sa valeur (ou son défaut).
+7. **Livrable de Y1** : une école travaille une semaine hors ligne (des centaines
+   d'écritures), puis se synchronise par lots : le cloud a exactement les mêmes lignes ; un
+   lot renvoyé ne crée ni doublon ni conflit ; un envoi coupé reprend où il s'est arrêté.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
