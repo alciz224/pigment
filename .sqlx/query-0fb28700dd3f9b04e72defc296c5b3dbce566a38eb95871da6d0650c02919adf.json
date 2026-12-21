@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO code_liaison (id, utilisateur_id, empreinte, expire_le, modifie_par)\n             VALUES ($1, $2, $3, $4, $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0fb28700dd3f9b04e72defc296c5b3dbce566a38eb95871da6d0650c02919adf"
+}

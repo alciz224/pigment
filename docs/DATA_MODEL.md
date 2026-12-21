@@ -1181,3 +1181,22 @@ traitement d'une demande (statut, réponse).
   destinataires, boîte de réception, annulation, passe d'avant synchronisation.
 - **P5** : envoi externe par le cloud (file, repli, silence de nuit, validité, crédit,
   statuts) ; fournisseurs simulés en v1.
+
+### Mise en œuvre de P1 (2026-12-21)
+- `cle_plateforme` (nationale) : la clé publique, une seule active ; la graine reste dans
+  `cle_privee_plateforme` (cloud, locale), créée au premier code de liaison.
+- `rattachement_compte` (école) : cible `tuteur` ou `eleve`, forme `qr`, `saisi` ou
+  `secours`, `code` (QR entier ou code court), statut `en_attente`, `confirme`, `rejete`,
+  `detache` ; `utilisateur_id` **sans clé étrangère** (le compte n'est peut-être pas encore
+  à l'école) ; un seul rattachement vivant par fiche (index partiels) ; cohérence de la
+  cible, de la forme et du statut en base.
+- `confirmation_rattachement` (école, **écrite au cloud**, `portee::ECRITES_AU_CLOUD`) :
+  la réponse du cloud, une par rattachement. **[ADAPTATION]** quatrième table écrite au
+  cloud (D-006 en citait trois) : seule façon de dire à l'école à quel compte renvoie un
+  code court.
+- `code_verification` et `code_liaison` (cloud, locales) : codes hachés (Argon2 pour les 6
+  chiffres envoyés ; SHA-256 pour le code court tiré au hasard, retrouvé par index).
+- Synchronisation : une table écrite au cloud ne monte pas ; la descente vers une école
+  porte les référentiels, ses confirmations et les comptes qu'elles confirment ; l'école
+  refuse une ligne d'école qui n'est pas la sienne.
+

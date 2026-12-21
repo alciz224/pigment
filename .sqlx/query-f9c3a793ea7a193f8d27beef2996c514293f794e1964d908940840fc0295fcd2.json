@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE rattachement_compte\n                SET statut = 'rejete', motif_rejet = $2, traite_le = now(),\n                    modifie_par = $3, appareil_id = $4\n              WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f9c3a793ea7a193f8d27beef2996c514293f794e1964d908940840fc0295fcd2"
+}

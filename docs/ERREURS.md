@@ -71,6 +71,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     `./scripts/sqlx-prepare.sh` avant les tests : le cache hors ligne ne la connaît plus.
     Une fonction générique du domaine sur des codes (`String`) borne par `Clone`, pas
     `Copy`. (E-078)
+51. Une durée passée à SQL : un nombre de secondes (`$1::bigint * interval '1 second'`), pas
+    un texte `::interval`. Un test de synchronisation commence par un vrai dépôt : la clé ne
+    sait de quelle école elle est qu'après lui. (E-079)
 
 ## Journal
 
@@ -575,3 +578,15 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   `Copy` choisie pour des identifiants alors que le cœur passe des codes de type de frais.
 - Corrections : `sqlx-prepare.sh` puis tests ; borne `Clone`.
 - Parade : règle 50.
+
+### E-079 · 2026-12-21 · Compilation, clippy, test · Durée SQL, multiple de deux, descente avant dépôt (P1)
+- Symptômes : `expected PgInterval, found String` pour `now() + $6::interval` ; clippy
+  `manual_is_multiple_of` sur `len() % 2 != 0` ; le test de concurrence ne recevait aucune
+  confirmation à la descente.
+- Causes : un paramètre `::interval` se lie à `PgInterval`, pas à un texte ; la clé de
+  liaison n'est rattachée à son école qu'au **premier dépôt** — avant, la descente ne porte
+  que les référentiels, et le test avait recopié les lignes sans passer par un dépôt.
+- Corrections : `$6::bigint * interval '1 second'` avec un nombre de secondes ;
+  `is_multiple_of(2)` ; une synchronisation complète en tête du test.
+- Parade : règle 51.
+

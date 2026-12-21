@@ -1590,6 +1590,73 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "DEROGATION_FIGEE",
         "Une dérogation ne se modifie pas : la retirer, puis en accorder une nouvelle.",
     ),
+    // --- Portails, P1 (D77, D84, D-034)
+    exact(
+        "cle_plateforme_active_unique",
+        Conflit,
+        "CLE_PLATEFORME_EN_DOUBLE",
+        "La plateforme n'a qu'une clé en service.",
+    ),
+    exact(
+        "rattachement_compte_cible_coherente",
+        Integrite,
+        "CIBLE_INCOHERENTE",
+        "Un rattachement vise un tuteur ou un élève, un seul des deux.",
+    ),
+    exact(
+        "rattachement_compte_forme_coherente",
+        Integrite,
+        "FORME_INCOHERENTE",
+        "Un rattachement par QR ou par code garde le code ; un compte de secours est connu d'emblée.",
+    ),
+    exact(
+        "rattachement_compte_statut_coherent",
+        Integrite,
+        "STATUT_INCOHERENT",
+        "Un rattachement confirmé a son compte ; un rejet a son motif ; un rattachement traité a sa date.",
+    ),
+    exact(
+        "rattachement_compte_tuteur_unique",
+        Conflit,
+        "RATTACHEMENT_EN_ATTENTE",
+        "Ce tuteur a déjà un compte rattaché ou un rattachement en attente.",
+    ),
+    exact(
+        "rattachement_compte_eleve_unique",
+        Conflit,
+        "RATTACHEMENT_EN_ATTENTE",
+        "Cet élève a déjà un compte rattaché ou un rattachement en attente.",
+    ),
+    exact(
+        "confirmation_rattachement_coherente",
+        Integrite,
+        "CONFIRMATION_INCOHERENTE",
+        "Une confirmation donne le compte ; un rejet donne son motif.",
+    ),
+    exact(
+        "confirmation_rattachement_unique",
+        Conflit,
+        "DEJA_CONFIRME",
+        "Ce rattachement a déjà reçu sa réponse du cloud.",
+    ),
+    exact(
+        "cle_privee_plateforme_unique",
+        Conflit,
+        "CLE_PLATEFORME_EN_DOUBLE",
+        "La plateforme n'a qu'une clé en service.",
+    ),
+    exact(
+        "code_verification_but_coherent",
+        Integrite,
+        "CODE_INCOHERENT",
+        "Un code de création porte la demande ; un code de mot de passe porte le compte.",
+    ),
+    exact(
+        "code_liaison_empreinte_unique",
+        Conflit,
+        "CODE_LIAISON_EN_DOUBLE",
+        "Ce code de liaison existe déjà ; en produire un autre.",
+    ),
     // --- Règles par suffixe (conventions de nommage des migrations)
     suffixe(
         "_version_positive",

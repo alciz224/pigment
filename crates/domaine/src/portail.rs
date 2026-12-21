@@ -1,0 +1,241 @@
+//! Comptes des portails : forme du code de liaison et règles du rattachement (D77, D84 ;
+//! D-034 ; SERVICES.md « Sous-étape P1 »). La signature elle-même est dans `coeur::securite`.
+
+use time::{Duration, OffsetDateTime};
+use uuid::Uuid;
+
+use crate::connexion::{ALPHABET_CODE_ACTIVATION, normaliser_code_activation};
+use crate::scolarite::RefusScolarite;
+
+/// Préfixe et version du QR de liaison.
+pub const PREFIXE_QR: &str = "PGL1";
+/// Durée d'un code de liaison **[HYPOTHÈSE]**.
+pub const DUREE_CODE_LIAISON: Duration = Duration::days(7);
+/// Délai laissé à l'école pour se synchroniser après le rattachement : son horloge ne fait
+/// pas foi au cloud **[HYPOTHÈSE]**.
+pub const TOLERANCE_SYNCHRO: Duration = Duration::days(14);
+/// Durée d'un code envoyé par SMS ou e-mail **[HYPOTHÈSE]**.
+pub const DUREE_CODE_VERIFICATION: Duration = Duration::minutes(30);
+/// Essais permis sur un même code **[HYPOTHÈSE]**.
+pub const ESSAIS_PERMIS: i32 = 5;
+/// Codes envoyés au plus par heure vers une même destination **[HYPOTHÈSE]**.
+pub const CODES_PAR_HEURE: i64 = 5;
+/// Longueur du code court de liaison (même alphabet que le code d'activation).
+pub const LONGUEUR_CODE_COURT: usize = 8;
+/// Longueur d'un code de vérification (chiffres).
+pub const LONGUEUR_CODE_VERIFICATION: usize = 6;
+
+fn refus(code: &'static str, message: &str) -> RefusScolarite {
+    RefusScolarite {
+        code,
+        message: message.to_owned(),
+        saisie: true,
+    }
+}
+
+fn invalide() -> RefusScolarite {
+    refus(
+        "CODE_LIAISON_INVALIDE",
+        "Ce code de liaison n'est pas reconnu. Demander à la personne d'afficher à nouveau son code dans son compte.",
+    )
+}
+
+/// Ce qui est signé dans un QR : le compte et la fin de validité (secondes Unix).
+pub fn message_qr(utilisateur: Uuid, expire: i64) -> String {
+    format!("{PREFIXE_QR}.{}.{expire}", utilisateur.simple())
+}
+
+/// Le QR complet, signature (64 octets) comprise.
+pub fn ecrire_qr(utilisateur: Uuid, expire: i64, signature: &[u8]) -> String {
+    let mut s = message_qr(utilisateur, expire);
+    s.push('.');
+    for o in signature {
+        s.push_str(&format!("{o:02x}"));
+    }
+    s
+}
+
+/// Un QR lu, pas encore vérifié.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QrLu {
+    pub utilisateur: Uuid,
+    pub expire: i64,
+    /// Le texte signé.
+    pub message: String,
+    pub signature: Vec<u8>,
+}
+
+impl QrLu {
+    pub fn expire_le(&self) -> Option<OffsetDateTime> {
+        OffsetDateTime::from_unix_timestamp(self.expire).ok()
+    }
+}
+
+/// Vrai si le texte a la forme d'un QR (sinon : un code court).
+pub fn est_qr(texte: &str) -> bool {
+    texte.trim().starts_with(&format!("{PREFIXE_QR}."))
+}
+
+/// Lit un QR ; refuse ce qui n'en a pas la forme.
+pub fn lire_qr(texte: &str) -> Result<QrLu, RefusScolarite> {
+    let parties: Vec<&str> = texte.trim().split('.').collect();
+    let [prefixe, compte, expire, signature] = parties[..] else {
+        return Err(invalide());
+    };
+    if prefixe != PREFIXE_QR
+        || compte.len() != 32
+        || signature.len() != 128
+        || !texte.trim().is_ascii()
+    {
+        return Err(invalide());
+    }
+    let utilisateur = Uuid::try_parse(compte).map_err(|_| invalide())?;
+    let expire: i64 = expire.parse().map_err(|_| invalide())?;
+    let signature = (0..64)
+        .map(|i| u8::from_str_radix(&signature[2 * i..2 * i + 2], 16))
+        .collect::<Result<Vec<u8>, _>>()
+        .map_err(|_| invalide())?;
+    let qr = QrLu {
+        utilisateur,
+        expire,
+        message: message_qr(utilisateur, expire),
+        signature,
+    };
+    // Une seule écriture possible d'un même QR (pas de majuscules, pas de zéros en tête).
+    if qr.message != texte.trim()[..qr.message.len().min(texte.trim().len())] {
+        return Err(invalide());
+    }
+    Ok(qr)
+}
+
+/// Le code court saisi, ramené à sa forme (espaces et tirets retirés, majuscules).
+pub fn lire_code_court(texte: &str) -> Result<String, RefusScolarite> {
+    let code: String = normaliser_code_activation(texte)
+        .chars()
+        .filter(|c| *c != '-')
+        .collect();
+    if code.len() == LONGUEUR_CODE_COURT
+        && code.bytes().all(|o| ALPHABET_CODE_ACTIVATION.contains(&o))
+    {
+        Ok(code)
+    } else {
+        Err(invalide())
+    }
+}
+
+/// Un code encore valable à `maintenant`, avec une tolérance (au cloud : le délai de
+/// synchronisation ; à l'école : aucune).
+pub fn encore_valable(
+    expire_le: OffsetDateTime,
+    maintenant: OffsetDateTime,
+    tolerance: Duration,
+) -> bool {
+    maintenant <= expire_le + tolerance
+}
+
+/// À l'école : l'identité a été vue en personne (D84), le code n'est pas périmé.
+pub fn verifier_rattachement(
+    identite_verifiee: bool,
+    expire_le: Option<OffsetDateTime>,
+    maintenant: OffsetDateTime,
+) -> Result<(), RefusScolarite> {
+    if !identite_verifiee {
+        return Err(RefusScolarite {
+            code: "IDENTITE_A_VERIFIER",
+            message: "Vérifier l'identité de la personne (pièce d'identité, présence du tuteur) avant de rattacher son compte."
+                .to_owned(),
+            saisie: false,
+        });
+    }
+    if let Some(e) = expire_le
+        && !encore_valable(e, maintenant, Duration::ZERO)
+    {
+        return Err(refus(
+            "CODE_LIAISON_EXPIRE",
+            "Ce code de liaison a expiré. La personne en affiche un nouveau dans son compte.",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use time::macros::datetime;
+
+    fn compte() -> Uuid {
+        Uuid::parse_str("0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b").expect("uuid")
+    }
+
+    #[test]
+    fn un_qr_se_relit_tel_qu_il_a_ete_ecrit() {
+        let sig: Vec<u8> = (0..64).collect();
+        let qr = ecrire_qr(compte(), 1_800_000_000, &sig);
+        assert!(est_qr(&qr));
+        let lu = lire_qr(&qr).expect("lisible");
+        assert_eq!(lu.utilisateur, compte());
+        assert_eq!(lu.expire, 1_800_000_000);
+        assert_eq!(lu.signature, sig);
+        assert_eq!(lu.message, message_qr(compte(), 1_800_000_000));
+        assert_eq!(lire_qr(&format!("  {qr} ")).expect("espaces"), lu);
+    }
+
+    #[test]
+    fn un_qr_mal_forme_est_refuse() {
+        let sig: Vec<u8> = (0..64).collect();
+        let qr = ecrire_qr(compte(), 1_800_000_000, &sig);
+        for faux in [
+            "PGL1.abc",
+            &qr.replacen("PGL1", "PGL2", 1),
+            &qr[..qr.len() - 2],
+            &qr.replacen(".1800000000.", ".18000x0000.", 1),
+            &qr.replacen(".1800000000.", ".01800000000.", 1),
+            &qr.to_uppercase(),
+            &qr.replacen("a", "é", 1),
+        ] {
+            assert_eq!(
+                lire_qr(faux).expect_err(faux).code,
+                "CODE_LIAISON_INVALIDE",
+                "{faux}"
+            );
+        }
+    }
+
+    #[test]
+    fn le_code_court_se_saisit_librement() {
+        assert_eq!(lire_code_court("k7q2-m9xd").expect("code"), "K7Q2M9XD");
+        assert_eq!(lire_code_court(" K7Q2 M9XD ").expect("code"), "K7Q2M9XD");
+        assert!(lire_code_court("K7Q2M9X").is_err());
+        assert!(lire_code_court("K7Q2M9X!").is_err());
+        assert!(!est_qr("K7Q2M9XD"));
+    }
+
+    #[test]
+    fn rattachement_identite_et_expiration() {
+        let maintenant = datetime!(2026-12-21 10:00 UTC);
+        assert_eq!(
+            verifier_rattachement(false, None, maintenant)
+                .expect_err("identité")
+                .code,
+            "IDENTITE_A_VERIFIER"
+        );
+        assert!(verifier_rattachement(true, Some(maintenant), maintenant).is_ok());
+        assert_eq!(
+            verifier_rattachement(true, Some(maintenant - Duration::seconds(1)), maintenant)
+                .expect_err("expiré")
+                .code,
+            "CODE_LIAISON_EXPIRE"
+        );
+        // Au cloud, la tolérance couvre une école restée hors ligne.
+        assert!(encore_valable(
+            maintenant - Duration::days(13),
+            maintenant,
+            TOLERANCE_SYNCHRO
+        ));
+        assert!(!encore_valable(
+            maintenant - Duration::days(15),
+            maintenant,
+            TOLERANCE_SYNCHRO
+        ));
+    }
+}

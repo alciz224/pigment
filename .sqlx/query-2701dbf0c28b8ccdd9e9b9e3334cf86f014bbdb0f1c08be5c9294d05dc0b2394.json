@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE code_verification SET utilise_le = now() WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2701dbf0c28b8ccdd9e9b9e3334cf86f014bbdb0f1c08be5c9294d05dc0b2394"
+}

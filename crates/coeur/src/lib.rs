@@ -13,6 +13,7 @@ pub mod etablissement;
 pub mod evaluation;
 pub mod finances;
 pub mod journal;
+pub mod portail;
 pub mod portee;
 pub mod referentiels;
 pub mod scolarite;

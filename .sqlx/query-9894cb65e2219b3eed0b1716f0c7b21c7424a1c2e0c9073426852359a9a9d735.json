@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE code_liaison SET deleted_at = now()\n              WHERE utilisateur_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9894cb65e2219b3eed0b1716f0c7b21c7424a1c2e0c9073426852359a9a9d735"
+}

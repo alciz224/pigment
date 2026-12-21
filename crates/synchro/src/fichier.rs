@@ -22,7 +22,7 @@ use uuid::Uuid;
 use crate::liaison::{self, empreinte};
 use crate::{
     Depot, Paquet, Partenaire, Rapport, Sens, appliquer, dernier_accuse, dernier_recu,
-    noter_accuse, preparer_paquet,
+    noter_accuse, preparer_paquet, preparer_paquet_pour,
 };
 
 /// Version du format de fichier.
@@ -147,10 +147,14 @@ async fn lots(
     sens: Sens,
     mut depuis: i64,
     limite: i64,
+    pour: Option<EcoleId>,
 ) -> Result<Vec<Paquet>, Erreur> {
     let mut paquets = Vec::new();
     loop {
-        let p = preparer_paquet(pool, emetteur, sens, depuis, limite).await?;
+        let p = match pour {
+            Some(e) => preparer_paquet_pour(pool, e, depuis, limite).await?,
+            None => preparer_paquet(pool, emetteur, sens, depuis, limite).await?,
+        };
         if p.vide() {
             return Ok(paquets);
         }
@@ -164,7 +168,7 @@ pub async fn exporter_vers_le_cloud(pool: &PgPool, limite: i64) -> Result<Fichie
     let (_, cle) = liaison::liaison_locale(pool).await?;
     let (ecole, _) = contexte::installation(&mut *pool.acquire().await?).await?;
     let depuis = dernier_accuse(pool, Partenaire::Cloud).await?;
-    let paquets = lots(pool, ecole.0, Sens::Montant, depuis, limite).await?;
+    let paquets = lots(pool, ecole.0, Sens::Montant, depuis, limite, None).await?;
     let accuse = dernier_recu(pool, Partenaire::Cloud).await?;
     sceller(ecole.0, Sens::Montant, accuse, &paquets, &empreinte(&cle))
 }
@@ -254,7 +258,15 @@ pub async fn exporter_vers_l_ecole(
     })?;
     let partenaire = Partenaire::Ecole(ecole);
     let depuis = dernier_accuse(pool, partenaire).await?;
-    let paquets = lots(pool, Uuid::nil(), Sens::Descendant, depuis, limite).await?;
+    let paquets = lots(
+        pool,
+        Uuid::nil(),
+        Sens::Descendant,
+        depuis,
+        limite,
+        Some(ecole),
+    )
+    .await?;
     let accuse = dernier_recu(pool, partenaire).await?;
     sceller(ecole.0, Sens::Descendant, accuse, &paquets, &cle)
 }

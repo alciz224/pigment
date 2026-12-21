@@ -379,6 +379,21 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - 5 tests `impayes`, 3 tests de domaine, tirage étendu, 10 contre-épreuves ; 312 tests
   réussis. **T5 Finances est terminée.**
 
+## Fait (T6 P1 : comptes, code de liaison, rattachement) — compilé et testé le 2026-12-21
+- D-034 validée (modèle de T6) ; D-035 : Flutter pour les applications mobiles.
+- Migrations `commun/20261224090000_portail_comptes.sql` (`cle_plateforme`,
+  `rattachement_compte`, `confirmation_rattachement`) et
+  `cloud/20261224090100_portail_comptes_cloud.sql` (`cle_privee_plateforme`,
+  `code_verification`, `code_liaison`, locales).
+- Domaine : forme du QR de liaison, code court, identité et expiration.
+- Au cloud : `demander_compte`, `confirmer_compte`, `demander_code_mot_de_passe`,
+  `changer_mot_de_passe_par_code`, `activer_compte_portail`, `se_connecter_portail`,
+  `code_de_liaison` (Ed25519 par `ring`, déjà présent).
+- À l'école : `rattacher_compte`, `detacher_compte`, `creer_compte_portail_secours`,
+  `rattachements` ; après réception, `appliquer_confirmations` (école) et
+  `traiter_rattachements` (cloud). La descente est triée par école.
+- 7 tests `portail`, 4 tests de domaine, 1 de sécurité, contre-épreuves ; 324 tests réussis.
+
 ## Prochaine tâche
-**T6 — Portails et communication** (M12, comptes parents et élèves, demandes du portail) :
-modèle validé (D-034, `DATA_MODEL.md` § 12) ; puis P1 à P5.
+**T6 P2 — Lectures des portails parent et élève** au cloud (droits par le rattachement,
+date de synchronisation), puis P3 à P5.

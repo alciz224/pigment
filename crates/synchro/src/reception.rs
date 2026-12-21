@@ -38,6 +38,10 @@ pub struct Rapport {
     /// Bloquées par une unicité, puis passées quand un lot suivant a levé l'obstacle.
     pub levees: u32,
     pub refus: Vec<Refus>,
+    /// Rattachements de comptes traités après la réception (P1, D-034) : au cloud, réponses
+    /// écrites ; à l'école, réponses appliquées.
+    #[serde(default)]
+    pub rattachements: u32,
 }
 
 impl Rapport {
@@ -48,6 +52,7 @@ impl Rapport {
         self.tracees += r.tracees;
         self.levees += r.levees;
         self.refus.extend(r.refus);
+        self.rattachements += r.rattachements;
     }
 }
 
@@ -212,7 +217,11 @@ pub async fn appliquer(
         ));
     }
     let catalogue = Catalogue::lire(&mut tx).await?;
-    let regle = Regle::de(partenaire);
+    let mut regle = Regle::de(partenaire);
+    if partenaire == Partenaire::Cloud {
+        // À l'école : une ligne d'école écrite au cloud doit être la sienne (D-034).
+        regle.proprietaire = ecole_installee(&mut tx).await?;
+    }
     let mut rapport = Rapport::default();
 
     // Les unicités bloquées par un lot précédent : réessayées d'abord, puis à la fin du lot
@@ -286,7 +295,29 @@ pub async fn appliquer(
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
+    // Hors de la transaction de réception (mode réplique) : ces écritures-là sont
+    // journalisées, et partiront au partenaire.
+    rapport.rattachements = match partenaire {
+        Partenaire::Ecole(e) => {
+            coeur::portail::rattachement::traiter_rattachements(pool, e).await?
+        }
+        Partenaire::Cloud => coeur::portail::rattachement::appliquer_confirmations(pool).await?,
+    };
     Ok(rapport)
+}
+
+/// L'école de cette installation, s'il y en a une (une base sans installation n'en a pas).
+async fn ecole_installee(cx: &mut PgConnection) -> Result<Option<EcoleId>, coeur::Erreur> {
+    let existe: bool = sqlx::query_scalar("SELECT to_regclass('installation') IS NOT NULL")
+        .fetch_one(&mut *cx)
+        .await?;
+    if !existe {
+        return Ok(None);
+    }
+    let ecole: Option<Uuid> = sqlx::query_scalar("SELECT ecole_id FROM installation")
+        .fetch_optional(&mut *cx)
+        .await?;
+    Ok(ecole.map(EcoleId))
 }
 
 /// Les unicités en attente de ce partenaire, réessayées dans l'ordre où elles sont arrivées.

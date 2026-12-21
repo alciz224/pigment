@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM utilisateur WHERE identifiant = $1 AND deleted_at IS NULL) AS \"pris!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pris!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        {
+          "Custom": {
+            "name": "citext",
+            "kind": "Simple"
+          }
+        }
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "934665c8b2983b503ec5970ab2d1e848ee7c1ececf0c53e730d27876c5686631"
+}

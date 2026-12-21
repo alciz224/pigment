@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.forme, r.code, r.utilisateur_id, r.tuteur_id, r.eleve_id\n           FROM rattachement_compte r\n          WHERE r.id = $1 AND r.ecole_id = $2 AND r.statut = 'en_attente'\n            AND NOT EXISTS (SELECT 1 FROM confirmation_rattachement c\n                             WHERE c.rattachement_compte_id = r.id AND c.deleted_at IS NULL)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "forme",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "forme"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "utilisateur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "utilisateur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "tuteur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "tuteur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "eleve_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "83df2c521710118d9c248ac8c917099f2a357050ef03913b49aeee0614be8588"
+}

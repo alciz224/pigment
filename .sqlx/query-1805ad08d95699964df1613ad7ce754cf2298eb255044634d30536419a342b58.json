@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT utilisateur_id AS \"id!\" FROM confirmation_rattachement\n                    WHERE ecole_id = $1 AND resultat = 'confirme' AND utilisateur_id IS NOT NULL\n                      AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "confirmation_rattachement",
+            "name": "utilisateur_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "1805ad08d95699964df1613ad7ce754cf2298eb255044634d30536419a342b58"
+}

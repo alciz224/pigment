@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id FROM rattachement_compte r\n          WHERE r.ecole_id = $1 AND r.statut = 'en_attente' AND r.deleted_at IS NULL\n            AND NOT EXISTS (SELECT 1 FROM confirmation_rattachement c\n                             WHERE c.rattachement_compte_id = r.id AND c.deleted_at IS NULL)\n          ORDER BY r.created_at, r.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "571b0e782fe5247a81f22c81b0329c7087bbe934fa6aa62992a6069148027ac9"
+}

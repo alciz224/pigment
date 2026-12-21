@@ -3,6 +3,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use coeur::portee::Portee;
+use domaine::id::EcoleId;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
@@ -17,6 +19,37 @@ pub async fn preparer_paquet(
     sens: Sens,
     depuis: i64,
     limite: i64,
+) -> Result<Paquet, coeur::Erreur> {
+    preparer(pool, emetteur, sens, depuis, limite, None).await
+}
+
+/// Au cloud : le paquet qui descend vers **cette** école (D-034 point 4) — les
+/// référentiels, ses lignes écrites au cloud, et les comptes que ses confirmations donnent.
+/// Sans école (`preparer_paquet`), seuls les référentiels descendent.
+pub async fn preparer_paquet_pour(
+    pool: &PgPool,
+    ecole: EcoleId,
+    depuis: i64,
+    limite: i64,
+) -> Result<Paquet, coeur::Erreur> {
+    preparer(
+        pool,
+        Uuid::nil(),
+        Sens::Descendant,
+        depuis,
+        limite,
+        Some(ecole),
+    )
+    .await
+}
+
+async fn preparer(
+    pool: &PgPool,
+    emetteur: Uuid,
+    sens: Sens,
+    depuis: i64,
+    limite: i64,
+    pour: Option<EcoleId>,
 ) -> Result<Paquet, coeur::Erreur> {
     let mut tx = pool.begin().await?;
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
@@ -88,6 +121,38 @@ pub async fn preparer_paquet(
         }
         a_voir.extend(debut..lignes.len());
     }
+    if sens == Sens::Descendant {
+        let comptes: BTreeSet<Uuid> = match pour {
+            None => BTreeSet::new(),
+            Some(e) => sqlx::query_scalar!(
+                r#"SELECT utilisateur_id AS "id!" FROM confirmation_rattachement
+                    WHERE ecole_id = $1 AND resultat = 'confirme' AND utilisateur_id IS NOT NULL
+                      AND deleted_at IS NULL"#,
+                e.0
+            )
+            .fetch_all(&mut *tx)
+            .await?
+            .into_iter()
+            .collect(),
+        };
+        lignes.retain(|(_, l)| descend_vers(l, pour, &comptes));
+        // Le compte d'une confirmation part avec elle, même s'il est passé plus tôt dans un
+        // lot où il n'était encore confirmé nulle part (et donc pas envoyé).
+        let presents: BTreeSet<Uuid> = lignes
+            .iter()
+            .filter(|(_, l)| l.table == "utilisateur")
+            .map(|(_, l)| l.id)
+            .collect();
+        let manquants: BTreeMap<(String, Uuid), i64> = lignes
+            .iter()
+            .filter(|(_, l)| l.table == "confirmation_rattachement")
+            .filter_map(|(seq, l)| {
+                let u: Uuid = l.colonnes.get("utilisateur_id")?.as_str()?.parse().ok()?;
+                (!presents.contains(&u)).then(|| (("utilisateur".to_owned(), u), *seq))
+            })
+            .collect();
+        lignes.extend(lire_lignes(&mut tx, &manquants).await?);
+    }
     tx.commit().await?;
 
     lignes.sort_by(|(sa, a), (sb, b)| {
@@ -100,6 +165,20 @@ pub async fn preparer_paquet(
         depuis,
         jusqu_a,
         lignes: lignes.into_iter().map(|(_, l)| l).collect(),
+    })
+}
+
+/// Une ligne qui descend du cloud va-t-elle à cette école ? Une ligne d'école écrite au
+/// cloud ne va qu'à son école ; un compte, seulement à l'école où il est confirmé.
+fn descend_vers(l: &Ligne, pour: Option<EcoleId>, comptes: &BTreeSet<Uuid>) -> bool {
+    if coeur::portee::table(&l.table).is_some_and(|t| t.portee == Portee::Nationale) {
+        return true;
+    }
+    if l.table == "utilisateur" {
+        return comptes.contains(&l.id);
+    }
+    pour.is_some_and(|e| {
+        l.colonnes.get("ecole_id").and_then(|v| v.as_str()) == Some(e.0.to_string().as_str())
     })
 }
 

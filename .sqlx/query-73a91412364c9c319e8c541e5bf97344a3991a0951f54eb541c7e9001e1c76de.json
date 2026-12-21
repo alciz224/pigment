@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO code_verification (id, but, canal, destination, code_hash, donnees, expire_le)\n             VALUES ($1, 'creation', $2, $3, $4, $5, now() + $6::bigint * interval '1 second')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "73a91412364c9c319e8c541e5bf97344a3991a0951f54eb541c7e9001e1c76de"
+}

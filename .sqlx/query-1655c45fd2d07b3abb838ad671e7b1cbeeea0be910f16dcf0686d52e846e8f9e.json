@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO cle_privee_plateforme (id, graine, cle_publique) VALUES ($1, $2, $3)\n         ON CONFLICT (unique_ligne) DO NOTHING RETURNING cle_publique",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cle_publique",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cle_privee_plateforme",
+            "name": "cle_publique"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1655c45fd2d07b3abb838ad671e7b1cbeeea0be910f16dcf0686d52e846e8f9e"
+}

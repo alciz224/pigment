@@ -20,7 +20,9 @@ use uuid::Uuid;
 use crate::fichier::{self, Fichier};
 use crate::liaison::{self, Jeton, Liaison};
 use crate::restauration::{self, Curseur, PageRestauration};
-use crate::{Depot, Paquet, Partenaire, Sens, appliquer, dernier_recu, preparer_paquet};
+use crate::{
+    Depot, Paquet, Partenaire, Sens, appliquer, dernier_recu, preparer_paquet, preparer_paquet_pour,
+};
 use crate::{appareil, geste, tirage};
 
 /// Taille de lot par défaut et plafond.
@@ -171,17 +173,12 @@ async fn modifications(
     en_tetes: HeaderMap,
     Query(f): Query<Fenetre>,
 ) -> Resultat<Paquet> {
-    liaison_de(&pool, &en_tetes).await?;
-    Ok(Json(
-        preparer_paquet(
-            &pool,
-            Uuid::nil(),
-            Sens::Descendant,
-            f.depuis.max(0),
-            borner(f.limite),
-        )
-        .await?,
-    ))
+    let l = liaison_de(&pool, &en_tetes).await?;
+    let (depuis, limite) = (f.depuis.max(0), borner(f.limite));
+    Ok(Json(match l.ecole {
+        Some(e) => preparer_paquet_pour(&pool, EcoleId(e.0), depuis, limite).await?,
+        None => preparer_paquet(&pool, Uuid::nil(), Sens::Descendant, depuis, limite).await?,
+    }))
 }
 
 async fn restauration(

@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO utilisateur (id, nom, prenom, identifiant, telephone, telephone_verifie,\n                                      email, email_verifie, mot_de_passe_hash, modifie_par)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        {
+          "Custom": {
+            "name": "citext",
+            "kind": "Simple"
+          }
+        },
+        "Text",
+        "Bool",
+        {
+          "Custom": {
+            "name": "citext",
+            "kind": "Simple"
+          }
+        },
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fa223debb018c1b2b6f46ed73989d4c60ec93b6034a8747b6de323eea26fe120"
+}

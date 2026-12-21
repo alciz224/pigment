@@ -26,7 +26,7 @@ pub mod tirage;
 use domaine::id::EcoleId;
 use uuid::Uuid;
 
-pub use emission::preparer_paquet;
+pub use emission::{preparer_paquet, preparer_paquet_pour};
 pub use reception::{Rapport, Refus, appliquer, dernier_accuse, dernier_recu, noter_accuse};
 
 /// Sens de circulation (D39) : l'école monte ses données, le cloud descend les référentiels.

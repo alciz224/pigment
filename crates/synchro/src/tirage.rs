@@ -88,7 +88,7 @@ fn filtre(table: &str) -> Option<Filtre> {
         "region" | "prefecture" | "commune" | "localite" | "cycle" | "niveau" | "serie"
         | "niveau_serie" | "matiere" | "annee" | "type_periode" | "periode" | "role"
         | "permission" | "role_permission" | "type_evaluation" | "mention" | "motif_absence"
-        | "mode_paiement" => Tous,
+        | "mode_paiement" | "cle_plateforme" => Tous,
         "ecole"
         | "appareil"
         | "ecole_cycle"
@@ -112,7 +112,12 @@ fn filtre(table: &str) -> Option<Filtre> {
         "eleve" => Eleve("id"),
         "matricule_ecole" => Eleve("eleve_id"),
         "inscription" => Inscription,
-        "tuteur" | "tutelle" | "doublon_potentiel" | "fusion_eleve" => Scolarite,
+        "tuteur"
+        | "tutelle"
+        | "doublon_potentiel"
+        | "fusion_eleve"
+        | "rattachement_compte"
+        | "confirmation_rattachement" => Scolarite,
         "evaluation" => Evaluation,
         "note" => Note,
         "bulletin" | "bulletin_ligne" | "distinction" | "decision_fin_annee" => Resultats,

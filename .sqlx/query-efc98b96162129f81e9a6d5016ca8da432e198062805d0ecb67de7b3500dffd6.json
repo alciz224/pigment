@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM eleve WHERE utilisateur_id = $1 AND id <> $2\n                                AND deleted_at IS NULL) AS \"lie!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "lie!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "efc98b96162129f81e9a6d5016ca8da432e198062805d0ecb67de7b3500dffd6"
+}

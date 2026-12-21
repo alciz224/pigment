@@ -104,6 +104,7 @@ pub fn montantes() -> impl Iterator<Item = &'static str> {
                 t.portee,
                 Portee::Ecole | Portee::EcoleAnnee | Portee::Globale
             ) && t.presence == Presence::Partout
+                && !coeur::portee::ecrite_au_cloud(t.nom)
         })
         .map(|t| t.nom)
 }

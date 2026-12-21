@@ -9,21 +9,27 @@ use sqlx::PgConnection;
 use crate::Sens;
 
 /// La table circule-t-elle dans ce sens (D39) ? Les tables locales jamais ; l'école monte ses
-/// tables d'école, d'école-année et globales ; le cloud descend les référentiels.
+/// tables d'école, d'école-année et globales, sauf celles écrites au cloud ; le cloud descend
+/// les référentiels, ses tables écrites au cloud et les comptes qu'il confirme (D-034 point
+/// 4 ; le tri par école est fait à l'émission).
 pub(crate) fn circule(table: &str, sens: Sens) -> bool {
-    TABLES.iter().find(|t| t.nom == table).is_some_and(|t| {
-        matches!(
-            (t.portee, sens),
-            (
-                Portee::Ecole | Portee::EcoleAnnee | Portee::Globale,
-                Sens::Montant
-            ) | (Portee::Nationale, Sens::Descendant)
-                | (
-                    Portee::Ecole | Portee::EcoleAnnee | Portee::Globale | Portee::Nationale,
-                    Sens::Appareil
-                )
-        )
-    })
+    let au_cloud = coeur::portee::ecrite_au_cloud(table);
+    TABLES
+        .iter()
+        .find(|t| t.nom == table)
+        .is_some_and(|t| match sens {
+            Sens::Montant => {
+                matches!(
+                    t.portee,
+                    Portee::Ecole | Portee::EcoleAnnee | Portee::Globale
+                ) && !au_cloud
+            }
+            Sens::Descendant => t.portee == Portee::Nationale || au_cloud || table == "utilisateur",
+            Sens::Appareil => matches!(
+                t.portee,
+                Portee::Ecole | Portee::EcoleAnnee | Portee::Globale | Portee::Nationale
+            ),
+        })
 }
 
 /// Colonnes d'auteur, posées sur toutes les tables : elles ne disent rien de l'ordre des

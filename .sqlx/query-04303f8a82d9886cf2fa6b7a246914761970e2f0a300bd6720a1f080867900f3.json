@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.identite_verifiee_par, c.resultat, c.utilisateur_id, c.motif\n           FROM rattachement_compte r\n           JOIN confirmation_rattachement c ON c.rattachement_compte_id = r.id\n                                           AND c.ecole_id = r.ecole_id AND c.deleted_at IS NULL\n          WHERE r.id = $1 AND r.ecole_id = $2 AND r.statut = 'en_attente'\n            FOR UPDATE OF r",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "identite_verifiee_par",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "identite_verifiee_par"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "resultat",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "confirmation_rattachement",
+            "name": "resultat"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "utilisateur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "confirmation_rattachement",
+            "name": "utilisateur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "motif",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "confirmation_rattachement",
+            "name": "motif"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "04303f8a82d9886cf2fa6b7a246914761970e2f0a300bd6720a1f080867900f3"
+}

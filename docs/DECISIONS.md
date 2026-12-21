@@ -539,6 +539,9 @@ Points à valider :
 4. **Sens de la synchronisation élargi** (complète D-024 point 3, conforme à D-006/T18) :
    le cloud envoie à l'école les comptes rattachés chez elle (sans mot de passe ni code),
    les demandes du portail, ses statuts d'envoi et les mouvements de crédit.
+   *Mise en œuvre (P1)* : s'y ajoutent les réponses aux rattachements
+   (`confirmation_rattachement`, écrite au cloud) **[ADAPTATION]**, seul moyen de dire à
+   l'école à quel compte renvoie un code court.
 5. **Rien n'est imposé** (esprit de D-030) : messages automatiques désactivés au départ ;
    portail ouvert seulement au contact principal par défaut (D75, déjà en place) ; un
    tuteur peut refuser les messages automatiques externes (il les garde dans sa boîte).

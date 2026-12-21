@@ -1305,3 +1305,60 @@ au paiement qui l'a levé).
 - **[HYPOTHÈSE]** la liste des impayés calcule le compte de chaque élève (pas de cache) ;
   à revoir si une grande école la trouve lente.
 - Pas de geste téléphone en F4 : l'encaissement est au bureau (D-032 point 5).
+
+## Tranche T6 — portails et communication (module `coeur::portail`, D-034)
+
+### Sous-étape P1 — comptes, code de liaison, rattachement
+Règles reprises : D72 à D77, D84 ; D39 et D-006 (écritures du cloud) ; D-024 point 3 (sens).
+
+**Au cloud (comptes des personnes).** Ces services tournent sur la base du cloud, sans
+`Contexte` d'école : la personne n'appartient à aucune école.
+
+| Service | Entrée → résultat | Règles | Erreurs |
+|---|---|---|---|
+| `demander_compte` | nom, prénom, identifiant (téléphone ou e-mail), mot de passe → `CodeEmis` (demande, canal, destination, code) | Le compte n'existe **qu'après** la vérification : la demande garde nom, prénom, identifiant et l'empreinte du mot de passe, 30 min **[HYPOTHÈSE]**. Code à 6 chiffres, gardé haché. Le code part par le fournisseur (P5) : en P1 il est rendu à l'appelant | `IDENTIFIANT_DEJA_UTILISE`, `CONTACT_REQUIS` (identifiant libre refusé : D84 exige un téléphone ou un e-mail), `MOT_DE_PASSE_TROP_COURT`, `TROP_DE_CODES` |
+| `confirmer_compte` | demande, code → `UtilisateurId` | Crée le compte, contact vérifié. 5 essais **[HYPOTHÈSE]** | `CODE_INCORRECT`, `CODE_EXPIRE`, `IDENTIFIANT_DEJA_UTILISE` |
+| `demander_code_mot_de_passe` | identifiant → `Option<CodeEmis>` | Seulement vers un contact **vérifié** ; un identifiant inconnu ne se trahit pas (rien, sans erreur) | `TROP_DE_CODES` |
+| `changer_mot_de_passe_par_code` | demande, code, nouveau → () | Le code ne resert pas | `CODE_INCORRECT`, `CODE_EXPIRE` |
+| `activer_compte_portail` | identifiant, code d'activation, mot de passe → `UtilisateurId` | Compte créé en secours par une école (D84), activé au cloud | `AUCUN_COMPTE_A_ACTIVER`, `CODE_ACTIVATION_INCORRECT` |
+| `se_connecter_portail` | identifiant, mot de passe → `UtilisateurId` | Compte actif, mot de passe juste ; aucune affectation demandée (l'accès aux données vient des rattachements, P2) | `IDENTIFIANTS_INCORRECTS`, `COMPTE_DESACTIVE`, `COMPTE_A_ACTIVER` |
+| `code_de_liaison` | compte → `CodeLiaison` (QR, code court, expire le) | QR : `PGL1.<compte>.<expiration>.<signature>` signé Ed25519 par la clé de la plateforme. Code court : 8 caractères, empreinte seule gardée. 7 jours **[HYPOTHÈSE]**. Un nouveau code remplace l'ancien | — |
+
+Trop de codes : plus de 5 en une heure pour une même destination **[HYPOTHÈSE]**.
+La clé de la plateforme : la graine reste au cloud (`cle_privee_plateforme`, locale) ; la clé
+publique est un référentiel national (`cle_plateforme`) qui descend vers les écoles avec les
+autres.
+
+**À l'école (rattachement, `compte_portail.gerer`).**
+
+| Service | Entrée → résultat | Règles | Erreurs |
+|---|---|---|---|
+| `rattacher_compte` | fiche (tuteur ou élève), code (QR ou court), identité vérifiée (oui) → `Rattachement` (id, statut) | Identité vue en personne obligatoire, auteur noté. Fiche de l'école (élève : inscrit dans l'école), sans compte ni rattachement en attente. **QR** : signature vérifiée avec la clé publique reçue, expiration à l'horloge du serveur ; si le compte est déjà connu de l'école, confirmé **tout de suite**, sinon en attente. Sans clé publique encore reçue : en attente, le cloud vérifiera **[HYPOTHÈSE]**. **Code court** : en attente | `IDENTITE_A_VERIFIER`, `CODE_LIAISON_INVALIDE`, `CODE_LIAISON_EXPIRE`, `COMPTE_DEJA_RATTACHE`, `RATTACHEMENT_EN_ATTENTE`, `COMPTE_DEJA_LIE` |
+| `detacher_compte` | fiche → () | La fiche perd son compte ; le rattachement (confirmé ou en attente) passe à `detache` | `AUCUN_COMPTE_RATTACHE` |
+| `creer_compte_portail_secours` | fiche, nom, prénom, identifiant → `CompteCree` (compte, code d'activation) | D84 : personne sans Internet ni téléphone ; compte créé, rattaché d'office (`forme = secours`) | `IDENTIFIANT_DEJA_UTILISE`, `COMPTE_DEJA_RATTACHE`, `RATTACHEMENT_EN_ATTENTE` |
+| `rattachements` | — → liste (fiche, nom, forme, statut, motif, date) | Lecture pour le bureau : en attente, confirmés, rejetés | — |
+
+**Confirmation à la synchronisation.**
+1. Le rattachement en attente monte avec le reste.
+2. Au cloud, après chaque réception d'une école, `traiter_rattachements` : QR, signature
+   revérifiée ; code court, retrouvé par son empreinte, pas encore utilisé, utilisé une
+   fois. Expiration : celle du code **plus 14 jours** de délai de synchronisation, l'horloge
+   de l'école ne faisant pas foi **[HYPOTHÈSE]**. Compte actif ; un tuteur de la même école
+   n'a pas déjà ce compte. Le cloud écrit une `confirmation_rattachement` (confirmé avec le
+   compte, ou rejeté avec le motif) **[ADAPTATION]** : une quatrième table écrite au cloud,
+   seule façon de dire à l'école à quel compte renvoie un code court.
+3. La confirmation descend vers **cette école seulement**, avec la ligne du compte (parent
+   de la confirmation). À l'école, après la réception, `appliquer_confirmations` : la fiche
+   reçoit son compte et le rattachement passe à `confirme`, ou à `rejete` avec le motif (fiche
+   liée entre-temps, compte déjà lié à une autre fiche). Ces écritures montent ensuite.
+
+**Sens de la synchronisation (D-034 point 4).** Le cloud descend vers une école : les
+référentiels nationaux (dont `cle_plateforme`), ses `confirmation_rattachement`, et les
+comptes qu'elles confirment (pas les autres). Une ligne d'école reçue du cloud qui n'est pas
+de l'école est refusée.
+
+**Hypothèses et adaptations de P1** : durées (demande 30 min, code de liaison 7 jours,
+tolérance 14 jours), 5 essais, 5 codes par heure, compte créé après vérification, code
+rendu à l'appelant tant que l'envoi (P5) n'existe pas, QR confirmé sur place pour un compte
+connu de l'école, table `confirmation_rattachement` écrite au cloud. Pas encore fait : ajouter
+un second contact à un compte, remettre un nouveau code d'activation (avec P2).

@@ -292,3 +292,27 @@ enumeration!(
         Active => "active", Retiree => "retiree",
     }
 );
+
+enumeration!(
+    /// D84 : la fiche de l'école à qui l'on rattache un compte.
+    CibleRattachement, "cible du rattachement", "rattachement_compte.cible" {
+        Tuteur => "tuteur", Eleve => "eleve",
+    }
+);
+
+enumeration!(
+    /// D84 : QR signé (vérifié sur place), code court (vérifié au cloud), ou compte créé par
+    /// l'école en secours.
+    FormeRattachement, "forme du rattachement", "rattachement_compte.forme" {
+        Qr => "qr", Saisi => "saisi", Secours => "secours",
+    }
+);
+
+enumeration!(
+    /// Un rattachement attend la réponse du cloud, puis est confirmé ou rejeté ; détacher
+    /// le clôt.
+    StatutRattachement, "statut du rattachement", "rattachement_compte.statut" {
+        EnAttente => "en_attente", Confirme => "confirme", Rejete => "rejete",
+        Detache => "detache",
+    }
+);

@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT graine FROM cle_privee_plateforme",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "graine",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cle_privee_plateforme",
+            "name": "graine"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a63b3ec17de2dfe656b037712ddff929d3b7aa072779538790093f0fb6ac6a10"
+}

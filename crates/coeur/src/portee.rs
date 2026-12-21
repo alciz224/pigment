@@ -61,6 +61,9 @@ pub const TABLES: &[Table] = &[
     t("geste_recu", Locale, EcoleSeulement),
     t("liaison_ecole", Locale, CloudSeulement),
     t("jeton_liaison", Locale, CloudSeulement),
+    t("cle_privee_plateforme", Locale, CloudSeulement),
+    t("code_verification", Locale, CloudSeulement),
+    t("code_liaison", Locale, CloudSeulement),
     // Référentiels nationaux
     t("region", Nationale, Partout),
     t("prefecture", Nationale, Partout),
@@ -141,7 +144,20 @@ pub const TABLES: &[Table] = &[
     t("derogation_impaye", EcoleAnnee, Partout),
     t("appel", EcoleAnnee, Partout),
     t("absence", EcoleAnnee, Partout),
+    // Portails (T6, D-034)
+    t("cle_plateforme", Nationale, Partout),
+    t("rattachement_compte", Ecole, Partout),
+    t("confirmation_rattachement", Ecole, Partout),
 ];
+
+/// Tables d'école **écrites au cloud** (D-006, T18 ; D-034 point 4) : elles descendent vers
+/// leur école et ne montent jamais.
+pub const ECRITES_AU_CLOUD: &[&str] = &["confirmation_rattachement"];
+
+/// Vrai si la table est écrite au cloud.
+pub fn ecrite_au_cloud(nom: &str) -> bool {
+    ECRITES_AU_CLOUD.contains(&nom)
+}
 
 /// La déclaration d'une table, si elle existe.
 pub fn table(nom: &str) -> Option<&'static Table> {

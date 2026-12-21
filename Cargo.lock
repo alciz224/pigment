@@ -271,6 +271,7 @@ dependencies = [
  "domaine",
  "encoding_rs",
  "getrandom 0.4.4",
+ "ring",
  "rust_xlsxwriter",
  "serde",
  "serde_json",

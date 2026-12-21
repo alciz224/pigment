@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM tuteur WHERE ecole_id = $1 AND utilisateur_id = $2\n                                AND id <> $3 AND deleted_at IS NULL) AS \"lie!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "lie!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "369610c4bd4c2bc96edee2dc57ad2c2011ecd4cf1102ab08cbe6c1920afd8c3b"
+}

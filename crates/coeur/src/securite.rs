@@ -45,16 +45,72 @@ pub fn verifier_factice(secret: &str) {
 
 /// Un code d'activation : 8 majuscules ou chiffres, tirés sans biais.
 pub fn code_activation() -> Result<String, Erreur> {
-    let n = ALPHABET_CODE_ACTIVATION.len() as u8;
-    // Rejet des octets au-delà du plus grand multiple de n, pour une distribution uniforme.
+    code_au_hasard(ALPHABET_CODE_ACTIVATION, LONGUEUR_CODE_ACTIVATION)
+}
+
+/// Des octets tirés au hasard.
+fn hasard<const N: usize>() -> Result<[u8; N], Erreur> {
+    let mut o = [0u8; N];
+    getrandom::fill(&mut o).map_err(|e| Erreur::technique(Panne(e.to_string())))?;
+    Ok(o)
+}
+
+/// En hexadécimal minuscule.
+pub fn hex(octets: &[u8]) -> String {
+    octets.iter().map(|o| format!("{o:02x}")).collect()
+}
+
+fn octets(hex: &str) -> Option<Vec<u8>> {
+    if !hex.len().is_multiple_of(2) || !hex.is_ascii() {
+        return None;
+    }
+    (0..hex.len() / 2)
+        .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).ok())
+        .collect()
+}
+
+/// Empreinte SHA-256, en hexadécimal (codes courts : tirés au hasard, une empreinte rapide
+/// suffit, et elle se retrouve par index).
+pub fn empreinte(texte: &str) -> String {
+    hex(ring::digest::digest(&ring::digest::SHA256, texte.as_bytes()).as_ref())
+}
+
+/// Une paire de clés Ed25519 neuve : (graine, clé publique), en hexadécimal.
+pub fn nouvelle_cle() -> Result<(String, String), Erreur> {
+    let graine: [u8; 32] = hasard()?;
+    let paire = ring::signature::Ed25519KeyPair::from_seed_unchecked(&graine)
+        .map_err(|e| Erreur::technique(Panne(e.to_string())))?;
+    use ring::signature::KeyPair;
+    Ok((hex(&graine), hex(paire.public_key().as_ref())))
+}
+
+/// Signe `message` avec la graine (hexadécimal).
+pub fn signer(graine: &str, message: &str) -> Result<Vec<u8>, Erreur> {
+    let graine =
+        octets(graine).ok_or_else(|| Erreur::technique(Panne("graine illisible".into())))?;
+    let paire = ring::signature::Ed25519KeyPair::from_seed_unchecked(&graine)
+        .map_err(|e| Erreur::technique(Panne(e.to_string())))?;
+    Ok(paire.sign(message.as_bytes()).as_ref().to_vec())
+}
+
+/// Vrai si la signature de `message` est celle de la clé publique (hexadécimal).
+pub fn signature_valide(cle_publique: &str, message: &str, signature: &[u8]) -> bool {
+    octets(cle_publique).is_some_and(|cle| {
+        ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, cle)
+            .verify(message.as_bytes(), signature)
+            .is_ok()
+    })
+}
+
+/// Un code tiré sans biais dans `alphabet`.
+pub fn code_au_hasard(alphabet: &[u8], longueur: usize) -> Result<String, Erreur> {
+    let n = alphabet.len() as u8;
     let limite = u8::MAX - (u8::MAX % n);
-    let mut code = String::with_capacity(LONGUEUR_CODE_ACTIVATION);
-    while code.len() < LONGUEUR_CODE_ACTIVATION {
-        let mut octets = [0u8; 16];
-        getrandom::fill(&mut octets).map_err(|e| Erreur::technique(Panne(e.to_string())))?;
-        for o in octets {
-            if o < limite && code.len() < LONGUEUR_CODE_ACTIVATION {
-                code.push(ALPHABET_CODE_ACTIVATION[(o % n) as usize] as char);
+    let mut code = String::with_capacity(longueur);
+    while code.len() < longueur {
+        for o in hasard::<16>()? {
+            if o < limite && code.len() < longueur {
+                code.push(alphabet[(o % n) as usize] as char);
             }
         }
     }
@@ -78,6 +134,19 @@ mod tests {
         assert!(verifier(&a, "rentree2026"));
         assert!(!verifier(&a, "rentree2027"));
         assert!(!verifier("pas une empreinte", "rentree2026"));
+    }
+
+    #[test]
+    fn signature_ed25519() {
+        let (graine, publique) = nouvelle_cle().expect("clé");
+        let sig = signer(&graine, "PGL1.abc.1").expect("signer");
+        assert!(signature_valide(&publique, "PGL1.abc.1", &sig));
+        assert!(!signature_valide(&publique, "PGL1.abc.2", &sig));
+        let (_, autre) = nouvelle_cle().expect("clé");
+        assert!(!signature_valide(&autre, "PGL1.abc.1", &sig));
+        assert!(!signature_valide("zz", "PGL1.abc.1", &sig));
+        assert_eq!(empreinte("abc").len(), 64);
+        assert_eq!(code_au_hasard(b"0123456789", 6).expect("code").len(), 6);
     }
 
     #[test]

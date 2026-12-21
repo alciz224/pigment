@@ -1,0 +1,126 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.tuteur_id, r.eleve_id, r.forme, r.statut, r.motif_rejet,\n                r.created_at, r.traite_le,\n                coalesce(t.nom, e.nom) AS \"nom!\", coalesce(t.prenom, e.prenom) AS \"prenom!\"\n           FROM rattachement_compte r\n           LEFT JOIN tuteur t ON t.id = r.tuteur_id\n           LEFT JOIN eleve e ON e.id = r.eleve_id\n          WHERE r.ecole_id = $1 AND r.statut <> 'detache' AND r.deleted_at IS NULL\n          ORDER BY r.created_at DESC, r.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tuteur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "tuteur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "forme",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "forme"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "motif_rejet",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "motif_rejet"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "traite_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "rattachement_compte",
+            "name": "traite_le"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "nom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "prenom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "8cc5515a285a3a4304d403be4724e852fd64629bd18df87dca89d4d407ba8e6a"
+}

@@ -1,0 +1,774 @@
+//! T6 P1 : comptes des portails, code de liaison, rattachement confirmé à la synchronisation
+//! (D77, D84 ; D-034 ; SERVICES.md « Sous-étape P1 »). Le cloud tourne pour de vrai, sur un
+//! port local ; l'école lui parle par HTTP.
+
+mod bases;
+#[path = "../../coeur/tests/commun/mod.rs"]
+mod commun;
+
+use coeur::contexte::Contexte;
+use coeur::portail::comptes::{self, CanalCode, DemandeInscription};
+use coeur::portail::rattachement::{
+    self, DemandeRattachement, FicheCompte, appliquer_confirmations, rattacher_compte,
+    traiter_rattachements,
+};
+use coeur::scolarite::tuteurs::{FicheTuteur, creer_tuteur};
+use domaine::enums::StatutRattachement;
+use domaine::id::{EcoleId, EleveId, TuteurId, UtilisateurId};
+use sqlx::PgPool;
+use synchro::client::ClientCloud;
+use synchro::{Bilan, liaison, preparer_paquet_pour};
+use uuid::Uuid;
+
+use bases::Cloud;
+use commun::notes::{self, Monde};
+use commun::{compter, executer};
+
+fn code<T: std::fmt::Debug>(r: Result<T, coeur::Erreur>) -> String {
+    r.expect_err("refus attendu").code().to_owned()
+}
+
+async fn lancer(cloud: &PgPool) -> String {
+    let ecoute = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("port");
+    let adresse = format!("http://{}", ecoute.local_addr().expect("adresse"));
+    let routes = synchro::http::routeur_cloud(cloud.clone());
+    tokio::spawn(async move { axum::serve(ecoute, routes).await.expect("serveur") });
+    adresse
+}
+
+/// Une école liée à un cloud en service.
+struct Liee {
+    m: Monde,
+    cloud: Cloud,
+}
+
+async fn lier(pool: &PgPool) -> Liee {
+    let m = notes::preparer(pool).await;
+    let cloud = Cloud::ouvrir(pool).await;
+    let adresse = lancer(&cloud.pool).await;
+    let cle = liaison::declarer_ecole(&cloud.pool, "Groupe scolaire Kaloum")
+        .await
+        .expect("déclarer");
+    liaison::lier_au_cloud(pool, &m.ctx, &adresse, &cle.cle)
+        .await
+        .expect("lier");
+    Liee { m, cloud }
+}
+
+/// Monter puis descendre, sans refus.
+async fn sync(pool: &PgPool) -> (Bilan, Bilan) {
+    let client = ClientCloud::de_la_liaison(pool).await.expect("client");
+    let (m, d) = client.synchroniser(pool).await.expect("synchro");
+    assert!(m.rapport.refus.is_empty(), "{:?}", m.rapport.refus);
+    assert!(d.rapport.refus.is_empty(), "{:?}", d.rapport.refus);
+    (m, d)
+}
+
+/// Une personne crée son compte au cloud (code vérifié).
+async fn compte_au_cloud(cloud: &PgPool, telephone: &str) -> UtilisateurId {
+    let emis = comptes::demander_compte(
+        cloud,
+        &DemandeInscription {
+            nom: "Diallo".into(),
+            prenom: "Aïssatou".into(),
+            identifiant: telephone.into(),
+            mot_de_passe: "motdepasse1".into(),
+        },
+    )
+    .await
+    .expect("demande");
+    comptes::confirmer_compte(cloud, emis.demande, &emis.code)
+        .await
+        .expect("confirmation")
+}
+
+async fn tuteur(pool: &PgPool, ctx: &Contexte, prenom: &str) -> TuteurId {
+    creer_tuteur(
+        pool,
+        ctx,
+        &FicheTuteur {
+            nom: "Diallo".into(),
+            prenom: prenom.into(),
+            telephone: None,
+            profession: None,
+        },
+    )
+    .await
+    .expect("tuteur")
+}
+
+fn demande(fiche: FicheCompte, code: &str) -> DemandeRattachement {
+    DemandeRattachement {
+        fiche,
+        code: code.into(),
+        identite_verifiee: true,
+    }
+}
+
+async fn compte_du_tuteur(pool: &PgPool, t: TuteurId) -> Option<Uuid> {
+    sqlx::query_scalar("SELECT utilisateur_id FROM tuteur WHERE id = $1")
+        .bind(t.0)
+        .fetch_one(pool)
+        .await
+        .expect("tuteur")
+}
+
+async fn statut(pool: &PgPool, id: Uuid) -> (String, Option<String>) {
+    sqlx::query_as("SELECT statut, motif_rejet FROM rattachement_compte WHERE id = $1")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .expect("rattachement")
+}
+
+/// D84, de bout en bout : le parent crée son compte au cloud, présente son QR ; l'école le
+/// rattache hors ligne ; la synchronisation le confirme ; la fiche reçoit son compte, et le
+/// cloud le sait. Une autre école ne reçoit ni le compte ni la confirmation.
+#[sqlx::test(migrations = false)]
+async fn le_qr_d_un_parent_se_confirme_a_la_synchronisation(pool: PgPool) {
+    let l = lier(&pool).await;
+    let cloud = &l.cloud.pool;
+    let parent = compte_au_cloud(cloud, "622000001").await;
+    assert_eq!(
+        comptes::se_connecter_portail(cloud, "+224 622 00 00 01", "motdepasse1")
+            .await
+            .expect("connexion"),
+        parent
+    );
+    let code_liaison = comptes::code_de_liaison(cloud, parent).await.expect("code");
+    assert!(code_liaison.qr.starts_with("PGL1."));
+    let t = tuteur(&pool, &l.m.ctx, "Mamadou").await;
+
+    // La clé publique descend avec les référentiels.
+    sync(&pool).await;
+    assert_eq!(
+        compter(&pool, "SELECT count(*) FROM cle_plateforme").await,
+        1
+    );
+
+    let r = rattacher_compte(
+        &pool,
+        &l.m.ctx,
+        &demande(FicheCompte::Tuteur(t), &code_liaison.qr),
+    )
+    .await
+    .expect("rattacher");
+    assert_eq!(
+        r.statut,
+        StatutRattachement::EnAttente,
+        "compte inconnu de l'école"
+    );
+    assert_eq!(compte_du_tuteur(&pool, t).await, None);
+
+    let (montee, descente) = sync(&pool).await;
+    assert_eq!(montee.rapport.rattachements, 1, "le cloud répond");
+    assert_eq!(descente.rapport.rattachements, 1, "l'école applique");
+    assert_eq!(compte_du_tuteur(&pool, t).await, Some(parent.0));
+    assert_eq!(statut(&pool, r.id.0).await, ("confirme".into(), None));
+    let vue = rattachement::rattachements(&pool, &l.m.ctx)
+        .await
+        .expect("vue");
+    assert_eq!(vue.len(), 1);
+    assert_eq!(vue[0].statut, StatutRattachement::Confirme);
+    assert_eq!(vue[0].prenom, "Mamadou");
+
+    // La fiche liée remonte ; rien ne se rejoue.
+    let (montee, descente) = sync(&pool).await;
+    assert_eq!(
+        montee.rapport.rattachements + descente.rapport.rattachements,
+        0
+    );
+    assert_eq!(compte_du_tuteur(cloud, t).await, Some(parent.0));
+    assert_eq!(statut(cloud, r.id.0).await.0, "confirme");
+
+    // Une autre école : ni le compte, ni la confirmation.
+    let autre = preparer_paquet_pour(cloud, EcoleId(Uuid::now_v7()), 0, 100_000)
+        .await
+        .expect("paquet");
+    assert!(
+        autre
+            .lignes
+            .iter()
+            .all(|x| x.table != "utilisateur" && x.table != "confirmation_rattachement"),
+        "{:?}",
+        autre.lignes.iter().map(|x| &x.table).collect::<Vec<_>>()
+    );
+    let la_notre = preparer_paquet_pour(cloud, l.m.ctx.ecole_id, 0, 100_000)
+        .await
+        .expect("paquet");
+    assert!(
+        la_notre
+            .lignes
+            .iter()
+            .any(|x| x.table == "utilisateur" && x.id == parent.0)
+    );
+    // À l'école : une ligne d'école venue du cloud qui n'est pas la sienne est refusée.
+    let mut etrangere = la_notre.clone();
+    etrangere
+        .lignes
+        .retain(|x| x.table == "confirmation_rattachement");
+    assert_eq!(etrangere.lignes.len(), 1);
+    etrangere.lignes[0].colonnes["ecole_id"] = serde_json::json!(Uuid::now_v7().to_string());
+    etrangere.lignes[0].colonnes["version"] = serde_json::json!(9);
+    etrangere.lignes[0].version = 9;
+    let rapport = synchro::appliquer(&pool, synchro::Partenaire::Cloud, &etrangere)
+        .await
+        .expect("appliquer");
+    assert_eq!(rapport.refus.len(), 1, "{rapport:?}");
+    assert_eq!(rapport.refus[0].motif, "sens");
+    l.cloud.fermer().await;
+}
+
+/// Le code court : vérifié au cloud, une seule fois. Le même code sur une deuxième fiche est
+/// rejeté ; un code inconnu aussi ; le motif revient à l'école.
+#[sqlx::test(migrations = false)]
+async fn le_code_court_ne_sert_qu_une_fois(pool: PgPool) {
+    let l = lier(&pool).await;
+    let cloud = &l.cloud.pool;
+    let parent = compte_au_cloud(cloud, "622000002").await;
+    let court = comptes::code_de_liaison(cloud, parent)
+        .await
+        .expect("code")
+        .court;
+    assert_eq!(court.len(), 9);
+    let (a, b, c) = (
+        tuteur(&pool, &l.m.ctx, "Alpha").await,
+        tuteur(&pool, &l.m.ctx, "Binta").await,
+        tuteur(&pool, &l.m.ctx, "Coumba").await,
+    );
+    let ra = rattacher_compte(
+        &pool,
+        &l.m.ctx,
+        &demande(FicheCompte::Tuteur(a), &court.to_lowercase()),
+    )
+    .await
+    .expect("a");
+    let rb = rattacher_compte(&pool, &l.m.ctx, &demande(FicheCompte::Tuteur(b), &court))
+        .await
+        .expect("b");
+    let rc = rattacher_compte(
+        &pool,
+        &l.m.ctx,
+        &demande(FicheCompte::Tuteur(c), "ZZZZ-ZZZZ"),
+    )
+    .await
+    .expect("c");
+    assert_eq!(ra.statut, StatutRattachement::EnAttente);
+
+    let (montee, descente) = sync(&pool).await;
+    assert_eq!(montee.rapport.rattachements, 3);
+    assert_eq!(descente.rapport.rattachements, 3);
+    assert_eq!(compte_du_tuteur(&pool, a).await, Some(parent.0));
+    assert_eq!(statut(&pool, ra.id.0).await.0, "confirme");
+    let (sb, mb) = statut(&pool, rb.id.0).await;
+    assert_eq!(sb, "rejete");
+    assert!(mb.expect("motif").contains("déjà utilisé"));
+    assert_eq!(compte_du_tuteur(&pool, b).await, None);
+    assert_eq!(statut(&pool, rc.id.0).await.0, "rejete");
+    // Rejeté : la fiche est libre, on peut réessayer avec un nouveau code.
+    let neuf = comptes::code_de_liaison(cloud, parent)
+        .await
+        .expect("code")
+        .court;
+    let r = rattacher_compte(&pool, &l.m.ctx, &demande(FicheCompte::Tuteur(c), &neuf))
+        .await
+        .expect("nouvel essai");
+    sync(&pool).await;
+    // D74 : un compte par fiche tuteur d'une école ; ce parent est déjà le tuteur A.
+    let (s, m) = statut(&pool, r.id.0).await;
+    assert_eq!(s, "rejete");
+    assert!(m.expect("motif").contains("autre fiche"));
+    l.cloud.fermer().await;
+}
+
+/// Les refus à l'école : permission, identité, QR falsifié ou périmé, fiche occupée ;
+/// rien n'est écrit. Un QR d'un compte déjà connu de l'école est confirmé tout de suite.
+/// Détacher libère la fiche.
+#[sqlx::test(migrations = false)]
+async fn les_refus_du_rattachement_et_le_detachement(pool: PgPool) {
+    let l = lier(&pool).await;
+    let cloud = &l.cloud.pool;
+    let ctx = &l.m.ctx;
+    // Le compte du professeur monte au cloud ; il est aussi parent d'élève.
+    sync(&pool).await;
+    let qr = comptes::code_de_liaison(cloud, l.m.prof.utilisateur_id)
+        .await
+        .expect("code")
+        .qr;
+    sync(&pool).await;
+    let t = tuteur(&pool, ctx, "Ibrahima").await;
+    let fiche = FicheCompte::Tuteur(t);
+
+    assert_eq!(
+        code(rattacher_compte(&pool, &l.m.prof, &demande(fiche, &qr)).await),
+        "INTERDIT"
+    );
+    let mut sans_identite = demande(fiche, &qr);
+    sans_identite.identite_verifiee = false;
+    assert_eq!(
+        code(rattacher_compte(&pool, ctx, &sans_identite).await),
+        "IDENTITE_A_VERIFIER"
+    );
+    let dernier = qr.chars().last().expect("car");
+    let faux = format!(
+        "{}{}",
+        &qr[..qr.len() - 1],
+        if dernier == '0' { '1' } else { '0' }
+    );
+    assert_eq!(
+        code(rattacher_compte(&pool, ctx, &demande(fiche, &faux)).await),
+        "CODE_LIAISON_INVALIDE"
+    );
+    // Un QR bien signé mais périmé.
+    let graine: String = sqlx::query_scalar("SELECT graine FROM cle_privee_plateforme")
+        .fetch_one(cloud)
+        .await
+        .expect("graine");
+    let hier = time::OffsetDateTime::now_utc().unix_timestamp() - 86_400;
+    let message = domaine::portail::message_qr(l.m.prof.utilisateur_id.0, hier);
+    let signature = coeur::securite::signer(&graine, &message).expect("signer");
+    let perime = domaine::portail::ecrire_qr(l.m.prof.utilisateur_id.0, hier, &signature);
+    assert_eq!(
+        code(rattacher_compte(&pool, ctx, &demande(fiche, &perime)).await),
+        "CODE_LIAISON_EXPIRE"
+    );
+    assert_eq!(
+        code(rattacher_compte(&pool, ctx, &demande(fiche, "ABC")).await),
+        "CODE_LIAISON_INVALIDE"
+    );
+    assert_eq!(
+        compter(&pool, "SELECT count(*) FROM rattachement_compte").await,
+        0
+    );
+
+    // Compte connu de l'école : confirmé sur place, sans attendre.
+    let r = rattacher_compte(&pool, ctx, &demande(fiche, &qr))
+        .await
+        .expect("qr");
+    assert_eq!(r.statut, StatutRattachement::Confirme);
+    assert_eq!(
+        compte_du_tuteur(&pool, t).await,
+        Some(l.m.prof.utilisateur_id.0)
+    );
+    assert_eq!(
+        code(rattacher_compte(&pool, ctx, &demande(fiche, &qr)).await),
+        "COMPTE_DEJA_RATTACHE"
+    );
+    // Le même compte sur un deuxième tuteur de l'école : refusé (D74).
+    let t2 = tuteur(&pool, ctx, "Kadiatou").await;
+    assert_eq!(
+        code(rattacher_compte(&pool, ctx, &demande(FicheCompte::Tuteur(t2), &qr)).await),
+        "COMPTE_DEJA_LIE"
+    );
+    // Une fiche en attente n'en prend pas un second.
+    rattacher_compte(&pool, ctx, &demande(FicheCompte::Tuteur(t2), "K7Q2M9XD"))
+        .await
+        .expect("en attente");
+    assert_eq!(
+        code(rattacher_compte(&pool, ctx, &demande(FicheCompte::Tuteur(t2), "K7Q2M9XE")).await),
+        "RATTACHEMENT_EN_ATTENTE"
+    );
+    // Détacher : la fiche perd son compte, puis il n'y a plus rien à détacher.
+    rattachement::detacher_compte(&pool, ctx, fiche)
+        .await
+        .expect("détacher");
+    assert_eq!(compte_du_tuteur(&pool, t).await, None);
+    assert_eq!(statut(&pool, r.id.0).await.0, "detache");
+    assert_eq!(
+        code(rattachement::detacher_compte(&pool, ctx, fiche).await),
+        "AUCUN_COMPTE_RATTACHE"
+    );
+    rattachement::detacher_compte(&pool, ctx, FicheCompte::Tuteur(t2))
+        .await
+        .expect("détacher l'attente");
+    // La fiche libérée se rattache de nouveau.
+    rattacher_compte(&pool, ctx, &demande(fiche, &qr))
+        .await
+        .expect("de nouveau");
+    let auteurs = compter(
+        &pool,
+        &format!(
+            "SELECT count(*) FROM rattachement_compte
+              WHERE identite_verifiee_par = '{}' AND modifie_par IS NOT NULL AND appareil_id IS NOT NULL",
+            ctx.utilisateur_id.0
+        ),
+    )
+    .await;
+    assert_eq!(auteurs, 3);
+    l.cloud.fermer().await;
+}
+
+/// Un élève aussi : son compte se rattache à sa fiche ; seulement s'il est inscrit dans
+/// l'école.
+#[sqlx::test(migrations = false)]
+async fn le_compte_d_un_eleve(pool: PgPool) {
+    let l = lier(&pool).await;
+    let cloud = &l.cloud.pool;
+    let eleve: Uuid = sqlx::query_scalar("SELECT eleve_id FROM inscription WHERE id = $1")
+        .bind(l.m.eleves[0].0)
+        .fetch_one(&pool)
+        .await
+        .expect("élève");
+    let compte = compte_au_cloud(cloud, "aissatou@example.org").await;
+    let court = comptes::code_de_liaison(cloud, compte)
+        .await
+        .expect("code")
+        .court;
+    assert_eq!(
+        code(
+            rattacher_compte(
+                &pool,
+                &l.m.ctx,
+                &demande(FicheCompte::Eleve(EleveId(Uuid::now_v7())), &court)
+            )
+            .await
+        ),
+        "INTROUVABLE"
+    );
+    rattacher_compte(
+        &pool,
+        &l.m.ctx,
+        &demande(FicheCompte::Eleve(EleveId(eleve)), &court),
+    )
+    .await
+    .expect("rattacher");
+    sync(&pool).await;
+    let lie: Option<Uuid> = sqlx::query_scalar("SELECT utilisateur_id FROM eleve WHERE id = $1")
+        .bind(eleve)
+        .fetch_one(&pool)
+        .await
+        .expect("élève");
+    assert_eq!(lie, Some(compte.0));
+    l.cloud.fermer().await;
+}
+
+/// D84 en secours : l'école crée le compte, rattaché d'office ; la personne l'active au
+/// cloud avec son code, puis se connecte.
+#[sqlx::test(migrations = false)]
+async fn le_compte_de_secours_s_active_au_cloud(pool: PgPool) {
+    let l = lier(&pool).await;
+    let cloud = &l.cloud.pool;
+    let t = tuteur(&pool, &l.m.ctx, "Oumou").await;
+    let cree = rattachement::creer_compte_portail_secours(
+        &pool,
+        &l.m.ctx,
+        FicheCompte::Tuteur(t),
+        "Diallo",
+        "Oumou",
+        "oumou.diallo",
+    )
+    .await
+    .expect("secours");
+    let activation = cree.code_activation.expect("code d'activation");
+    assert_eq!(
+        compte_du_tuteur(&pool, t).await,
+        Some(cree.utilisateur_id.0)
+    );
+    assert_eq!(
+        code(
+            rattachement::creer_compte_portail_secours(
+                &pool,
+                &l.m.ctx,
+                FicheCompte::Tuteur(t),
+                "Diallo",
+                "Oumou",
+                "oumou.diallo2",
+            )
+            .await
+        ),
+        "COMPTE_DEJA_RATTACHE"
+    );
+    sync(&pool).await;
+    assert_eq!(
+        code(comptes::se_connecter_portail(cloud, "oumou.diallo", "nouveau-mdp").await),
+        "COMPTE_NON_ACTIVE"
+    );
+    assert_eq!(
+        code(
+            comptes::activer_compte_portail(cloud, "oumou.diallo", "AAAAAAAA", "nouveau-mdp").await
+        ),
+        "CODE_ACTIVATION_INCORRECT"
+    );
+    comptes::activer_compte_portail(
+        cloud,
+        "oumou.diallo",
+        &activation.to_lowercase(),
+        "nouveau-mdp",
+    )
+    .await
+    .expect("activer");
+    assert_eq!(
+        comptes::se_connecter_portail(cloud, "oumou.diallo", "nouveau-mdp")
+            .await
+            .expect("connexion"),
+        cree.utilisateur_id
+    );
+    assert_eq!(
+        code(
+            comptes::activer_compte_portail(cloud, "oumou.diallo", &activation, "autre-mdp").await
+        ),
+        "AUCUN_COMPTE_A_ACTIVER"
+    );
+    l.cloud.fermer().await;
+}
+
+/// Au cloud : le compte n'existe qu'après le bon code ; essais comptés ; trop de codes ;
+/// identifiant libre refusé ; mot de passe oublié par le contact vérifié.
+#[sqlx::test(migrations = false)]
+async fn la_creation_d_un_compte_et_le_mot_de_passe_oublie(pool: PgPool) {
+    let cloud = Cloud::ouvrir(&pool).await;
+    let c = &cloud.pool;
+    let d = |identifiant: &str| DemandeInscription {
+        nom: "Sow".into(),
+        prenom: "Fatou".into(),
+        identifiant: identifiant.into(),
+        mot_de_passe: "motdepasse1".into(),
+    };
+    assert_eq!(
+        code(comptes::demander_compte(c, &d("fatou.sow")).await),
+        "CONTACT_REQUIS"
+    );
+    let mut court = d("622000009");
+    court.mot_de_passe = "court".into();
+    assert_eq!(
+        code(comptes::demander_compte(c, &court).await),
+        "MOT_DE_PASSE_TROP_COURT"
+    );
+
+    let emis = comptes::demander_compte(c, &d("622000009"))
+        .await
+        .expect("demande");
+    assert_eq!(emis.canal, CanalCode::Sms);
+    assert_eq!(emis.destination, "+224622000009");
+    assert_eq!(emis.code.len(), 6);
+    assert_eq!(
+        compter(
+            c,
+            "SELECT count(*) FROM utilisateur WHERE identifiant = '+224622000009'"
+        )
+        .await,
+        0
+    );
+    let faux = if emis.code == "000000" {
+        "111111"
+    } else {
+        "000000"
+    };
+    for _ in 0..5 {
+        assert_eq!(
+            code(comptes::confirmer_compte(c, emis.demande, faux).await),
+            "CODE_INCORRECT"
+        );
+    }
+    assert_eq!(
+        code(comptes::confirmer_compte(c, emis.demande, &emis.code).await),
+        "TROP_D_ESSAIS"
+    );
+    // Quatre demandes de plus dans l'heure (cinq en tout), puis plus rien.
+    let mut dernier = None;
+    for _ in 0..4 {
+        dernier = Some(
+            comptes::demander_compte(c, &d("622000009"))
+                .await
+                .expect("demande"),
+        );
+    }
+    assert_eq!(
+        code(comptes::demander_compte(c, &d("622000009")).await),
+        "TROP_DE_CODES"
+    );
+    let dernier = dernier.expect("code");
+    let u = comptes::confirmer_compte(c, dernier.demande, &format!(" {} ", dernier.code))
+        .await
+        .expect("compte créé");
+    assert_eq!(
+        compter(
+            c,
+            "SELECT count(*) FROM utilisateur WHERE telephone_verifie AND NOT email_verifie"
+        )
+        .await,
+        1
+    );
+    assert_eq!(
+        code(comptes::confirmer_compte(c, dernier.demande, &dernier.code).await),
+        "CODE_EXPIRE"
+    );
+
+    // Mot de passe oublié : un identifiant inconnu ne se trahit pas.
+    assert!(
+        comptes::demander_code_mot_de_passe(c, "622999999", None)
+            .await
+            .expect("rien")
+            .is_none()
+    );
+    assert!(
+        comptes::demander_code_mot_de_passe(c, "622000009", Some(CanalCode::Email))
+            .await
+            .expect("pas d'e-mail vérifié")
+            .is_none()
+    );
+    executer(c, "DELETE FROM code_verification").await;
+    let oubli = comptes::demander_code_mot_de_passe(c, "622000009", None)
+        .await
+        .expect("code")
+        .expect("vers le téléphone vérifié");
+    assert_eq!(oubli.canal, CanalCode::Sms);
+    comptes::changer_mot_de_passe_par_code(c, oubli.demande, &oubli.code, "nouveau-mdp")
+        .await
+        .expect("changé");
+    assert_eq!(
+        code(comptes::se_connecter_portail(c, "622000009", "motdepasse1").await),
+        "IDENTIFIANTS_INCORRECTS"
+    );
+    assert_eq!(
+        comptes::se_connecter_portail(c, "622000009", "nouveau-mdp")
+            .await
+            .expect("ok"),
+        u
+    );
+    assert_eq!(
+        code(
+            comptes::changer_mot_de_passe_par_code(c, oubli.demande, &oubli.code, "encore-un")
+                .await
+        ),
+        "CODE_EXPIRE"
+    );
+    // L'identifiant est pris : une nouvelle demande est refusée.
+    assert_eq!(
+        code(comptes::demander_compte(c, &d("622000009")).await),
+        "IDENTIFIANT_DEJA_UTILISE"
+    );
+    cloud.fermer().await;
+}
+
+/// Concurrence : la réponse du cloud est écrite une fois par rattachement, et un code court
+/// ne sert qu'une fois, même quand deux réceptions se croisent ; à l'école, deux
+/// applications simultanées ne lient la fiche qu'une fois.
+#[sqlx::test(migrations = false)]
+async fn deux_traitements_en_meme_temps(pool: PgPool) {
+    let l = lier(&pool).await;
+    let cloud = &l.cloud.pool;
+    let ecole = l.m.ctx.ecole_id;
+    // Un premier dépôt rattache la clé à l'école : la descente lui est ensuite propre.
+    sync(&pool).await;
+    for tour in 0..4 {
+        let parent = compte_au_cloud(cloud, &format!("62200010{tour}")).await;
+        let court = comptes::code_de_liaison(cloud, parent)
+            .await
+            .expect("code")
+            .court;
+        let a = tuteur(&pool, &l.m.ctx, &format!("A{tour}")).await;
+        let b = tuteur(&pool, &l.m.ctx, &format!("B{tour}")).await;
+        for t in [a, b] {
+            rattacher_compte(&pool, &l.m.ctx, &demande(FicheCompte::Tuteur(t), &court))
+                .await
+                .expect("rattacher");
+        }
+        // Les lignes montent sans traitement (dépôt direct), puis deux traitements se croisent.
+        let paquet = synchro::preparer_paquet(&pool, ecole.0, synchro::Sens::Montant, 0, 100_000)
+            .await
+            .expect("paquet");
+        recopier_sans_traiter(cloud, ecole, &paquet).await;
+        let (x, y) = tokio::join!(
+            traiter_rattachements(cloud, ecole),
+            traiter_rattachements(cloud, ecole)
+        );
+        assert_eq!(x.expect("x") + y.expect("y"), 2, "tour {tour}");
+        assert_eq!(
+            compter(
+                cloud,
+                &format!(
+                    "SELECT count(*) FROM confirmation_rattachement c
+                       JOIN rattachement_compte r ON r.id = c.rattachement_compte_id
+                      WHERE r.tuteur_id IN ('{}', '{}') AND c.resultat = 'confirme'",
+                    a.0, b.0
+                )
+            )
+            .await,
+            1,
+            "tour {tour}"
+        );
+        let client = ClientCloud::de_la_liaison(&pool).await.expect("client");
+        client.descendre(&pool, 1000).await.expect("descendre");
+        // La descente a déjà appliqué ; deux applications de plus ne changent rien.
+        let (p, q) = tokio::join!(
+            appliquer_confirmations(&pool),
+            appliquer_confirmations(&pool)
+        );
+        assert_eq!(p.expect("p") + q.expect("q"), 0);
+        let lies = compter(
+            &pool,
+            &format!(
+                "SELECT count(*) FROM tuteur WHERE id IN ('{}', '{}') AND utilisateur_id = '{}'",
+                a.0, b.0, parent.0
+            ),
+        )
+        .await;
+        assert_eq!(lies, 1, "tour {tour}");
+        sync(&pool).await;
+    }
+    // Deux applications simultanées à l'école, sur des confirmations fraîches.
+    let parent = compte_au_cloud(cloud, "622000200").await;
+    let court = comptes::code_de_liaison(cloud, parent)
+        .await
+        .expect("code")
+        .court;
+    let t = tuteur(&pool, &l.m.ctx, "Z").await;
+    rattacher_compte(&pool, &l.m.ctx, &demande(FicheCompte::Tuteur(t), &court))
+        .await
+        .expect("rattacher");
+    let client = ClientCloud::de_la_liaison(&pool).await.expect("client");
+    client.monter(&pool, 1000).await.expect("monter");
+    let paquet = preparer_paquet_pour(
+        cloud,
+        ecole,
+        synchro::dernier_recu(&pool, synchro::Partenaire::Cloud)
+            .await
+            .expect("état"),
+        100_000,
+    )
+    .await
+    .expect("paquet");
+    recopier_sans_appliquer(&pool, &paquet).await;
+    let (p, q) = tokio::join!(
+        appliquer_confirmations(&pool),
+        appliquer_confirmations(&pool)
+    );
+    assert_eq!(p.expect("p") + q.expect("q"), 1);
+    assert_eq!(compte_du_tuteur(&pool, t).await, Some(parent.0));
+    l.cloud.fermer().await;
+}
+
+/// Recopie au cloud un paquet d'école sans lancer le traitement des rattachements : les
+/// lignes sont posées comme le ferait la réception, mode réplique compris.
+async fn recopier_sans_traiter(cloud: &PgPool, ecole: EcoleId, paquet: &synchro::Paquet) {
+    poser(cloud, paquet, Some(ecole)).await;
+}
+
+/// Recopie à l'école un paquet du cloud sans appliquer les confirmations.
+async fn recopier_sans_appliquer(pool: &PgPool, paquet: &synchro::Paquet) {
+    poser(pool, paquet, None).await;
+}
+
+async fn poser(base: &PgPool, paquet: &synchro::Paquet, _ecole: Option<EcoleId>) {
+    let mut tx = base.begin().await.expect("tx");
+    sqlx::query("SET LOCAL session_replication_role = replica")
+        .execute(&mut *tx)
+        .await
+        .expect("réplique");
+    for l in &paquet.lignes {
+        let sql = format!(
+            "INSERT INTO \"{t}\" SELECT * FROM jsonb_populate_record(NULL::\"{t}\", $1)
+             ON CONFLICT (id) DO NOTHING",
+            t = l.table
+        );
+        sqlx::query(sqlx::AssertSqlSafe(sql))
+            .bind(&l.colonnes)
+            .execute(&mut *tx)
+            .await
+            .unwrap_or_else(|e| panic!("{} : {e}", l.table));
+    }
+    tx.commit().await.expect("commit");
+}
