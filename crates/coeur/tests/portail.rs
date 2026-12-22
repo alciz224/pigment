@@ -29,9 +29,10 @@ use sqlx::PgPool;
 use time::macros::{date, datetime};
 use uuid::Uuid;
 
-const TOUT: [&str; 4] = [
+const TOUT: [&str; 5] = [
     lecture::ABSENCES,
     lecture::BULLETINS,
+    lecture::DEMANDER,
     lecture::FINANCES,
     lecture::NOTES,
 ];

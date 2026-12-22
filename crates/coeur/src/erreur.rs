@@ -1657,6 +1657,37 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CODE_LIAISON_EN_DOUBLE",
         "Ce code de liaison existe déjà ; en produire un autre.",
     ),
+    // --- Portails, P3 (D78, D-036)
+    exact(
+        "demande_portail_type_coherent",
+        Integrite,
+        "DEMANDE_INCOHERENTE",
+        "Une demande porte ce que son type exige : l'absence, la sanction, le téléphone ou le message.",
+    ),
+    exact(
+        "reponse_demande_refus_motive",
+        Validation,
+        "REPONSE_REQUISE",
+        "Dire au parent pourquoi la demande est refusée.",
+    ),
+    exact(
+        "reponse_demande_application_coherente",
+        Integrite,
+        "APPLICATION_INCOHERENTE",
+        "Seule une demande acceptée s'applique.",
+    ),
+    exact(
+        "reponse_demande_unique",
+        Conflit,
+        "DEMANDE_DEJA_TRAITEE",
+        "Cette demande a déjà sa réponse.",
+    ),
+    exact(
+        "DEMANDE_DEJA_TRAITEE",
+        Metier,
+        "DEMANDE_DEJA_TRAITEE",
+        "Cette demande a déjà été acceptée ou refusée : sa réponse ne change plus.",
+    ),
     // --- Règles par suffixe (conventions de nommage des migrations)
     suffixe(
         "_version_positive",

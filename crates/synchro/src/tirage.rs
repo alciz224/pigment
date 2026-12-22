@@ -117,7 +117,9 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "doublon_potentiel"
         | "fusion_eleve"
         | "rattachement_compte"
-        | "confirmation_rattachement" => Scolarite,
+        | "confirmation_rattachement"
+        | "demande_portail"
+        | "reponse_demande" => Scolarite,
         "evaluation" => Evaluation,
         "note" => Note,
         "bulletin" | "bulletin_ligne" | "distinction" | "decision_fin_annee" => Resultats,

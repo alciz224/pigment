@@ -76,6 +76,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     sait de quelle école elle est qu'après lui. (E-079)
 52. Le type d'un champ de vue se lit dans la migration (`smallint` → `i16`) ; un libellé
     attendu par un test se lit dans le référentiel, pas dans le nom d'une variable. (E-080)
+53. Un test de concurrence se répète (au moins 5 tours) et sa contre-épreuve se fait
+    toujours : un seul tour peut passer sans la course. Une nouvelle permission du portail
+    entre dans la liste `PORTAIL`. (E-081)
 
 ## Journal
 
@@ -600,4 +603,16 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   code court du monde de test (« T1 ») n'est pas le libellé du référentiel.
 - Corrections : `Option<i16>` ; `btree_map::Entry` ; libellé lu dans le référentiel.
 - Parade : règle 52.
+
+### E-081 · 2026-12-22 · Test, clippy · Droit filtré, test de course joué une fois (P3)
+- Symptômes : toutes les demandes refusées `INTERDIT` ; clippy `unwrap_used` sur
+  `unwrap_err()` ; un code `INTEGRITE` attendu sous son nom de contrainte ; la contre-épreuve
+  des verrous **passait** ; puis le test répété butait sur `TROP_DE_DEMANDES`.
+- Causes : la liste des droits du portail (P2) ne gardait que les lectures ; une erreur
+  d'intégrité rend toujours le code `INTEGRITE` (la contrainte est dans l'erreur) ; un test
+  de concurrence joué une seule fois ne rencontre pas la course ; la limite du jour comptait
+  les demandes des tours précédents.
+- Corrections : `portail.demande_envoyer` dans la liste ; `expect_err` ; vérifier la
+  contrainte de l'erreur ; 5 tours ; demandes précédentes datées de la veille.
+- Parade : règle 53.
 

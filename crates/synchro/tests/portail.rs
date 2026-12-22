@@ -827,3 +827,164 @@ async fn le_portail_se_lit_au_cloud(pool: PgPool) {
     assert!(n.a_jour_au.expect("date") > a_jour);
     l.cloud.fermer().await;
 }
+
+/// P3 de bout en bout : la mère envoie au cloud ; la demande descend à l'école seule ;
+/// l'école accepte en justifiant l'absence ; la réponse et l'absence justifiée remontent.
+/// Retrait au cloud pendant que l'école, hors ligne, accepte : la réponse l'emporte.
+#[sqlx::test(migrations = false)]
+async fn une_demande_fait_l_aller_retour(pool: PgPool) {
+    use coeur::assiduite::appel::{DemandeAppel, LigneAppel, Quand, faire_l_appel};
+    use coeur::portail::demandes::{
+        Decision, NouvelleDemande, Objet, demandes_envoyees, demandes_recues, envoyer_demande,
+        retirer_demande, traiter_demande,
+    };
+    use domaine::enums::{DemiJournee, TypeAbsence};
+    use domaine::id::AbsenceId;
+    use domaine::portail::EtatDemande;
+    let l = lier(&pool).await;
+    let cloud = &l.cloud.pool;
+    let ctx = &l.m.ctx;
+    let bah = l.m.eleves[0];
+    faire_l_appel(
+        &pool,
+        ctx,
+        Quand::Appareil {
+            fait_le: time::macros::datetime!(2026-11-02 08:00 UTC),
+            ecart_secondes: None,
+        },
+        &DemandeAppel {
+            classe: l.m.cm2a,
+            demi_journee: DemiJournee::Matin,
+            attribution: None,
+            moment: None,
+            manquants: vec![LigneAppel {
+                inscription: bah,
+                genre: TypeAbsence::Absence,
+                minutes_retard: None,
+                heure_depart: None,
+                commentaire: None,
+            }],
+        },
+    )
+    .await
+    .expect("appel");
+    let absence: Uuid = sqlx::query_scalar("SELECT id FROM absence WHERE inscription_id = $1")
+        .bind(bah.0)
+        .fetch_one(&pool)
+        .await
+        .expect("absence");
+    let mere = compte_au_cloud(cloud, "622000601").await;
+    let qr = comptes::code_de_liaison(cloud, mere)
+        .await
+        .expect("code")
+        .qr;
+    let t: Uuid = sqlx::query_scalar("SELECT tuteur_id FROM tutelle WHERE inscription_id = $1")
+        .bind(bah.0)
+        .fetch_one(&pool)
+        .await
+        .expect("tutelle");
+    sync(&pool).await;
+    rattacher_compte(&pool, ctx, &demande(FicheCompte::Tuteur(TuteurId(t)), &qr))
+        .await
+        .expect("rattacher");
+    sync(&pool).await;
+    sync(&pool).await;
+
+    // Au cloud, la mère envoie deux demandes.
+    let j = envoyer_demande(
+        cloud,
+        mere,
+        &NouvelleDemande {
+            inscription: bah,
+            objet: Objet::JustificationAbsence {
+                absence: AbsenceId(absence),
+                motif: Some("MALADIE".into()),
+            },
+            contenu: "Fièvre.".into(),
+        },
+    )
+    .await
+    .expect("justification");
+    let m = envoyer_demande(
+        cloud,
+        mere,
+        &NouvelleDemande {
+            inscription: bah,
+            objet: Objet::Message,
+            contenu: "Merci de me rappeler.".into(),
+        },
+    )
+    .await
+    .expect("message");
+    assert_eq!(
+        compter(&pool, "SELECT count(*) FROM demande_portail").await,
+        0
+    );
+    sync(&pool).await;
+    assert_eq!(
+        demandes_recues(&pool, ctx, false)
+            .await
+            .expect("reçues")
+            .len(),
+        2
+    );
+    // Une autre école ne reçoit rien.
+    let autre = preparer_paquet_pour(cloud, EcoleId(Uuid::now_v7()), 0, 100_000)
+        .await
+        .expect("paquet");
+    assert!(autre.lignes.iter().all(|x| x.table != "demande_portail"));
+
+    // L'école, hors ligne, accepte les deux ; au même moment la mère retire le message.
+    let oui = Decision {
+        accepter: true,
+        reponse: Some("C'est noté.".into()),
+        appliquer: true,
+    };
+    traiter_demande(&pool, ctx, j.id, &oui)
+        .await
+        .expect("justification");
+    let oui_simple = Decision {
+        appliquer: false,
+        ..oui
+    };
+    traiter_demande(&pool, ctx, m.id, &oui_simple)
+        .await
+        .expect("message");
+    retirer_demande(cloud, mere, m.id)
+        .await
+        .expect("retrait au cloud");
+
+    sync(&pool).await;
+    let vues = demandes_envoyees(cloud, mere, bah)
+        .await
+        .expect("vues")
+        .demandes;
+    let etat = |id| vues.iter().find(|d| d.id == id).expect("demande").etat;
+    assert_eq!(etat(j.id), EtatDemande::Acceptee);
+    assert_eq!(
+        etat(m.id),
+        EtatDemande::Acceptee,
+        "la réponse l'emporte sur le retrait"
+    );
+    let au_cloud: String = sqlx::query_scalar("SELECT statut FROM absence WHERE id = $1")
+        .bind(absence)
+        .fetch_one(cloud)
+        .await
+        .expect("absence");
+    assert_eq!(au_cloud, "justifiee");
+    sync(&pool).await;
+    let retiree: Option<time::OffsetDateTime> =
+        sqlx::query_scalar("SELECT retiree_le FROM demande_portail WHERE id = $1")
+            .bind(m.id.0)
+            .fetch_one(&pool)
+            .await
+            .expect("demande");
+    assert!(retiree.is_some(), "le retrait est descendu");
+    assert!(
+        demandes_recues(&pool, ctx, false)
+            .await
+            .expect("reçues")
+            .is_empty()
+    );
+    l.cloud.fermer().await;
+}

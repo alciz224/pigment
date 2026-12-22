@@ -29,7 +29,8 @@ pub const NOTES: &str = "portail.notes_consulter";
 pub const BULLETINS: &str = "portail.bulletins_consulter";
 pub const ABSENCES: &str = "portail.absences_consulter";
 pub const FINANCES: &str = "portail.finances_consulter";
-const PORTAIL: [&str; 4] = [NOTES, BULLETINS, ABSENCES, FINANCES];
+pub const DEMANDER: &str = "portail.demande_envoyer";
+const PORTAIL: [&str; 5] = [NOTES, BULLETINS, ABSENCES, FINANCES, DEMANDER];
 
 /// Comment la personne voit cette inscription.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
@@ -51,24 +52,27 @@ pub struct InscriptionVisible {
     pub niveau: String,
     pub classe: Option<String>,
     pub lien: Lien,
-    /// Les lectures permises dans cette école (`portail.*`).
+    /// Ce que le portail permet dans cette école (`portail.*`, demandes comprises).
     pub lectures: Vec<String>,
     /// D77 : la dernière réception de l'école par le cloud.
     pub a_jour_au: Option<OffsetDateTime>,
 }
 
 /// Les droits d'une personne sur une inscription.
-struct Acces {
-    ecole: EcoleId,
-    inscription: Uuid,
-    eleve: Uuid,
-    annee: Uuid,
-    fin_annee: Date,
-    lien: Lien,
-    a_jour_au: Option<OffsetDateTime>,
+pub(crate) struct Acces {
+    pub ecole: EcoleId,
+    pub inscription: Uuid,
+    pub eleve: Uuid,
+    pub annee: Uuid,
+    pub fin_annee: Date,
+    pub lien: Lien,
+    pub a_jour_au: Option<OffsetDateTime>,
 }
 
-async fn compte_actif(cx: &mut PgConnection, utilisateur: UtilisateurId) -> Result<(), Erreur> {
+pub(crate) async fn compte_actif(
+    cx: &mut PgConnection,
+    utilisateur: UtilisateurId,
+) -> Result<(), Erreur> {
     let actif = sqlx::query_scalar!(
         "SELECT actif FROM utilisateur WHERE id = $1 AND deleted_at IS NULL",
         utilisateur.0
@@ -104,7 +108,7 @@ async fn lectures(
     Ok(p)
 }
 
-async fn a_jour_au(
+pub(crate) async fn a_jour_au(
     cx: &mut PgConnection,
     ecole: EcoleId,
 ) -> Result<Option<OffsetDateTime>, Erreur> {
@@ -118,7 +122,7 @@ async fn a_jour_au(
 }
 
 /// D79 : sans lien, la réponse est la même que pour une inscription qui n'existe pas.
-async fn acces(
+pub(crate) async fn acces(
     cx: &mut PgConnection,
     utilisateur: UtilisateurId,
     inscription: InscriptionId,
@@ -171,7 +175,7 @@ async fn acces(
 
 /// Les inscriptions de l'élève dans l'école pour l'année : la chaîne d'un changement de
 /// classe (D63) se lit en entier.
-async fn chaine(cx: &mut PgConnection, a: &Acces) -> Result<Vec<Uuid>, Erreur> {
+pub(crate) async fn chaine(cx: &mut PgConnection, a: &Acces) -> Result<Vec<Uuid>, Erreur> {
     Ok(sqlx::query_scalar!(
         "SELECT id FROM inscription
           WHERE eleve_id = $1 AND ecole_id = $2 AND annee_scolaire_id = $3

@@ -1,10 +1,11 @@
 //! Comptes des portails : forme du code de liaison et règles du rattachement (D77, D84 ;
 //! D-034 ; SERVICES.md « Sous-étape P1 »). La signature elle-même est dans `coeur::securite`.
 
-use time::{Duration, OffsetDateTime};
+use time::{Date, Duration, OffsetDateTime};
 use uuid::Uuid;
 
 use crate::connexion::{ALPHABET_CODE_ACTIVATION, normaliser_code_activation};
+use crate::enums::{StatutReponse, TypeDemande};
 use crate::scolarite::RefusScolarite;
 
 /// Préfixe et version du QR de liaison.
@@ -158,6 +159,120 @@ pub fn verifier_rattachement(
     Ok(())
 }
 
+// --- P3 : demandes du portail (D78) --------------------------------------------------------------
+
+/// **[HYPOTHÈSE]** Au plus 10 demandes par compte en 24 heures : assez pour une famille,
+/// trop peu pour inonder le secrétariat.
+pub const DEMANDES_PAR_JOUR: i64 = 10;
+pub const LONGUEUR_DEMANDE: usize = 2000;
+
+/// Ce que le parent voit de sa demande.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EtatDemande {
+    Envoyee,
+    PriseEnCharge,
+    Acceptee,
+    Refusee,
+    Retiree,
+}
+
+/// La réponse définitive l'emporte sur un retrait arrivé en même temps (l'école a traité
+/// hors ligne pendant que le parent retirait) ; sinon le retrait, puis la prise en charge.
+pub fn etat_demande(reponse: Option<StatutReponse>, retiree: bool) -> EtatDemande {
+    match (reponse, retiree) {
+        (Some(StatutReponse::Acceptee), _) => EtatDemande::Acceptee,
+        (Some(StatutReponse::Refusee), _) => EtatDemande::Refusee,
+        (_, true) => EtatDemande::Retiree,
+        (Some(StatutReponse::PriseEnCharge), false) => EtatDemande::PriseEnCharge,
+        (None, false) => EtatDemande::Envoyee,
+    }
+}
+
+/// Le texte d'une demande : espaces retirés, longueur bornée, requis pour un message.
+pub fn verifier_contenu(genre: TypeDemande, contenu: &str) -> Result<String, RefusScolarite> {
+    let texte = contenu.trim();
+    if texte.chars().count() > LONGUEUR_DEMANDE {
+        return Err(RefusScolarite {
+            code: "CONTENU_TROP_LONG",
+            message: format!("Le texte dépasse {LONGUEUR_DEMANDE} caractères."),
+            saisie: true,
+        });
+    }
+    if genre == TypeDemande::Message && texte.is_empty() {
+        return Err(RefusScolarite {
+            code: "MESSAGE_VIDE",
+            message: "Écrire le message à envoyer à l'école.".to_owned(),
+            saisie: true,
+        });
+    }
+    Ok(texte.to_owned())
+}
+
+/// **[AMÉLIORATION]** Une justification envoyée après le délai de l'école est signalée au
+/// secrétariat (elle n'est pas refusée : l'école décide, D51).
+pub fn hors_delai(absence: Date, envoyee: Date, delai_jours: i16) -> bool {
+    (envoyee - absence).whole_days() > i64::from(delai_jours)
+}
+
+/// Le parent retire sa demande tant que l'école ne l'a ni acceptée ni refusée.
+pub fn verifier_retrait(etat: EtatDemande) -> Result<(), RefusScolarite> {
+    match etat {
+        EtatDemande::Envoyee | EtatDemande::PriseEnCharge => Ok(()),
+        EtatDemande::Retiree => Err(refus("DEMANDE_RETIREE", "Cette demande est déjà retirée.")),
+        EtatDemande::Acceptee | EtatDemande::Refusee => Err(refus(
+            "DEMANDE_DEJA_TRAITEE",
+            "L'école a déjà répondu à cette demande : elle ne se retire plus.",
+        )),
+    }
+}
+
+/// Ce que l'école décide. `appliquer` (**[AMÉLIORATION]**) fait le changement dans la même
+/// action, avec les permissions de qui traite : justifier l'absence, changer le téléphone.
+pub fn verifier_decision(
+    genre: TypeDemande,
+    etat: EtatDemande,
+    accepter: bool,
+    reponse: Option<&str>,
+    appliquer: bool,
+) -> Result<(), RefusScolarite> {
+    match etat {
+        EtatDemande::Retiree => {
+            return Err(refus(
+                "DEMANDE_RETIREE",
+                "Le parent a retiré cette demande : il n'y a plus rien à traiter.",
+            ));
+        }
+        EtatDemande::Acceptee | EtatDemande::Refusee => {
+            return Err(refus(
+                "DEMANDE_DEJA_TRAITEE",
+                "Cette demande a déjà été acceptée ou refusée : sa réponse ne change plus.",
+            ));
+        }
+        EtatDemande::Envoyee | EtatDemande::PriseEnCharge => {}
+    }
+    if !accepter && reponse.is_none_or(|r| r.trim().is_empty()) {
+        return Err(RefusScolarite {
+            code: "REPONSE_REQUISE",
+            message: "Dire au parent pourquoi la demande est refusée.".to_owned(),
+            saisie: true,
+        });
+    }
+    if appliquer
+        && (!accepter
+            || !matches!(
+                genre,
+                TypeDemande::JustificationAbsence | TypeDemande::ModificationContact
+            ))
+    {
+        return Err(refus(
+            "APPLICATION_IMPOSSIBLE",
+            "Seule une justification ou un changement de téléphone accepté s'applique.",
+        ));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -237,5 +352,93 @@ mod tests {
             maintenant,
             TOLERANCE_SYNCHRO
         ));
+    }
+
+    #[test]
+    fn demandes_du_portail() {
+        use crate::enums::{StatutReponse as R, TypeDemande as T};
+        assert_eq!(etat_demande(None, false), EtatDemande::Envoyee);
+        assert_eq!(
+            etat_demande(Some(R::PriseEnCharge), false),
+            EtatDemande::PriseEnCharge
+        );
+        assert_eq!(
+            etat_demande(Some(R::PriseEnCharge), true),
+            EtatDemande::Retiree
+        );
+        assert_eq!(etat_demande(Some(R::Acceptee), true), EtatDemande::Acceptee);
+        assert_eq!(etat_demande(Some(R::Refusee), false), EtatDemande::Refusee);
+
+        assert_eq!(
+            verifier_contenu(T::Message, "  Bonjour  ").expect("texte"),
+            "Bonjour"
+        );
+        assert_eq!(
+            verifier_contenu(T::Message, "  ").expect_err("refus").code,
+            "MESSAGE_VIDE"
+        );
+        assert_eq!(
+            verifier_contenu(T::JustificationAbsence, "").expect("vide permis"),
+            ""
+        );
+        let long = "é".repeat(LONGUEUR_DEMANDE + 1);
+        assert_eq!(
+            verifier_contenu(T::Message, &long).expect_err("refus").code,
+            "CONTENU_TROP_LONG"
+        );
+        verifier_contenu(T::Message, &"é".repeat(LONGUEUR_DEMANDE)).expect("à la limite");
+
+        let lundi = time::macros::date!(2026 - 11 - 02);
+        assert!(!hors_delai(lundi, time::macros::date!(2026 - 11 - 05), 3));
+        assert!(hors_delai(lundi, time::macros::date!(2026 - 11 - 06), 3));
+
+        assert!(verifier_retrait(EtatDemande::PriseEnCharge).is_ok());
+        assert_eq!(
+            verifier_retrait(EtatDemande::Acceptee)
+                .expect_err("refus")
+                .code,
+            "DEMANDE_DEJA_TRAITEE"
+        );
+        assert_eq!(
+            verifier_retrait(EtatDemande::Retiree)
+                .expect_err("refus")
+                .code,
+            "DEMANDE_RETIREE"
+        );
+
+        let e = EtatDemande::Envoyee;
+        assert!(verifier_decision(T::Message, e, true, None, false).is_ok());
+        assert_eq!(
+            verifier_decision(T::Message, e, false, Some(" "), false)
+                .expect_err("refus")
+                .code,
+            "REPONSE_REQUISE"
+        );
+        assert!(verifier_decision(T::Message, e, false, Some("Non"), false).is_ok());
+        assert_eq!(
+            verifier_decision(T::Message, e, true, None, true)
+                .expect_err("refus")
+                .code,
+            "APPLICATION_IMPOSSIBLE"
+        );
+        assert_eq!(
+            verifier_decision(T::JustificationAbsence, e, false, Some("Non"), true)
+                .expect_err("refus")
+                .code,
+            "APPLICATION_IMPOSSIBLE"
+        );
+        assert!(verifier_decision(T::ModificationContact, e, true, None, true).is_ok());
+        assert_eq!(
+            verifier_decision(T::Message, EtatDemande::Retiree, true, None, false)
+                .expect_err("refus")
+                .code,
+            "DEMANDE_RETIREE"
+        );
+        assert_eq!(
+            verifier_decision(T::Message, EtatDemande::Refusee, true, None, false)
+                .expect_err("refus")
+                .code,
+            "DEMANDE_DEJA_TRAITEE"
+        );
     }
 }

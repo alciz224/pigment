@@ -1393,3 +1393,26 @@ Chaque lecture rend aussi `a_jour_au` : la dernière réception de l'école par 
 **[HYPOTHÈSE]** Les notes d'une période encore ouverte se voient dès leur saisie (la
 référence ne prévoit pas de publication). Les routes HTTP des portails (sessions des
 parents et élèves) viendront avec P3, qui y ajoute l'envoi des demandes.
+
+### Sous-étape P3 — demandes du portail
+Règles reprises : D78, D79, D51 (délai), D53 (notes à requalifier). Module
+`coeur::portail::demandes`. Tables `demande_portail` (écrite au cloud) et
+`reponse_demande` (écrite à l'école), D-036.
+
+| Service | Où | Permission | Refus (codes) |
+|---|---|---|---|
+| `envoyer_demande` | cloud | `portail.demande_envoyer` du rôle parent, tutelle ouverte au portail | `MESSAGE_VIDE`, `CONTENU_TROP_LONG`, téléphone invalide, `FONCTION_A_VENIR` (recours, T7), `INTROUVABLE` (enfant ou absence d'un autre, D79), `INTERDIT` (élève, permission retirée), `ANNEE_CLOTUREE`, `TROP_DE_DEMANDES`, `ABSENCE_DEJA_JUSTIFIEE`, `DEMANDE_DEJA_ENVOYEE`, `MOTIF_INCONNU` |
+| `retirer_demande` | cloud | l'auteur seul | `INTROUVABLE`, `DEMANDE_RETIREE`, `DEMANDE_DEJA_TRAITEE`, `COMPTE_DESACTIVE` |
+| `demandes_envoyees` | cloud | `portail.demande_envoyer` | les demandes de l'auteur pour cet enfant, état, réponse, « à jour au » |
+| `demandes_recues` | école | `demande_portail.traiter` | la plus ancienne d'abord ; ouvertes, ou toutes |
+| `prendre_en_charge` | école | `demande_portail.traiter` | `DEMANDE_RETIREE`, `DEMANDE_DEJA_TRAITEE` ; sans effet si déjà prise |
+| `traiter_demande` | école | `demande_portail.traiter` (+ `absence.justifier` ou `eleve.gerer` pour appliquer) | `REPONSE_REQUISE`, `APPLICATION_IMPOSSIBLE`, `DEMANDE_RETIREE`, `DEMANDE_DEJA_TRAITEE`, refus de la justification (motif, délai) |
+
+Verrous : au cloud, un verrou par compte (limite du jour) puis par absence (une seule
+justification ouverte) ; à l'école, la demande `FOR UPDATE`, et la base refuse de changer une
+réponse définitive (`DEMANDE_DEJA_TRAITEE`). Une transaction par service ; l'application
+(justification, téléphone) est dans la même transaction que la réponse.
+
+État vu par le parent : `envoyee`, `prise_en_charge`, `acceptee`, `refusee`, `retiree` ;
+une réponse définitive l'emporte sur un retrait croisé.
+

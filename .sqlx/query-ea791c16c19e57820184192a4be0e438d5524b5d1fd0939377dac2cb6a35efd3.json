@@ -1,0 +1,243 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.inscription_id, d.type, d.contenu, d.envoyee_le, d.retiree_le,\n                  d.telephone_propose, a.id AS \"absence?\", a.date AS \"absence_date?\",\n                  a.demi_journee AS \"demi_journee?\", a.statut AS \"absence_statut?\",\n                  m.libelle AS \"motif?\", r.statut AS \"reponse_statut?\", r.reponse,\n                  r.traitee_le AS \"traitee_le?\", coalesce(r.appliquee, false) AS \"appliquee!\",\n                  e.prenom || ' ' || e.nom AS \"eleve!\", u.prenom || ' ' || u.nom AS \"tuteur!\",\n                  u.telephone AS \"telephone?\", y.delai_justification_jours\n             FROM demande_portail d\n             JOIN inscription i ON i.id = d.inscription_id\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN tuteur u ON u.id = d.tuteur_id\n             JOIN annee_scolaire y ON y.id = d.annee_scolaire_id\n             LEFT JOIN absence a ON a.id = d.absence_id\n             LEFT JOIN motif_absence m ON m.id = d.motif_absence_id\n             LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id AND r.deleted_at IS NULL\n            WHERE d.deleted_at IS NULL\n              AND ($1::uuid IS NULL OR d.ecole_id = $1)\n              AND ($2::uuid IS NULL OR d.auteur_id = $2)\n              AND ($3::uuid IS NULL OR d.inscription_id = $3)\n            ORDER BY d.envoyee_le, d.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "contenu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "contenu"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "envoyee_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "envoyee_le"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "retiree_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "retiree_le"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "telephone_propose",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "telephone_propose"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "absence?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "absence_date?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "demi_journee?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "demi_journee"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "absence_statut?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "motif?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "motif_absence",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "reponse_statut?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reponse_demande",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "reponse",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reponse_demande",
+            "name": "reponse"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "traitee_le?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "reponse_demande",
+            "name": "traitee_le"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "appliquee!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 16,
+        "name": "eleve!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 17,
+        "name": "tuteur!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 18,
+        "name": "telephone?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "delai_justification_jours",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "delai_justification_jours"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      null,
+      null,
+      null,
+      true,
+      false
+    ]
+  },
+  "hash": "ea791c16c19e57820184192a4be0e438d5524b5d1fd0939377dac2cb6a35efd3"
+}

@@ -403,6 +403,16 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   du contexte, pour servir au cloud.
 - 2 tests `portail` (cœur), 1 test au cloud, 8 contre-épreuves ; 327 tests réussis.
 
+## Fait (T6 P3 : demandes du portail) — compilé et testé le 2026-12-22
+- D-036 (à valider) : réponse de l'école dans sa propre table (écart signalé à D-034) et
+  ajouts au-delà de la référence (accepter et appliquer, prise en charge, retrait, refus
+  motivé, hors délai signalé, limite du jour, vue de l'école).
+- Migration `commun/20261225090000_portail_demandes.sql` : `demande_portail` (écrite au
+  cloud), `reponse_demande` (écrite à l'école), réponse définitive figée.
+- Cloud : `envoyer_demande`, `retirer_demande`, `demandes_envoyees` ; école :
+  `demandes_recues`, `prendre_en_charge`, `traiter_demande` (justification réutilisée).
+- 3 tests `demandes`, 1 test au cloud, 1 test de domaine, 10 contre-épreuves ; 332 tests.
+
 ## Prochaine tâche
-**T6 P3 — Demandes du portail** (envoi par le parent, traitement par l'école, D-034), puis
-routes HTTP des portails, P4 et P5.
+**Routes HTTP des portails** (connexion du parent et de l'élève au cloud, lectures et
+demandes), puis **T6 P4** (messages) et **P5** (envoi SMS, WhatsApp, e-mail).

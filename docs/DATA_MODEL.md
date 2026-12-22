@@ -1200,3 +1200,14 @@ traitement d'une demande (statut, réponse).
   porte les référentiels, ses confirmations et les comptes qu'elles confirment ; l'école
   refuse une ligne d'école qui n'est pas la sienne.
 
+### Mise en œuvre de P3 (2026-12-22, D-036)
+- `demande_portail` (école + année, **écrite au cloud**) : inscription, tuteur (la fiche par
+  laquelle le parent agit), auteur (sans clé étrangère), type, absence (clé composite),
+  sanction (sans clé, T7), motif proposé, téléphone proposé (format guinéen), contenu
+  (2 000 caractères), envoyée le, retirée le. Cohérence du type en base.
+- `reponse_demande` (école + année, écrite à l'école) : une par demande ; statut
+  `prise_en_charge`, `acceptee`, `refusee` ; réponse (exigée pour un refus) ; appliquée
+  (seulement si acceptée) ; traitée par / le. Une réponse définitive ne change plus
+  (déclencheur).
+- `absence` reçoit l'unicité `(id, ecole_id, annee_scolaire_id)`, cible de la clé composite.
+

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n                     SELECT 1 FROM demande_portail d\n                       LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id\n                                                  AND r.deleted_at IS NULL\n                      WHERE d.absence_id = $1 AND d.deleted_at IS NULL AND d.retiree_le IS NULL\n                        AND (r.statut IS NULL OR r.statut = 'prise_en_charge')) AS \"oui!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oui!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9205a8198a1c2a7a332974f79b814f4cdd80f9af2dbd243e2ae691074ad8120c"
+}

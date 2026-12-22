@@ -1,0 +1,113 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.annee_scolaire_id, d.type, d.absence_id, d.tuteur_id, d.telephone_propose,\n                  m.code AS \"motif?\", d.retiree_le, r.statut AS \"statut?\"\n             FROM demande_portail d\n             LEFT JOIN motif_absence m ON m.id = d.motif_absence_id\n             LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id AND r.deleted_at IS NULL\n            WHERE d.id = $1 AND d.ecole_id = $2 AND d.deleted_at IS NULL\n            FOR UPDATE OF d",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "absence_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "absence_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "tuteur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "tuteur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "telephone_propose",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "telephone_propose"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "motif?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "motif_absence",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "retiree_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "retiree_le"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "statut?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reponse_demande",
+            "name": "statut"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "6b813c1786aab715489b93e2cbbc4492854ec8757759479fc5724738c38e7259"
+}

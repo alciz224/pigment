@@ -316,3 +316,20 @@ enumeration!(
         Detache => "detache",
     }
 );
+
+enumeration!(
+    /// D78 : ce qu'un parent peut demander depuis son portail.
+    TypeDemande, "type de demande", "demande_portail.type" {
+        JustificationAbsence => "justification_absence",
+        ModificationContact => "modification_contact",
+        RecoursSanction => "recours_sanction", Message => "message",
+    }
+);
+
+enumeration!(
+    /// La réponse de l'école : prise en charge (le parent sait qu'elle est lue), puis
+    /// acceptée ou refusée, sans retour.
+    StatutReponse, "statut de la réponse", "reponse_demande.statut" {
+        PriseEnCharge => "prise_en_charge", Acceptee => "acceptee", Refusee => "refusee",
+    }
+);

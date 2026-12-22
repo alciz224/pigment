@@ -61,7 +61,7 @@ pub struct BilanJustification {
 }
 
 /// Le motif national par son code.
-pub(super) async fn motif_par_code(
+pub(crate) async fn motif_par_code(
     cx: &mut PgConnection,
     code: Option<&str>,
 ) -> Result<Option<Uuid>, Erreur> {
@@ -103,6 +103,24 @@ pub async fn justifier(
     rejouer!(async {
         let mut tx = pool.begin().await?;
         let droits = droits::de(&mut tx, ctx).await?;
+        let bilan = justifier_dans(&mut tx, ctx, &droits, absence, Some(version), d).await?;
+        tx.commit().await?;
+        Ok(bilan)
+    })
+    .await
+}
+
+/// Le cœur de [`justifier`], dans la transaction de l'appelant (droits déjà lus) ; sans
+/// version, la version en base est prise (acceptation d'une demande du portail).
+pub(crate) async fn justifier_dans(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    droits: &droits::Droits,
+    absence: AbsenceId,
+    version: Option<i64>,
+    d: &DemandeJustification,
+) -> Result<BilanJustification, Erreur> {
+    {
         droits.exiger("absence.justifier")?;
         let hors_delai = droits.exiger("absence.justifier_hors_delai").is_ok();
         let a = sqlx::query!(
@@ -116,17 +134,17 @@ pub async fn justifier(
         .fetch_optional(&mut *tx)
         .await?
         .ok_or(Erreur::Introuvable { entite: "absence" })?;
-        if a.version != version {
+        if version.is_some_and(|v| v != a.version) {
             return Err(Erreur::modifiee_entre_temps());
         }
-        annee_ouverte(&mut tx, ctx, a.annee_scolaire_id).await?;
+        annee_ouverte(&mut *tx, ctx, a.annee_scolaire_id).await?;
         let delai = sqlx::query_scalar!(
             "SELECT delai_justification_jours FROM annee_scolaire WHERE id = $1",
             a.annee_scolaire_id
         )
         .fetch_one(&mut *tx)
         .await?;
-        let motif = motif_par_code(&mut tx, d.motif.as_deref()).await?;
+        let motif = motif_par_code(&mut *tx, d.motif.as_deref()).await?;
         verifier_justification(Justification {
             actuel: a.statut.parse()?,
             nouveau: d.statut,
@@ -185,17 +203,15 @@ pub async fn justifier(
         let notes_a_requalifier = match mise_en_cause {
             None => Vec::new(),
             Some((actuel, propose)) => {
-                notes_du_jour(&mut tx, a.inscription_id, a.date, actuel, propose).await?
+                notes_du_jour(&mut *tx, a.inscription_id, a.date, actuel, propose).await?
             }
         };
-        tx.commit().await?;
         Ok(BilanJustification {
             version: nouvelle,
             absences: lignes.len() as i32,
             notes_a_requalifier,
         })
-    })
-    .await
+    }
 }
 
 /// Les notes de l'élève (toute sa chaîne d'inscriptions) d'une évaluation de ce jour-là, au

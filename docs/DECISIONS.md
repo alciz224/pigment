@@ -554,6 +554,30 @@ Les applications des téléphones (enseignants, appel, saisie du quotidien) sero
 avec **Flutter**. Elles parlent au serveur d'école par son API (D-026), sans règle métier.
 Le bureau reste à trancher en phase 9 (Tauri recommandé). Rien ne change dans le moteur.
 
+## D-036 · 2026-12-22 · PROPOSÉE (à valider) — demandes du portail : la réponse dans sa propre table ; ajouts au-delà de la référence
+**Écart signalé à D-034** (« l'école ne les modifie pas, sauf le traitement d'une demande ») :
+la réponse de l'école n'est pas écrite dans `demande_portail`, mais dans `reponse_demande`,
+écrite par l'école seule, qui remonte. Raison : la synchronisation recopie une ligne entière ;
+une ligne écrite des deux côtés ferait perdre la réponse ou le retrait. Ainsi chaque ligne a
+un seul auteur (`demande_portail` : le parent au cloud ; `reponse_demande` : l'école).
+Rien ne change pour le parent ni pour l'école.
+
+Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
+1. **Accepter et appliquer** d'un seul geste (justifier l'absence avec le motif proposé et
+   « mot du tuteur » ; mettre le nouveau téléphone sur la fiche), avec les permissions de qui
+   traite (`absence.justifier`, `eleve.gerer`). Sans ce choix, accepter ne change rien (D78).
+2. **Prise en charge** : le parent voit que l'école a lu sa demande.
+3. **Retrait** par le parent tant que l'école n'a pas répondu ; si les deux se croisent
+   hors ligne, la réponse l'emporte.
+4. **Refus motivé** obligatoire (service et base).
+5. **Justification hors délai signalée** au secrétariat (jamais refusée : l'école décide,
+   D51) ; une seule justification ouverte par absence ; absence déjà justifiée refusée.
+6. **Limite** de 10 demandes par compte en 24 heures **[HYPOTHÈSE]** ; textes de 2 000
+   caractères au plus ; année close refusée.
+7. **Vue de l'école** triée de la plus ancienne, avec l'élève, le tuteur, son téléphone
+   actuel et le nombre de jours d'attente.
+8. Le téléphone proposé est vérifié au format guinéen dès l'envoi.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

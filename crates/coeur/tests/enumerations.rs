@@ -77,7 +77,9 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         StatutDerogation,
         CibleRattachement,
         FormeRattachement,
-        StatutRattachement
+        StatutRattachement,
+        TypeDemande,
+        StatutReponse
     );
 }
 

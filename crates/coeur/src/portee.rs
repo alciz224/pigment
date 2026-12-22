@@ -148,11 +148,13 @@ pub const TABLES: &[Table] = &[
     t("cle_plateforme", Nationale, Partout),
     t("rattachement_compte", Ecole, Partout),
     t("confirmation_rattachement", Ecole, Partout),
+    t("demande_portail", EcoleAnnee, Partout),
+    t("reponse_demande", EcoleAnnee, Partout),
 ];
 
 /// Tables d'école **écrites au cloud** (D-006, T18 ; D-034 point 4) : elles descendent vers
 /// leur école et ne montent jamais.
-pub const ECRITES_AU_CLOUD: &[&str] = &["confirmation_rattachement"];
+pub const ECRITES_AU_CLOUD: &[&str] = &["confirmation_rattachement", "demande_portail"];
 
 /// Vrai si la table est écrite au cloud.
 pub fn ecrite_au_cloud(nom: &str) -> bool {
