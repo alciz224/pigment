@@ -794,6 +794,50 @@ Reprend D118, D119, D120 (bulletin), D121, D122 de scolaire-guinee.
    sur le portail est annoncée une fois ; le texte dit le type et la date, jamais le motif
    écrit ni l'incident **[HYPOTHÈSE]** ; annulée, le message se retire.
 
+## D-044 · 2026-12-22 · À VALIDER — modèle des transferts entre écoles (T7, D17, D21, D25, D26, D33)
+Aujourd'hui, un départ « transféré » ferme l'inscription, et l'école d'accueil crée une
+nouvelle fiche : un doublon, que le cloud devra fusionner. Le modèle proposé :
+1. **Exeat** (`transfert`, école d'origine + année, `transfert.gerer`) : émis par l'école
+   d'origine seulement (D26), avec un **code national** imprimé (code de l'école + numéro),
+   la date et un motif ; l'inscription passe à `transfere` à cette date. Annulable tant que
+   l'élève n'est pas reçu ailleurs : l'inscription redevient `inscrit`. Le départ
+   « transféré » actuel passe par lui **[ADAPTATION]**.
+2. **Dossier de transfert** produit par l'origine (fichier pour clé USB, ou servi par le
+   cloud) : la fiche de l'élève (même `id`, matricule national s'il existe, jamais le
+   matricule de l'école), le code, les **notes de l'année** (matière, type, période, date,
+   valeur, barème, statut), ses **bulletins** déjà délivrés, et ses absences et dispenses si
+   l'école l'a choisi (`transmettre_absences_transfert`). **Jamais** les tuteurs, l'argent, la
+   discipline ni les appréciations internes.
+3. **Réception avec dossier**, même hors ligne : l'école d'accueil importe le fichier ; l'élève
+   garde sa fiche (pas de doublon), reçoit le matricule de l'accueil, et ses tuteurs y sont
+   saisis à nouveau (D25). Les notes reçues sont gardées **telles quelles, à part**, dans
+   l'école d'accueil (`note_recue`), au lieu de copier les évaluations, classes et
+   enseignants de l'autre école **[ADAPTATION]** : chaque serveur ne tient que ses données.
+4. **Moyennes** (D33) : pour la période en cours, l'accueil calcule avec **ses**
+   coefficients et pondérations, notes reçues comprises, rangées par matière et par type
+   d'évaluation. Une matière que l'accueil n'enseigne pas est affichée mais ne compte pas
+   **[HYPOTHÈSE]**. Les périodes déjà closes gardent le bulletin de l'origine, lisible dans
+   le parcours.
+5. **Réception par code seul** : l'accueil saisit le code. Avec Internet, son serveur demande
+   le dossier au cloud, qui le fabrique à partir de sa copie de l'origine **sans rien y
+   écrire** (D39). Hors ligne, l'élève est inscrit tout de suite, et le dossier est
+   rattaché à la prochaine connexion.
+6. **« Reçu »** : l'accueil enregistre la réception chez elle ; le cloud en fait un accusé
+   qui descend vers l'origine. Ce qui part vers l'origine se limite à l'accusé : l'origine ne
+   voit rien de l'accueil, pas même sa classe. Si l'origine, hors ligne, annule un exeat
+   déjà reçu, le cloud le signale aux deux écoles au lieu de trancher **[HYPOTHÈSE]**.
+7. **Contrôle du dossier** **[AMÉLIORATION]** : le cloud compare chaque dossier reçu à sa
+   copie de l'origine ; une note modifiée à la main dans le fichier est signalée à l'accueil.
+8. **Entre deux années** **[AMÉLIORATION]** : la référence n'y prévoit pas d'exeat (simple
+   nouvelle inscription). Je propose le même dossier, sans notes : la fiche et la
+   **décision de fin d'année** (admis, redouble, niveau suivant). L'accueil inscrit au bon
+   niveau, sans doublon.
+9. **Parti sans exeat** : un élève absent depuis plus de `delai_abandon_jours` jours de cours
+   est listé pour la direction, qui statue (abandon) ; jamais de changement automatique.
+
+Découpage : **TR1** exeat, dossier, réception avec dossier, notes reçues dans les moyennes ;
+**TR2** code seul par le cloud, accusé, contrôle, entre deux années, partis sans exeat.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)
