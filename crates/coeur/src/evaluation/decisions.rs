@@ -320,7 +320,7 @@ pub async fn preparer_decisions(
 // --- Décider -------------------------------------------------------------------------------
 
 /// Une ligne de la feuille des décisions.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct LigneDecision {
     pub inscription: InscriptionId,
     pub decision: DecisionFinAnnee,
@@ -333,7 +333,7 @@ pub struct LigneDecision {
     pub version: Option<i64>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeDecisions {
     pub classe: ClasseId,
     pub date: Date,

@@ -1,0 +1,570 @@
+//! Les routes du bureau au serveur d'école (D-041) : une frontière mince sur les services du
+//! cœur. Aucune règle ni aucun SQL ici : chaque route lit son corps, reconnaît la session et
+//! appelle **un** service, qui vérifie lui-même les permissions.
+//!
+//! - Le poste du bureau est un appareil inscrit (`type_appareil: poste`) ; la personne se
+//!   connecte par `POST /appareil/session`, puis appelle les routes avec son jeton
+//!   (`Authorization: Bearer …`) et l'heure du poste (`X-Heure-Appareil`, RFC 3339).
+//! - **[ADAPTATION]** Toutes les routes sont des `POST /bureau/<module>/<service>` avec un
+//!   corps JSON, lectures comprises : une seule forme pour toutes, les types JSON sont ceux
+//!   des services (dates, listes, énumérations), rien à encoder dans l'adresse.
+//! - **[AMÉLIORATION]** Un champ inconnu dans le corps, à toute profondeur, est refusé
+//!   (`CORPS_INVALIDE`) : une faute de frappe dans l'application ne passe pas en silence pour
+//!   un champ vide (crate `serde_ignored`, D-041).
+
+use axum::body::Bytes;
+use axum::extract::State;
+use axum::http::HeaderMap;
+use axum::response::{IntoResponse, Response};
+use axum::routing::post;
+use axum::{Json, Router};
+use coeur::contexte::Contexte;
+use coeur::{Erreur, acces as ac, annee as an, assiduite as asd, etablissement as et};
+use coeur::{evaluation as ev, finances as fi, messages as me, portail as po, scolarite as sc};
+use domaine::enums::{StatutAbsence, StatutInscription};
+use domaine::finances::Echeance;
+use domaine::id::*;
+use sqlx::PgPool;
+use time::{Date, OffsetDateTime};
+
+use crate::http::{ErreurHttp, session_de};
+
+fn lire_corps<T: serde::de::DeserializeOwned>(corps: &Bytes) -> Result<T, ErreurHttp> {
+    let texte: &[u8] = if corps.iter().all(u8::is_ascii_whitespace) {
+        b"{}"
+    } else {
+        corps
+    };
+    let invalide = |detail: String| {
+        ErreurHttp(Erreur::validation(
+            "CORPS_INVALIDE",
+            format!("Le corps de la demande ne convient pas : {detail}."),
+        ))
+    };
+    // Tout champ inconnu, à n'importe quelle profondeur, est noté puis refusé.
+    let mut inconnus = Vec::new();
+    let mut lecteur = serde_json::Deserializer::from_slice(texte);
+    let valeur: T = serde_ignored::deserialize(&mut lecteur, |chemin| {
+        inconnus.push(chemin.to_string());
+    })
+    .map_err(|e| invalide(e.to_string()))?;
+    lecteur.end().map_err(|e| invalide(e.to_string()))?;
+    if !inconnus.is_empty() {
+        return Err(invalide(format!("champ inconnu {}", inconnus.join(", "))));
+    }
+    Ok(valeur)
+}
+
+async fn contexte(pool: &PgPool, en_tetes: &HeaderMap) -> Result<Contexte, ErreurHttp> {
+    Ok(session_de(pool, en_tetes).await?.0)
+}
+
+fn aujourd_hui(le: Option<Date>) -> Date {
+    le.unwrap_or_else(|| OffsetDateTime::now_utc().date())
+}
+
+/// Une route : son chemin, le nom du gestionnaire, les champs du corps, l'appel.
+macro_rules! bureau {
+    ($( $chemin:literal => $nom:ident { $($champ:ident : $ty:ty),* $(,)? } |$p:ident, $c:ident, $d:ident| $appel:expr ;)*) => {
+        $(
+            async fn $nom(
+                State($p): State<PgPool>,
+                en_tetes: HeaderMap,
+                corps: Bytes,
+            ) -> Result<Response, ErreurHttp> {
+                #[derive(serde::Deserialize)]
+                struct Corps { $($champ: $ty),* }
+                // La session d'abord : sans elle, on n'apprend rien de la route.
+                let $c = contexte(&$p, &en_tetes).await?;
+                let $d: Corps = lire_corps(&corps)?;
+                let _ = &$d;
+                let r = $appel.await?;
+                Ok(Json(r).into_response())
+            }
+        )*
+
+        /// Les routes du bureau.
+        pub fn routeur_bureau(pool: PgPool) -> Router {
+            Router::new()
+                .route("/bureau/compte/activer", post(activer_compte))
+                $( .route($chemin, post($nom)) )*
+                .with_state(pool)
+        }
+
+        /// Les chemins servis, pour la documentation et les tests.
+        pub const CHEMINS: &[&str] = &["/bureau/compte/activer", $($chemin),*];
+    };
+}
+
+/// Première connexion d'un compte créé par l'école : le code d'activation devient un mot de
+/// passe. Sans session (la personne n'en a pas encore).
+async fn activer_compte(State(pool): State<PgPool>, corps: Bytes) -> Result<Response, ErreurHttp> {
+    #[derive(serde::Deserialize)]
+    struct Corps {
+        identifiant: String,
+        code: String,
+        mot_de_passe: String,
+    }
+    let d: Corps = lire_corps(&corps)?;
+    let id = ac::comptes::activer_compte(&pool, &d.identifiant, &d.code, &d.mot_de_passe).await?;
+    Ok(Json(id).into_response())
+}
+
+async fn rien<T>(v: T) -> Result<T, Erreur> {
+    Ok(v)
+}
+
+bureau! {
+    // --- Accès --------------------------------------------------------------------------
+    "/bureau/moi" => moi {} |p, c, d| ac::lecture::moi(&p, &c);
+    "/bureau/acces/personnel" => personnel {} |p, c, d| ac::lecture::personnel(&p, &c);
+    "/bureau/acces/appareils" => appareils {} |p, c, d| ac::lecture::appareils(&p, &c);
+    "/bureau/acces/affecter" => affecter {
+        utilisateur: UtilisateurId, cible: ac::affectations::CibleAffectation,
+    } |p, c, d| ac::affectations::affecter(&p, &c, d.utilisateur, &d.cible);
+    "/bureau/acces/retirer_affectation" => retirer_affectation {
+        utilisateur: UtilisateurId, cible: ac::affectations::CibleAffectation,
+    } |p, c, d| ac::affectations::retirer_affectation(&p, &c, d.utilisateur, &d.cible);
+    "/bureau/acces/ajuster_permission" => ajuster_permission {
+        role: String, permission: String, accordee: bool,
+    } |p, c, d| ac::affectations::ajuster_permission(&p, &c, &d.role, &d.permission, d.accordee);
+    "/bureau/acces/annuler_ajustement" => annuler_ajustement {
+        role: String, permission: String,
+    } |p, c, d| ac::affectations::annuler_ajustement(&p, &c, &d.role, &d.permission);
+    "/bureau/acces/creer_compte" => creer_compte { demande: ac::comptes::DemandeCompte }
+        |p, c, d| ac::comptes::creer_compte_secours(&p, &c, &d.demande);
+    "/bureau/acces/creer_fonction" => creer_fonction { demande: ac::fonctions::DemandeFonction }
+        |p, c, d| ac::fonctions::creer_fonction(&p, &c, &d.demande);
+    "/bureau/acces/definir_permissions_fonction" => definir_permissions_fonction {
+        code: String, permissions: Vec<String>,
+    } |p, c, d| ac::fonctions::definir_permissions_fonction(&p, &c, &d.code, &d.permissions);
+    "/bureau/acces/desactiver_fonction" => desactiver_fonction { code: String }
+        |p, c, d| ac::fonctions::desactiver_fonction(&p, &c, &d.code);
+    "/bureau/acces/inscrire_appareil" => inscrire_appareil {
+        demande: ac::appareils::DemandeAppareil,
+    } |p, c, d| crate::appareil::inscrire_appareil(&p, &c, &d.demande);
+    "/bureau/acces/nouvelle_cle_appareil" => nouvelle_cle_appareil { code: String }
+        |p, c, d| crate::appareil::nouvelle_cle_appareil(&p, &c, &d.code);
+    "/bureau/acces/revoquer_appareil" => revoquer_appareil { code: String }
+        |p, c, d| ac::appareils::revoquer_appareil(&p, &c, &d.code);
+
+    // --- Établissement ------------------------------------------------------------------
+    "/bureau/etablissement/salles" => salles {} |p, c, d| et::lecture::salles(&p, &c);
+    "/bureau/etablissement/enseignants" => enseignants {} |p, c, d| et::lecture::enseignants(&p, &c);
+    "/bureau/etablissement/situer_ecole" => situer_ecole { localite: Option<String>, version: i64 }
+        |p, c, d| et::structure::situer_ecole(&p, &c, d.localite.as_deref(), d.version);
+    "/bureau/etablissement/ajouter_cycles" => ajouter_cycles { codes: Vec<String> }
+        |p, c, d| et::structure::ajouter_cycles(&p, &c, &d.codes);
+    "/bureau/etablissement/creer_salle" => creer_salle { demande: et::structure::DemandeSalle }
+        |p, c, d| et::structure::creer_salle(&p, &c, &d.demande);
+    "/bureau/etablissement/modifier_salle" => modifier_salle {
+        salle: SalleId, version: i64, demande: et::structure::DemandeSalle,
+    } |p, c, d| et::structure::modifier_salle(&p, &c, d.salle, d.version, &d.demande);
+    "/bureau/etablissement/creer_enseignant" => creer_enseignant {
+        demande: et::structure::DemandeEnseignant,
+    } |p, c, d| et::structure::creer_enseignant(&p, &c, &d.demande);
+    "/bureau/etablissement/modifier_enseignant" => modifier_enseignant {
+        enseignant: EnseignantId, version: i64, demande: et::structure::DemandeEnseignant,
+    } |p, c, d| et::structure::modifier_enseignant(&p, &c, d.enseignant, d.version, &d.demande);
+    "/bureau/etablissement/retirer_enseignant" => retirer_enseignant {
+        enseignant: EnseignantId, version: i64,
+    } |p, c, d| et::structure::retirer_enseignant(&p, &c, d.enseignant, d.version);
+
+    // --- Année, calendrier, classes, programme -------------------------------------------
+    "/bureau/annee/annees" => annees {} |p, c, d| an::lecture::annees(&p, &c);
+    "/bureau/annee/calendriers" => calendriers { annee: AnneeScolaireId }
+        |p, c, d| an::lecture::calendriers(&p, &c, d.annee);
+    "/bureau/annee/programme" => programme { annee: AnneeScolaireId }
+        |p, c, d| an::lecture::programme(&p, &c, d.annee);
+    "/bureau/annee/classes" => classes { annee: AnneeScolaireId }
+        |p, c, d| an::lecture::classes(&p, &c, d.annee);
+    "/bureau/annee/nom_propose" => nom_propose {
+        niveau: String, serie: Option<String>, section: String,
+    } |p, c, d| an::lecture::nom_propose(&p, &c, &d.niveau, d.serie.as_deref(), &d.section);
+    "/bureau/annee/programme_de_la_classe" => programme_de_la_classe { classe: ClasseId }
+        |p, c, d| an::lecture::programme_de_la_classe_vue(&p, &c, d.classe);
+    "/bureau/annee/ouvrir_annee" => ouvrir_annee { demande: an::DemandeAnnee }
+        |p, c, d| an::ouvrir_annee(&p, &c, &d.demande);
+    "/bureau/annee/parametrer_annee" => parametrer_annee {
+        annee: AnneeScolaireId, version: i64, parametres: an::ParametresAnnee,
+    } |p, c, d| an::parametrer_annee(&p, &c, d.annee, d.version, &d.parametres);
+    "/bureau/annee/demarrer_annee" => demarrer_annee { annee: AnneeScolaireId, version: i64 }
+        |p, c, d| an::demarrer_annee(&p, &c, d.annee, d.version);
+    "/bureau/annee/cloturer_annee" => cloturer_annee { annee: AnneeScolaireId, version: i64 }
+        |p, c, d| an::cloturer_annee(&p, &c, d.annee, d.version);
+    "/bureau/annee/ouvrir_calendrier" => ouvrir_calendrier {
+        annee: AnneeScolaireId, demande: an::calendrier::DemandeCalendrier,
+    } |p, c, d| an::calendrier::ouvrir_calendrier(&p, &c, d.annee, &d.demande);
+    "/bureau/annee/poser_periode" => poser_periode {
+        calendrier: CalendrierId, demande: an::calendrier::DemandePeriode,
+    } |p, c, d| an::calendrier::poser_periode(&p, &c, d.calendrier, &d.demande);
+    "/bureau/annee/creer_classe" => creer_classe {
+        annee: AnneeScolaireId, demande: an::classes::DemandeClasse,
+    } |p, c, d| an::classes::creer_classe(&p, &c, d.annee, &d.demande);
+    "/bureau/annee/modifier_classe" => modifier_classe {
+        classe: ClasseId, version: i64, modification: an::classes::ModificationClasse,
+    } |p, c, d| an::classes::modifier_classe(&p, &c, d.classe, d.version, &d.modification);
+    "/bureau/annee/attribuer" => attribuer {
+        classe: ClasseId, ligne: ProgrammeId, enseignant: EnseignantId,
+    } |p, c, d| an::classes::attribuer(&p, &c, d.classe, d.ligne, d.enseignant);
+    "/bureau/annee/retirer_attribution" => retirer_attribution {
+        attribution: AttributionId, version: i64,
+    } |p, c, d| an::classes::retirer_attribution(&p, &c, d.attribution, d.version);
+    "/bureau/annee/poser_programme" => poser_programme {
+        annee: AnneeScolaireId, demande: an::programme::DemandeProgramme,
+    } |p, c, d| an::programme::poser_programme(&p, &c, d.annee, &d.demande);
+    "/bureau/annee/modifier_programme" => modifier_programme {
+        ligne: ProgrammeId, version: i64, modification: an::programme::ModificationProgramme,
+    } |p, c, d| an::programme::modifier_programme(&p, &c, d.ligne, d.version, &d.modification);
+    "/bureau/annee/retirer_programme" => retirer_programme { ligne: ProgrammeId, version: i64 }
+        |p, c, d| an::programme::retirer_programme(&p, &c, d.ligne, d.version);
+
+    // --- Assiduité ----------------------------------------------------------------------
+    "/bureau/assiduite/faire_l_appel" => faire_l_appel {
+        rattrapage: Option<Date>, demande: asd::appel::DemandeAppel,
+    } |p, c, d| asd::appel::faire_l_appel(
+        &p,
+        &c,
+        d.rattrapage.map_or(asd::appel::Quand::Maintenant, asd::appel::Quand::Rattrapage),
+        &d.demande,
+    );
+    "/bureau/assiduite/accorder_dispense" => accorder_dispense {
+        demande: asd::dispenses::DemandeDispense,
+    } |p, c, d| asd::dispenses::accorder_dispense(&p, &c, &d.demande);
+    "/bureau/assiduite/retirer_dispense" => retirer_dispense { dispense: DispenseId, version: i64 }
+        |p, c, d| asd::dispenses::retirer_dispense(&p, &c, d.dispense, d.version);
+    "/bureau/assiduite/dispenses" => dispenses { inscription: InscriptionId }
+        |p, c, d| asd::dispenses::dispenses_de(&p, &c, d.inscription);
+    "/bureau/assiduite/signaler_absence_enseignant" => signaler_absence_enseignant {
+        enseignant: EnseignantId, demande: asd::enseignants::DemandeAbsenceEnseignant,
+    } |p, c, d| asd::enseignants::signaler_absence_enseignant(&p, &c, d.enseignant, &d.demande);
+    "/bureau/assiduite/trancher_absence_enseignant" => trancher_absence_enseignant {
+        absence: AbsenceEnseignantId, version: i64, statut: StatutAbsence,
+        motif: Option<String>, note: Option<String>,
+    } |p, c, d| asd::enseignants::trancher_absence_enseignant(
+        &p, &c, d.absence, d.version, d.statut, d.motif.as_deref(), d.note.clone(),
+    );
+    "/bureau/assiduite/absences_des_enseignants" => absences_des_enseignants {
+        annee: AnneeScolaireId, enseignant: Option<EnseignantId>,
+    } |p, c, d| asd::enseignants::absences_des_enseignants(&p, &c, d.annee, d.enseignant);
+    "/bureau/assiduite/justifier" => justifier {
+        absence: AbsenceId, version: i64, demande: asd::justification::DemandeJustification,
+    } |p, c, d| asd::justification::justifier(&p, &c, d.absence, d.version, &d.demande);
+    "/bureau/assiduite/signaler_depart" => signaler_depart {
+        demande: asd::justification::DemandeDepart,
+    } |p, c, d| asd::justification::signaler_depart(
+        &p, &c, asd::appel::Quand::Maintenant, &d.demande,
+    );
+    "/bureau/assiduite/appel_du_jour" => appel_du_jour { classe: ClasseId, date: Option<Date> }
+        |p, c, d| asd::lecture::appel_du_jour(&p, &c, d.classe, aujourd_hui(d.date));
+    "/bureau/assiduite/classes_sans_appel" => classes_sans_appel {
+        annee: AnneeScolaireId, date: Option<Date>,
+    } |p, c, d| asd::lecture::classes_sans_appel(&p, &c, d.annee, aujourd_hui(d.date));
+    "/bureau/assiduite/compteurs_eleve" => compteurs_eleve {
+        inscription: InscriptionId, du: Date, au: Date,
+    } |p, c, d| asd::lecture::compteurs_eleve(&p, &c, d.inscription, d.du, d.au);
+    "/bureau/assiduite/eleves_au_dessus_du_seuil" => eleves_au_dessus_du_seuil {
+        annee: AnneeScolaireId, du: Date, au: Date,
+    } |p, c, d| asd::lecture::eleves_au_dessus_du_seuil(&p, &c, d.annee, d.du, d.au);
+    "/bureau/assiduite/motifs_absence" => motifs_absence {} |p, c, d| async {
+        let _ = &c;
+        asd::lecture::motifs_absence(&p).await
+    };
+    "/bureau/assiduite/regler_assiduite" => regler_assiduite {
+        annee: AnneeScolaireId, version: i64, reglages: asd::ReglagesAssiduite,
+    } |p, c, d| asd::regler_assiduite(&p, &c, d.annee, d.version, &d.reglages);
+    "/bureau/assiduite/declarer_jour_sans_cours" => declarer_jour_sans_cours {
+        annee: AnneeScolaireId, demande: asd::DemandeJourSansCours,
+    } |p, c, d| asd::declarer_jour_sans_cours(&p, &c, d.annee, &d.demande);
+    "/bureau/assiduite/modifier_jour_sans_cours" => modifier_jour_sans_cours {
+        jour: JourSansCoursId, version: i64, demande: asd::DemandeJourSansCours,
+    } |p, c, d| asd::modifier_jour_sans_cours(&p, &c, d.jour, d.version, &d.demande);
+    "/bureau/assiduite/retirer_jour_sans_cours" => retirer_jour_sans_cours {
+        jour: JourSansCoursId, version: i64,
+    } |p, c, d| asd::retirer_jour_sans_cours(&p, &c, d.jour, d.version);
+
+    // --- Évaluation ---------------------------------------------------------------------
+    "/bureau/evaluation/evaluations" => evaluations {
+        classe: ClasseId, periode: Option<CalendrierPeriodeId>,
+    } |p, c, d| ev::lecture::evaluations(&p, &c, d.classe, d.periode);
+    "/bureau/evaluation/feuille_de_notes" => feuille_de_notes { evaluation: EvaluationId }
+        |p, c, d| ev::lecture::feuille_de_notes(&p, &c, d.evaluation);
+    "/bureau/evaluation/moyennes_provisoires" => moyennes_provisoires {
+        classe: ClasseId, periode: CalendrierPeriodeId,
+    } |p, c, d| ev::lecture::moyennes_provisoires(&p, &c, d.classe, d.periode);
+    "/bureau/evaluation/ponderer" => ponderer { demande: ev::DemandePonderation }
+        |p, c, d| ev::ponderer(&p, &c, &d.demande);
+    "/bureau/evaluation/retirer_ponderation" => retirer_ponderation { ponderation: PonderationId }
+        |p, c, d| ev::retirer_ponderation(&p, &c, d.ponderation);
+    "/bureau/evaluation/creer_evaluation" => creer_evaluation { demande: ev::DemandeEvaluation }
+        |p, c, d| ev::creer_evaluation(&p, &c, &d.demande);
+    "/bureau/evaluation/modifier_evaluation" => modifier_evaluation {
+        evaluation: EvaluationId, version: i64, modification: ev::ModificationEvaluation,
+    } |p, c, d| ev::modifier_evaluation(&p, &c, d.evaluation, d.version, &d.modification);
+    "/bureau/evaluation/supprimer_evaluation" => supprimer_evaluation {
+        evaluation: EvaluationId, version: i64,
+    } |p, c, d| ev::supprimer_evaluation(&p, &c, d.evaluation, d.version);
+    "/bureau/evaluation/saisir_notes" => saisir_notes {
+        evaluation: EvaluationId, lignes: Vec<ev::notes::LigneNote>,
+    } |p, c, d| ev::notes::saisir_notes(&p, &c, d.evaluation, &d.lignes);
+    "/bureau/evaluation/preparer_cloture" => preparer_cloture { periode: CalendrierPeriodeId }
+        |p, c, d| ev::periodes::preparer_cloture(&p, &c, d.periode);
+    "/bureau/evaluation/cloturer_periode" => cloturer_periode {
+        periode: CalendrierPeriodeId, confirmer: bool,
+    } |p, c, d| ev::periodes::cloturer_periode(&p, &c, d.periode, d.confirmer);
+    "/bureau/evaluation/rouvrir_periode" => rouvrir_periode {
+        periode: CalendrierPeriodeId, classe: ClasseId, motif: String,
+    } |p, c, d| ev::periodes::rouvrir_periode(&p, &c, d.periode, d.classe, &d.motif);
+    "/bureau/evaluation/fermer_reouverture" => fermer_reouverture { reouverture: ReouvertureId }
+        |p, c, d| ev::periodes::fermer_reouverture(&p, &c, d.reouverture);
+    "/bureau/evaluation/bulletins" => bulletins { classe: ClasseId, periode: CalendrierPeriodeId }
+        |p, c, d| ev::bulletins::bulletins(&p, &c, d.classe, d.periode);
+    "/bureau/evaluation/bulletin" => bulletin { bulletin: BulletinId }
+        |p, c, d| ev::bulletins::bulletin(&p, &c, d.bulletin);
+    "/bureau/evaluation/reouvertures" => reouvertures { periode: CalendrierPeriodeId }
+        |p, c, d| ev::bulletins::reouvertures(&p, &c, d.periode);
+    "/bureau/evaluation/apprecier_bulletin" => apprecier_bulletin {
+        bulletin: BulletinId, version: i64, texte: String,
+    } |p, c, d| ev::bulletins::apprecier_bulletin(&p, &c, d.bulletin, d.version, &d.texte);
+    "/bureau/evaluation/apprecier_matiere" => apprecier_matiere {
+        ligne: BulletinLigneId, version: i64, texte: String,
+    } |p, c, d| ev::bulletins::apprecier_matiere(&p, &c, d.ligne, d.version, &d.texte);
+    "/bureau/evaluation/accorder_distinction" => accorder_distinction {
+        demande: ev::bulletins::DemandeDistinction,
+    } |p, c, d| ev::bulletins::accorder_distinction(&p, &c, &d.demande);
+    "/bureau/evaluation/retirer_distinction" => retirer_distinction { distinction: DistinctionId }
+        |p, c, d| ev::bulletins::retirer_distinction(&p, &c, d.distinction);
+    "/bureau/evaluation/preparer_decisions" => preparer_decisions { classe: ClasseId }
+        |p, c, d| ev::decisions::preparer_decisions(&p, &c, d.classe);
+    "/bureau/evaluation/decider" => decider { demande: ev::decisions::DemandeDecisions }
+        |p, c, d| ev::decisions::decider(&p, &c, &d.demande);
+
+    // --- Finances -----------------------------------------------------------------------
+    "/bureau/finances/modes_acceptes" => modes_acceptes {} |p, c, d| fi::lecture::modes_acceptes(&p, &c);
+    "/bureau/finances/types_de_frais" => types_de_frais {} |p, c, d| fi::lecture::types_de_frais(&p, &c);
+    "/bureau/finances/tarifs" => tarifs { annee: AnneeScolaireId }
+        |p, c, d| fi::lecture::tarifs(&p, &c, d.annee);
+    "/bureau/finances/accepter_modes" => accepter_modes { codes: Vec<String> }
+        |p, c, d| fi::accepter_modes(&p, &c, &d.codes);
+    "/bureau/finances/declarer_type_frais" => declarer_type_frais { demande: fi::DemandeTypeFrais }
+        |p, c, d| fi::declarer_type_frais(&p, &c, &d.demande);
+    "/bureau/finances/retirer_type_frais" => retirer_type_frais { code: String }
+        |p, c, d| fi::retirer_type_frais(&p, &c, &d.code);
+    "/bureau/finances/poser_tarif" => poser_tarif { demande: fi::DemandeTarif }
+        |p, c, d| fi::poser_tarif(&p, &c, &d.demande);
+    "/bureau/finances/retirer_tarif" => retirer_tarif { tarif: TarifId, version: i64 }
+        |p, c, d| fi::retirer_tarif(&p, &c, d.tarif, d.version);
+    "/bureau/finances/proposer_echeancier" => proposer_echeancier { tarif: TarifId, modele: domaine::finances::Modele }
+        |p, c, d| fi::proposer_echeancier(&p, &c, d.tarif, &d.modele);
+    "/bureau/finances/poser_echeancier" => poser_echeancier {
+        tarif: TarifId, version: i64, echeances: Vec<Echeance>,
+    } |p, c, d| fi::poser_echeancier(&p, &c, d.tarif, d.version, &d.echeances);
+    "/bureau/finances/compte" => compte { inscription: InscriptionId, le: Option<Date> }
+        |p, c, d| fi::compte::compte(&p, &c, d.inscription, aujourd_hui(d.le));
+    "/bureau/finances/frais_manquants" => frais_manquants { annee: AnneeScolaireId }
+        |p, c, d| fi::compte::frais_manquants(&p, &c, d.annee);
+    "/bureau/finances/fratries" => fratries { annee: AnneeScolaireId }
+        |p, c, d| fi::compte::fratries(&p, &c, d.annee);
+    "/bureau/finances/types_de_reduction" => types_de_reduction {}
+        |p, c, d| fi::compte::types_de_reduction(&p, &c);
+    "/bureau/finances/rattraper_frais" => rattraper_frais { annee: AnneeScolaireId }
+        |p, c, d| fi::eleves::rattraper_frais(&p, &c, d.annee);
+    "/bureau/finances/souscrire" => souscrire { demande: fi::eleves::DemandeSouscription }
+        |p, c, d| fi::eleves::souscrire(&p, &c, &d.demande);
+    "/bureau/finances/annuler_frais" => annuler_frais { frais: FraisId, version: i64, motif: String }
+        |p, c, d| fi::eleves::annuler_frais(&p, &c, d.frais, d.version, &d.motif);
+    "/bureau/finances/poser_echeancier_eleve" => poser_echeancier_eleve {
+        frais: FraisId, version: i64, echeances: Vec<Echeance>,
+    } |p, c, d| fi::eleves::poser_echeancier_eleve(&p, &c, d.frais, d.version, &d.echeances);
+    "/bureau/finances/declarer_type_reduction" => declarer_type_reduction {
+        demande: fi::eleves::DemandeTypeReduction,
+    } |p, c, d| fi::eleves::declarer_type_reduction(&p, &c, &d.demande);
+    "/bureau/finances/retirer_type_reduction" => retirer_type_reduction { code: String }
+        |p, c, d| fi::eleves::retirer_type_reduction(&p, &c, &d.code);
+    "/bureau/finances/accorder_reduction" => accorder_reduction {
+        demande: fi::eleves::DemandeReduction,
+    } |p, c, d| fi::eleves::accorder_reduction(&p, &c, &d.demande);
+    "/bureau/finances/annuler_reduction" => annuler_reduction {
+        reduction: ReductionId, version: i64, motif: String,
+    } |p, c, d| fi::eleves::annuler_reduction(&p, &c, d.reduction, d.version, &d.motif);
+    "/bureau/finances/encaisser" => encaisser { demande: fi::caisse::DemandePaiement }
+        |p, c, d| fi::caisse::encaisser(&p, &c, &d.demande);
+    "/bureau/finances/repartition_proposee" => repartition_proposee {
+        inscriptions: Vec<InscriptionId>, montant: i64,
+    } |p, c, d| fi::caisse::repartition_proposee(&p, &c, &d.inscriptions, d.montant);
+    "/bureau/finances/annuler_paiement" => annuler_paiement {
+        paiement: PaiementId, version: i64, motif: String,
+    } |p, c, d| fi::caisse::annuler_paiement(&p, &c, d.paiement, d.version, &d.motif);
+    "/bureau/finances/recu" => recu { paiement: PaiementId }
+        |p, c, d| fi::caisse::recu(&p, &c, d.paiement);
+    "/bureau/finances/imprimer_recu" => imprimer_recu { paiement: PaiementId }
+        |p, c, d| fi::caisse::imprimer_recu(&p, &c, d.paiement);
+    "/bureau/finances/paiements" => paiements { annee: AnneeScolaireId, du: Date, au: Date }
+        |p, c, d| fi::caisse::paiements(&p, &c, d.annee, d.du, d.au);
+    "/bureau/finances/caisse_du_jour" => caisse_du_jour { annee: AnneeScolaireId, jour: Option<Date> }
+        |p, c, d| fi::caisse::caisse_du_jour(&p, &c, d.annee, aujourd_hui(d.jour));
+    "/bureau/finances/arreter_caisse" => arreter_caisse {
+        annee: AnneeScolaireId, jour: Date, especes_comptees: i64, commentaire: Option<String>,
+    } |p, c, d| fi::caisse::arreter_caisse(
+        &p, &c, d.annee, d.jour, d.especes_comptees, d.commentaire.as_deref(),
+    );
+    "/bureau/finances/valider_arrete" => valider_arrete { arrete: ArreteId, version: i64 }
+        |p, c, d| fi::caisse::valider_arrete(&p, &c, d.arrete, d.version);
+    "/bureau/finances/arretes" => arretes { annee: AnneeScolaireId }
+        |p, c, d| fi::caisse::arretes(&p, &c, d.annee);
+    "/bureau/finances/poser_politique" => poser_politique { demande: fi::impayes::DemandePolitique }
+        |p, c, d| fi::impayes::poser_politique(&p, &c, &d.demande);
+    "/bureau/finances/retirer_politique" => retirer_politique { politique: PolitiqueId, version: i64 }
+        |p, c, d| fi::impayes::retirer_politique(&p, &c, d.politique, d.version);
+    "/bureau/finances/politiques" => politiques { annee: AnneeScolaireId }
+        |p, c, d| fi::impayes::politiques(&p, &c, d.annee);
+    "/bureau/finances/accorder_derogation" => accorder_derogation {
+        demande: fi::impayes::DemandeDerogation,
+    } |p, c, d| fi::impayes::accorder_derogation(&p, &c, &d.demande);
+    "/bureau/finances/retirer_derogation" => retirer_derogation {
+        derogation: DerogationId, version: i64,
+    } |p, c, d| fi::impayes::retirer_derogation(&p, &c, d.derogation, d.version);
+    "/bureau/finances/derogations" => derogations { inscription: InscriptionId }
+        |p, c, d| fi::impayes::derogations(&p, &c, d.inscription);
+    "/bureau/finances/impayes" => impayes { annee: AnneeScolaireId, le: Option<Date> }
+        |p, c, d| fi::impayes::impayes(&p, &c, d.annee, aujourd_hui(d.le));
+    "/bureau/finances/delivrance_autorisee" => delivrance_autorisee {
+        inscription: InscriptionId, le: Option<Date>,
+    } |p, c, d| fi::impayes::delivrance_autorisee(&p, &c, d.inscription, aujourd_hui(d.le));
+
+    // --- Messages -----------------------------------------------------------------------
+    "/bureau/messages/boite" => boite {} |p, c, d| me::boites::boite_personnel(&p, &c);
+    "/bureau/messages/lire" => lire_message { destinataire: DestinataireMessageId }
+        |p, c, d| me::boites::lire_message_personnel(&p, &c, d.destinataire);
+    "/bureau/messages/ecrire" => ecrire_message { message: me::ecriture::NouveauMessage }
+        |p, c, d| me::ecriture::ecrire_message(&p, &c, &d.message);
+    "/bureau/messages/apercu" => apercu_message { message: me::ecriture::NouveauMessage }
+        |p, c, d| me::ecriture::apercu_message(&p, &c, &d.message);
+    "/bureau/messages/annuler" => annuler_message { message: MessageId, version: i64 }
+        |p, c, d| me::ecriture::annuler_message(&p, &c, d.message, d.version);
+    "/bureau/messages/ecrits" => messages_ecrits { annee: AnneeScolaireId }
+        |p, c, d| me::ecriture::messages_ecrits(&p, &c, d.annee);
+    "/bureau/messages/suivi_envois" => suivi_envois { message: MessageId }
+        |p, c, d| me::envois::suivi_envois(&p, &c, d.message);
+    "/bureau/messages/credits" => credits {} |p, c, d| me::envois::credits(&p, &c);
+    "/bureau/messages/canaux" => canaux {} |p, c, d| me::reglages::canaux(&p, &c);
+    "/bureau/messages/regler_canal" => regler_canal { reglage: me::reglages::ReglageCanal }
+        |p, c, d| me::reglages::regler_canal(&p, &c, &d.reglage);
+    "/bureau/messages/silence" => silence {} |p, c, d| me::reglages::silence(&p, &c);
+    "/bureau/messages/regler_silence" => regler_silence { silence: domaine::messages::Silence }
+        |p, c, d| me::reglages::regler_silence(&p, &c, d.silence);
+    "/bureau/messages/modeles" => modeles {} |p, c, d| me::reglages::modeles(&p, &c);
+    "/bureau/messages/creer_modele" => creer_modele { fiche: me::reglages::FicheModele }
+        |p, c, d| me::reglages::creer_modele(&p, &c, &d.fiche);
+    "/bureau/messages/modifier_modele" => modifier_modele {
+        modele: ModeleMessageId, version: i64, fiche: me::reglages::FicheModele,
+    } |p, c, d| me::reglages::modifier_modele(&p, &c, d.modele, d.version, &d.fiche);
+    "/bureau/messages/modifier_coordonnees" => modifier_coordonnees {
+        tuteur: TuteurId, version: i64, coordonnees: me::reglages::Coordonnees,
+    } |p, c, d| me::reglages::modifier_coordonnees(&p, &c, d.tuteur, d.version, &d.coordonnees);
+    "/bureau/messages/propositions" => propositions {} |p, c, d| {
+        let _ = (&p, &c);
+        rien(me::regles::propositions())
+    };
+    "/bureau/messages/regles" => regles { annee: AnneeScolaireId }
+        |p, c, d| me::regles::regles(&p, &c, d.annee);
+    "/bureau/messages/regler_notification" => regler_notification {
+        reglage: me::regles::ReglageNotification,
+    } |p, c, d| me::regles::regler_notification(&p, &c, &d.reglage);
+    "/bureau/messages/reconduire_regles" => reconduire_regles {
+        de: AnneeScolaireId, vers: AnneeScolaireId,
+    } |p, c, d| me::regles::reconduire_regles(&p, &c, d.de, d.vers);
+
+    // --- Portail : demandes et comptes des familles -------------------------------------
+    "/bureau/portail/demandes_recues" => demandes_recues { toutes: Option<bool> }
+        |p, c, d| po::demandes::demandes_recues(&p, &c, d.toutes.unwrap_or(false));
+    "/bureau/portail/prendre_en_charge" => prendre_en_charge { demande: DemandePortailId }
+        |p, c, d| po::demandes::prendre_en_charge(&p, &c, d.demande);
+    "/bureau/portail/traiter_demande" => traiter_demande {
+        demande: DemandePortailId, decision: po::demandes::Decision,
+    } |p, c, d| po::demandes::traiter_demande(&p, &c, d.demande, &d.decision);
+    "/bureau/portail/rattachements" => rattachements {}
+        |p, c, d| po::rattachement::rattachements(&p, &c);
+    "/bureau/portail/rattacher_compte" => rattacher_compte {
+        demande: po::rattachement::DemandeRattachement,
+    } |p, c, d| po::rattachement::rattacher_compte(&p, &c, &d.demande);
+    "/bureau/portail/detacher_compte" => detacher_compte { fiche: po::rattachement::FicheCompte }
+        |p, c, d| po::rattachement::detacher_compte(&p, &c, d.fiche);
+    "/bureau/portail/creer_compte" => creer_compte_portail {
+        fiche: po::rattachement::FicheCompte, nom: String, prenom: String, identifiant: String,
+    } |p, c, d| po::rattachement::creer_compte_portail_secours(
+        &p, &c, d.fiche, &d.nom, &d.prenom, &d.identifiant,
+    );
+
+    // --- Scolarité ----------------------------------------------------------------------
+    "/bureau/scolarite/inscriptions" => inscriptions {
+        annee: AnneeScolaireId, classe: Option<ClasseId>, non_reparties: Option<bool>,
+    } |p, c, d| sc::lecture::inscriptions(&p, &c, d.annee, match (d.classe, d.non_reparties) {
+        (Some(k), _) => sc::lecture::Filtre::Classe(k),
+        (None, Some(true)) => sc::lecture::Filtre::NonReparties,
+        _ => sc::lecture::Filtre::Toutes,
+    });
+    "/bureau/scolarite/rechercher_eleves" => rechercher_eleves { texte: String }
+        |p, c, d| sc::lecture::rechercher_eleves(&p, &c, &d.texte);
+    "/bureau/scolarite/tuteurs" => tuteurs { texte: String }
+        |p, c, d| sc::lecture::tuteurs(&p, &c, &d.texte);
+    "/bureau/scolarite/tutelles" => tutelles { inscription: InscriptionId }
+        |p, c, d| sc::lecture::tutelles(&p, &c, d.inscription);
+    "/bureau/scolarite/inscrire" => inscrire { demande: sc::eleves::DemandeInscription }
+        |p, c, d| sc::eleves::inscrire(&p, &c, &d.demande);
+    "/bureau/scolarite/modifier_eleve" => modifier_eleve {
+        eleve: EleveId, version: i64, etat_civil: sc::eleves::EtatCivil,
+    } |p, c, d| sc::eleves::modifier_eleve(&p, &c, d.eleve, d.version, &d.etat_civil);
+    "/bureau/scolarite/quitter" => quitter {
+        inscription: InscriptionId, motif: StatutInscription, date_sortie: Option<Date>,
+    } |p, c, d| sc::eleves::quitter(&p, &c, d.inscription, d.motif, d.date_sortie);
+    "/bureau/scolarite/changer_de_classe" => changer_de_classe {
+        inscription: InscriptionId, classe: ClasseId, date: Option<Date>,
+    } |p, c, d| sc::changement::changer_de_classe(
+        &p, &c, d.inscription, d.classe, aujourd_hui(d.date),
+    );
+    "/bureau/scolarite/rechercher_doublons" => rechercher_doublons {}
+        |p, c, d| sc::doublons::rechercher_doublons(&p, &c);
+    "/bureau/scolarite/ecarter_doublon" => ecarter_doublon { doublon: DoublonId }
+        |p, c, d| sc::doublons::ecarter_doublon(&p, &c, d.doublon);
+    "/bureau/scolarite/fusionner_eleves" => fusionner_eleves { demande: sc::doublons::DemandeFusion }
+        |p, c, d| sc::doublons::fusionner_eleves(&p, &c, &d.demande);
+    "/bureau/scolarite/controler_import" => controler_import { demande: sc::import::DemandeImport }
+        |p, c, d| sc::import::controler_import(&p, &c, &d.demande);
+    "/bureau/scolarite/importer_eleves" => importer_eleves {
+        demande: sc::import::DemandeImport, date_entree: Option<Date>,
+    } |p, c, d| sc::import::importer_eleves(&p, &c, &d.demande, d.date_entree);
+    "/bureau/scolarite/proposer_reinscriptions" => proposer_reinscriptions { annee: AnneeScolaireId }
+        |p, c, d| sc::reinscription::proposer_reinscriptions(&p, &c, d.annee);
+    "/bureau/scolarite/reinscrire" => reinscrire {
+        annee: AnneeScolaireId, precedentes: Vec<InscriptionId>,
+    } |p, c, d| sc::reinscription::reinscrire(&p, &c, d.annee, &d.precedentes);
+    "/bureau/scolarite/placer" => placer { inscription: InscriptionId, classe: ClasseId }
+        |p, c, d| sc::repartition::placer(&p, &c, d.inscription, d.classe);
+    "/bureau/scolarite/placer_plusieurs" => placer_plusieurs {
+        placements: Vec<(InscriptionId, ClasseId)>,
+    } |p, c, d| sc::repartition::placer_plusieurs(&p, &c, &d.placements);
+    "/bureau/scolarite/retirer_de_la_classe" => retirer_de_la_classe { inscription: InscriptionId }
+        |p, c, d| sc::repartition::retirer_de_la_classe(&p, &c, d.inscription);
+    "/bureau/scolarite/proposer_repartition" => proposer_repartition {
+        demande: sc::repartition::DemandeProposition,
+    } |p, c, d| sc::repartition::proposer_repartition(&p, &c, &d.demande);
+    "/bureau/scolarite/effectifs" => effectifs { annee: AnneeScolaireId }
+        |p, c, d| sc::repartition::effectifs(&p, &c, d.annee);
+    "/bureau/scolarite/creer_tuteur" => creer_tuteur { fiche: sc::tuteurs::FicheTuteur }
+        |p, c, d| sc::tuteurs::creer_tuteur(&p, &c, &d.fiche);
+    "/bureau/scolarite/modifier_tuteur" => modifier_tuteur {
+        tuteur: TuteurId, version: i64, fiche: sc::tuteurs::FicheTuteur,
+    } |p, c, d| sc::tuteurs::modifier_tuteur(&p, &c, d.tuteur, d.version, &d.fiche);
+    "/bureau/scolarite/rattacher_tuteur" => rattacher_tuteur { demande: sc::tuteurs::DemandeTutelle }
+        |p, c, d| sc::tuteurs::rattacher_tuteur(&p, &c, &d.demande);
+    "/bureau/scolarite/designer_contact_principal" => designer_contact_principal {
+        inscription: InscriptionId, tuteur: TuteurId,
+    } |p, c, d| sc::tuteurs::designer_contact_principal(&p, &c, d.inscription, d.tuteur);
+    "/bureau/scolarite/regler_acces_portail" => regler_acces_portail {
+        inscription: InscriptionId, tuteur: TuteurId, acces: bool,
+    } |p, c, d| sc::tuteurs::regler_acces_portail(&p, &c, d.inscription, d.tuteur, d.acces);
+    "/bureau/scolarite/detacher_tuteur" => detacher_tuteur {
+        inscription: InscriptionId, tuteur: TuteurId,
+    } |p, c, d| sc::tuteurs::detacher_tuteur(&p, &c, d.inscription, d.tuteur);
+}

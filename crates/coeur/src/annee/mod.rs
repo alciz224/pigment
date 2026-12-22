@@ -77,7 +77,7 @@ pub(crate) fn inconnu(code_erreur: &'static str, quoi: &str, code: &str) -> Erre
 
 // --- Ouvrir ---------------------------------------------------------------------------
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeAnnee {
     /// Code de l'année du référentiel national, ex. « 2026-2027 ».
     pub annee: String,
@@ -85,7 +85,7 @@ pub struct DemandeAnnee {
     pub date_fin: Date,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize)]
 pub struct AnneeOuverte {
     pub id: AnneeScolaireId,
     /// Lignes de programme reprises de l'année précédente.
@@ -211,7 +211,7 @@ pub async fn ouvrir_annee(
 
 // --- Paramétrer -----------------------------------------------------------------------
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct ParametresAnnee {
     pub date_debut: Date,
     pub date_fin: Date,

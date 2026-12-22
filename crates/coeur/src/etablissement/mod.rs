@@ -21,7 +21,7 @@ pub const CODE_SERVEUR: &str = "SRV";
 /// ne peuvent pas se croiser.
 const VERROU_INSTALLATION: i64 = 7_340_120_002;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeInstallation {
     pub nom_ecole: String,
     pub statut_juridique: StatutJuridique,
@@ -38,7 +38,7 @@ pub struct DemandeInstallation {
     pub directeur_mot_de_passe: Option<String>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct Installation {
     pub ecole_id: EcoleId,
     pub appareil_id: AppareilId,

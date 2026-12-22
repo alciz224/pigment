@@ -1,0 +1,70 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.nom, u.prenom, u.identifiant, e.nom AS ecole\n           FROM utilisateur u, ecole e WHERE u.id = $1 AND e.id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "identifiant",
+        "type_info": {
+          "Custom": {
+            "name": "citext",
+            "kind": "Simple"
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "identifiant"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "ecole",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9c58c56bd288f7c90922e782e68330824f53804c87cfc9c8ca431449898e5923"
+}

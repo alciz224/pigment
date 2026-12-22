@@ -56,6 +56,7 @@ pub const TABLES: &[Table] = &[
     t("liaison_cloud", Locale, EcoleSeulement),
     t("cle_appareil", Locale, EcoleSeulement),
     t("session_appareil", Locale, EcoleSeulement),
+    t("tentative_session", Locale, EcoleSeulement),
     t("etat_appareil", Locale, EcoleSeulement),
     t("geste_marque", Locale, EcoleSeulement),
     t("geste_recu", Locale, EcoleSeulement),

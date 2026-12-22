@@ -13,7 +13,7 @@ use crate::contexte::Contexte;
 use crate::rejouer;
 use crate::transaction::controler_version;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeProgramme {
     /// Code du niveau, ex. « 11E ».
     pub niveau: String,
@@ -87,7 +87,7 @@ pub async fn poser_programme(
     .await
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct ModificationProgramme {
     pub coefficient: String,
     pub heures_semaine: String,

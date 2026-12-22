@@ -166,7 +166,7 @@ pub async fn apprecier_matiere(
 
 // --- Distinctions (D160) -----------------------------------------------------------------
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeDistinction {
     pub inscription: InscriptionId,
     pub periode: CalendrierPeriodeId,

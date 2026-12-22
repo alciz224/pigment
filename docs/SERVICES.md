@@ -1429,6 +1429,36 @@ Avec `Authorization: Bearer <jeton>` : `DELETE /portail/session`, `GET /portail/
 (`{inscription, objet: {type, …}, contenu}`), `DELETE /portail/demandes/{id}`.
 Les erreurs rendent `{code, message}` (D-037 point 8).
 
+### Routes du bureau (serveur d'école, D-041)
+Le poste du bureau est un appareil inscrit (`type = poste`) : `POST /appareil/session`
+(`{cle, identifiant, mot_de_passe}`, en-tête `X-Heure-Appareil`), puis chaque appel avec
+`Authorization: Bearer <jeton>` et `X-Heure-Appareil`. Garde : 5 mots de passe faux en
+15 minutes → `TROP_D_ESSAIS` (429), remis à zéro par une connexion réussie.
+
+Forme : `POST /bureau/<module>/<service>`, corps JSON aux noms des paramètres du service ;
+la réponse est le résultat du service. Une date absente (`le`, `jour`, `date`) vaut
+aujourd'hui. Champ inconnu, à toute profondeur → `CORPS_INVALIDE` (422). Session vérifiée
+avant le corps. Erreurs `{code, message}` : 422 règle, 403 permission, 404, 409 version,
+401 session.
+
+| Module | Routes (le nom du service, sauf mention) |
+|---|---|
+| — | `moi` (compte, école, poste, permissions) ; `compte/activer` sans session (`{identifiant, code, mot_de_passe}`) |
+| `acces` | `personnel`, `appareils`, `affecter`, `retirer_affectation`, `ajuster_permission`, `annuler_ajustement`, `creer_compte` (`creer_compte_secours`), `creer_fonction`, `definir_permissions_fonction`, `desactiver_fonction`, `inscrire_appareil`, `nouvelle_cle_appareil`, `revoquer_appareil` |
+| `etablissement` | `salles`, `enseignants`, `situer_ecole`, `ajouter_cycles`, `creer_salle`, `modifier_salle`, `creer_enseignant`, `modifier_enseignant`, `retirer_enseignant` |
+| `annee` | `annees`, `calendriers`, `programme`, `classes`, `nom_propose` (`{niveau, serie, section}`), `programme_de_la_classe`, `ouvrir_annee`, `parametrer_annee`, `demarrer_annee`, `cloturer_annee`, `ouvrir_calendrier`, `poser_periode`, `creer_classe`, `modifier_classe`, `attribuer`, `retirer_attribution`, `poser_programme`, `modifier_programme`, `retirer_programme` |
+| `assiduite` | `faire_l_appel` (`rattrapage` facultatif = jour passé), `accorder_dispense`, `retirer_dispense`, `dispenses`, `signaler_absence_enseignant`, `trancher_absence_enseignant`, `absences_des_enseignants`, `justifier`, `signaler_depart`, `appel_du_jour`, `classes_sans_appel`, `compteurs_eleve`, `eleves_au_dessus_du_seuil`, `motifs_absence`, `regler_assiduite`, `declarer_jour_sans_cours`, `modifier_jour_sans_cours`, `retirer_jour_sans_cours` |
+| `evaluation` | `evaluations`, `feuille_de_notes`, `moyennes_provisoires`, `ponderer`, `retirer_ponderation`, `creer_evaluation`, `modifier_evaluation`, `supprimer_evaluation`, `saisir_notes`, `preparer_cloture`, `cloturer_periode`, `rouvrir_periode`, `fermer_reouverture`, `bulletins`, `bulletin`, `reouvertures`, `apprecier_bulletin`, `apprecier_matiere`, `accorder_distinction`, `retirer_distinction`, `preparer_decisions`, `decider` |
+| `finances` | `modes_acceptes`, `types_de_frais`, `tarifs`, `accepter_modes`, `declarer_type_frais`, `retirer_type_frais`, `poser_tarif`, `retirer_tarif`, `proposer_echeancier`, `poser_echeancier`, `compte`, `frais_manquants`, `fratries`, `types_de_reduction`, `rattraper_frais`, `souscrire`, `annuler_frais`, `poser_echeancier_eleve`, `declarer_type_reduction`, `retirer_type_reduction`, `accorder_reduction`, `annuler_reduction`, `encaisser`, `repartition_proposee`, `annuler_paiement`, `recu`, `imprimer_recu`, `paiements`, `caisse_du_jour`, `arreter_caisse`, `valider_arrete`, `arretes`, `poser_politique`, `retirer_politique`, `politiques`, `accorder_derogation`, `retirer_derogation`, `derogations`, `impayes`, `delivrance_autorisee` |
+| `messages` | `boite`, `lire`, `ecrire`, `apercu`, `annuler`, `ecrits`, `suivi_envois`, `credits`, `canaux`, `regler_canal`, `silence`, `regler_silence`, `modeles`, `creer_modele`, `modifier_modele`, `modifier_coordonnees`, `propositions`, `regles`, `regler_notification`, `reconduire_regles` |
+| `portail` | `demandes_recues` (`toutes` facultatif), `prendre_en_charge`, `traiter_demande`, `rattachements`, `rattacher_compte`, `detacher_compte`, `creer_compte` (`creer_compte_portail_secours`) |
+| `scolarite` | `inscriptions` (`classe` ou `non_reparties` facultatifs), `rechercher_eleves`, `tuteurs`, `tutelles`, `inscrire`, `modifier_eleve`, `quitter`, `changer_de_classe`, `rechercher_doublons`, `ecarter_doublon`, `fusionner_eleves`, `controler_import`, `importer_eleves`, `proposer_reinscriptions`, `reinscrire`, `placer`, `placer_plusieurs` (`placements: [[inscription, classe]]`), `retirer_de_la_classe`, `proposer_repartition`, `effectifs`, `creer_tuteur`, `modifier_tuteur`, `rattacher_tuteur`, `designer_contact_principal`, `regler_acces_portail`, `detacher_tuteur` |
+
+Commandes du serveur : `serveur-ecole installer <fichier.json>` (première installation,
+code d'activation du directeur s'il n'a pas de mot de passe) et
+`serveur-ecole inscrire-poste <identifiant> <code> <nom>` (mot de passe sur l'entrée
+standard, `appareil.gerer`, affiche la clé du poste une fois).
+
 ### Sous-étape P4a — messages écrits à la main et boîtes de réception (`coeur::messages`, D-038)
 Repris : D125 à D132, D168, D170 (référence `core/communication.py`, `data/communication.py`).
 

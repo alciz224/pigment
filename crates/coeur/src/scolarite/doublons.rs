@@ -250,14 +250,14 @@ fn exiger_a_examiner(s: StatutDoublon) -> Result<(), Erreur> {
 
 // --- Fusionner ------------------------------------------------------------------------
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeFusion {
     pub doublon: DoublonId,
     /// Ce que la personne a retenu, champ par champ ; le reste vient des fiches (D94).
     pub choix: Choix,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct Fusion {
     pub fusion: FusionId,
     pub eleve_garde: EleveId,

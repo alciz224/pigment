@@ -50,7 +50,7 @@ impl FicheCompte {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeRattachement {
     pub fiche: FicheCompte,
     /// Le QR scanné, ou le code court recopié.
@@ -59,7 +59,7 @@ pub struct DemandeRattachement {
     pub identite_verifiee: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 pub struct Rattachement {
     pub id: RattachementId,
     pub statut: StatutRattachement,

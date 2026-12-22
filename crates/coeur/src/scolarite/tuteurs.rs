@@ -21,7 +21,7 @@ use crate::contexte::Contexte;
 use crate::rejouer;
 use crate::transaction::controler_version;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct FicheTuteur {
     pub nom: String,
     pub prenom: String,
@@ -173,7 +173,7 @@ async fn tutelle(
 
 // --- Rattacher ------------------------------------------------------------------------
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Deserialize)]
 pub struct DemandeTutelle {
     pub inscription: InscriptionId,
     pub tuteur: TuteurId,

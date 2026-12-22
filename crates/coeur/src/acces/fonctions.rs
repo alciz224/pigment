@@ -20,7 +20,7 @@ use crate::Erreur;
 use crate::contexte::Contexte;
 use crate::rejouer;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeFonction {
     pub code: String,
     pub libelle: String,

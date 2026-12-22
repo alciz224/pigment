@@ -67,7 +67,7 @@ async fn exiger_enseignant_actif(
 
 // --- Classes --------------------------------------------------------------------------
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeClasse {
     /// Code du niveau, ex. « 8E ».
     pub niveau: String,
@@ -128,7 +128,7 @@ pub async fn creer_classe(
     .await
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct ModificationClasse {
     pub nom: String,
     pub salle: Option<SalleId>,

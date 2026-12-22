@@ -90,7 +90,7 @@ impl std::str::FromStr for Critere {
 }
 
 /// Un choix imposé par la direction, appliqué avant tout critère.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 pub enum Contrainte {
     /// Cet élève (inscription) dans cette classe.
     Imposer { inscription: Uuid, classe: Uuid },

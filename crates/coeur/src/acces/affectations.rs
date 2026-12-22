@@ -12,7 +12,7 @@ use crate::contexte::Contexte;
 use crate::rejouer;
 
 /// Ce que l'on donne ou retire : un rôle national ou une fonction de l'école, par son code.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 pub enum CibleAffectation {
     Role(String),
     Fonction(String),

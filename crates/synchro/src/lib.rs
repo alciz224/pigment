@@ -12,6 +12,7 @@
 //! machine neuve.
 
 pub mod appareil;
+pub mod bureau;
 mod catalogue;
 pub mod client;
 mod emission;

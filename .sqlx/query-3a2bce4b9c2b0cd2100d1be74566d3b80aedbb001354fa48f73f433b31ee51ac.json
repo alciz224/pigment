@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM tentative_session t\n            WHERE t.identifiant = $1 AND NOT t.reussie\n              AND t.le > now() - $2::bigint * interval '1 second'\n              AND t.le > coalesce((SELECT max(r.le) FROM tentative_session r\n                                    WHERE r.identifiant = $1 AND r.reussie), '-infinity')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3a2bce4b9c2b0cd2100d1be74566d3b80aedbb001354fa48f73f433b31ee51ac"
+}

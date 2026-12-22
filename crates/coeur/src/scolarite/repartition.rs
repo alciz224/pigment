@@ -409,7 +409,7 @@ pub async fn retirer_de_la_classe(
 
 // --- Proposer -------------------------------------------------------------------------
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeProposition {
     pub annee: AnneeScolaireId,
     /// Code du niveau, ex. « CM2 ».

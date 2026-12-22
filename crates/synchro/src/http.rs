@@ -239,7 +239,7 @@ fn heure_appareil(en_tetes: &HeaderMap) -> Result<time::OffsetDateTime, ErreurHt
         })
 }
 
-fn jeton_de(en_tetes: &HeaderMap) -> Result<&str, ErreurHttp> {
+pub(crate) fn jeton_de(en_tetes: &HeaderMap) -> Result<&str, ErreurHttp> {
     en_tetes
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
@@ -252,7 +252,7 @@ fn jeton_de(en_tetes: &HeaderMap) -> Result<&str, ErreurHttp> {
         })
 }
 
-async fn session_de(
+pub(crate) async fn session_de(
     pool: &PgPool,
     en_tetes: &HeaderMap,
 ) -> Result<(coeur::contexte::Contexte, appareil::Horloge), ErreurHttp> {

@@ -145,7 +145,7 @@ pub struct RefusReinscription {
     pub message: String,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct BilanReinscription {
     /// (inscription précédente, nouvelle inscription)
     pub reinscrits: Vec<(InscriptionId, Inscrit)>,

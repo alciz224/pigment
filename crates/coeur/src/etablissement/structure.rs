@@ -97,7 +97,7 @@ pub async fn ajouter_cycles(
 
 // --- Salles -------------------------------------------------------------------------
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeSalle {
     pub nom: String,
     /// Nombre de places, ou rien.
@@ -152,7 +152,7 @@ pub async fn modifier_salle(
 
 // --- Enseignants --------------------------------------------------------------------
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeEnseignant {
     pub nom: String,
     pub prenom: String,

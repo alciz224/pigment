@@ -653,7 +653,7 @@ Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
    seul tuteur qui l'a faite ; la passe ne prend aucune année clôturée ; une passe en échec
    n'empêche pas la synchronisation.
 
-## D-040 · 2026-12-22 · À VALIDER — envoi dehors par le cloud (T6 P5)
+## D-040 · 2026-12-22 · VALIDÉE (porteur du projet, 2026-12-22) — envoi dehors par le cloud (T6 P5)
 1. Repris de la référence (D130, D131, D136) : le cloud seul parle aux fournisseurs ; une
    ligne d'envoi par destinataire et par canal essayé (`envoi_message`), écrite au cloud,
    qui descend vers l'école ; **un canal à la fois**, le préféré d'abord, le suivant après
@@ -681,6 +681,38 @@ Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
    envoi (verrou par école) ; suivi d'un message destinataire par destinataire (canaux
    essayés, statut, erreur), lisible aussi par son auteur ; crédit par canal avec « bas »
    et « épuisé » ; un envoi parti ne revient pas en arrière, un échec est définitif (base).
+
+## D-041 · 2026-12-22 · À VALIDER — routes du bureau au serveur d'école
+1. **Le poste du bureau est un appareil inscrit** (`type = poste`), comme une tablette
+   (D-026) : même clé, même session de 30 jours, même heure de l'appareil exigée. Une seule
+   façon d'entrer, une seule garde. Le premier poste est inscrit **depuis le serveur**
+   (commande `serveur-ecole inscrire-poste <identifiant> <code> <nom>`, mot de passe lu sur
+   l'entrée standard, `appareil.gerer` exigé) ; les suivants depuis le bureau
+   (`/bureau/acces/inscrire_appareil`). Commande `serveur-ecole installer <fichier.json>`
+   pour la première installation (D81 : elle crée le premier directeur).
+2. **Une route par service**, `POST /bureau/<module>/<service>`, corps JSON aux noms des
+   paramètres du service (176 routes). La route ne contient ni règle ni SQL : chaque
+   service vérifie ses permissions et ses règles, l'erreur garde son code et son statut
+   (422 règle, 403 permission, 404, 409 version, 401 session). `ecole_id` n'apparaît
+   jamais : il vient de l'installation.
+3. **[ADAPTATION]** Lectures comprises en `POST` avec un corps : une seule forme pour toutes,
+   les dates, listes et énumérations s'écrivent comme dans les services, rien à coder dans
+   l'adresse. Une date absente (`le`, `jour`, `date`) vaut aujourd'hui (heure de Guinée = UTC).
+4. **[AMÉLIORATION]** Garde des mots de passe sur le serveur d'école, comme au portail
+   (D-037) : 5 faux en 15 minutes bloquent l'identifiant (429), une connexion réussie remet
+   à zéro, les autres comptes ne sont pas touchés (table locale `tentative_session`).
+5. **[AMÉLIORATION]** `POST /bureau/moi` : qui est connecté et la liste de ses permissions,
+   pour que l'application montre seulement les écrans utiles (la vérification reste celle
+   du service).
+6. **[AMÉLIORATION]** Un champ inconnu, à toute profondeur, est refusé (`CORPS_INVALIDE`) :
+   une faute de frappe de l'application ne devient pas un champ vide en silence. La session
+   est vérifiée **avant** de lire le corps : sans session, on n'apprend rien de la route.
+   Dépendance ajoutée : **`serde_ignored`** (crate minuscule de l'auteur de serde, sans
+   autre dépendance) pour noter les champs ignorés à toute profondeur sans toucher aux
+   types du cœur ; l'autre option (`deny_unknown_fields` sur ~40 types du cœur) aurait
+   aussi durci les gestes des téléphones déjà en service.
+7. **[HYPOTHÈSE]** Pas de route de synchronisation au bureau : la commande
+   `serveur-ecole synchroniser` reste celle de l'administrateur ; à revoir avec l'application.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

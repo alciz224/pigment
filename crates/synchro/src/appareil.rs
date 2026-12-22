@@ -31,6 +31,34 @@ pub struct AppareilInscrit {
     pub ecole: EcoleId,
 }
 
+/// **[AMÉLIORATION]** (D-041) Le premier poste du bureau, inscrit depuis le serveur lui-même
+/// (commande `inscrire-poste`) : la personne se connecte comme sur un appareil (même garde
+/// des essais), l'inscription passe pour le serveur de l'école et exige `appareil.gerer`.
+pub async fn inscrire_poste(
+    pool: &PgPool,
+    identifiant: &str,
+    mot_de_passe: &str,
+    code: &str,
+    nom: &str,
+) -> Result<AppareilInscrit, Erreur> {
+    let utilisateur = connexion_gardee(pool, identifiant, mot_de_passe).await?;
+    let ctx = {
+        let mut cx = pool.acquire().await?;
+        let (_, serveur) = contexte::installation(&mut cx).await?;
+        Contexte::ouvrir_ecole(&mut cx, utilisateur, serveur).await?
+    };
+    inscrire_appareil(
+        pool,
+        &ctx,
+        &DemandeAppareil {
+            nom: nom.to_owned(),
+            code: code.to_owned(),
+            type_appareil: domaine::enums::TypeAppareil::Poste,
+        },
+    )
+    .await
+}
+
 /// Inscrit un appareil et lui donne sa clé, dans la même transaction — `appareil.gerer`.
 pub async fn inscrire_appareil(
     pool: &PgPool,
@@ -175,6 +203,56 @@ fn session_expiree() -> Erreur {
     )
 }
 
+/// **[AMÉLIORATION]** (D-041) Cinq mots de passe faux en quinze minutes bloquent
+/// l'identifiant ; une connexion réussie remet le compte à zéro. Un identifiant mal écrit
+/// n'est pas compté.
+async fn connexion_gardee(
+    pool: &PgPool,
+    identifiant: &str,
+    mot_de_passe: &str,
+) -> Result<UtilisateurId, Erreur> {
+    use domaine::portail::{ECHECS_PERMIS, FENETRE_ECHECS};
+    let Ok(cle) = domaine::connexion::Identifiant::nouveau(identifiant) else {
+        return coeur::acces::comptes::se_connecter(pool, identifiant, mot_de_passe).await;
+    };
+    let cle = cle.as_str().to_owned();
+    let echecs = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "n!" FROM tentative_session t
+            WHERE t.identifiant = $1 AND NOT t.reussie
+              AND t.le > now() - $2::bigint * interval '1 second'
+              AND t.le > coalesce((SELECT max(r.le) FROM tentative_session r
+                                    WHERE r.identifiant = $1 AND r.reussie), '-infinity')"#,
+        cle,
+        FENETRE_ECHECS.whole_seconds()
+    )
+    .fetch_one(pool)
+    .await?;
+    if echecs >= ECHECS_PERMIS {
+        return Err(Erreur::metier(
+            "TROP_D_ESSAIS",
+            format!(
+                "Trop de mots de passe faux : réessayer dans {} minutes, ou voir la direction.",
+                FENETRE_ECHECS.whole_minutes()
+            ),
+        ));
+    }
+    let r = coeur::acces::comptes::se_connecter(pool, identifiant, mot_de_passe).await;
+    let reussie = match &r {
+        Ok(_) => true,
+        Err(e) if e.code() == "IDENTIFIANTS_INCORRECTS" => false,
+        Err(_) => return r,
+    };
+    sqlx::query!(
+        "INSERT INTO tentative_session (id, identifiant, reussie) VALUES ($1, $2, $3)",
+        Uuid::now_v7(),
+        cle,
+        reussie
+    )
+    .execute(pool)
+    .await?;
+    r
+}
+
 /// Connecte une personne sur un appareil inscrit, sur le réseau de l'école (D-026, point 2).
 pub async fn ouvrir_session(
     pool: &PgPool,
@@ -195,7 +273,7 @@ pub async fn ouvrir_session(
         None
     };
     let appareil = AppareilId(appareil.ok_or_else(cle_inconnue)?);
-    let utilisateur = coeur::acces::comptes::se_connecter(pool, identifiant, mot_de_passe).await?;
+    let utilisateur = connexion_gardee(pool, identifiant, mot_de_passe).await?;
     let jeton = tirer()?;
     let mut tx = pool.begin().await?;
     let ctx = Contexte::ouvrir_ecole(&mut tx, utilisateur, appareil).await?;

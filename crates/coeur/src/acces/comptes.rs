@@ -203,7 +203,7 @@ pub async fn activer_compte(
 }
 
 /// Demande de création d'un compte par l'école (chemin de secours, D84).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeCompte {
     pub nom: String,
     pub prenom: String,
@@ -213,7 +213,7 @@ pub struct DemandeCompte {
     pub mot_de_passe: Option<String>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct CompteCree {
     pub utilisateur_id: UtilisateurId,
     pub code_activation: Option<String>,

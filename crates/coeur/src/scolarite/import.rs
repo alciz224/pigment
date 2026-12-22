@@ -36,7 +36,7 @@ use crate::{Erreur, Famille, rejouer};
 pub const TAILLE_MAX: usize = 5 * 1024 * 1024;
 
 /// Le fichier, et pour quelle année.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeImport {
     pub annee: AnneeScolaireId,
     pub nom_fichier: String,

@@ -25,7 +25,7 @@ use crate::rejouer;
 
 /// L'état civil d'un élève (D20). Les noms du père et de la mère sont de l'état civil, pas des
 /// contacts : les contacts sont les tuteurs.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct EtatCivil {
     pub nom: String,
     pub prenom: String,
@@ -108,13 +108,13 @@ async fn exiger_eleve_de_l_ecole(
 // --- Inscrire -------------------------------------------------------------------------
 
 /// Qui inscrire : un nouvel élève, ou un élève que l'école connaît déjà.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub enum EleveAInscrire {
     Nouveau(EtatCivil),
     Connu(EleveId),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeInscription {
     pub annee: AnneeScolaireId,
     pub eleve: EleveAInscrire,
@@ -127,7 +127,7 @@ pub struct DemandeInscription {
     pub redoublant: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct Inscrit {
     pub inscription: InscriptionId,
     pub eleve: EleveId,

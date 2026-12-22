@@ -90,3 +90,39 @@ pub async fn appareils(pool: &PgPool, ctx: &Contexte) -> Result<Vec<AppareilVue>
         })
         .collect()
 }
+
+/// **[AMÉLIORATION]** (D-041) Qui est connecté et ce qu'il peut faire : l'application du
+/// bureau montre ou cache ses écrans d'après ces permissions (la vérification reste celle de
+/// chaque service).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Moi {
+    pub utilisateur_id: UtilisateurId,
+    pub nom: String,
+    pub prenom: String,
+    pub identifiant: String,
+    pub ecole: String,
+    pub appareil: AppareilId,
+    pub permissions: Vec<String>,
+}
+
+pub async fn moi(pool: &PgPool, ctx: &Contexte) -> Result<Moi, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let d = droits::de(&mut cx, ctx).await?;
+    let l = sqlx::query!(
+        "SELECT u.nom, u.prenom, u.identifiant, e.nom AS ecole
+           FROM utilisateur u, ecole e WHERE u.id = $1 AND e.id = $2",
+        ctx.utilisateur_id.0,
+        ctx.ecole_id.0
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    Ok(Moi {
+        utilisateur_id: ctx.utilisateur_id,
+        nom: l.nom,
+        prenom: l.prenom,
+        identifiant: l.identifiant,
+        ecole: l.ecole,
+        appareil: ctx.appareil_id,
+        permissions: d.permissions().into_iter().collect(),
+    })
+}

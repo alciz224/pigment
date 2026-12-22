@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO tentative_session (id, identifiant, reussie) VALUES ($1, $2, $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e5ffa44e2d4fdb21f4fdd937b54af4ebcf8d2d2b825eeb7e7a650288446b7ec5"
+}

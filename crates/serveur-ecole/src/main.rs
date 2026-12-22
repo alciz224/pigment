@@ -5,6 +5,11 @@
 //!   serveur-ecole exporter-fichier <chemin>       → fichier pour le cloud (clé USB)
 //!   serveur-ecole importer-fichier <chemin>       → fichier rapporté du cloud
 //!   serveur-ecole restaurer <adresse> <clé>       → machine neuve : retrouver l'école
+//! Mise en route du bureau (D-041) :
+//!   serveur-ecole installer <fichier.json>        → première installation (école, directeur)
+//!   serveur-ecole inscrire-poste <identifiant> <code> <nom>
+//!                                                 → inscrit un poste du bureau ; le mot de
+//!                                                   passe est lu sur l'entrée standard
 //! Une route ou une commande ne contient jamais de règle ni de SQL.
 
 use axum::{Router, routing::get};
@@ -52,10 +57,12 @@ async fn demarrer() -> Result<(), String> {
         return commande(&pool, &arguments).await;
     }
 
-    // Les appareils de l'école : session, tirage selon le rôle, gestes (Y3, D-026).
+    // Les appareils de l'école : session, tirage selon le rôle, gestes (Y3, D-026) ; les
+    // postes du bureau : les services du cœur (D-041).
     let routes = Router::new()
         .route("/sante", get(|| async { "ok" }))
-        .merge(synchro::http::routeur_ecole(pool.clone()));
+        .merge(synchro::http::routeur_ecole(pool.clone()))
+        .merge(synchro::bureau::routeur_bureau(pool.clone()));
     let ecoute = tokio::net::TcpListener::bind(&adresse)
         .await
         .map_err(|e| format!("Impossible d'écouter sur {adresse} : {e}"))?;
@@ -117,6 +124,39 @@ async fn commande(pool: &sqlx::PgPool, arguments: &[String]) -> Result<(), Strin
                 r.lignes,
                 r.pages,
                 r.refus.len()
+            );
+        }
+        ["installer", chemin] => {
+            let texte = std::fs::read_to_string(chemin).map_err(|e| format!("{chemin} : {e}"))?;
+            let d: coeur::etablissement::DemandeInstallation =
+                serde_json::from_str(&texte).map_err(|e| format!("{chemin} : {e}"))?;
+            let i = coeur::etablissement::installer_ecole(pool, &d)
+                .await
+                .map_err(message)?;
+            match i.code_activation {
+                Some(code) => println!(
+                    "École installée. Code d'activation du directeur : {code} (à remettre en main propre)."
+                ),
+                None => println!("École installée. Le directeur peut se connecter."),
+            }
+        }
+        ["inscrire-poste", identifiant, code, nom] => {
+            let mut mot_de_passe = String::new();
+            std::io::stdin()
+                .read_line(&mut mot_de_passe)
+                .map_err(|e| format!("Mot de passe : {e}"))?;
+            let p = synchro::appareil::inscrire_poste(
+                pool,
+                identifiant,
+                mot_de_passe.trim_end_matches(['\r', '\n']),
+                code,
+                nom,
+            )
+            .await
+            .map_err(message)?;
+            println!(
+                "Poste {} inscrit. Sa clé (à saisir une fois sur le poste) : {}",
+                p.code, p.cle
             );
         }
         _ => {

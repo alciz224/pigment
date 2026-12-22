@@ -192,7 +192,7 @@ pub struct EtatCivilFiche {
 }
 
 /// Ce que la personne qui valide la fusion a choisi, champ par champ (D94).
-#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Choix {
     pub nom: Option<String>,
     pub prenom: Option<String>,

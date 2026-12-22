@@ -438,13 +438,20 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - 8 tests + 1 test de synchronisation + 2 tests de domaine.
 
 ## Fait (T6 P5, envoi dehors) — compilé et testé le 2026-12-22
-- D-039 validée ; D-040 (à valider) : envois au cloud un canal à la fois, crédit en
+- D-039 validée ; D-040 validée : envois au cloud un canal à la fois, crédit en
   mouvements, silence réglable vérifié au départ, pannes réessayées, abandon des annulés
   et périmés, accusés, clôture à l'école, fournisseur simulé.
 - Migration `commun/20261227090000_envois.sql` ; `coeur::messages::envois` ; expédition
   chaque minute dans `serveur-cloud`, commande `crediter`.
 - 3 tests + 1 test de synchronisation + 2 tests de domaine.
 
+## Fait (routes du bureau) — compilé et testé le 2026-12-22
+- D-040 validée ; D-041 à valider : poste du bureau = appareil inscrit, une route `POST`
+  par service (176 routes), garde des mots de passe au serveur d'école, `/bureau/moi`,
+  champs inconnus refusés, commandes `installer` et `inscrire-poste`.
+- Migration `ecole/20261227100000_tentative_session.sql` ; `synchro::bureau` ; branché
+  dans `serveur-ecole`. Types de demande du cœur lisibles en JSON (`Deserialize`).
+- 4 tests HTTP (dont un qui appelle chacune des 176 routes).
+
 ## Prochaine tâche
-**Routes du bureau** (session du personnel et routes sur les services existants), puis
-**T7**.
+**T7** (discipline, recours contre une sanction), puis phases 8 et 9.

@@ -87,6 +87,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     les jeux d'essai la laissent « en préparation ». (E-084)
 56. Un test lit la version d'une ligne avant de la modifier, jamais `1` en dur : une passe
     automatique (clôture des messages) peut l'avoir changée. (E-085)
+57. Un corps JSON reçu de dehors est contrôlé **à toute profondeur** (`serde_ignored`) :
+    `deny_unknown_fields` sur l'enveloppe ne protège pas les types imbriqués. (E-086)
+58. Un fichier de test qui inclut `bases` ou `commun` ne remet pas `#[allow(dead_code)]` :
+    ces modules l'ont déjà en attribut interne (clippy `duplicated_attributes`). (E-086)
 
 ## Journal
 
@@ -658,3 +662,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   message sans canal externe ; le test annulait avec la version 1 écrite en dur.
 - Correction : le test relit la version.
 - Parade : règle 56.
+
+### E-086 · 2026-12-22 · Test, clippy · Champ inconnu imbriqué accepté ; attribut en double (routes du bureau)
+- Symptôme : le test refusant `{"demande": {…, "etage": 2}}` reçoit 200 ; clippy refuse
+  `#[allow(dead_code)] mod bases;` ; le test de `moi` attendait l'identifiant tel que tapé.
+- Cause : `deny_unknown_fields` posé sur l'enveloppe du corps seulement ; les modules de test
+  partagés portent déjà `#![allow(dead_code)]` ; l'identifiant est normalisé (`+224…`).
+- Correction : `serde_ignored` relève tout champ ignoré à toute profondeur → `CORPS_INVALIDE` ;
+  attributs retirés ; test sur l'identifiant normalisé.
+- Parade : règles 57 et 58.

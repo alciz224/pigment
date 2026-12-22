@@ -16,7 +16,7 @@ use crate::rejouer;
 /// 20 est la base la plus répandue ; c'est ce que propose une école neuve (référence).
 pub const BASE_NOTATION_PAR_DEFAUT: Centiemes = Centiemes::entier(20);
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeCalendrier {
     /// Code du cycle, ex. « PRIMAIRE ».
     pub cycle: String,
@@ -100,7 +100,7 @@ pub async fn ouvrir_calendrier(
     .await
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandePeriode {
     /// Code de la période, ex. « T1 », « S2 ».
     pub periode: String,

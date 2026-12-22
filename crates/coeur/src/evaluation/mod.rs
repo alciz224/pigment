@@ -100,7 +100,7 @@ async fn type_pondere(cx: &mut PgConnection, calendrier: Uuid, t: Uuid) -> Resul
 
 // --- Pondérations ----------------------------------------------------------------------
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandePonderation {
     pub annee: AnneeScolaireId,
     /// Code du cycle, ex. « COLLEGE ».
@@ -362,7 +362,7 @@ pub async fn creer_evaluation_identifiee(
     .await
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct ModificationEvaluation {
     pub libelle: String,
     /// Dans la même période.

@@ -13,7 +13,7 @@ use crate::Erreur;
 use crate::contexte::Contexte;
 use crate::rejouer;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeAppareil {
     /// Reconnaissable par l'école (ex. « Tablette M. Camara »).
     pub nom: String,
