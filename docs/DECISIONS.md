@@ -598,7 +598,7 @@ Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
    introuvable (y compris l'enfant d'un autre, D79) ; 422 refus métier ; 429 trop d'essais,
    de codes ou de demandes.
 
-## D-038 · 2026-12-22 · PROPOSÉE (à valider) — messages de l'école, première partie (T6 P4a)
+## D-038 · 2026-12-22 · VALIDÉE (porteur du projet, 2026-12-22) — messages de l'école, première partie (T6 P4a)
 1. **Découpage** : P4a = canaux, coordonnées du tuteur, modèles, messages écrits à la main,
    boîtes de réception ; P4b = règles de notification et messages automatiques (nés des
    faits, retirés quand le fait disparaît, passe pour les échéances et le résumé du jour).
@@ -622,6 +622,36 @@ Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
    est refusé plutôt que laissé en trou ; nom d'expéditeur SMS de 11 caractères au plus ;
    canal préféré vérifié (adresse, accord WhatsApp) ; nombre de lectures par message ;
    nombre de non lus dans chaque boîte ; un enseignant suit ses propres messages.
+
+## D-039 · 2026-12-22 · À VALIDER — messages automatiques (T6 P4b)
+1. **Règles de notification** (D127, D170) : une règle par événement et par année, éteinte
+   au départ ; destinataires (contact principal, ou tuteurs avec accès au portail), canaux
+   externes, forme, immédiat ou résumé du jour à une heure dite, durée de validité ; un
+   modèle par canal, du même canal et du même événement (vérifié aussi en base).
+   Activée, une règle exige le modèle de la boîte et de chaque canal demandé, et des
+   canaux allumés. Reconduction vers l'année suivante.
+2. **[ADAPTATION]** **Où naît le message** : la référence le fait naître à la saisie du fait.
+   Ici, une passe unique (`passe_des_messages`), lancée avant chaque synchronisation, relève
+   les faits et écrit les messages. Une famille ne voit rien avant la synchronisation de
+   toute façon ; l'appel, la caisse et la clôture n'ont rien à savoir des messages.
+3. Un fait n'est dit **qu'une fois** (le message garde ses `sources`). Un fait qui n'a plus
+   lieu **se retire** : absence décochée ou requalifiée, reçu annulé, bulletin annulé →
+   message annulé (sans auteur), il quitte les boîtes. Deux passes simultanées se suivent
+   (verrou consultatif par année).
+4. Événements annoncés : absence, retard, départ anticipé (non justifiés), reçu de paiement,
+   échéance proche (7 jours, D169), retard de paiement, bulletin disponible (pas tant que
+   sa délivrance est bloquée par un impayé, D68), réponse à une demande. **[HYPOTHÈSE]** Le
+   seuil d'absences, l'examen blanc, la séance modifiée et la sanction viendront avec leur
+   module (refus `EVENEMENT_PAS_ENCORE`).
+5. **[HYPOTHÈSE]** Les faits d'avant l'activation ne sont pas annoncés (pas de rafale le
+   premier jour) ; pas de rappel pour une échéance passée avant l'activation. Les comptes
+   ne sont relus qu'une fois par jour. Un résumé par élève et par jour **[ADAPTATION]** ; ce
+   qui arrive après le résumé du jour attend celui du lendemain.
+6. **[AMÉLIORATION]** Textes proposés pour chaque événement (D170), écrits sans accord de
+   genre ; un modèle d'événement ne peut demander un champ que l'événement ne remplit pas
+   (`CHAMP_NON_REMPLI`) ; montants écrits « 150 000 GNF » ; la réponse à une demande va au
+   seul tuteur qui l'a faite ; la passe ne prend aucune année clôturée ; une passe en échec
+   n'empêche pas la synchronisation.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

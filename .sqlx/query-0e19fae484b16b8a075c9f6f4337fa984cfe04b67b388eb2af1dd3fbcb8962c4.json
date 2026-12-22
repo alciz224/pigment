@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT unnest(sources) AS \"cle!\" FROM message\n            WHERE annee_scolaire_id = $1 AND origine = 'automatique' AND deleted_at IS NULL\n              AND (statut <> 'annule' OR annule_par IS NOT NULL)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cle!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "0e19fae484b16b8a075c9f6f4337fa984cfe04b67b388eb2af1dd3fbcb8962c4"
+}

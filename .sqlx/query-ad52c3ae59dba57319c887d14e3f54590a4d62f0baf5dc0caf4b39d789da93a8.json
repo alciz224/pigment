@@ -1,0 +1,124 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.evenement, r.destinataires, r.canaux_externes, r.forme_externe,\n                  r.regroupement, r.heure_envoi, r.validite_heures, r.actif_depuis AS \"actif_depuis!\"\n             FROM regle_notification r\n            WHERE r.annee_scolaire_id = $1 AND r.actif AND r.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "evenement",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "evenement"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "destinataires",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "destinataires"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "canaux_externes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "canaux_externes"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "forme_externe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "forme_externe"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "regroupement",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "regroupement"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "heure_envoi",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "heure_envoi"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "validite_heures",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "validite_heures"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "actif_depuis!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "actif_depuis"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "ad52c3ae59dba57319c887d14e3f54590a4d62f0baf5dc0caf4b39d789da93a8"
+}

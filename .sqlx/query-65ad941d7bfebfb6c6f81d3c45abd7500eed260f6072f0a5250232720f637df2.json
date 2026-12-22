@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO regle_notification_modele (id, ecole_id, annee_scolaire_id,\n                                                        regle_notification_id, canal,\n                                                        modele_message_id, modifie_par, appareil_id)\n                 SELECT gen_random_uuid(), ecole_id, $3, $1, canal, modele_message_id, $4, $5\n                   FROM regle_notification_modele\n                  WHERE regle_notification_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "65ad941d7bfebfb6c6f81d3c45abd7500eed260f6072f0a5250232720f637df2"
+}

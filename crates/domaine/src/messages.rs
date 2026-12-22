@@ -625,3 +625,200 @@ mod tests {
         );
     }
 }
+
+// --- Messages automatiques (P4b, D-039) -------------------------------------------------------
+
+use crate::enums::Evenement;
+
+/// D169 : une échéance « approche » dans les 7 jours qui la précèdent.
+pub const DELAI_ECHEANCE_PROCHE: i64 = 7;
+
+const DE_L_ELEVE: [&str; 4] = ["prenom_eleve", "nom_eleve", "classe", "ecole"];
+
+impl Evenement {
+    /// **[HYPOTHÈSE]** Les événements que le moteur sait annoncer aujourd'hui ; les autres
+    /// (seuil, examen blanc, séance, sanction) viendront avec leur module.
+    pub fn pris_en_charge(self) -> bool {
+        matches!(
+            self,
+            Evenement::Absence
+                | Evenement::Retard
+                | Evenement::DepartAnticipe
+                | Evenement::RecuPaiement
+                | Evenement::EcheanceProche
+                | Evenement::Impaye
+                | Evenement::BulletinDisponible
+                | Evenement::DemandeTraitee
+        )
+    }
+
+    /// Les champs que cet événement remplit (D170) : un modèle n'en demande pas d'autre.
+    pub fn champs(self) -> Vec<&'static str> {
+        let propres: &[&str] = match self {
+            Evenement::Absence | Evenement::Retard | Evenement::DepartAnticipe => {
+                &["date", "demi_journee", "heure", "motif"]
+            }
+            Evenement::SeuilAbsences => &["date", "periode", "motif"],
+            Evenement::RecuPaiement => &["date", "montant", "numero_recu", "solde"],
+            Evenement::EcheanceProche | Evenement::Impaye => {
+                &["date", "echeance", "montant", "solde", "motif"]
+            }
+            Evenement::BulletinDisponible => &["date", "periode", "moyenne"],
+            Evenement::DemandeTraitee => &["date", "motif"],
+            _ => &["date"],
+        };
+        DE_L_ELEVE.iter().chain(propres).copied().collect()
+    }
+
+    /// D170 : l'objet et le texte de départ, que l'école reprend ou remplace ; écrits sans
+    /// accord de genre (le logiciel ne sait pas s'il parle d'une fille ou d'un garçon).
+    pub fn texte_propose(self) -> (&'static str, &'static str) {
+        match self {
+            Evenement::Absence => (
+                "Absence",
+                "Absence de {prenom_eleve} le {date}, {demi_journee}. Pour la justifier, écrivez à l'école depuis votre portail.",
+            ),
+            Evenement::Retard => (
+                "Retard",
+                "Retard de {prenom_eleve} le {date}, {demi_journee}.",
+            ),
+            Evenement::DepartAnticipe => (
+                "Départ avant la fin des cours",
+                "Départ de {prenom_eleve} avant la fin des cours, le {date}.",
+            ),
+            Evenement::SeuilAbsences => (
+                "Absences répétées",
+                "Absences de {prenom_eleve} : {motif}. Merci de prendre contact avec l'école.",
+            ),
+            Evenement::RecuPaiement => (
+                "Reçu de paiement",
+                "Paiement reçu pour {prenom_eleve} : {montant}, reçu n° {numero_recu} du {date}. Reste à payer : {solde}.",
+            ),
+            Evenement::EcheanceProche => (
+                "Échéance à venir",
+                "Rappel : {montant} sont à régler avant le {echeance} pour {prenom_eleve} ({motif}).",
+            ),
+            Evenement::Impaye => (
+                "Retard de paiement",
+                "Un paiement est en retard pour {prenom_eleve} : {montant} étaient attendus le {echeance} ({motif}). Merci de passer à la comptabilité.",
+            ),
+            Evenement::BulletinDisponible => (
+                "Bulletin disponible",
+                "Le bulletin de {prenom_eleve} est disponible sur votre portail ({periode}).",
+            ),
+            Evenement::DemandeTraitee => (
+                "Réponse à votre demande",
+                "L'école a répondu à votre demande pour {prenom_eleve}. {motif}",
+            ),
+            Evenement::ResultatExamenBlanc => (
+                "Résultat d'examen blanc",
+                "Les résultats de l'examen blanc de {prenom_eleve} sont disponibles.",
+            ),
+            Evenement::SeanceModifiee => (
+                "Cours déplacé ou annulé",
+                "Un cours de la classe de {prenom_eleve} ({classe}) a été déplacé ou annulé.",
+            ),
+            Evenement::Sanction => (
+                "Sanction",
+                "Une sanction a été prononcée pour {prenom_eleve}. Merci de prendre contact avec l'école.",
+            ),
+        }
+    }
+}
+
+/// **[AMÉLIORATION]** Un modèle d'événement ne demande que des champs que l'événement
+/// remplit : un champ vide à l'envoi laisserait un trou dans la phrase.
+pub fn verifier_champs_evenement(
+    evenement: Evenement,
+    contenu: &str,
+) -> Result<(), RefusScolarite> {
+    let permis = evenement.champs();
+    let trous: Vec<String> = champs(contenu)
+        .into_iter()
+        .filter(|c| !permis.contains(&c.as_str()))
+        .collect();
+    if trous.is_empty() {
+        Ok(())
+    } else {
+        Err(refus(
+            "CHAMP_NON_REMPLI",
+            format!(
+                "Cet événement ne sait pas remplir {} : le retirer du texte.",
+                liste(&trous)
+            ),
+        ))
+    }
+}
+
+/// « 150 000 GNF ».
+pub fn ecrire_le_montant(montant: i64) -> String {
+    let chiffres = montant.unsigned_abs().to_string();
+    let mut groupes: Vec<&str> = Vec::new();
+    let mut fin = chiffres.len();
+    while fin > 3 {
+        groupes.push(&chiffres[fin - 3..fin]);
+        fin -= 3;
+    }
+    groupes.push(&chiffres[..fin]);
+    groupes.reverse();
+    let signe = if montant < 0 { "-" } else { "" };
+    format!("{signe}{} GNF", groupes.join(" "))
+}
+
+/// « 12/11/2026 ».
+pub fn ecrire_la_date(d: time::Date) -> String {
+    format!("{:02}/{:02}/{}", d.day(), u8::from(d.month()), d.year())
+}
+
+pub fn ecrire_la_demi_journee(code: &str) -> &'static str {
+    match code {
+        "matin" => "le matin",
+        "apres_midi" => "l'après-midi",
+        _ => "la journée",
+    }
+}
+
+/// Le résumé du jour : une ligne par fait.
+pub fn texte_du_resume(lignes: &[String]) -> String {
+    match lignes {
+        [seule] => seule.clone(),
+        _ => lignes
+            .iter()
+            .map(|l| format!("- {l}"))
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+#[cfg(test)]
+mod tests_automatiques {
+    use super::*;
+
+    #[test]
+    fn textes_proposes_et_champs() {
+        for e in Evenement::TOUTES {
+            let (objet, texte) = e.texte_propose();
+            assert!(!objet.is_empty());
+            verifier_modele(Canal::Portail, Some(objet), texte).expect("texte proposé valide");
+            verifier_champs_evenement(*e, texte).expect("champs remplis par l'événement");
+        }
+        assert_eq!(
+            verifier_champs_evenement(Evenement::Absence, "Reste {solde}").map_err(|e| e.code),
+            Err("CHAMP_NON_REMPLI")
+        );
+    }
+
+    #[test]
+    fn ecritures() {
+        assert_eq!(ecrire_le_montant(150_000), "150 000 GNF");
+        assert_eq!(ecrire_le_montant(1_250_500), "1 250 500 GNF");
+        assert_eq!(ecrire_le_montant(500), "500 GNF");
+        assert_eq!(
+            ecrire_la_date(time::macros::date!(2026 - 11 - 02)),
+            "02/11/2026"
+        );
+        assert_eq!(ecrire_la_demi_journee("apres_midi"), "l'après-midi");
+        assert_eq!(texte_du_resume(&["a".into()]), "a");
+        assert_eq!(texte_du_resume(&["a".into(), "b".into()]), "- a\n- b");
+    }
+}

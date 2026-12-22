@@ -1,0 +1,102 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id, u.telephone, u.whatsapp, u.email, u.canal_prefere,\n                u.consentement_whatsapp, u.refuse_messages_automatiques\n           FROM tutelle t JOIN tuteur u ON u.id = t.tuteur_id AND u.deleted_at IS NULL\n          WHERE t.inscription_id = $1 AND t.deleted_at IS NULL\n            AND CASE WHEN $2::uuid IS NOT NULL THEN u.id = $2\n                     WHEN $3 = 'contact_principal' THEN t.contact_principal\n                     ELSE t.acces_portail END\n          ORDER BY u.nom, u.prenom, u.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "telephone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "whatsapp",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "whatsapp"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "canal_prefere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "canal_prefere"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "consentement_whatsapp",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "consentement_whatsapp"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "refuse_messages_automatiques",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "refuse_messages_automatiques"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "863f35e0fa440f017fea9d2deb81e0421cdec065a4e4f4960d444ee16b10b09a"
+}

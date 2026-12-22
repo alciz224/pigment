@@ -1,0 +1,114 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.type, a.inscription_id, a.date, a.demi_journee, a.minutes_retard,\n                  a.heure_depart, mo.libelle AS \"motif?\"\n             FROM absence a LEFT JOIN motif_absence mo ON mo.id = a.motif_absence_id\n            WHERE a.annee_scolaire_id = $1 AND a.deleted_at IS NULL AND a.type = $2\n              AND a.statut = 'non_justifiee' AND a.created_at >= $3\n            ORDER BY a.date, a.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "demi_journee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "demi_journee"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "minutes_retard",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "minutes_retard"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "heure_depart",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "heure_depart"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "motif?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "motif_absence",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "129c734b53edfd9fef69083ec42848091b07ad23768b83c2d5cc9a02da91c6d2"
+}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT relue_le FROM relecture_comptes WHERE annee_scolaire_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "relue_le",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "relecture_comptes",
+            "name": "relue_le"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a6df5960158c6af97a21da85e0b6c0c12917e81f9c9aebe8ceac63d4f37c3a90"
+}

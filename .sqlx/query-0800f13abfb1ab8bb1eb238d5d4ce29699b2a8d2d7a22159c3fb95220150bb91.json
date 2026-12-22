@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO regle_notification (id, ecole_id, annee_scolaire_id, evenement, destinataires,\n                                             canaux_externes, forme_externe, regroupement,\n                                             heure_envoi, validite_heures, actif, actif_depuis,\n                                             modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,\n                     CASE WHEN $11 THEN now() END, $12, $13)\n             ON CONFLICT (annee_scolaire_id, evenement) WHERE deleted_at IS NULL DO UPDATE\n                SET destinataires = EXCLUDED.destinataires,\n                    canaux_externes = EXCLUDED.canaux_externes,\n                    forme_externe = EXCLUDED.forme_externe,\n                    regroupement = EXCLUDED.regroupement, heure_envoi = EXCLUDED.heure_envoi,\n                    validite_heures = EXCLUDED.validite_heures, actif = EXCLUDED.actif,\n                    actif_depuis = CASE WHEN NOT EXCLUDED.actif THEN NULL\n                                        WHEN regle_notification.actif\n                                            THEN regle_notification.actif_depuis\n                                        ELSE now() END,\n                    modifie_par = EXCLUDED.modifie_par, appareil_id = EXCLUDED.appareil_id\n             RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "TextArray",
+        "Text",
+        "Text",
+        "Time",
+        "Int2",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0800f13abfb1ab8bb1eb238d5d4ce29699b2a8d2d7a22159c3fb95220150bb91"
+}

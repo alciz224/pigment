@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM inscription\n          WHERE annee_scolaire_id = $1 AND statut = 'inscrit' AND deleted_at IS NULL\n            AND EXISTS (SELECT 1 FROM frais_du f WHERE f.inscription_id = inscription.id\n                          AND f.statut = 'actif' AND f.deleted_at IS NULL)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a71e29124db3cd8afe070ab309cdbe2fc4b5d51d1dafd5f7ebd703cd124f190c"
+}

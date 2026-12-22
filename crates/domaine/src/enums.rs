@@ -393,3 +393,18 @@ enumeration!(
         EnFile => "en_file", Traite => "traite", Annule => "annule",
     }
 );
+
+enumeration!(
+    /// À qui une règle de notification écrit (section 17).
+    DestinatairesRegle, "destinataires de la règle", "regle_notification.destinataires" {
+        ContactPrincipal => "contact_principal",
+        TuteursAvecAccesPortail => "tuteurs_avec_acces_portail",
+    }
+);
+
+enumeration!(
+    /// Un message par fait, ou un résumé par élève et par jour à l'heure dite.
+    Regroupement, "regroupement", "regle_notification.regroupement" {
+        Immediat => "immediat", ResumeQuotidien => "resume_quotidien",
+    }
+);

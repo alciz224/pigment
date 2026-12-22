@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id AS ancienne FROM regle_notification r\n                WHERE r.ecole_id = $1 AND r.annee_scolaire_id = $2 AND r.deleted_at IS NULL\n                  AND NOT EXISTS (SELECT 1 FROM regle_notification n\n                                   WHERE n.annee_scolaire_id = $3 AND n.evenement = r.evenement\n                                     AND n.deleted_at IS NULL)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ancienne",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f3f968e5ac27ed667a2729e335a2e2697fae9bb881747169656418bd3c747e6e"
+}

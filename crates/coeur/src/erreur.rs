@@ -1657,6 +1657,43 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CODE_LIAISON_EN_DOUBLE",
         "Ce code de liaison existe déjà ; en produire un autre.",
     ),
+    // --- Messages automatiques, P4b (D127, D131, D-039)
+    exact(
+        "regle_notification_heure_coherente",
+        Validation,
+        "HEURE_REQUISE",
+        "Un résumé quotidien a son heure d'envoi ; un message immédiat n'en a pas.",
+    ),
+    exact(
+        "regle_notification_activation_coherente",
+        Integrite,
+        "ACTIVATION_INCOHERENTE",
+        "Une règle active a sa date d'activation.",
+    ),
+    exact(
+        "regle_notification_unique",
+        Conflit,
+        "REGLE_EN_DOUBLE",
+        "Cet événement a déjà sa règle pour l'année.",
+    ),
+    exact(
+        "regle_notification_modele_unique",
+        Conflit,
+        "MODELE_EN_DOUBLE",
+        "Ce canal a déjà son modèle dans la règle.",
+    ),
+    exact(
+        "MODELE_INCOMPATIBLE",
+        Validation,
+        "MODELE_INCOMPATIBLE",
+        "Le modèle doit être du même canal et du même événement que la règle.",
+    ),
+    exact(
+        "relecture_comptes_unique",
+        Conflit,
+        "RELECTURE_EN_DOUBLE",
+        "La relecture des comptes est déjà notée pour l'année.",
+    ),
     // --- Messages, P4a (D125 à D132, D-038)
     exact(
         "configuration_canal_expediteur_requis",

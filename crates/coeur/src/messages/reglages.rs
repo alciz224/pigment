@@ -140,6 +140,9 @@ fn verifier(f: &FicheModele) -> Result<ModeleVerifie, Erreur> {
         return Err(Erreur::validation("NOM_REQUIS", "Donner un nom au modèle."));
     }
     let (objet, contenu) = verifier_modele(f.canal, f.objet.as_deref(), &f.contenu)?;
+    if let Some(e) = f.evenement {
+        domaine::messages::verifier_champs_evenement(e, &contenu)?;
+    }
     Ok(ModeleVerifie {
         nom: nom.to_owned(),
         objet,

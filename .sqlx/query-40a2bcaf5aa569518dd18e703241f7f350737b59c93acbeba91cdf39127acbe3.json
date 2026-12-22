@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, canal, evenement, actif FROM modele_message\n              WHERE ecole_id = $1 AND id = ANY($2) AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "canal",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "canal"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "evenement",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "evenement"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "actif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "actif"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "40a2bcaf5aa569518dd18e703241f7f350737b59c93acbeba91cdf39127acbe3"
+}

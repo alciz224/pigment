@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO relecture_comptes (id, ecole_id, annee_scolaire_id, relue_le)\n         VALUES ($1, $2, $3, $4)\n         ON CONFLICT (annee_scolaire_id) DO UPDATE SET relue_le = EXCLUDED.relue_le",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c420801240977205923a03cc38759170862456ae9c4a5734a6264d5dc89d1c62"
+}

@@ -988,3 +988,132 @@ async fn une_demande_fait_l_aller_retour(pool: PgPool) {
     );
     l.cloud.fermer().await;
 }
+
+/// P4b : la synchronisation fait naître le message automatique de l'absence, qui monte dans
+/// la boîte de la mère au cloud ; l'absence décochée, il en sort au tour suivant.
+#[sqlx::test(migrations = false)]
+async fn l_absence_arrive_dans_la_boite_a_la_synchronisation(pool: PgPool) {
+    use coeur::assiduite::appel::{DemandeAppel, LigneAppel, Quand, faire_l_appel};
+    use coeur::messages::boites::boite_portail;
+    use coeur::messages::reglages::{FicheModele, creer_modele};
+    use coeur::messages::regles::{ReglageNotification, regler_notification};
+    use domaine::enums::{
+        Canal, DemiJournee, DestinatairesRegle, Evenement, Regroupement, TypeAbsence,
+    };
+    use time::macros::datetime;
+    let l = lier(&pool).await;
+    let cloud = &l.cloud.pool;
+    let ctx = &l.m.ctx;
+    let bah = l.m.eleves[0];
+    let mere = compte_au_cloud(cloud, "622000402").await;
+    let qr = comptes::code_de_liaison(cloud, mere)
+        .await
+        .expect("code")
+        .qr;
+    let t: Uuid = sqlx::query_scalar("SELECT tuteur_id FROM tutelle WHERE inscription_id = $1")
+        .bind(bah.0)
+        .fetch_one(&pool)
+        .await
+        .expect("tutelle");
+    sync(&pool).await;
+    rattacher_compte(&pool, ctx, &demande(FicheCompte::Tuteur(TuteurId(t)), &qr))
+        .await
+        .expect("rattacher");
+    let (objet, texte) = Evenement::Absence.texte_propose();
+    let modele = creer_modele(
+        &pool,
+        ctx,
+        &FicheModele {
+            nom: "Absence".into(),
+            evenement: Some(Evenement::Absence),
+            canal: Canal::Portail,
+            objet: Some(objet.into()),
+            contenu: texte.into(),
+            actif: true,
+        },
+    )
+    .await
+    .expect("modèle");
+    regler_notification(
+        &pool,
+        ctx,
+        &ReglageNotification {
+            annee: l.m.annee,
+            evenement: Evenement::Absence,
+            destinataires: DestinatairesRegle::ContactPrincipal,
+            canaux_externes: Vec::new(),
+            forme_externe: None,
+            regroupement: Regroupement::Immediat,
+            heure_envoi: None,
+            validite_heures: None,
+            actif: true,
+            modeles: vec![modele],
+        },
+    )
+    .await
+    .expect("règle");
+    sync(&pool).await;
+    sync(&pool).await;
+
+    let appel = |manquants: Vec<LigneAppel>| DemandeAppel {
+        classe: l.m.cm2a,
+        demi_journee: DemiJournee::Matin,
+        attribution: None,
+        moment: None,
+        manquants,
+    };
+    let quand = Quand::Appareil {
+        fait_le: datetime!(2026-11-02 08:00 UTC),
+        ecart_secondes: None,
+    };
+    faire_l_appel(
+        &pool,
+        ctx,
+        quand,
+        &appel(vec![LigneAppel {
+            inscription: bah,
+            genre: TypeAbsence::Absence,
+            minutes_retard: None,
+            heure_depart: None,
+            commentaire: None,
+        }]),
+    )
+    .await
+    .expect("appel");
+    assert!(
+        boite_portail(cloud, mere)
+            .await
+            .expect("boîte")
+            .messages
+            .is_empty()
+    );
+    sync(&pool).await;
+    let boite = boite_portail(cloud, mere).await.expect("boîte");
+    assert_eq!((boite.non_lus, boite.messages.len()), (1, 1));
+    assert!(
+        boite.messages[0]
+            .contenu
+            .starts_with("Absence de Aïssatou le 02/11/2026"),
+        "{}",
+        boite.messages[0].contenu
+    );
+    sync(&pool).await;
+    assert_eq!(
+        compter(&pool, "SELECT count(*) FROM message").await,
+        1,
+        "dit une fois"
+    );
+
+    faire_l_appel(&pool, ctx, quand, &appel(Vec::new()))
+        .await
+        .expect("correction");
+    sync(&pool).await;
+    assert!(
+        boite_portail(cloud, mere)
+            .await
+            .expect("boîte")
+            .messages
+            .is_empty()
+    );
+    l.cloud.fermer().await;
+}

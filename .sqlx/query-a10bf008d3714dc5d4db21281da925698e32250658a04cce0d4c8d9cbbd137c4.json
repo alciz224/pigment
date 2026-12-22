@@ -1,0 +1,91 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, b.inscription_id, (b.moyenne_generale * 100)::int8 AS \"moyenne?\",\n                  (b.base_notation * 100)::int8 AS \"base!\", b.date_generation,\n                  p.libelle AS periode, i.eleve_id\n             FROM bulletin b\n             JOIN calendrier_periode cp ON cp.id = b.calendrier_periode_id\n             JOIN periode p ON p.id = cp.periode_id\n             JOIN inscription i ON i.id = b.inscription_id\n            WHERE b.annee_scolaire_id = $1 AND b.statut = 'valide' AND b.deleted_at IS NULL\n              AND b.created_at >= $2\n            ORDER BY b.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "moyenne?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "base!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "date_generation",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "date_generation"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "periode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "eleve_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a10bf008d3714dc5d4db21281da925698e32250658a04cce0d4c8d9cbbd137c4"
+}

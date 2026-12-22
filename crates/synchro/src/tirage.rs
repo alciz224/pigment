@@ -107,7 +107,9 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "jour_sans_cours"
         | "changement_mode_appel"
         | "configuration_canal"
-        | "modele_message" => Tous,
+        | "modele_message"
+        | "regle_notification"
+        | "regle_notification_modele" => Tous,
         "utilisateur" => Compte,
         "affectation" => Affectation,
         "ajustement_permission" | "historique_droit" => Personnel,

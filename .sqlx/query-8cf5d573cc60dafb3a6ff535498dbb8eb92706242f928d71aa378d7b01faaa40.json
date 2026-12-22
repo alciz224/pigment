@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.canal, m.objet, m.contenu FROM regle_notification_modele l\n               JOIN modele_message m ON m.id = l.modele_message_id\n              WHERE l.regle_notification_id = $1 AND l.deleted_at IS NULL\n                AND m.deleted_at IS NULL AND m.actif",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "canal",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "regle_notification_modele",
+            "name": "canal"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "objet",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "objet"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "contenu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "contenu"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "8cf5d573cc60dafb3a6ff535498dbb8eb92706242f928d71aa378d7b01faaa40"
+}

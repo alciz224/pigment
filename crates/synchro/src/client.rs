@@ -178,6 +178,14 @@ impl ClientCloud {
 
     /// Monter, puis descendre.
     pub async fn synchroniser(&self, pool: &PgPool) -> Result<(Bilan, Bilan), Erreur> {
+        // Les messages automatiques naissent avant chaque montée (D-039) ; une passe en échec
+        // n'empêche pas de synchroniser.
+        if let Err(e) =
+            coeur::messages::automatiques::passe_des_messages(pool, time::OffsetDateTime::now_utc())
+                .await
+        {
+            tracing::warn!(erreur = %e, "passe des messages automatiques");
+        }
         let montee = self.monter(pool, LIMITE_PAR_DEFAUT).await?;
         let descente = self.descendre(pool, LIMITE_PAR_DEFAUT).await?;
         Ok((montee, descente))

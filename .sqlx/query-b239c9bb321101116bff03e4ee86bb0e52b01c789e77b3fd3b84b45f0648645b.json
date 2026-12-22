@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO message (id, ecole_id, annee_scolaire_id, origine, evenement, public,\n                              inscription_id, objet, contenu, canaux_externes, forme_externe,\n                              programme_pour, perime_le, statut, textes_externes, sources)\n         VALUES ($1, $2, $3, 'automatique', $4, 'tuteurs_eleve', $5, $6, $7, $8, $9, $10, $11,\n                 'en_file', $12, $13)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Text",
+        "Text",
+        "TextArray",
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Jsonb",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b239c9bb321101116bff03e4ee86bb0e52b01c789e77b3fd3b84b45f0648645b"
+}

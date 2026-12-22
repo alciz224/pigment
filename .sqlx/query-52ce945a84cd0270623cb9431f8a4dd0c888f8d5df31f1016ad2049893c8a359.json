@@ -1,0 +1,139 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.evenement, r.destinataires, r.canaux_externes, r.forme_externe,\n                  r.regroupement, r.heure_envoi, r.validite_heures, r.actif,\n                  coalesce(array_agg(l.modele_message_id ORDER BY l.canal)\n                           FILTER (WHERE l.id IS NOT NULL), '{}') AS \"modeles!\",\n                  coalesce(array_agg(l.canal ORDER BY l.canal)\n                           FILTER (WHERE l.id IS NOT NULL), '{}') AS \"canaux!\"\n             FROM regle_notification r\n             LEFT JOIN regle_notification_modele l\n                    ON l.regle_notification_id = r.id AND l.deleted_at IS NULL\n            WHERE r.ecole_id = $1 AND r.annee_scolaire_id = $2 AND r.deleted_at IS NULL\n            GROUP BY r.id ORDER BY r.evenement",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "evenement",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "evenement"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "destinataires",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "destinataires"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "canaux_externes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "canaux_externes"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "forme_externe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "forme_externe"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "regroupement",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "regroupement"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "heure_envoi",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "heure_envoi"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "validite_heures",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "validite_heures"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "actif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "actif"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "modeles!",
+        "type_info": "UuidArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "canaux!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "52ce945a84cd0270623cb9431f8a4dd0c888f8d5df31f1016ad2049893c8a359"
+}

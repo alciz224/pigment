@@ -82,6 +82,7 @@ identifiant!(
     ModeleMessageId,
     MessageId,
     DestinataireMessageId,
+    RegleNotificationId,
 );
 
 /// Espace de noms des identifiants de référentiels (UUID v5). Ne jamais le changer :

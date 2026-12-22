@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO destinataire_message (id, ecole_id, annee_scolaire_id, message_id,\n                                               tuteur_id, inscription_id, adresse)\n             VALUES ($1, $2, $3, $4, $5, $6, $7)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4d3651f3d365346981d83b8bb7042c8f52c1237fbd2cbc9cba59ab40c3698ee6"
+}

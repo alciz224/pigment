@@ -82,6 +82,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     se mettent à jour avec elle. (E-081, E-083)
 54. Toute contrainte nommée se traduit, même sur une table locale du cloud. Un test qui
     crée un `reqwest::Client` installe d'abord le fournisseur `ring`. (E-082)
+55. Une colonne se vérifie dans **la dernière** migration qui touche la table (une colonne
+    peut avoir été retirée) ; un service sans contexte ne suppose pas l'année « en cours » :
+    les jeux d'essai la laissent « en préparation ». (E-084)
 
 ## Journal
 
@@ -635,3 +638,14 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : liste attendue de l'élève complétée.
 - Parade : règle 53 étendue.
 
+
+### E-084 · 2026-12-22 · SQLx · Colonne retirée, somme en `numeric`, année supposée en cours (P4b)
+- Symptômes : `column a.journee_confirmee does not exist` ; « feature `bigdecimal`
+  required » sur `sum(l.montant)` ; `CanalExterne: Ord` manquant ; puis tous les tests de la
+  passe à 0 message.
+- Causes : colonne retirée par `assiduite_souple` (D-030) ; `sum(bigint)` rend `numeric` ;
+  clé de `BTreeMap` sans ordre ; la passe ne prenait que les années `en_cours`, le jeu
+  d'essai est `en preparation`.
+- Corrections : filtre retiré ; `sum(...)::int8` ; `HashMap` ; passe sur toute année non
+  clôturée.
+- Parade : règle 55.

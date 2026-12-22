@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE regle_notification_modele SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n              WHERE regle_notification_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "524900050c46827a838b510daa0e7716ef48264eee0882d79b4b438d94146f27"
+}

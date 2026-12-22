@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO regle_notification_modele (id, ecole_id, annee_scolaire_id,\n                                                        regle_notification_id, canal,\n                                                        modele_message_id, modifie_par, appareil_id)\n                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "85f7d53bf49504b698c434d1c69322ef90d438d83d3e270e037e6dd50993ead2"
+}

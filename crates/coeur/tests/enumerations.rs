@@ -87,7 +87,9 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         PublicMessage,
         OrigineMessage,
         FormeExterne,
-        StatutMessage
+        StatutMessage,
+        DestinatairesRegle,
+        Regroupement
     );
 }
 

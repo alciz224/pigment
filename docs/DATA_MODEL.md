@@ -1229,3 +1229,12 @@ traitement d'une demande (statut, réponse).
   concerné ; adresse figée ; `lu_le` (personnel seulement) ; figé hors lecture.
 - `lecture_message` (école + année, **écrite au cloud**) : lecture d'une famille.
 
+
+### Mise en œuvre de P4b (2026-12-22, D-039)
+- Migration `commun/20261226100000_notifications.sql` : `message.perime_le`, index GIN sur
+  `message.sources` ; `regle_notification` (unique par année et événement, `heure_coherente`,
+  `activation_coherente`, `validite_positive`) ; `regle_notification_modele` (unique par
+  règle et canal, déclencheur `MODELE_INCOMPATIBLE`).
+- Migration `ecole/20261226100100_passe_messages.sql` : `relecture_comptes` (locale, une
+  ligne par année : dernier jour où les comptes ont été relus).
+- Les deux tables de règles descendent vers tous les appareils (`Tous`).

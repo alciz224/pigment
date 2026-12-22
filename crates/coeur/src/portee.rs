@@ -158,6 +158,9 @@ pub const TABLES: &[Table] = &[
     t("message", EcoleAnnee, Partout),
     t("destinataire_message", EcoleAnnee, Partout),
     t("lecture_message", EcoleAnnee, Partout),
+    t("regle_notification", EcoleAnnee, Partout),
+    t("regle_notification_modele", EcoleAnnee, Partout),
+    t("relecture_comptes", Locale, EcoleSeulement),
 ];
 
 /// Tables d'école **écrites au cloud** (D-006, T18 ; D-034 point 4) : elles descendent vers

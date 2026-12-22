@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO regle_notification (id, ecole_id, annee_scolaire_id, evenement,\n                                                 destinataires, canaux_externes, forme_externe,\n                                                 regroupement, heure_envoi, validite_heures, actif,\n                                                 actif_depuis, modifie_par, appareil_id)\n                 SELECT $1, ecole_id, $3, evenement, destinataires, canaux_externes, forme_externe,\n                        regroupement, heure_envoi, validite_heures, actif,\n                        CASE WHEN actif THEN now() END, $4, $5\n                   FROM regle_notification WHERE id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2182ec12b20fc573b6fad913f296e31c9ba15377d8090478d31cec8b4d7069ed"
+}

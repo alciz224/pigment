@@ -1453,3 +1453,39 @@ portail, et enseignants actifs (par leur fiche s'ils n'ont pas de compte). Base 
 destinataires figés (`MESSAGE_FIGE`, `DESTINATAIRE_FIGE`), un annulé ne revit pas
 (`MESSAGE_ANNULE`). Routes : `GET /portail/messages`, `POST /portail/messages/{id}/lu`.
 
+
+### Sous-étape P4b — messages automatiques (`coeur::messages::{regles, automatiques}`, D-039)
+
+**`regler_notification(ctx, ReglageNotification)`** — permission `message.parametrer`.
+Une règle par (année, événement), réglée de nouveau par la même action (upsert).
+- Refus : `HEURE_REQUISE` (résumé sans heure, ou heure sans résumé), `VALIDITE_INVALIDE`,
+  `EVENEMENT_PAS_ENCORE` (activer un événement non pris en charge), `Introuvable`,
+  `MODELE_INCOMPATIBLE` (autre événement ; aussi en base), `MODELE_EN_DOUBLE`,
+  `MODELE_INACTIF`, `MODELE_MANQUANT` (boîte ou canal demandé sans modèle),
+  `CANAL_ETEINT`, `ANNEE_CLOTUREE`, `INTERDIT`.
+- `actif_depuis` posé à l'activation, gardé si la règle reste active, effacé à l'extinction.
+- Les modèles de la règle sont remplacés (anciens retirés en douceur).
+
+**`regles(ctx, annee)`** (consulter ou paramétrer), **`propositions()`** (textes de D170,
+champs remplis, pris en charge), **`reconduire_regles(ctx, de, vers)`** (rend le nombre
+reconduit ; événement déjà réglé laissé tel quel).
+
+**`passe_des_messages(pool, maintenant) → RapportPasse { crees, annules }`** — sans
+contexte (le moteur écrit, `auteur_id` vide) ; appelée par `ClientCloud::synchroniser`
+avant la montée. Pour chaque année non clôturée ayant une règle, dans une transaction et
+sous verrou consultatif :
+1. retirer les messages dont un fait n'a plus lieu (absence absente ou de type changé,
+   paiement non valide, bulletin non valide) ;
+2. relever les faits nés après `actif_depuis` et non encore dits (clés `absence:<id>:<type>`,
+   `paiement:<id>:<inscription>`, `demande:<réponse>`, `bulletin:<id>`,
+   `echeance:<frais>:<date>`, `impaye:<frais>:<date>`) ; les échéances, une fois par jour
+   (`relecture_comptes`, table locale) ;
+3. écrire un message par fait (immédiat), ou un résumé par élève à partir de l'heure dite
+   (clé `resume:<événement>:<inscription>:<jour>`) ; contenu du modèle de la boîte,
+   textes externes des modèles des canaux allumés, envoi externe différé hors silence de
+   nuit, `perime_le` = maintenant + validité ; destinataires selon la règle (la demandeuse
+   seule pour une réponse), adresse selon le canal préféré et le refus des messages
+   automatiques.
+
+Tests : `coeur/tests/notifications.rs` (8) ; `synchro/tests/portail.rs`
+`l_absence_arrive_dans_la_boite_a_la_synchronisation`.
