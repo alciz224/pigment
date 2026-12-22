@@ -414,7 +414,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - 3 tests `demandes`, 1 test au cloud, 1 test de domaine, 10 contre-épreuves ; 332 tests.
 
 ## Fait (routes HTTP des portails) — compilé et testé le 2026-12-22
-- D-036 validée ; D-037 (à valider) : routes `/portail/…` au cloud, sessions de 30 jours
+- D-036 validée ; D-037 validée : routes `/portail/…` au cloud, sessions de 30 jours
   en empreinte, garde des 5 essais en 15 minutes, sessions fermées au changement de mot de
   passe, connexion d'emblée, codes jamais rendus, destination masquée, expéditeur simulé.
 - Migration `cloud/20261225100000_portail_sessions.sql` (`session_portail`,

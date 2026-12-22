@@ -578,7 +578,7 @@ Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
    actuel et le nombre de jours d'attente.
 8. Le téléphone proposé est vérifié au format guinéen dès l'envoi.
 
-## D-037 · 2026-12-22 · PROPOSÉE (à valider) — routes des portails au cloud, sessions, garde des mots de passe
+## D-037 · 2026-12-22 · VALIDÉE (porteur du projet, 2026-12-22) — routes des portails au cloud, sessions, garde des mots de passe
 1. Les portails parent et élève parlent au **cloud** par `/portail/…` (JSON), servies par
    `serveur-cloud` ; frontière mince (`synchro::portail`), règles dans `coeur::portail`.
 2. **Session** : jeton tiré au hasard, montré une seule fois, gardé en empreinte SHA-256
