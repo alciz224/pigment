@@ -757,7 +757,7 @@ Reprend D112 à D117, D120, D122 (en partie), D123, D124 de scolaire-guinee.
 10. **[AMÉLIORATION]** Types proposés (7 fautes, 8 sanctions) adoptés d'un geste, jamais
     imposés ; la nature d'un type employé ne change plus.
 
-## D-043 · 2026-12-22 · À VALIDER — discipline, deuxième partie (T7 D2)
+## D-043 · 2026-12-22 · VALIDÉE (porteur du projet, 2026-12-22) — discipline, deuxième partie (T7 D2)
 Reprend D118, D119, D120 (bulletin), D121, D122 de scolaire-guinee.
 1. **Réglages de l'année** (`regler_discipline`, `discipline.parametrer` **[HYPOTHÈSE]**) :
    note de conduite active ou non (défaut non) ; comptée dans la moyenne ou seulement affichée

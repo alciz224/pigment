@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 faite** (D1, D2)  |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2) ; emploi du temps (M9), examens (M11) et transferts entre écoles restent  |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -464,7 +464,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - 9 tests PostgreSQL (dont 3 de concurrence) + 4 tests de domaine.
 
 ## Fait (T7 D2, discipline suite) — compilé et testé le 2026-12-22
-- D-042 validée ; D-043 **à valider** : réglages de discipline de l'année, note de
+- D-042 et D-043 validées : réglages de discipline de l'année, note de
   conduite (titulaire ou surveillance, figée, ligne « Conduite » si comptée), jours
   d'exclusion et sanctions sur le bulletin, « absent justifié » pendant une exclusion,
   seuils d'alerte, archivage après l'année suivante, message automatique « sanction »,
