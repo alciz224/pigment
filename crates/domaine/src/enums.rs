@@ -493,3 +493,19 @@ enumeration!(
         Prononcee => "prononcee", Annulee => "annulee",
     }
 );
+
+enumeration!(
+    /// D119 : un seuil compte les incidents de la période en cours, ou de toute l'année.
+    PorteeSeuil, "portée du seuil", "seuil_alerte_discipline.portee" {
+        Periode => "periode", Annee => "annee",
+    }
+);
+
+enumeration!(
+    /// D122 : une évaluation manquée pendant une exclusion temporaire est exclue de la
+    /// moyenne (« absent justifié », rattrapage possible) ou compte 0 (« absent »).
+    EvaluationPendantExclusion, "évaluation pendant une exclusion",
+    "annee_scolaire.evaluation_pendant_exclusion" {
+        Exclue => "exclue", Absent => "absent",
+    }
+);

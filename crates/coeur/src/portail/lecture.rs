@@ -501,7 +501,7 @@ pub async fn discipline(
                     ORDER BY d.envoyee_le DESC LIMIT 1) AS recours
              FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id
             WHERE s.inscription_id = ANY($1) AND t.visible_portail AND s.statut = 'prononcee'
-              AND s.deleted_at IS NULL
+              AND s.deleted_at IS NULL AND NOT discipline_archivee(s.annee_scolaire_id)
             ORDER BY s.date_decision DESC, s.id DESC"#,
         &ids
     )

@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH RECURSIVE chaine (racine, id) AS (\n                   SELECT id, id FROM inscription WHERE id = ANY($1)\n                   UNION ALL\n                   SELECT c.racine, i.inscription_origine_id\n                     FROM chaine c JOIN inscription i ON i.id = c.id\n                    WHERE i.inscription_origine_id IS NOT NULL\n               )\n               SELECT DISTINCT ON (c.racine) c.racine AS \"racine!\",\n                      (n.valeur * 100)::int8 AS \"valeur!\"\n                 FROM chaine c\n                 JOIN note_conduite n ON n.inscription_id = c.id AND n.deleted_at IS NULL\n                 JOIN calendrier_periode cp ON cp.id = n.calendrier_periode_id\n                WHERE cp.periode_id = $2\n                ORDER BY c.racine, n.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "racine!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "valeur!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "2efde3e840f380cafbaa70434c6de5c15228c2d7fbc2c7398b40f439ba565a4c"
+}

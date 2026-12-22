@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.annee_scolaire_id, c.niveau_id, c.serie_id, k.id AS calendrier_id,\n                  (k.base_notation * 100)::int8 AS \"base!\", cp.periode_id\n             FROM classe c\n             JOIN calendrier k ON k.annee_scolaire_id = c.annee_scolaire_id AND k.cycle_id = c.cycle_id\n             JOIN calendrier_periode cp ON cp.calendrier_id = k.id AND cp.id = $3\n                                       AND cp.deleted_at IS NULL\n            WHERE c.id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL",
+  "query": "SELECT c.annee_scolaire_id, c.niveau_id, c.serie_id, k.id AS calendrier_id,\n                  (k.base_notation * 100)::int8 AS \"base!\", cp.periode_id,\n                  y.note_conduite_active, (y.coefficient_conduite * 100)::int8 AS \"coefficient_conduite?\"\n             FROM classe c\n             JOIN annee_scolaire y ON y.id = c.annee_scolaire_id\n             JOIN calendrier k ON k.annee_scolaire_id = c.annee_scolaire_id AND k.cycle_id = c.cycle_id\n             JOIN calendrier_periode cp ON cp.calendrier_id = k.id AND cp.id = $3\n                                       AND cp.deleted_at IS NULL\n            WHERE c.id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -63,6 +63,23 @@
             "name": "periode_id"
           }
         }
+      },
+      {
+        "ordinal": 6,
+        "name": "note_conduite_active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "note_conduite_active"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "coefficient_conduite?",
+        "type_info": "Int8",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -78,8 +95,10 @@
       true,
       false,
       null,
-      false
+      false,
+      false,
+      null
     ]
   },
-  "hash": "3d1590ca2daac2865eb29b9846edabd79648d8026b664fff9cf1207a91622852"
+  "hash": "98d2c91e67d40074e1c2052b20afce8555d9f0dbccd8faeee0c20c8ef5f14643"
 }

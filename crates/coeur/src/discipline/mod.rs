@@ -7,9 +7,11 @@
 //!
 //! Aucune sanction n'est automatique (D112) : l'application signale, une personne décide.
 
+pub mod conduite;
 pub mod incidents;
 pub mod lecture;
 pub mod sanctions;
+pub mod seuils;
 
 use domaine::discipline::{PARAMETRER, fautes_proposees, sanctions_proposees};
 use domaine::enums::{CategorieFaute, GraviteFaute, NatureSanction};

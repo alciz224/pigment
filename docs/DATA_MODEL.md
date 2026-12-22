@@ -1258,3 +1258,18 @@ auteur, année, durée), `absence_hors_exclusion` (verrou partagé sur l'inscrip
 Synchronisation : types pour tous les appareils ; incidents pour qui consulte la
 discipline et pour celui qui les a signalés ; sanctions aussi pour l'enseignant de l'élève ;
 implications et conseils pour qui consulte la discipline seulement.
+
+### Mise en œuvre de T7 D2 (2026-12-22, D-043)
+Migration `commun/20261229090000_discipline_suite.sql` : réglages sur `annee_scolaire`
+(`note_conduite_active`, `note_conduite_compte_moyenne`, `coefficient_conduite`,
+`evaluation_pendant_exclusion`, `afficher_sanctions_bulletin`, contrainte
+`annee_scolaire_conduite_coherente`) ; `note_conduite` (une par inscription et période,
+déclencheur `note_conduite_controle` : active, élève réparti, période du calendrier de la
+classe, ouverte, dans le barème) ; `seuil_alerte_discipline` (type ou catégorie ou toutes,
+période ou année). Bulletin : `note_conduite`, `jours_exclusion`, `sanctions` (jsonb), figés
+(fonction `bulletin_controler` remplacée) ; `bulletin_ligne.matiere_id` devient facultatif
+pour la ligne `conduite` (une au plus par bulletin). Fonctions `jours_exclusion`,
+`absent_justifie_permis` (reprise dans `note_controler`) et `discipline_archivee`.
+Synchronisation : notes de conduite pour la direction pédagogique, qui saisit la conduite et
+l'enseignant de l'élève ; seuils avec la discipline ; rien des années archivées sans la
+permission des archives.

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.id, b.version, b.statut, b.inscription_id, b.classe_id, b.calendrier_periode_id,\n                  m.matricule AS \"matricule?\", e.nom, e.prenom, i.suffixe_homonyme,\n                  (b.base_notation * 100)::int8 AS \"base!\",\n                  (b.moyenne_generale * 100)::int8 AS \"moyenne?\", b.rang, k.afficher_rang,\n                  b.effectif_classe, (b.moyenne_classe * 100)::int8 AS \"moyenne_classe?\",\n                  (b.moyenne_max * 100)::int8 AS \"moyenne_max?\",\n                  (b.moyenne_min * 100)::int8 AS \"moyenne_min?\",\n                  x.libelle AS \"mention?\", x.appreciation_proposee AS \"proposee?\",\n                  b.distinction, b.appreciation, b.date_generation, b.absences_justifiees,\n                  b.absences_non_justifiees, b.retards, b.departs_anticipes,\n                  y.afficher_absences_bulletin\n             FROM bulletin b\n             JOIN annee_scolaire y ON y.id = b.annee_scolaire_id\n             JOIN inscription i ON i.id = b.inscription_id\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN calendrier k ON k.id = b.calendrier_id\n             LEFT JOIN matricule_ecole m ON m.eleve_id = e.id AND m.ecole_id = b.ecole_id\n                                        AND m.deleted_at IS NULL\n             LEFT JOIN mention x ON x.id = b.mention_id\n            WHERE b.ecole_id = $1 AND b.deleted_at IS NULL\n              AND ($2::uuid IS NULL OR b.id = $2)\n              AND ($3::uuid IS NULL OR (b.classe_id = $3 AND b.calendrier_periode_id = $4\n                                        AND b.statut = 'valide'))\n            ORDER BY e.nom_recherche, i.suffixe_homonyme NULLS FIRST, b.id",
+  "query": "SELECT b.id, b.version, b.statut, b.inscription_id, b.classe_id, b.calendrier_periode_id,\n                  m.matricule AS \"matricule?\", e.nom, e.prenom, i.suffixe_homonyme,\n                  (b.base_notation * 100)::int8 AS \"base!\",\n                  (b.moyenne_generale * 100)::int8 AS \"moyenne?\", b.rang, k.afficher_rang,\n                  b.effectif_classe, (b.moyenne_classe * 100)::int8 AS \"moyenne_classe?\",\n                  (b.moyenne_max * 100)::int8 AS \"moyenne_max?\",\n                  (b.moyenne_min * 100)::int8 AS \"moyenne_min?\",\n                  x.libelle AS \"mention?\", x.appreciation_proposee AS \"proposee?\",\n                  b.distinction, b.appreciation, b.date_generation, b.absences_justifiees,\n                  b.absences_non_justifiees, b.retards, b.departs_anticipes,\n                  y.afficher_absences_bulletin, (b.note_conduite * 100)::int8 AS \"note_conduite?\",\n                  b.jours_exclusion, b.sanctions\n             FROM bulletin b\n             JOIN annee_scolaire y ON y.id = b.annee_scolaire_id\n             JOIN inscription i ON i.id = b.inscription_id\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN calendrier k ON k.id = b.calendrier_id\n             LEFT JOIN matricule_ecole m ON m.eleve_id = e.id AND m.ecole_id = b.ecole_id\n                                        AND m.deleted_at IS NULL\n             LEFT JOIN mention x ON x.id = b.mention_id\n            WHERE b.ecole_id = $1 AND b.deleted_at IS NULL\n              AND ($2::uuid IS NULL OR b.id = $2)\n              AND ($3::uuid IS NULL OR (b.classe_id = $3 AND b.calendrier_periode_id = $4\n                                        AND b.statut = 'valide'))\n            ORDER BY e.nom_recherche, i.suffixe_homonyme NULLS FIRST, b.id",
   "describe": {
     "columns": [
       {
@@ -285,6 +285,34 @@
             "name": "afficher_absences_bulletin"
           }
         }
+      },
+      {
+        "ordinal": 28,
+        "name": "note_conduite?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 29,
+        "name": "jours_exclusion",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "jours_exclusion"
+          }
+        }
+      },
+      {
+        "ordinal": 30,
+        "name": "sanctions",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "sanctions"
+          }
+        }
       }
     ],
     "parameters": {
@@ -323,8 +351,11 @@
       false,
       false,
       false,
-      false
+      false,
+      null,
+      false,
+      true
     ]
   },
-  "hash": "bd0712c2b8109797f57d0304d9e138c391bca8b1f55740dae01dcc0e36f53bc7"
+  "hash": "f55d8c884e490d65a87365d9788a5440e56966cc2a81e62e53ad1a628c403730"
 }

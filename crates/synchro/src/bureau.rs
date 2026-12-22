@@ -193,6 +193,26 @@ bureau! {
     } |p, c, d| di::lecture::sanctions(&p, &c, d.annee, d.inscription);
     "/bureau/discipline/conseils" => conseils { annee: AnneeScolaireId }
         |p, c, d| di::lecture::conseils(&p, &c, d.annee);
+    "/bureau/discipline/reglages" => reglages_discipline { annee: AnneeScolaireId }
+        |p, c, d| di::conduite::reglages_discipline(&p, &c, d.annee);
+    "/bureau/discipline/regler" => regler_discipline {
+        annee: AnneeScolaireId, version: i64, regles: di::conduite::ReglesDiscipline,
+    } |p, c, d| di::conduite::regler_discipline(&p, &c, d.annee, d.version, &d.regles);
+    "/bureau/discipline/feuille_de_conduite" => feuille_de_conduite {
+        classe: ClasseId, periode: CalendrierPeriodeId,
+    } |p, c, d| di::conduite::feuille_de_conduite(&p, &c, d.classe, d.periode);
+    "/bureau/discipline/saisir_conduite" => saisir_conduite {
+        classe: ClasseId, periode: CalendrierPeriodeId, lignes: Vec<di::conduite::LigneConduite>,
+    } |p, c, d| di::conduite::saisir_conduite(&p, &c, d.classe, d.periode, &d.lignes);
+    "/bureau/discipline/seuils" => seuils_discipline { annee: AnneeScolaireId }
+        |p, c, d| di::seuils::seuils(&p, &c, d.annee);
+    "/bureau/discipline/poser_seuil" => poser_seuil { demande: di::seuils::DemandeSeuil }
+        |p, c, d| di::seuils::poser_seuil(&p, &c, &d.demande);
+    "/bureau/discipline/retirer_seuil" => retirer_seuil { seuil: uuid::Uuid }
+        |p, c, d| di::seuils::retirer_seuil(&p, &c, d.seuil);
+    "/bureau/discipline/alertes" => alertes_discipline {
+        annee: AnneeScolaireId, le: Option<Date>,
+    } |p, c, d| di::seuils::alertes_discipline(&p, &c, d.annee, d.le);
 
     // --- Établissement ------------------------------------------------------------------
     "/bureau/etablissement/salles" => salles {} |p, c, d| et::lecture::salles(&p, &c);

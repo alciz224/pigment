@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE note_conduite SET deleted_at = now(), modifie_par = $2,\n                                appareil_id = $3\n                          WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "379c4d2327f118aa5cfcdd1ecd9dc5e584954ff9e046bfb28ceeac1369121490"
+}

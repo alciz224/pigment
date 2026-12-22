@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT annee_scolaire_id FROM seuil_alerte_discipline\n              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seuil_alerte_discipline",
+            "name": "annee_scolaire_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "25f2d651dd9beee861305f40d73120fd85d3e01c0d5e17091b524743678ed19c"
+}

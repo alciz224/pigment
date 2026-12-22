@@ -365,6 +365,18 @@ pub struct LigneBulletin {
     pub moyenne_classe: Option<Centiemes>,
     pub enseignant: Option<String>,
     pub appreciation: Option<String>,
+    /// D118 : la ligne « Conduite » (sans matière), quand elle compte dans la moyenne.
+    pub conduite: bool,
+}
+
+/// D120 : une sanction recopiée sur le bulletin, si l'école les affiche.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct SanctionDuBulletin {
+    pub type_sanction: String,
+    pub nature: domaine::enums::NatureSanction,
+    pub date_decision: time::Date,
+    pub date_debut: Option<time::Date>,
+    pub date_fin: Option<time::Date>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -400,6 +412,12 @@ pub struct BulletinVue {
     pub retards: i32,
     pub departs_anticipes: i32,
     pub afficher_absences: bool,
+    /// D118 : figée ; vide si la conduite n'est pas active ou pas saisie.
+    pub note_conduite: Option<Centiemes>,
+    /// D122 : jours d'exclusion temporaire de la période, comptés à part des absences.
+    pub jours_exclusion: i32,
+    /// D120 : vide si l'école n'affiche pas les sanctions sur le bulletin.
+    pub sanctions: Option<Vec<SanctionDuBulletin>>,
     pub lignes: Vec<LigneBulletin>,
 }
 
@@ -448,7 +466,8 @@ pub(crate) async fn charger(
                   x.libelle AS "mention?", x.appreciation_proposee AS "proposee?",
                   b.distinction, b.appreciation, b.date_generation, b.absences_justifiees,
                   b.absences_non_justifiees, b.retards, b.departs_anticipes,
-                  y.afficher_absences_bulletin
+                  y.afficher_absences_bulletin, (b.note_conduite * 100)::int8 AS "note_conduite?",
+                  b.jours_exclusion, b.sanctions
              FROM bulletin b
              JOIN annee_scolaire y ON y.id = b.annee_scolaire_id
              JOIN inscription i ON i.id = b.inscription_id
@@ -476,10 +495,10 @@ pub(crate) async fn charger(
                   (l.coefficient * 100)::int8 AS "coefficient?", (l.moyenne * 100)::int8 AS "moyenne?",
                   l.compte_dans_moyenne, l.rang_matiere,
                   (l.moyenne_classe_matiere * 100)::int8 AS "moyenne_classe?",
-                  l.enseignant_nom, l.appreciation
-             FROM bulletin_ligne l JOIN matiere m ON m.id = l.matiere_id
+                  l.enseignant_nom, l.appreciation, l.conduite
+             FROM bulletin_ligne l LEFT JOIN matiere m ON m.id = l.matiere_id
             WHERE l.bulletin_id = ANY($1) AND l.deleted_at IS NULL
-            ORDER BY l.bulletin_id, m.code"#,
+            ORDER BY l.bulletin_id, l.conduite, m.code"#,
         &ids
     )
     .fetch_all(&mut *cx)
@@ -496,6 +515,7 @@ pub(crate) async fn charger(
             moyenne_classe: l.moyenne_classe.map(Centiemes::depuis_centiemes),
             enseignant: l.enseignant_nom,
             appreciation: l.appreciation,
+            conduite: l.conduite,
         });
     }
     lignes_b
@@ -530,6 +550,13 @@ pub(crate) async fn charger(
                 retards: b.retards,
                 departs_anticipes: b.departs_anticipes,
                 afficher_absences: b.afficher_absences_bulletin,
+                note_conduite: b.note_conduite.map(Centiemes::depuis_centiemes),
+                jours_exclusion: b.jours_exclusion,
+                sanctions: b
+                    .sanctions
+                    .map(serde_json::from_value)
+                    .transpose()
+                    .map_err(Erreur::technique)?,
                 lignes: lignes.remove(&b.id).unwrap_or_default(),
             })
         })

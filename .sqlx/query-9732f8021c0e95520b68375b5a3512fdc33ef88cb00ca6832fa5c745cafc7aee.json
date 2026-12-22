@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bulletin_ligne (id, ecole_id, annee_scolaire_id, bulletin_id, matiere_id,\n                                         libelle, coefficient, moyenne, compte_dans_moyenne,\n                                         rang_matiere, moyenne_classe_matiere, conduite,\n                                         modifie_par, appareil_id)\n             SELECT u.id, $1, $2, u.bulletin, NULL, 'Conduite', $3::int8 / 100.0,\n                    u.moyenne / 100.0, true, u.rang, $4::int8 / 100.0, true, $5, $6\n               FROM UNNEST($7::uuid[], $8::uuid[], $9::int8[], $10::int4[])\n                    AS u(id, bulletin, moyenne, rang)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Uuid",
+        "Uuid",
+        "UuidArray",
+        "UuidArray",
+        "Int8Array",
+        "Int4Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9732f8021c0e95520b68375b5a3512fdc33ef88cb00ca6832fa5c745cafc7aee"
+}

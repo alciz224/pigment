@@ -684,6 +684,7 @@ impl Evenement {
                 | Evenement::Impaye
                 | Evenement::BulletinDisponible
                 | Evenement::DemandeTraitee
+                | Evenement::Sanction
         )
     }
 
@@ -700,6 +701,7 @@ impl Evenement {
             }
             Evenement::BulletinDisponible => &["date", "periode", "moyenne"],
             Evenement::DemandeTraitee => &["date", "motif"],
+            Evenement::Sanction => &["date", "motif"],
             _ => &["date"],
         };
         DE_L_ELEVE.iter().chain(propres).copied().collect()
@@ -755,7 +757,7 @@ impl Evenement {
             ),
             Evenement::Sanction => (
                 "Sanction",
-                "Une sanction a été prononcée pour {prenom_eleve}. Merci de prendre contact avec l'école.",
+                "Une sanction ({motif}) a été prononcée pour {prenom_eleve} le {date}. Le détail est sur votre portail ; merci de prendre contact avec l'école.",
             ),
         }
     }

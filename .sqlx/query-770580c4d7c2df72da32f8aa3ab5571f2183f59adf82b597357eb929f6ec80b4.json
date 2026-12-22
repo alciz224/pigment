@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT bulletin_id, matiere_id, appreciation AS \"appreciation!\" FROM bulletin_ligne\n            WHERE bulletin_id = ANY($1) AND appreciation IS NOT NULL AND deleted_at IS NULL",
+  "query": "SELECT bulletin_id, matiere_id AS \"matiere_id!\", appreciation AS \"appreciation!\"\n             FROM bulletin_ligne\n            WHERE bulletin_id = ANY($1) AND appreciation IS NOT NULL AND matiere_id IS NOT NULL\n              AND deleted_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -16,7 +16,7 @@
       },
       {
         "ordinal": 1,
-        "name": "matiere_id",
+        "name": "matiere_id!",
         "type_info": "Uuid",
         "origin": {
           "Table": {
@@ -44,9 +44,9 @@
     },
     "nullable": [
       false,
-      false,
+      true,
       true
     ]
   },
-  "hash": "2f9842e43d5510759de56f896a9031d020b800d042ec8905d14097f209c238cb"
+  "hash": "770580c4d7c2df72da32f8aa3ab5571f2183f59adf82b597357eb929f6ec80b4"
 }

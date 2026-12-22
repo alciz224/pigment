@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.inscription_id, s.date_decision, t.libelle\n           FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id\n          WHERE s.annee_scolaire_id = $1 AND s.statut = 'prononcee' AND s.deleted_at IS NULL\n            AND t.visible_portail AND s.created_at >= $2\n          ORDER BY s.created_at, s.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date_decision",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "date_decision"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "11b7cebddedb8ea9e2307693258088e921c891bc630313acf6779a13641b79ec"
+}

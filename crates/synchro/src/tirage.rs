@@ -39,6 +39,12 @@ pub struct Perimetre {
     pub finances: bool,
     /// `discipline.consulter` : incidents, élèves impliqués, conseils et sanctions (T7).
     pub discipline: bool,
+    /// D121 : `discipline.archives_consulter` ; sans elle, rien des années archivées.
+    pub archives: bool,
+    /// Les années dont la discipline est archivée (une année suivante est clôturée).
+    pub annees_archivees: BTreeSet<Uuid>,
+    /// `note_conduite.saisir`.
+    pub conduite: bool,
     /// Sa propre fiche d'enseignant : ses absences seulement (D-028 point 6).
     pub enseignant: Option<Uuid>,
     pub utilisateur: Uuid,
@@ -86,6 +92,9 @@ enum Filtre {
     Sanction,
     /// Implications et conseils : qui consulte la discipline seulement.
     Discipline,
+    /// Notes de conduite : direction pédagogique, qui saisit la conduite, et l'enseignant
+    /// pour les élèves de ses classes (T7 D2).
+    Conduite,
 }
 
 /// Le filtre de chaque table qui peut partir vers un appareil ; une table absente ne part
@@ -123,7 +132,8 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "type_sanction" => Tous,
         "incident" => Incident,
         "sanction" => Sanction,
-        "implication" | "conseil_discipline" => Discipline,
+        "implication" | "conseil_discipline" | "seuil_alerte_discipline" => Discipline,
+        "note_conduite" => Conduite,
         "utilisateur" => Compte,
         "affectation" => Affectation,
         "ajustement_permission" | "historique_droit" => Personnel,
@@ -199,6 +209,17 @@ impl Perimetre {
         .any(|x| a(x));
         p.absences_enseignants = a("absence_enseignant.gerer");
         p.discipline = a(domaine::discipline::CONSULTER);
+        p.archives = a(domaine::discipline::ARCHIVES);
+        p.conduite = a(domaine::discipline::CONDUITE);
+        p.annees_archivees = sqlx::query_scalar!(
+            "SELECT id FROM annee_scolaire
+              WHERE ecole_id = $1 AND deleted_at IS NULL AND discipline_archivee(id)",
+            ctx.ecole_id.0
+        )
+        .fetch_all(&mut *tx)
+        .await?
+        .into_iter()
+        .collect();
         p.enseignant = sqlx::query_scalar!(
             "SELECT id FROM enseignant
               WHERE ecole_id = $1 AND utilisateur_id = $2 AND deleted_at IS NULL",
@@ -272,6 +293,12 @@ impl Perimetre {
         hex::encode(Sha256::digest(texte.as_bytes()))
     }
 
+    /// D121 : la discipline d'une année archivée ne part qu'avec la permission des archives.
+    fn lisible(&self, l: &Ligne) -> bool {
+        self.archives
+            || !uuid_de(l, "annee_scolaire_id").is_some_and(|a| self.annees_archivees.contains(&a))
+    }
+
     /// La ligne est-elle à la personne ?
     pub fn garde(&self, l: &Ligne) -> bool {
         let Some(f) = filtre(&l.table) else {
@@ -319,10 +346,16 @@ impl Perimetre {
             }
             Filtre::Finances => self.finances,
             Filtre::Incident => {
-                self.discipline || uuid_de(l, "signale_par") == Some(self.utilisateur)
+                self.lisible(l)
+                    && (self.discipline || uuid_de(l, "signale_par") == Some(self.utilisateur))
             }
-            Filtre::Sanction => self.discipline || dans("inscription_id", &self.inscriptions),
-            Filtre::Discipline => self.discipline,
+            Filtre::Sanction => {
+                self.lisible(l) && (self.discipline || dans("inscription_id", &self.inscriptions))
+            }
+            Filtre::Discipline => self.lisible(l) && self.discipline,
+            Filtre::Conduite => {
+                self.resultats || self.conduite || dans("inscription_id", &self.inscriptions)
+            }
         }
     }
 }
@@ -392,5 +425,29 @@ mod tests {
                 t.nom
             );
         }
+    }
+
+    /// D121 : la discipline d'une année archivée ne part qu'avec la permission des archives ;
+    /// celle d'une année vivante part comme avant.
+    #[test]
+    fn la_discipline_archivee_reste_au_serveur() {
+        let (vieille, courante) = (Uuid::now_v7(), Uuid::now_v7());
+        let ligne = |table: &str, annee: Uuid| Ligne {
+            table: table.into(),
+            id: Uuid::now_v7(),
+            version: 1,
+            colonnes: serde_json::json!({ "annee_scolaire_id": annee }),
+        };
+        let mut p = Perimetre {
+            discipline: true,
+            annees_archivees: [vieille].into_iter().collect(),
+            ..Perimetre::default()
+        };
+        for t in ["incident", "sanction", "implication", "conseil_discipline"] {
+            assert!(!p.garde(&ligne(t, vieille)), "{t}");
+            assert!(p.garde(&ligne(t, courante)), "{t}");
+        }
+        p.archives = true;
+        assert!(p.garde(&ligne("sanction", vieille)));
     }
 }

@@ -195,7 +195,11 @@ async fn retirer(cx: &mut PgConnection, annee: Uuid) -> Result<u64, Erreur> {
                       OR (s LIKE 'bulletin:%' AND NOT EXISTS (
                               SELECT 1 FROM bulletin b
                                WHERE b.annee_scolaire_id = $1 AND b.deleted_at IS NULL
-                                 AND b.statut = 'valide' AND 'bulletin:' || b.id = s)))"#,
+                                 AND b.statut = 'valide' AND 'bulletin:' || b.id = s))
+                      OR (s LIKE 'sanction:%' AND NOT EXISTS (
+                              SELECT 1 FROM sanction x
+                               WHERE x.annee_scolaire_id = $1 AND x.deleted_at IS NULL
+                                 AND x.statut = 'prononcee' AND 'sanction:' || x.id = s)))"#,
         annee
     )
     .execute(&mut *cx)
@@ -386,6 +390,40 @@ async fn faits_demandes(
             }
         })
         .collect())
+}
+
+/// T7 D2 : une sanction visible sur le portail est annoncée à la famille ; annulée, le
+/// message se retire. Le texte dit le type (« Retenue »), jamais l'incident ni le motif
+/// écrit **[HYPOTHÈSE]** : le détail se lit sur le portail.
+async fn faits_sanctions(
+    cx: &mut PgConnection,
+    annee: Uuid,
+    r: &Regle,
+) -> Result<Vec<Fait>, Erreur> {
+    Ok(sqlx::query!(
+        "SELECT s.id, s.inscription_id, s.date_decision, t.libelle
+           FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id
+          WHERE s.annee_scolaire_id = $1 AND s.statut = 'prononcee' AND s.deleted_at IS NULL
+            AND t.visible_portail AND s.created_at >= $2
+          ORDER BY s.created_at, s.id",
+        annee,
+        r.actif_depuis
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|l| {
+        let mut v = BTreeMap::new();
+        v.insert("date", ecrire_la_date(l.date_decision));
+        v.insert("motif", l.libelle);
+        Fait {
+            cle: format!("sanction:{}", l.id),
+            inscription: l.inscription_id,
+            tuteur: None,
+            valeurs: v,
+        }
+    })
+    .collect())
 }
 
 async fn faits_bulletins(
@@ -675,6 +713,7 @@ async fn passe_de_l_annee(
             }
             Evenement::RecuPaiement => faits_recus(cx, ecole, annee, r, aujourd_hui).await?,
             Evenement::DemandeTraitee => faits_demandes(cx, annee, r).await?,
+            Evenement::Sanction => faits_sanctions(cx, annee, r).await?,
             Evenement::BulletinDisponible => {
                 faits_bulletins(cx, ecole, annee, r, aujourd_hui, &dits).await?
             }

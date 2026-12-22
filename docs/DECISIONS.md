@@ -714,7 +714,7 @@ Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
 7. **[HYPOTHÈSE]** Pas de route de synchronisation au bureau : la commande
    `serveur-ecole synchroniser` reste celle de l'administrateur ; à revoir avec l'application.
 
-## D-042 · 2026-12-22 · À VALIDER — discipline, première partie (T7 D1)
+## D-042 · 2026-12-22 · VALIDÉE (porteur du projet, 2026-12-22) — discipline, première partie (T7 D1)
 Reprend D112 à D117, D120, D122 (en partie), D123, D124 de scolaire-guinee.
 1. **Découpage.** D1 (ici) : types de faute et de sanction, incidents et élèves impliqués,
    conseil de discipline, sanctions, information du tuteur, annulation, recours par le
@@ -756,6 +756,43 @@ Reprend D112 à D117, D120, D122 (en partie), D123, D124 de scolaire-guinee.
    L'enseignant voit les incidents qu'il a signalés et les sanctions des élèves de ses classes.
 10. **[AMÉLIORATION]** Types proposés (7 fautes, 8 sanctions) adoptés d'un geste, jamais
     imposés ; la nature d'un type employé ne change plus.
+
+## D-043 · 2026-12-22 · À VALIDER — discipline, deuxième partie (T7 D2)
+Reprend D118, D119, D120 (bulletin), D121, D122 de scolaire-guinee.
+1. **Réglages de l'année** (`regler_discipline`, `discipline.parametrer` **[HYPOTHÈSE]**) :
+   note de conduite active ou non (défaut non) ; comptée dans la moyenne ou seulement affichée
+   (défaut affichée), avec un coefficient ; évaluations pendant une exclusion `exclue`
+   (défaut) ou `absent` ; sanctions sur le bulletin (défaut non). Les bulletins déjà faits
+   ne changent pas (D43).
+2. **Note de conduite** (D118) : une par élève et par période, saisie par
+   `note_conduite.saisir` (direction, censeur, surveillant) ou par le **titulaire** de la
+   classe (`…_siennes`, sinon `PAS_TITULAIRE`) ; de 0 à la base de notation ; version lue
+   exigée ; retirable tant que la période est ouverte, figée ensuite. **[AMÉLIORATION]** La
+   feuille rappelle le nombre d'incidents de la période où l'élève est auteur, pour aider,
+   jamais pour calculer la note.
+3. **Sur le bulletin** : la note figée ; comptée, une ligne « Conduite » sans matière, avec
+   son coefficient, son rang et la moyenne de la classe ; un élève sans note de conduite
+   n'est pas pénalisé (pas de 0 d'office) **[HYPOTHÈSE]**.
+4. **Jours d'exclusion** (D122) : jours de cours d'exclusion temporaire de la période,
+   comptés à part, jamais comme absences.
+5. **Sanctions sur le bulletin** (D120), si l'école le choisit : celles visibles sur le
+   portail, non annulées, décidées dans la période (type, nature, dates) **[HYPOTHÈSE]**. Figées
+   avec le bulletin : une annulation postérieure demande de rouvrir la période.
+6. **Évaluation manquée pendant une exclusion** (D122) : en `exclue`, « absent justifié »
+   s'appuie sur l'exclusion de ce jour-là (comme sur une absence justifiée) ; en `absent`,
+   l'enseignant note « absent » (compte 0).
+7. **Seuils d'alerte** (D119) : par type de faute, catégorie ou toutes les fautes, sur la
+   période en cours ou l'année ; un seul seuil par cible et portée. **[ADAPTATION]** L'alerte
+   est une lecture (`alertes_discipline`, `discipline.consulter`), comme le seuil d'absences
+   (D52) ; **jamais de sanction automatique**. Les incidents classés sans suite ne comptent
+   pas **[HYPOTHÈSE]**.
+8. **Archivage** (D121) : la discipline d'une année est archivée dès qu'une année suivante
+   de l'école est clôturée : lisible seulement avec `discipline.archives_consulter`
+   (directeur), plus envoyée aux appareils, plus visible des familles. Jamais transmise à une
+   autre école (rien n'est copié d'une école à l'autre).
+9. **Message « sanction »** : l'événement est désormais pris en charge. Une sanction visible
+   sur le portail est annoncée une fois ; le texte dit le type et la date, jamais le motif
+   écrit ni l'incident **[HYPOTHÈSE]** ; annulée, le message se retire.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

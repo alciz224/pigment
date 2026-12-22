@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT i AS \"inscription!\", absence_justifiee_le(i, e.date) AS \"justifiee!\",\n                  dispense_couvre(i, p.matiere_id, e.date) AS \"dispense!\"\n             FROM UNNEST($2::uuid[]) AS i\n             CROSS JOIN evaluation e\n             JOIN attribution t ON t.id = e.attribution_id\n             JOIN programme p ON p.id = t.programme_id\n            WHERE e.id = $1",
+  "query": "SELECT i AS \"inscription!\", absent_justifie_permis(i, e.date) AS \"justifiee!\",\n                  dispense_couvre(i, p.matiere_id, e.date) AS \"dispense!\"\n             FROM UNNEST($2::uuid[]) AS i\n             CROSS JOIN evaluation e\n             JOIN attribution t ON t.id = e.attribution_id\n             JOIN programme p ON p.id = t.programme_id\n            WHERE e.id = $1",
   "describe": {
     "columns": [
       {
@@ -34,5 +34,5 @@
       null
     ]
   },
-  "hash": "168b71f6a900a857c5b042535d6861f99dd58644c68df0647e95efd81a191e88"
+  "hash": "cbf731ea383b79db4e14f6533b1618fb84093123e35f122a88e3dea1b75ee048"
 }

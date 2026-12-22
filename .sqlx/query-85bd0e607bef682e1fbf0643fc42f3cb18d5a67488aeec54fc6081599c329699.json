@@ -1,0 +1,89 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.type_faute_id, t.libelle AS \"libelle?\", s.categorie, s.nombre, s.portee\n             FROM seuil_alerte_discipline s LEFT JOIN type_faute t ON t.id = s.type_faute_id\n            WHERE s.ecole_id = $1 AND s.annee_scolaire_id = $2 AND s.actif\n              AND s.deleted_at IS NULL\n            ORDER BY s.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seuil_alerte_discipline",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "type_faute_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seuil_alerte_discipline",
+            "name": "type_faute_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_faute",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "categorie",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "seuil_alerte_discipline",
+            "name": "categorie"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "nombre",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "seuil_alerte_discipline",
+            "name": "nombre"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "portee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "seuil_alerte_discipline",
+            "name": "portee"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "85bd0e607bef682e1fbf0643fc42f3cb18d5a67488aeec54fc6081599c329699"
+}

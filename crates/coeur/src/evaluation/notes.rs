@@ -76,7 +76,7 @@ async fn appuis(
         dispenses: BTreeSet::new(),
     };
     for r in sqlx::query!(
-        r#"SELECT i AS "inscription!", absence_justifiee_le(i, e.date) AS "justifiee!",
+        r#"SELECT i AS "inscription!", absent_justifie_permis(i, e.date) AS "justifiee!",
                   dispense_couvre(i, p.matiere_id, e.date) AS "dispense!"
              FROM UNNEST($2::uuid[]) AS i
              CROSS JOIN evaluation e
@@ -210,7 +210,7 @@ pub async fn saisir_notes(
                 bilan.refus.push(refus(
                     qui,
                     "JUSTIFICATION_INCONNUE",
-                    "L'élève n'a pas d'absence justifiée ce jour-là : justifier d'abord son absence, ou laisser la note « absent ».",
+                    "L'élève n'a pas d'absence justifiée ce jour-là (ni d'exclusion, si l'école l'exclut de la moyenne) : justifier d'abord son absence, ou laisser la note « absent ».",
                 ));
                 continue;
             }

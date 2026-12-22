@@ -7,7 +7,10 @@
 
 use time::Date;
 
-use crate::enums::{CategorieFaute, GraviteFaute, NatureSanction, StatutSanction};
+use uuid::Uuid;
+
+use crate::annee::Centiemes;
+use crate::enums::{CategorieFaute, GraviteFaute, NatureSanction, PorteeSeuil, StatutSanction};
 use crate::scolarite::RefusScolarite;
 
 pub const SIGNALER: &str = "incident.signaler";
@@ -21,6 +24,11 @@ pub const CONSULTER: &str = "discipline.consulter";
 pub const CONSULTER_SIENNES: &str = "discipline.consulter_siennes";
 pub const PARAMETRER: &str = "discipline.parametrer";
 pub const PORTAIL: &str = "portail.discipline_consulter";
+/// D121 : la discipline des années archivées (directeur).
+pub const ARCHIVES: &str = "discipline.archives_consulter";
+/// D118 : la note de conduite de tous les élèves, ou de la classe dont on est titulaire.
+pub const CONDUITE: &str = "note_conduite.saisir";
+pub const CONDUITE_SIENNES: &str = "note_conduite.saisir_siennes";
 
 fn refus(code: &'static str, message: &str) -> RefusScolarite {
     RefusScolarite {
@@ -277,6 +285,80 @@ pub fn sanctions_proposees() -> Vec<(&'static str, &'static str, NatureSanction,
     ]
 }
 
+// --- T7 D2 : réglages, conduite, seuils (D118, D119) ------------------------------------------
+
+/// D118 : comptée dans la moyenne, la note de conduite est active et a un coefficient
+/// positif ; sinon, pas de coefficient (la base le revérifie).
+pub fn verifier_reglages_conduite(
+    active: bool,
+    compte_moyenne: bool,
+    coefficient: Option<Centiemes>,
+) -> Result<(), RefusScolarite> {
+    if compte_moyenne && !active {
+        return Err(saisie(
+            "CONDUITE_INCOHERENTE",
+            "Pour compter la conduite dans la moyenne, activer d'abord la note de conduite.",
+        ));
+    }
+    match (compte_moyenne, coefficient) {
+        (true, None) => Err(saisie(
+            "COEFFICIENT_REQUIS",
+            "Donner le coefficient de la conduite dans la moyenne.",
+        )),
+        (true, Some(c)) if c.en_centiemes() <= 0 => Err(saisie(
+            "COEFFICIENT_REQUIS",
+            "Le coefficient de la conduite est plus grand que zéro.",
+        )),
+        (false, Some(_)) => Err(saisie(
+            "CONDUITE_INCOHERENTE",
+            "Un coefficient ne se donne que si la conduite compte dans la moyenne.",
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// Les fautes qu'un seuil compte : un type, une catégorie, ou toutes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CibleSeuil {
+    Type(Uuid),
+    Categorie(CategorieFaute),
+    Toutes,
+}
+
+/// Un incident où l'élève est auteur, tel que les seuils le voient.
+#[derive(Debug, Clone, Copy)]
+pub struct FauteComptee {
+    pub type_faute: Uuid,
+    pub categorie: CategorieFaute,
+    pub date: Date,
+}
+
+/// D119 : le nombre d'incidents qu'un seuil compte sur `[du, au]` (la période en cours ou
+/// l'année, selon sa portée ; c'est l'appelant qui donne les bornes).
+pub fn compter_pour_seuil(cible: CibleSeuil, fautes: &[FauteComptee], du: Date, au: Date) -> usize {
+    fautes
+        .iter()
+        .filter(|f| f.date >= du && f.date <= au)
+        .filter(|f| match cible {
+            CibleSeuil::Type(t) => f.type_faute == t,
+            CibleSeuil::Categorie(c) => f.categorie == c,
+            CibleSeuil::Toutes => true,
+        })
+        .count()
+}
+
+/// Les bornes d'un seuil : la période qui contient `le`, ou l'année.
+pub fn bornes_du_seuil(
+    portee: PorteeSeuil,
+    annee: (Date, Date),
+    periode: Option<(Date, Date)>,
+) -> (Date, Date) {
+    match (portee, periode) {
+        (PorteeSeuil::Periode, Some(p)) => p,
+        _ => annee,
+    }
+}
+
 #[cfg(test)]
 mod tests_discipline {
     use super::*;
@@ -405,5 +487,63 @@ mod tests_discipline {
                 .code,
             "SANCTION_DEJA_ANNULEE"
         );
+    }
+
+    #[test]
+    fn reglages_de_la_conduite() {
+        let c = |v| Some(Centiemes::depuis_centiemes(v));
+        assert!(verifier_reglages_conduite(false, false, None).is_ok());
+        assert!(verifier_reglages_conduite(true, false, None).is_ok());
+        assert!(verifier_reglages_conduite(true, true, c(100)).is_ok());
+        let code = |r: Result<(), RefusScolarite>| r.expect_err("refus").code;
+        assert_eq!(
+            code(verifier_reglages_conduite(false, true, c(100))),
+            "CONDUITE_INCOHERENTE"
+        );
+        assert_eq!(
+            code(verifier_reglages_conduite(true, true, None)),
+            "COEFFICIENT_REQUIS"
+        );
+        assert_eq!(
+            code(verifier_reglages_conduite(true, true, c(0))),
+            "COEFFICIENT_REQUIS"
+        );
+        assert_eq!(
+            code(verifier_reglages_conduite(true, false, c(100))),
+            "CONDUITE_INCOHERENTE"
+        );
+    }
+
+    #[test]
+    fn seuils() {
+        let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
+        let f = |t, c, d| FauteComptee {
+            type_faute: t,
+            categorie: c,
+            date: d,
+        };
+        let fautes = [
+            f(a, CategorieFaute::Violence, date!(2026 - 10 - 05)),
+            f(a, CategorieFaute::Violence, date!(2026 - 11 - 05)),
+            f(b, CategorieFaute::Retard, date!(2026 - 11 - 06)),
+        ];
+        let annee = (date!(2026 - 10 - 01), date!(2027 - 06 - 30));
+        let t1 = (date!(2026 - 11 - 01), date!(2026 - 12 - 20));
+        let (du, au) = bornes_du_seuil(PorteeSeuil::Annee, annee, Some(t1));
+        assert_eq!(compter_pour_seuil(CibleSeuil::Type(a), &fautes, du, au), 2);
+        let (du, au) = bornes_du_seuil(PorteeSeuil::Periode, annee, Some(t1));
+        assert_eq!(compter_pour_seuil(CibleSeuil::Type(a), &fautes, du, au), 1);
+        assert_eq!(
+            compter_pour_seuil(
+                CibleSeuil::Categorie(CategorieFaute::Retard),
+                &fautes,
+                du,
+                au
+            ),
+            1
+        );
+        assert_eq!(compter_pour_seuil(CibleSeuil::Toutes, &fautes, du, au), 2);
+        // Hors de toute période (vacances) : l'année.
+        assert_eq!(bornes_du_seuil(PorteeSeuil::Periode, annee, None), annee);
     }
 }

@@ -1657,6 +1657,67 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CODE_LIAISON_EN_DOUBLE",
         "Ce code de liaison existe déjà ; en produire un autre.",
     ),
+    // --- Discipline, T7 D2 (D118 à D122, D-043)
+    exact(
+        "annee_scolaire_conduite_coherente",
+        Validation,
+        "CONDUITE_INCOHERENTE",
+        "Une note de conduite comptée dans la moyenne doit être active et avoir un coefficient positif ; sans elle, pas de coefficient.",
+    ),
+    exact(
+        "note_conduite_appreciation_courte",
+        Validation,
+        "TEXTE_TROP_LONG",
+        "L'appréciation de conduite tient en 500 caractères au plus.",
+    ),
+    exact(
+        "note_conduite_unique",
+        Conflit,
+        "CONDUITE_DEJA_SAISIE",
+        "La note de conduite de cet élève pour cette période est déjà saisie : la modifier.",
+    ),
+    exact(
+        "seuil_alerte_discipline_cible_coherente",
+        Validation,
+        "SEUIL_CIBLE_INCOHERENTE",
+        "Un seuil vise un type de faute, ou une catégorie, ou toutes les fautes : pas les deux.",
+    ),
+    exact(
+        "seuil_alerte_discipline_unique",
+        Conflit,
+        "SEUIL_EXISTANT",
+        "Un seuil existe déjà pour ces fautes sur cette durée : le modifier.",
+    ),
+    exact(
+        "bulletin_ligne_conduite_coherente",
+        Integrite,
+        "LIGNE_CONDUITE_INCOHERENTE",
+        "La ligne de conduite du bulletin n'a pas de matière, et elle seule.",
+    ),
+    exact(
+        "bulletin_ligne_conduite_unique",
+        Integrite,
+        "LIGNE_CONDUITE_EN_DOUBLE",
+        "Un bulletin a une seule ligne de conduite.",
+    ),
+    exact(
+        "CONDUITE_INACTIVE",
+        Metier,
+        "CONDUITE_INACTIVE",
+        "L'école n'a pas activé la note de conduite pour cette année.",
+    ),
+    exact(
+        "ELEVE_NON_REPARTI",
+        Metier,
+        "ELEVE_NON_REPARTI",
+        "Cet élève n'est dans aucune classe : le répartir d'abord.",
+    ),
+    exact(
+        "PERIODE_AUTRE_CALENDRIER",
+        Validation,
+        "PERIODE_AUTRE_CALENDRIER",
+        "Cette période n'est pas celle du calendrier de la classe de l'élève.",
+    ),
     // --- Discipline, T7 D1 (D112 à D117, D122, D-042)
     exact(
         "type_sanction_duree_coherente",

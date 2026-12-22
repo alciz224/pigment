@@ -94,6 +94,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 59. Avant la contre-épreuve d'un verrou, chercher les verrous déjà pris sur la même ligne
     (autres déclencheurs, qui passent par ordre alphabétique, clés étrangères, service) :
     un test qui passe sans le verrou n'est pas forcément faux. (E-087)
+60. Avant un `CREATE OR REPLACE FUNCTION`, chercher **sa dernière définition dans toutes les
+    migrations** (`grep -l "FUNCTION nom"`) et partir d'elle : la première version a pu être
+    complétée depuis. (E-088)
 
 ## Journal
 
@@ -685,3 +688,13 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   contre-épreuve en retirant les deux verrous : le test échoue ; chacun suffit seul. `map_err`
   rendu tel quel.
 - Parade : règle 59.
+
+### E-088 · 2026-12-22 · Migration · Gel du bulletin repris d'une version périmée (T7 D2)
+- Symptôme : `une_periode_close_ne_se_justifie_plus` échoue : `UPDATE bulletin SET retards = 9`
+  n'est plus refusé.
+- Cause : `bulletin_controler` a été réécrite à partir de sa définition d'origine
+  (`bulletin.sql`) au lieu de la dernière (`assiduite_justification.sql`, qui figeait aussi
+  les compteurs d'absences D56) : les compteurs n'étaient plus figés.
+- Correction : la nouvelle version reprend la dernière liste et y ajoute conduite, jours
+  d'exclusion et sanctions (migration pas encore commitée, donc corrigée sur place).
+- Parade : règle 60.

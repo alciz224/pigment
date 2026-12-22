@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bulletin (id, ecole_id, annee_scolaire_id, inscription_id, classe_id, cycle_id,\n                               calendrier_id, calendrier_periode_id, base_notation, moyenne_generale,\n                               rang, effectif_classe, moyenne_classe, moyenne_max, moyenne_min,\n                               mention_id, distinction, appreciation, absences_justifiees,\n                               absences_non_justifiees, retards, departs_anticipes,\n                               note_conduite, jours_exclusion, sanctions,\n                               modifie_par, appareil_id)\n         SELECT u.id, $1, $2, u.inscription, $3, $4, $5, $6, $7::int8 / 100.0, u.moyenne / 100.0,\n                u.rang, $8, $9::int8 / 100.0, $10::int8 / 100.0, $11::int8 / 100.0,\n                u.mention, u.distinction, u.appreciation, k.absences_justifiees,\n                k.absences_non_justifiees, k.retards, k.departs_anticipes,\n                u.conduite / 100.0,\n                -- D122 : jours d'exclusion temporaire de la période, comptés à part.\n                jours_exclusion(u.inscription, $3, cp.date_debut, cp.date_fin),\n                -- D120 : les sanctions visibles de la période, si l'école les affiche.\n                CASE WHEN y.afficher_sanctions_bulletin THEN coalesce((\n                    SELECT jsonb_agg(jsonb_build_object(\n                               'type_sanction', t.libelle, 'nature', t.nature,\n                               'date_decision', s.date_decision, 'date_debut', s.date_debut,\n                               'date_fin', s.date_fin)\n                             ORDER BY s.date_decision, s.id)\n                      FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id\n                     WHERE s.inscription_id IN (SELECT inscriptions_de_la_chaine(u.inscription))\n                       AND t.visible_portail AND s.statut = 'prononcee' AND s.deleted_at IS NULL\n                       AND s.date_decision BETWEEN cp.date_debut AND cp.date_fin), '[]'::jsonb)\n                END,\n                $12, $13\n           FROM UNNEST($14::uuid[], $15::uuid[], $16::int8[], $17::int4[], $18::uuid[], $19::text[],\n                       $20::text[], $21::int8[])\n                AS u(id, inscription, moyenne, rang, mention, distinction, appreciation, conduite)\n           -- D56 : les compteurs de la période, figés avec le reste.\n           JOIN calendrier_periode cp ON cp.id = $6\n           JOIN annee_scolaire y ON y.id = $2\n           CROSS JOIN LATERAL compteurs_absences(u.inscription, cp.date_debut, cp.date_fin) k",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Int4",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Uuid",
+        "Uuid",
+        "UuidArray",
+        "UuidArray",
+        "Int8Array",
+        "Int4Array",
+        "UuidArray",
+        "TextArray",
+        "TextArray",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "255977b2bb9cef2d644421871e300eb4160160fdadae4401dfc1a27047973e15"
+}

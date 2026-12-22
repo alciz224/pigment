@@ -197,6 +197,18 @@ pub struct ResultatEleve {
     pub mention_id: Option<Uuid>,
     /// Évaluations de la classe passées pendant l'inscription de l'élève, sans note.
     pub notes_non_saisies: u32,
+    /// D118 : la note de conduite de la période, si l'école l'a activée et qu'elle est saisie.
+    pub note_conduite: Option<Centiemes>,
+    /// Rang de la conduite, quand elle compte dans la moyenne.
+    pub rang_conduite: Option<u32>,
+}
+
+/// D118 : la conduite dans le calcul de la classe.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ConduiteDeClasse {
+    /// Comptée dans la moyenne avec ce coefficient ; vide : seulement affichée.
+    pub coefficient: Option<Centiemes>,
+    pub moyenne_classe: Option<Centiemes>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -209,6 +221,8 @@ pub struct ResultatsDeClasse {
     pub moyenne_min: Option<Centiemes>,
     /// Moyenne de la classe par matière (programme → moyenne).
     pub moyennes_matieres: BTreeMap<Uuid, Option<Centiemes>>,
+    /// Vide : note de conduite non activée pour l'année.
+    pub conduite: Option<ConduiteDeClasse>,
 }
 
 /// Le calcul complet d'une classe pour une période, sur les élèves inscrits dans la classe
@@ -225,8 +239,10 @@ pub(crate) async fn resultats_de_la_classe(
 ) -> Result<ResultatsDeClasse, Erreur> {
     let c = sqlx::query!(
         r#"SELECT c.annee_scolaire_id, c.niveau_id, c.serie_id, k.id AS calendrier_id,
-                  (k.base_notation * 100)::int8 AS "base!", cp.periode_id
+                  (k.base_notation * 100)::int8 AS "base!", cp.periode_id,
+                  y.note_conduite_active, (y.coefficient_conduite * 100)::int8 AS "coefficient_conduite?"
              FROM classe c
+             JOIN annee_scolaire y ON y.id = c.annee_scolaire_id
              JOIN calendrier k ON k.annee_scolaire_id = c.annee_scolaire_id AND k.cycle_id = c.cycle_id
              JOIN calendrier_periode cp ON cp.calendrier_id = k.id AND cp.id = $3
                                        AND cp.deleted_at IS NULL
@@ -344,6 +360,41 @@ pub(crate) async fn resultats_de_la_classe(
                 compte: n.compte_dans_moyenne,
             });
     }
+    // D118 : la note de conduite de la période nationale, sur toute la chaîne (la plus
+    // récente si l'élève a changé de classe).
+    let conduites: BTreeMap<Uuid, Centiemes> = if c.note_conduite_active {
+        sqlx::query!(
+            r#"WITH RECURSIVE chaine (racine, id) AS (
+                   SELECT id, id FROM inscription WHERE id = ANY($1)
+                   UNION ALL
+                   SELECT c.racine, i.inscription_origine_id
+                     FROM chaine c JOIN inscription i ON i.id = c.id
+                    WHERE i.inscription_origine_id IS NOT NULL
+               )
+               SELECT DISTINCT ON (c.racine) c.racine AS "racine!",
+                      (n.valeur * 100)::int8 AS "valeur!"
+                 FROM chaine c
+                 JOIN note_conduite n ON n.inscription_id = c.id AND n.deleted_at IS NULL
+                 JOIN calendrier_periode cp ON cp.id = n.calendrier_periode_id
+                WHERE cp.periode_id = $2
+                ORDER BY c.racine, n.id DESC"#,
+            &ids,
+            c.periode_id
+        )
+        .fetch_all(&mut *cx)
+        .await?
+        .into_iter()
+        .map(|r| (r.racine, Centiemes::depuis_centiemes(r.valeur)))
+        .collect()
+    } else {
+        BTreeMap::new()
+    };
+    let coefficient_conduite = c
+        .coefficient_conduite
+        .filter(|_| c.note_conduite_active)
+        .map(Centiemes::depuis_centiemes);
+    let en_f64 = |v: Centiemes| v.en_centiemes() as f64 / 100.0;
+
     let manquantes: BTreeMap<Uuid, i64> = sqlx::query!(
         r#"SELECT i.id, count(*) AS "n!"
              FROM inscription i
@@ -383,16 +434,25 @@ pub(crate) async fn resultats_de_la_classe(
                     }
                 })
                 .collect();
-            let g = moyenne_generale(
-                &matieres
-                    .iter()
-                    .map(|m| MoyenneDeMatiere {
-                        matiere: m.matiere,
-                        coefficient: m.coefficient,
-                        moyenne: m.moyenne_exacte,
-                    })
-                    .collect::<Vec<_>>(),
-            );
+            let note_conduite = conduites.get(&e.id).copied();
+            let mut comptees: Vec<MoyenneDeMatiere> = matieres
+                .iter()
+                .map(|m| MoyenneDeMatiere {
+                    matiere: m.matiere,
+                    coefficient: m.coefficient,
+                    moyenne: m.moyenne_exacte,
+                })
+                .collect();
+            // D118 : comptée, la conduite est une matière de plus ; sans note, elle ne
+            // compte pas (jamais 0 d'office) **[HYPOTHÈSE]**.
+            if let Some(coefficient) = coefficient_conduite {
+                comptees.push(MoyenneDeMatiere {
+                    matiere: Uuid::nil(),
+                    coefficient,
+                    moyenne: note_conduite.map(en_f64),
+                });
+            }
+            let g = moyenne_generale(&comptees);
             ResultatEleve {
                 inscription: e.id.into(),
                 nom: e.nom,
@@ -406,6 +466,8 @@ pub(crate) async fn resultats_de_la_classe(
                 mention_id: mention_de(g, base, &paliers)
                     .and_then(|p| id_mention.get(&p.code).copied()),
                 notes_non_saisies: manquantes.get(&e.id).copied().unwrap_or(0) as u32,
+                note_conduite,
+                rang_conduite: None,
             }
         })
         .collect();
@@ -433,6 +495,26 @@ pub(crate) async fn resultats_de_la_classe(
     for r in &mut resultats {
         r.rang = generaux.get(&r.inscription.0).copied().flatten();
     }
+    let conduite = if c.note_conduite_active {
+        let valeurs: Vec<(Uuid, Option<f64>)> = resultats
+            .iter()
+            .map(|r| (r.inscription.0, r.note_conduite.map(en_f64)))
+            .collect();
+        if coefficient_conduite.is_some() {
+            let rangs = classer(&valeurs);
+            for r in &mut resultats {
+                r.rang_conduite = rangs.get(&r.inscription.0).copied().flatten();
+            }
+        }
+        Some(ConduiteDeClasse {
+            coefficient: coefficient_conduite,
+            moyenne_classe: resumer_la_classe(&valeurs.iter().map(|v| v.1).collect::<Vec<_>>())
+                .moyenne_classe
+                .map(arrondir),
+        })
+    } else {
+        None
+    };
     let ResumeDeClasse {
         effectif_classe,
         moyenne_classe,
@@ -452,6 +534,7 @@ pub(crate) async fn resultats_de_la_classe(
         moyenne_max: moyenne_max.map(arrondir),
         moyenne_min: moyenne_min.map(arrondir),
         moyennes_matieres,
+        conduite,
     })
 }
 

@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 D1 faite** (D2 à suivre)  |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 faite** (D1, D2)  |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -463,6 +463,16 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   `GET /portail/inscriptions/{id}/discipline`.
 - 9 tests PostgreSQL (dont 3 de concurrence) + 4 tests de domaine.
 
+## Fait (T7 D2, discipline suite) — compilé et testé le 2026-12-22
+- D-042 validée ; D-043 **à valider** : réglages de discipline de l'année, note de
+  conduite (titulaire ou surveillance, figée, ligne « Conduite » si comptée), jours
+  d'exclusion et sanctions sur le bulletin, « absent justifié » pendant une exclusion,
+  seuils d'alerte, archivage après l'année suivante, message automatique « sanction »,
+  9 routes du bureau.
+- Migration `commun/20261229090000_discipline_suite.sql` ;
+  `coeur::discipline::{conduite, seuils}` ; calcul des résultats et bulletins complétés.
+- 8 tests PostgreSQL + 1 test du tirage + 2 tests de domaine.
+
 ## Prochaine tâche
-**T7 D2** (note de conduite D118, seuils d'alerte D119, archivage D121, bulletin D122,
-message automatique « sanction ») après validation de D-042, puis phases 8 et 9.
+**Phase 8** (finalisation du moteur) après validation de D-043, puis phase 9 (préparation
+de l'interface).

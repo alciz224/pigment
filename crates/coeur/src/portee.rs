@@ -135,6 +135,8 @@ pub const TABLES: &[Table] = &[
     t("implication", EcoleAnnee, Partout),
     t("conseil_discipline", EcoleAnnee, Partout),
     t("sanction", EcoleAnnee, Partout),
+    t("note_conduite", EcoleAnnee, Partout),
+    t("seuil_alerte_discipline", EcoleAnnee, Partout),
     t("absence_enseignant", EcoleAnnee, Partout),
     // Finances (T5) : jamais vers une autre école ; le cloud n'en garde qu'une sauvegarde (D39).
     t("mode_paiement", Nationale, Partout),

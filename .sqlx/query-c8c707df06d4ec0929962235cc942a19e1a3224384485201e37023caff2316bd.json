@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE annee_scolaire\n                SET note_conduite_active = $3, note_conduite_compte_moyenne = $4,\n                    coefficient_conduite = $5::int8 / 100.0, evaluation_pendant_exclusion = $6,\n                    afficher_sanctions_bulletin = $7, modifie_par = $8, appareil_id = $9\n              WHERE id = $1 AND ecole_id = $2 RETURNING version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Bool",
+        "Int8",
+        "Text",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c8c707df06d4ec0929962235cc942a19e1a3224384485201e37023caff2316bd"
+}

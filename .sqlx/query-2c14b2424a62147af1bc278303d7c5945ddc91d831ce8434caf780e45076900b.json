@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.id, t.libelle, t.nature, s.motif, s.date_decision, s.date_debut, s.date_fin,\n                  (SELECT coalesce(r.statut, 'envoyee') FROM demande_portail d\n                     LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id\n                                                AND r.deleted_at IS NULL\n                    WHERE d.sanction_id = s.id AND d.deleted_at IS NULL AND d.retiree_le IS NULL\n                    ORDER BY d.envoyee_le DESC LIMIT 1) AS recours\n             FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id\n            WHERE s.inscription_id = ANY($1) AND t.visible_portail AND s.statut = 'prononcee'\n              AND s.deleted_at IS NULL\n            ORDER BY s.date_decision DESC, s.id DESC",
+  "query": "SELECT s.id, t.libelle, t.nature, s.motif, s.date_decision, s.date_debut, s.date_fin,\n                  (SELECT coalesce(r.statut, 'envoyee') FROM demande_portail d\n                     LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id\n                                                AND r.deleted_at IS NULL\n                    WHERE d.sanction_id = s.id AND d.deleted_at IS NULL AND d.retiree_le IS NULL\n                    ORDER BY d.envoyee_le DESC LIMIT 1) AS recours\n             FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id\n            WHERE s.inscription_id = ANY($1) AND t.visible_portail AND s.statut = 'prononcee'\n              AND s.deleted_at IS NULL AND NOT discipline_archivee(s.annee_scolaire_id)\n            ORDER BY s.date_decision DESC, s.id DESC",
   "describe": {
     "columns": [
       {
@@ -103,5 +103,5 @@
       null
     ]
   },
-  "hash": "7a0e96f96681e9651bc30ed7aeae10f5795ef96ba7da44b9615d24fcc9be682b"
+  "hash": "2c14b2424a62147af1bc278303d7c5945ddc91d831ce8434caf780e45076900b"
 }

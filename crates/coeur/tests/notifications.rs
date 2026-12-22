@@ -204,9 +204,9 @@ async fn les_regles_et_leurs_refus(pool: PgPool) {
         code(regler_notification(&pool, &m.ctx, &resume).await),
         "HEURE_REQUISE"
     );
-    let sanction = reglage(&m, Evenement::Sanction, vec![]);
+    let examen = reglage(&m, Evenement::ResultatExamenBlanc, vec![]);
     assert_eq!(
-        code(regler_notification(&pool, &m.ctx, &sanction).await),
+        code(regler_notification(&pool, &m.ctx, &examen).await),
         "EVENEMENT_PAS_ENCORE"
     );
     assert_eq!(
@@ -294,7 +294,7 @@ async fn les_regles_et_leurs_refus(pool: PgPool) {
 
     let p = propositions();
     assert_eq!(p.len(), Evenement::TOUTES.len());
-    assert!(p.iter().filter(|p| p.pris_en_charge).count() == 8);
+    assert!(p.iter().filter(|p| p.pris_en_charge).count() == 9);
 
     // Reconduite l'année suivante, avec ses modèles.
     let suivante = ouvrir_annee(

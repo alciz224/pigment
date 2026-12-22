@@ -3,8 +3,8 @@
 //! élèves de ses classes. Les autres élèves impliqués ne sont jamais nommés à une famille.
 
 use domaine::discipline::{
-    CONSEIL, CONSULTER, CONSULTER_SIENNES, EtatSanction, MAJEURE, MINEURE, MINEURE_SIENNES, Niveau,
-    PARAMETRER, SIGNALER, etat_sanction,
+    ARCHIVES, CONDUITE, CONDUITE_SIENNES, CONSEIL, CONSULTER, CONSULTER_SIENNES, EtatSanction,
+    MAJEURE, MINEURE, MINEURE_SIENNES, Niveau, PARAMETRER, SIGNALER, etat_sanction,
 };
 use domaine::enums::{
     CategorieFaute, GraviteFaute, MoyenInformation, NatureSanction, RoleImplication, StatutIncident,
@@ -30,6 +30,9 @@ pub(crate) async fn exiger_un_droit(cx: &mut PgConnection, ctx: &Contexte) -> Re
         CONSULTER_SIENNES,
         PARAMETRER,
         CONSEIL,
+        ARCHIVES,
+        CONDUITE,
+        CONDUITE_SIENNES,
     ]
     .iter()
     .any(|p| d.exiger(p).is_ok());
@@ -40,9 +43,28 @@ pub(crate) async fn exiger_un_droit(cx: &mut PgConnection, ctx: &Contexte) -> Re
     }
 }
 
+/// D121 : la discipline d'une année est archivée dès qu'une année suivante est clôturée ;
+/// elle n'est plus lue qu'avec `discipline.archives_consulter`.
+async fn archivee(cx: &mut PgConnection, annee: AnneeScolaireId) -> Result<bool, Erreur> {
+    Ok(
+        sqlx::query_scalar!(r#"SELECT discipline_archivee($1) AS "oui!""#, annee.0)
+            .fetch_one(&mut *cx)
+            .await?,
+    )
+}
+
 /// `true` : tout ; `false` : seulement ce qui est à soi.
-async fn portee(cx: &mut PgConnection, ctx: &Contexte) -> Result<bool, Erreur> {
+async fn portee(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+) -> Result<bool, Erreur> {
+    let archives = archivee(cx, annee).await?;
     let d = droits::de(cx, ctx).await?;
+    if archives {
+        d.exiger(ARCHIVES)?;
+        return Ok(true);
+    }
     if d.exiger(CONSULTER).is_ok() {
         return Ok(true);
     }
@@ -84,7 +106,7 @@ pub async fn incidents(
     annee: AnneeScolaireId,
 ) -> Result<Vec<IncidentVue>, Erreur> {
     let mut cx = pool.acquire().await?;
-    let tout = portee(&mut cx, ctx).await?;
+    let tout = portee(&mut cx, ctx, annee).await?;
     let lignes = sqlx::query!(
         r#"SELECT i.id, i.version, i.date, i.heure, i.lieu, f.libelle, f.categorie, f.gravite,
                   i.description, i.statut, u.prenom || ' ' || u.nom AS "signale_par!"
@@ -182,7 +204,7 @@ pub async fn sanctions(
     inscription: Option<InscriptionId>,
 ) -> Result<Vec<SanctionVue>, Erreur> {
     let mut cx = pool.acquire().await?;
-    let tout = portee(&mut cx, ctx).await?;
+    let tout = portee(&mut cx, ctx, annee).await?;
     let aujourd_hui = OffsetDateTime::now_utc().date();
     sqlx::query!(
         r#"SELECT s.id, s.version, s.inscription_id, e.nom, e.prenom, c.nom AS "classe?",
@@ -266,8 +288,11 @@ pub async fn conseils(
     annee: AnneeScolaireId,
 ) -> Result<Vec<ConseilVue>, Erreur> {
     let mut cx = pool.acquire().await?;
+    let archives = archivee(&mut cx, annee).await?;
     let d = droits::de(&mut cx, ctx).await?;
-    if d.exiger(CONSEIL).is_err() {
+    if archives {
+        d.exiger(ARCHIVES)?;
+    } else if d.exiger(CONSEIL).is_err() {
         d.exiger(CONSULTER)?;
     }
     Ok(sqlx::query!(

@@ -1,0 +1,103 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, e.nom, e.prenom, i.suffixe_homonyme,\n                  (n.valeur * 100)::int8 AS \"valeur?\", n.appreciation AS \"appreciation?\",\n                  n.version AS \"version?\",\n                  (SELECT count(*) FROM implication m JOIN incident x ON x.id = m.incident_id\n                     JOIN calendrier_periode cp ON cp.id = $2\n                    WHERE m.inscription_id IN (SELECT inscriptions_de_la_chaine(i.id))\n                      AND m.role = 'auteur' AND m.deleted_at IS NULL AND x.deleted_at IS NULL\n                      AND x.statut <> 'classe_sans_suite'\n                      AND x.date BETWEEN cp.date_debut AND cp.date_fin) AS \"incidents!\"\n             FROM inscription i JOIN eleve e ON e.id = i.eleve_id\n             LEFT JOIN note_conduite n ON n.inscription_id = i.id AND n.calendrier_periode_id = $2\n                                      AND n.deleted_at IS NULL\n            WHERE i.classe_id = $1 AND i.statut = 'inscrit' AND i.deleted_at IS NULL\n            ORDER BY e.nom_recherche, i.suffixe_homonyme NULLS FIRST, i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "valeur?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "appreciation?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "note_conduite",
+            "name": "appreciation"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "version?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "note_conduite",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "incidents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      null,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "7c0bef4ac01be8d75a78295b487aab064a2f72f0399121af8a49328069aa56ba"
+}

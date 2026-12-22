@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i AS \"inscription!\", x.type_faute_id, t.categorie, x.date\n             FROM UNNEST($1::uuid[]) AS i\n             JOIN implication m ON m.inscription_id IN (SELECT inscriptions_de_la_chaine(i))\n                               AND m.role = 'auteur' AND m.deleted_at IS NULL\n             JOIN incident x ON x.id = m.incident_id AND x.deleted_at IS NULL\n                            AND x.statut <> 'classe_sans_suite'\n             JOIN type_faute t ON t.id = x.type_faute_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inscription!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "type_faute_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "incident",
+            "name": "type_faute_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "categorie",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_faute",
+            "name": "categorie"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "incident",
+            "name": "date"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "f88b62690ddd8ef95fd3a3f6765d36aa4e1bb142c2eaa63712995c19c6eb73df"
+}

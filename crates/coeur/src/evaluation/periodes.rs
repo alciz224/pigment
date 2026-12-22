@@ -226,8 +226,10 @@ async fn generer_bulletins(
         .collect();
     let anciens_ids: Vec<Uuid> = ancien_de.values().map(|v| v.0).collect();
     let anciennes_lignes: BTreeMap<(Uuid, Uuid), String> = sqlx::query!(
-        r#"SELECT bulletin_id, matiere_id, appreciation AS "appreciation!" FROM bulletin_ligne
-            WHERE bulletin_id = ANY($1) AND appreciation IS NOT NULL AND deleted_at IS NULL"#,
+        r#"SELECT bulletin_id, matiere_id AS "matiere_id!", appreciation AS "appreciation!"
+             FROM bulletin_ligne
+            WHERE bulletin_id = ANY($1) AND appreciation IS NOT NULL AND matiere_id IS NOT NULL
+              AND deleted_at IS NULL"#,
         &anciens_ids
     )
     .fetch_all(&mut *cx)
@@ -244,6 +246,12 @@ async fn generer_bulletins(
     let mut b_mention: Vec<Option<Uuid>> = Vec::new();
     let mut b_distinction: Vec<Option<String>> = Vec::new();
     let mut b_appreciation: Vec<Option<String>> = Vec::new();
+    let mut b_conduite: Vec<Option<i64>> = Vec::new();
+    // D118 : la ligne « Conduite » quand elle compte dans la moyenne.
+    let mut c_id = Vec::new();
+    let mut c_bulletin = Vec::new();
+    let mut c_moyenne = Vec::new();
+    let mut c_rang: Vec<Option<i32>> = Vec::new();
     // Lignes.
     let mut l_id = Vec::new();
     let mut l_bulletin = Vec::new();
@@ -266,6 +274,15 @@ async fn generer_bulletins(
         b_mention.push(e.mention_id);
         b_distinction.push(distinctions.get(&e.inscription.0).cloned());
         b_appreciation.push(ancien.and_then(|a| a.1.clone()));
+        b_conduite.push(e.note_conduite.map(|v| v.en_centiemes()));
+        if let (Some(conduite), Some(v)) = (&r.conduite, e.note_conduite)
+            && conduite.coefficient.is_some()
+        {
+            c_id.push(Uuid::now_v7());
+            c_bulletin.push(id);
+            c_moyenne.push(v.en_centiemes());
+            c_rang.push(e.rang_conduite.map(|r| r as i32));
+        }
         for m in &e.matieres {
             l_id.push(Uuid::now_v7());
             l_bulletin.push(id);
@@ -294,15 +311,34 @@ async fn generer_bulletins(
                                rang, effectif_classe, moyenne_classe, moyenne_max, moyenne_min,
                                mention_id, distinction, appreciation, absences_justifiees,
                                absences_non_justifiees, retards, departs_anticipes,
+                               note_conduite, jours_exclusion, sanctions,
                                modifie_par, appareil_id)
          SELECT u.id, $1, $2, u.inscription, $3, $4, $5, $6, $7::int8 / 100.0, u.moyenne / 100.0,
                 u.rang, $8, $9::int8 / 100.0, $10::int8 / 100.0, $11::int8 / 100.0,
                 u.mention, u.distinction, u.appreciation, k.absences_justifiees,
-                k.absences_non_justifiees, k.retards, k.departs_anticipes, $12, $13
+                k.absences_non_justifiees, k.retards, k.departs_anticipes,
+                u.conduite / 100.0,
+                -- D122 : jours d'exclusion temporaire de la période, comptés à part.
+                jours_exclusion(u.inscription, $3, cp.date_debut, cp.date_fin),
+                -- D120 : les sanctions visibles de la période, si l'école les affiche.
+                CASE WHEN y.afficher_sanctions_bulletin THEN coalesce((
+                    SELECT jsonb_agg(jsonb_build_object(
+                               'type_sanction', t.libelle, 'nature', t.nature,
+                               'date_decision', s.date_decision, 'date_debut', s.date_debut,
+                               'date_fin', s.date_fin)
+                             ORDER BY s.date_decision, s.id)
+                      FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id
+                     WHERE s.inscription_id IN (SELECT inscriptions_de_la_chaine(u.inscription))
+                       AND t.visible_portail AND s.statut = 'prononcee' AND s.deleted_at IS NULL
+                       AND s.date_decision BETWEEN cp.date_debut AND cp.date_fin), '[]'::jsonb)
+                END,
+                $12, $13
            FROM UNNEST($14::uuid[], $15::uuid[], $16::int8[], $17::int4[], $18::uuid[], $19::text[],
-                       $20::text[]) AS u(id, inscription, moyenne, rang, mention, distinction, appreciation)
+                       $20::text[], $21::int8[])
+                AS u(id, inscription, moyenne, rang, mention, distinction, appreciation, conduite)
            -- D56 : les compteurs de la période, figés avec le reste.
            JOIN calendrier_periode cp ON cp.id = $6
+           JOIN annee_scolaire y ON y.id = $2
            CROSS JOIN LATERAL compteurs_absences(u.inscription, cp.date_debut, cp.date_fin) k",
         ctx.ecole_id.0,
         p.annee,
@@ -324,6 +360,7 @@ async fn generer_bulletins(
         &b_mention as &[Option<Uuid>],
         &b_distinction as &[Option<String>],
         &b_appreciation as &[Option<String>],
+        &b_conduite as &[Option<i64>],
     )
     .execute(&mut *cx)
     .await?;
@@ -357,6 +394,33 @@ async fn generer_bulletins(
     )
     .execute(&mut *cx)
     .await?;
+    if let Some(conduite) = &r.conduite
+        && let Some(coefficient) = conduite.coefficient
+        && !c_id.is_empty()
+    {
+        sqlx::query!(
+            "INSERT INTO bulletin_ligne (id, ecole_id, annee_scolaire_id, bulletin_id, matiere_id,
+                                         libelle, coefficient, moyenne, compte_dans_moyenne,
+                                         rang_matiere, moyenne_classe_matiere, conduite,
+                                         modifie_par, appareil_id)
+             SELECT u.id, $1, $2, u.bulletin, NULL, 'Conduite', $3::int8 / 100.0,
+                    u.moyenne / 100.0, true, u.rang, $4::int8 / 100.0, true, $5, $6
+               FROM UNNEST($7::uuid[], $8::uuid[], $9::int8[], $10::int4[])
+                    AS u(id, bulletin, moyenne, rang)",
+            ctx.ecole_id.0,
+            p.annee,
+            coefficient.en_centiemes(),
+            conduite.moyenne_classe.map(|v| v.en_centiemes()),
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0,
+            &c_id,
+            &c_bulletin,
+            &c_moyenne,
+            &c_rang as &[Option<i32>],
+        )
+        .execute(&mut *cx)
+        .await?;
+    }
     Ok(b_id.len() as i64)
 }
 

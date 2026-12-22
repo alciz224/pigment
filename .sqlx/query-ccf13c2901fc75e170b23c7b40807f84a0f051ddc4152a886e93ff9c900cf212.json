@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT l.id, l.version, l.bulletin_id, l.libelle,\n                  (l.coefficient * 100)::int8 AS \"coefficient?\", (l.moyenne * 100)::int8 AS \"moyenne?\",\n                  l.compte_dans_moyenne, l.rang_matiere,\n                  (l.moyenne_classe_matiere * 100)::int8 AS \"moyenne_classe?\",\n                  l.enseignant_nom, l.appreciation\n             FROM bulletin_ligne l JOIN matiere m ON m.id = l.matiere_id\n            WHERE l.bulletin_id = ANY($1) AND l.deleted_at IS NULL\n            ORDER BY l.bulletin_id, m.code",
+  "query": "SELECT l.id, l.version, l.bulletin_id, l.libelle,\n                  (l.coefficient * 100)::int8 AS \"coefficient?\", (l.moyenne * 100)::int8 AS \"moyenne?\",\n                  l.compte_dans_moyenne, l.rang_matiere,\n                  (l.moyenne_classe_matiere * 100)::int8 AS \"moyenne_classe?\",\n                  l.enseignant_nom, l.appreciation, l.conduite\n             FROM bulletin_ligne l LEFT JOIN matiere m ON m.id = l.matiere_id\n            WHERE l.bulletin_id = ANY($1) AND l.deleted_at IS NULL\n            ORDER BY l.bulletin_id, l.conduite, m.code",
   "describe": {
     "columns": [
       {
@@ -108,6 +108,17 @@
             "name": "appreciation"
           }
         }
+      },
+      {
+        "ordinal": 11,
+        "name": "conduite",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "bulletin_ligne",
+            "name": "conduite"
+          }
+        }
       }
     ],
     "parameters": {
@@ -126,8 +137,9 @@
       true,
       null,
       true,
-      true
+      true,
+      false
     ]
   },
-  "hash": "486aeedb9701e4344ddcdca1d917350f4d9ad9ece0bfe57ad9e737a722ea024c"
+  "hash": "ccf13c2901fc75e170b23c7b40807f84a0f051ddc4152a886e93ff9c900cf212"
 }

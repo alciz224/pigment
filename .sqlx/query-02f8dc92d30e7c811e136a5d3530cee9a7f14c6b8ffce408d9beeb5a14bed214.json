@@ -1,0 +1,84 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT version, note_conduite_active, note_conduite_compte_moyenne,\n                  (coefficient_conduite * 100)::int8 AS \"coefficient?\",\n                  evaluation_pendant_exclusion, afficher_sanctions_bulletin\n             FROM annee_scolaire WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "note_conduite_active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "note_conduite_active"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "note_conduite_compte_moyenne",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "note_conduite_compte_moyenne"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "coefficient?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "evaluation_pendant_exclusion",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "evaluation_pendant_exclusion"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "afficher_sanctions_bulletin",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "afficher_sanctions_bulletin"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "02f8dc92d30e7c811e136a5d3530cee9a7f14c6b8ffce408d9beeb5a14bed214"
+}
