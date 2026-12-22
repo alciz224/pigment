@@ -554,7 +554,7 @@ Les applications des téléphones (enseignants, appel, saisie du quotidien) sero
 avec **Flutter**. Elles parlent au serveur d'école par son API (D-026), sans règle métier.
 Le bureau reste à trancher en phase 9 (Tauri recommandé). Rien ne change dans le moteur.
 
-## D-036 · 2026-12-22 · PROPOSÉE (à valider) — demandes du portail : la réponse dans sa propre table ; ajouts au-delà de la référence
+## D-036 · 2026-12-22 · VALIDÉE (porteur du projet, 2026-12-22) — demandes du portail : la réponse dans sa propre table ; ajouts au-delà de la référence
 **Écart signalé à D-034** (« l'école ne les modifie pas, sauf le traitement d'une demande ») :
 la réponse de l'école n'est pas écrite dans `demande_portail`, mais dans `reponse_demande`,
 écrite par l'école seule, qui remonte. Raison : la synchronisation recopie une ligne entière ;
@@ -577,6 +577,26 @@ Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
 7. **Vue de l'école** triée de la plus ancienne, avec l'élève, le tuteur, son téléphone
    actuel et le nombre de jours d'attente.
 8. Le téléphone proposé est vérifié au format guinéen dès l'envoi.
+
+## D-037 · 2026-12-22 · PROPOSÉE (à valider) — routes des portails au cloud, sessions, garde des mots de passe
+1. Les portails parent et élève parlent au **cloud** par `/portail/…` (JSON), servies par
+   `serveur-cloud` ; frontière mince (`synchro::portail`), règles dans `coeur::portail`.
+2. **Session** : jeton tiré au hasard, montré une seule fois, gardé en empreinte SHA-256
+   (`session_portail`, table locale du cloud) ; 30 jours **[HYPOTHÈSE]**, comme un appareil
+   (D-026) ; fermée à la déconnexion.
+3. **[AMÉLIORATION]** 5 mots de passe faux en 15 minutes sur un même identifiant ferment la
+   porte jusqu'à la fin de la fenêtre (429 `TROP_D_ESSAIS`) ; une connexion réussie remet à
+   zéro ; un identifiant inconnu compte de même (rien ne dit qu'il n'existe pas).
+4. **[AMÉLIORATION]** Un mot de passe changé (oubli) ferme toutes les sessions du compte.
+5. **[AMÉLIORATION]** Compte confirmé ou activé : la personne est connectée d'emblée.
+6. Une réponse ne contient **jamais** un code de vérification ; la destination n'y paraît
+   que masquée (`+224 6•• •• •• 01`) ; le mot de passe oublié répond pareil, que
+   l'identifiant existe ou non (D79).
+7. Les codes passent par un **expéditeur** remplaçable : simulé jusqu'à P5 (écrit dans le
+   journal du serveur seulement si `PORTAIL_CODES_JOURNAL=1`, pour un poste de développement).
+8. Statuts : 401 session absente, expirée ou identifiants faux ; 403 interdit ; 404
+   introuvable (y compris l'enfant d'un autre, D79) ; 422 refus métier ; 429 trop d'essais,
+   de codes ou de demandes.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

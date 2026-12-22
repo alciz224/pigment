@@ -1416,3 +1416,16 @@ réponse définitive (`DEMANDE_DEJA_TRAITEE`). Une transaction par service ; l'a
 État vu par le parent : `envoyee`, `prise_en_charge`, `acceptee`, `refusee`, `retiree` ;
 une réponse définitive l'emporte sur un retrait croisé.
 
+### Routes HTTP des portails (cloud, D-037)
+Sans session : `POST /portail/compte` (demande de compte → `{demande, canal, destination}`
+masquée), `POST /portail/compte/confirmation` (`{demande, code, identifiant, mot_de_passe}`
+→ session), `POST /portail/compte/activation` (compte de secours → session),
+`POST /portail/mot-de-passe/code` (même réponse pour un inconnu), `POST /portail/mot-de-passe`
+(ferme toutes les sessions), `POST /portail/session` (connexion, garde des 5 essais).
+
+Avec `Authorization: Bearer <jeton>` : `DELETE /portail/session`, `GET /portail/code-liaison`,
+`GET /portail/enfants`, `GET /portail/inscriptions/{id}/notes`, `…/bulletins?le=AAAA-MM-JJ`,
+`…/assiduite`, `…/finances?le=…`, `…/demandes`, `POST /portail/demandes`
+(`{inscription, objet: {type, …}, contenu}`), `DELETE /portail/demandes/{id}`.
+Les erreurs rendent `{code, message}` (D-037 point 8).
+

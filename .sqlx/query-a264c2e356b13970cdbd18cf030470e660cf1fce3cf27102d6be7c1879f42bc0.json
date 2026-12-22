@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO session_portail (id, utilisateur_id, empreinte, expire_le, modifie_par)\n         VALUES ($1, $2, $3, now() + $4::bigint * interval '1 second', $2)\n         RETURNING expire_le",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "expire_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "session_portail",
+            "name": "expire_le"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a264c2e356b13970cdbd18cf030470e660cf1fce3cf27102d6be7c1879f42bc0"
+}

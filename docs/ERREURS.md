@@ -79,6 +79,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 53. Un test de concurrence se répète (au moins 5 tours) et sa contre-épreuve se fait
     toujours : un seul tour peut passer sans la course. Une nouvelle permission du portail
     entre dans la liste `PORTAIL`. (E-081)
+54. Toute contrainte nommée se traduit, même sur une table locale du cloud. Un test qui
+    crée un `reqwest::Client` installe d'abord le fournisseur `ring`. (E-082)
 
 ## Journal
 
@@ -615,4 +617,13 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Corrections : `portail.demande_envoyer` dans la liste ; `expect_err` ; vérifier la
   contrainte de l'erreur ; 5 tours ; demandes précédentes datées de la veille.
 - Parade : règle 53.
+
+### E-082 · 2026-12-22 · Test · Contraintes d'une table locale non traduites ; fournisseur TLS (routes des portails)
+- Symptômes : `toutes_les_contraintes_cloud_sont_traduites` échoue
+  (`session_portail_dates_coherentes`, `session_portail_empreinte_unique`) ; le client HTTP
+  des tests s'arrête : « No rustls crypto provider is configured ».
+- Causes : une table locale du cloud a aussi ses contraintes à traduire ; un client
+  `reqwest` sans fournisseur installé (comme le fait `ClientCloud::nouveau`).
+- Corrections : traductions exactes ; `ring` installé en tête du banc d'essai.
+- Parade : règle 54.
 

@@ -1211,3 +1211,9 @@ traitement d'une demande (statut, réponse).
   (déclencheur).
 - `absence` reçoit l'unicité `(id, ecole_id, annee_scolaire_id)`, cible de la clé composite.
 
+### Routes des portails (2026-12-22, D-037)
+- `session_portail` (cloud, locale) : compte, empreinte du jeton, ouverte, expire, vue,
+  fermée le.
+- `tentative_connexion` (cloud, locale) : identifiant normalisé, réussie ou non, date ;
+  sert la garde des 5 essais en 15 minutes.
+

@@ -56,6 +56,11 @@ fn hasard<const N: usize>() -> Result<[u8; N], Erreur> {
 }
 
 /// En hexadécimal minuscule.
+/// Un jeton de session tiré au hasard (32 octets, en hexadécimal).
+pub fn jeton() -> Result<String, Erreur> {
+    Ok(hex(&hasard::<32>()?))
+}
+
 pub fn hex(octets: &[u8]) -> String {
     octets.iter().map(|o| format!("{o:02x}")).collect()
 }

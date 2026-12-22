@@ -48,7 +48,7 @@ pub struct CodeEmis {
 }
 
 /// Une demande de compte, telle que la personne la remplit.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeInscription {
     pub nom: String,
     pub prenom: String,
@@ -352,6 +352,8 @@ pub async fn changer_mot_de_passe_par_code(
         )
         .execute(&mut *tx)
         .await?;
+        // **[AMÉLIORATION]** Un mot de passe changé ferme les sessions ouvertes partout.
+        super::session::fermer_toutes(&mut tx, id).await?;
         tx.commit().await?;
         Ok(())
     })
@@ -462,7 +464,7 @@ pub async fn activer_compte_portail(
 }
 
 /// Le code qu'une personne présente à l'école pour qu'on y rattache son compte.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct CodeLiaison {
     /// À montrer en QR code : signé, vérifiable par l'école sans Internet.
     pub qr: String,

@@ -8,3 +8,4 @@ pub mod comptes;
 pub mod demandes;
 pub mod lecture;
 pub mod rattachement;
+pub mod session;

@@ -19,6 +19,7 @@ pub mod fichier;
 pub mod geste;
 pub mod http;
 pub mod liaison;
+pub mod portail;
 mod reception;
 pub mod restauration;
 pub mod tirage;

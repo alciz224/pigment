@@ -1657,6 +1657,19 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CODE_LIAISON_EN_DOUBLE",
         "Ce code de liaison existe déjà ; en produire un autre.",
     ),
+    // --- Portails, sessions (D-037)
+    exact(
+        "session_portail_dates_coherentes",
+        Integrite,
+        "SESSION_INCOHERENTE",
+        "Une session expire après son ouverture.",
+    ),
+    exact(
+        "session_portail_empreinte_unique",
+        Conflit,
+        "SESSION_EN_DOUBLE",
+        "Ce jeton existe déjà ; se reconnecter.",
+    ),
     // --- Portails, P3 (D78, D-036)
     exact(
         "demande_portail_type_coherent",

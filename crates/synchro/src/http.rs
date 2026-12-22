@@ -51,7 +51,11 @@ fn statut(e: &Erreur) -> StatusCode {
         | "CLE_REVOQUEE"
         | "JETON_INVALIDE"
         | "CLE_APPAREIL_INCONNUE"
-        | "SESSION_EXPIREE" => return StatusCode::UNAUTHORIZED,
+        | "SESSION_EXPIREE"
+        | "IDENTIFIANTS_INCORRECTS" => return StatusCode::UNAUTHORIZED,
+        "TROP_D_ESSAIS" | "TROP_DE_CODES" | "TROP_DE_DEMANDES" => {
+            return StatusCode::TOO_MANY_REQUESTS;
+        }
         "AUTRE_ECOLE" | "FICHIER_INCONNU" | "FICHIER_ALTERE" | "APPAREIL_NON_AUTORISE" => {
             return StatusCode::FORBIDDEN;
         }
@@ -76,7 +80,7 @@ impl IntoResponse for ErreurHttp {
     }
 }
 
-type Resultat<T> = Result<Json<T>, ErreurHttp>;
+pub(crate) type Resultat<T> = Result<Json<T>, ErreurHttp>;
 
 fn borner(limite: Option<i64>) -> i64 {
     limite.unwrap_or(LIMITE_PAR_DEFAUT).clamp(1, LIMITE_MAX)

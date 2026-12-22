@@ -1,6 +1,7 @@
 //! Serveur cloud : global, toutes les écoles.
 //!
-//! Sans argument : sert la route de santé et les routes de synchronisation (T3, D-025).
+//! Sans argument : sert la route de santé, les routes de synchronisation (T3, D-025) et
+//! celles des portails parent et élève (`/portail/…`, D-037).
 //! Avec une commande : outil de l'opérateur de la plateforme (T15) :
 //!   serveur-cloud declarer-ecole "<nom>"          → clé de liaison, montrée une fois
 //!   serveur-cloud remplacer-cle <liaison>         → nouvelle clé, l'ancienne révoquée
@@ -54,6 +55,10 @@ async fn demarrer() -> Result<(), String> {
 
     let routes = Router::new()
         .route("/sante", get(|| async { "ok" }))
+        .merge(synchro::portail::routeur_portail(
+            pool.clone(),
+            synchro::portail::expediteur_simule(),
+        ))
         .merge(synchro::http::routeur_cloud(pool));
     let ecoute = tokio::net::TcpListener::bind(&adresse)
         .await

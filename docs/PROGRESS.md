@@ -413,6 +413,15 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   `demandes_recues`, `prendre_en_charge`, `traiter_demande` (justification réutilisée).
 - 3 tests `demandes`, 1 test au cloud, 1 test de domaine, 10 contre-épreuves ; 332 tests.
 
+## Fait (routes HTTP des portails) — compilé et testé le 2026-12-22
+- D-036 validée ; D-037 (à valider) : routes `/portail/…` au cloud, sessions de 30 jours
+  en empreinte, garde des 5 essais en 15 minutes, sessions fermées au changement de mot de
+  passe, connexion d'emblée, codes jamais rendus, destination masquée, expéditeur simulé.
+- Migration `cloud/20261225100000_portail_sessions.sql` (`session_portail`,
+  `tentative_connexion`, locales) ; `coeur::portail::session` ; `synchro::portail` ;
+  branché dans `serveur-cloud`.
+- 2 tests HTTP de bout en bout, 7 contre-épreuves ; 334 tests réussis.
+
 ## Prochaine tâche
-**Routes HTTP des portails** (connexion du parent et de l'élève au cloud, lectures et
-demandes), puis **T6 P4** (messages) et **P5** (envoi SMS, WhatsApp, e-mail).
+**T6 P4** (messages : canaux, modèles, règles, boîte de réception), puis **P5** (envoi SMS,
+WhatsApp, e-mail par le cloud ; l'expéditeur simulé y sera remplacé).

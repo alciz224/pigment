@@ -1,0 +1,355 @@
+//! Les routes des portails parent et élève, au cloud (D-037) : une frontière mince, toute
+//! règle est dans `coeur::portail`. La personne se reconnaît par son jeton de session
+//! (`Authorization: Bearer …`), sauf pour créer son compte, retrouver son mot de passe et
+//! se connecter.
+//!
+//! Les codes à envoyer (SMS, e-mail) passent par un [`Expediteur`] : simulé en attendant
+//! l'envoi réel de P5. Une réponse ne contient jamais le code, et une destination n'y
+//! paraît que masquée.
+
+use std::sync::Arc;
+
+use axum::extract::{Path, Query, State};
+use axum::http::{HeaderMap, header};
+use axum::routing::{delete, get, post};
+use axum::{Json, Router};
+use coeur::Erreur;
+use coeur::portail::comptes::{self, CanalCode, CodeEmis, CodeLiaison, DemandeInscription};
+use coeur::portail::demandes::{self, DemandeEnvoyee, DemandesDuParent, NouvelleDemande};
+use coeur::portail::lecture::{
+    self, AssiduitePortail, BulletinsPortail, FinancesPortail, InscriptionVisible, NotesPortail,
+};
+use coeur::portail::session::{self, SessionPortail};
+use domaine::id::{DemandeCodeId, DemandePortailId, InscriptionId, UtilisateurId};
+use sqlx::PgPool;
+use time::format_description::well_known::Iso8601;
+use time::{Date, OffsetDateTime};
+use uuid::Uuid;
+
+use crate::http::{ErreurHttp, Resultat};
+
+/// Qui envoie les codes de vérification. P5 y branchera les vrais fournisseurs.
+pub type Expediteur = Arc<dyn Fn(&CodeEmis) + Send + Sync>;
+
+/// En attendant P5 : le code est écrit dans le journal du serveur, **seulement** si
+/// `PORTAIL_CODES_JOURNAL=1` (essais sur un poste de développement).
+pub fn expediteur_simule() -> Expediteur {
+    let montrer = std::env::var("PORTAIL_CODES_JOURNAL").is_ok_and(|v| v == "1");
+    Arc::new(move |c: &CodeEmis| {
+        if montrer {
+            tracing::info!(destination = %c.destination, code = %c.code, "code (envoi simulé)");
+        } else {
+            tracing::info!(destination = %masquer(&c.destination), "code (envoi simulé)");
+        }
+    })
+}
+
+/// **[AMÉLIORATION]** `+224 6•• •• •• 01`, `a•••@example.org` : on sait où chercher le code
+/// sans apprendre le contact d'un autre (mot de passe oublié).
+pub fn masquer(destination: &str) -> String {
+    if let Some((nom, domaine)) = destination.split_once('@') {
+        let premier: String = nom.chars().take(1).collect();
+        return format!("{premier}•••@{domaine}");
+    }
+    let chiffres: Vec<char> = destination.chars().filter(char::is_ascii_digit).collect();
+    if chiffres.len() < 5 {
+        return "•••".to_owned();
+    }
+    let fin: String = chiffres[chiffres.len() - 2..].iter().collect();
+    format!("+224 {}•• •• •• {fin}", chiffres[3])
+}
+
+#[derive(Clone)]
+struct Etat {
+    pool: PgPool,
+    expediteur: Expediteur,
+}
+
+/// Les routes des portails.
+pub fn routeur_portail(pool: PgPool, expediteur: Expediteur) -> Router {
+    Router::new()
+        .route("/portail/compte", post(demander_compte))
+        .route("/portail/compte/confirmation", post(confirmer_compte))
+        .route("/portail/compte/activation", post(activer_compte))
+        .route("/portail/mot-de-passe/code", post(code_mot_de_passe))
+        .route("/portail/mot-de-passe", post(changer_mot_de_passe))
+        .route(
+            "/portail/session",
+            post(ouvrir_session).delete(fermer_session),
+        )
+        .route("/portail/code-liaison", get(code_de_liaison))
+        .route("/portail/enfants", get(enfants))
+        .route("/portail/inscriptions/{id}/notes", get(notes))
+        .route("/portail/inscriptions/{id}/bulletins", get(bulletins))
+        .route("/portail/inscriptions/{id}/assiduite", get(assiduite))
+        .route("/portail/inscriptions/{id}/finances", get(finances))
+        .route(
+            "/portail/inscriptions/{id}/demandes",
+            get(demandes_envoyees),
+        )
+        .route("/portail/demandes", post(envoyer_demande))
+        .route("/portail/demandes/{id}", delete(retirer_demande))
+        .with_state(Etat { pool, expediteur })
+}
+
+fn jeton(en_tetes: &HeaderMap) -> Result<&str, ErreurHttp> {
+    Ok(en_tetes
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .ok_or_else(|| {
+            Erreur::metier(
+                "SESSION_EXPIREE",
+                "Se connecter d'abord (en-tête Authorization).",
+            )
+        })?)
+}
+
+async fn qui(e: &Etat, en_tetes: &HeaderMap) -> Result<UtilisateurId, ErreurHttp> {
+    Ok(session::reconnaitre(&e.pool, jeton(en_tetes)?).await?)
+}
+
+/// La date demandée (`?le=2027-01-10`), ou aujourd'hui.
+fn date(le: Option<&str>) -> Result<Date, ErreurHttp> {
+    match le {
+        None => Ok(OffsetDateTime::now_utc().date()),
+        Some(t) => Date::parse(t, &Iso8601::DATE).map_err(|_| {
+            ErreurHttp(Erreur::validation(
+                "DATE_INVALIDE",
+                "Une date s'écrit AAAA-MM-JJ.",
+            ))
+        }),
+    }
+}
+
+// --- Compte ---------------------------------------------------------------------------------
+
+/// Ce qu'on dit d'un code envoyé : jamais le code.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CodeEnvoye {
+    pub demande: Option<Uuid>,
+    pub canal: Option<CanalCode>,
+    pub destination: Option<String>,
+}
+
+fn envoye(e: &Etat, c: &CodeEmis) -> CodeEnvoye {
+    (e.expediteur)(c);
+    CodeEnvoye {
+        demande: Some(c.demande.0),
+        canal: Some(c.canal),
+        destination: Some(masquer(&c.destination)),
+    }
+}
+
+async fn demander_compte(
+    State(e): State<Etat>,
+    Json(d): Json<DemandeInscription>,
+) -> Resultat<CodeEnvoye> {
+    let c = comptes::demander_compte(&e.pool, &d).await?;
+    Ok(Json(envoye(&e, &c)))
+}
+
+/// **[AMÉLIORATION]** Le compte confirmé, la personne est connectée d'emblée : un seul
+/// écran de moins sur un téléphone modeste.
+async fn confirmer_compte(
+    State(e): State<Etat>,
+    Json(d): Json<DemandeConfirmation>,
+) -> Resultat<SessionPortail> {
+    comptes::confirmer_compte(&e.pool, DemandeCodeId(d.demande), &d.code).await?;
+    Ok(Json(
+        session::ouvrir_session(&e.pool, &d.identifiant, &d.mot_de_passe).await?,
+    ))
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct DemandeConfirmation {
+    pub demande: Uuid,
+    pub code: String,
+    pub identifiant: String,
+    pub mot_de_passe: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct DemandeActivation {
+    pub identifiant: String,
+    pub code: String,
+    pub mot_de_passe: String,
+}
+
+/// Le compte créé en secours par l'école s'active avec le code remis en main propre.
+async fn activer_compte(
+    State(e): State<Etat>,
+    Json(d): Json<DemandeActivation>,
+) -> Resultat<SessionPortail> {
+    comptes::activer_compte_portail(&e.pool, &d.identifiant, &d.code, &d.mot_de_passe).await?;
+    Ok(Json(
+        session::ouvrir_session(&e.pool, &d.identifiant, &d.mot_de_passe).await?,
+    ))
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct DemandeOubli {
+    pub identifiant: String,
+    #[serde(default)]
+    pub canal: Option<CanalCode>,
+}
+
+/// La réponse est la même que l'identifiant existe ou non (D79) : rien n'est trahi.
+async fn code_mot_de_passe(
+    State(e): State<Etat>,
+    Json(d): Json<DemandeOubli>,
+) -> Resultat<CodeEnvoye> {
+    match comptes::demander_code_mot_de_passe(&e.pool, &d.identifiant, d.canal).await? {
+        Some(c) => {
+            (e.expediteur)(&c);
+            Ok(Json(CodeEnvoye {
+                demande: Some(c.demande.0),
+                canal: None,
+                destination: None,
+            }))
+        }
+        None => Ok(Json(CodeEnvoye {
+            demande: Some(Uuid::now_v7()),
+            canal: None,
+            destination: None,
+        })),
+    }
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct DemandeNouveauMotDePasse {
+    pub demande: Uuid,
+    pub code: String,
+    pub mot_de_passe: String,
+}
+
+async fn changer_mot_de_passe(
+    State(e): State<Etat>,
+    Json(d): Json<DemandeNouveauMotDePasse>,
+) -> Resultat<()> {
+    comptes::changer_mot_de_passe_par_code(
+        &e.pool,
+        DemandeCodeId(d.demande),
+        &d.code,
+        &d.mot_de_passe,
+    )
+    .await?;
+    Ok(Json(()))
+}
+
+// --- Session ----------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct DemandeConnexion {
+    pub identifiant: String,
+    pub mot_de_passe: String,
+}
+
+async fn ouvrir_session(
+    State(e): State<Etat>,
+    Json(d): Json<DemandeConnexion>,
+) -> Resultat<SessionPortail> {
+    Ok(Json(
+        session::ouvrir_session(&e.pool, &d.identifiant, &d.mot_de_passe).await?,
+    ))
+}
+
+async fn fermer_session(State(e): State<Etat>, en_tetes: HeaderMap) -> Resultat<()> {
+    session::fermer_session(&e.pool, jeton(&en_tetes)?).await?;
+    Ok(Json(()))
+}
+
+async fn code_de_liaison(State(e): State<Etat>, en_tetes: HeaderMap) -> Resultat<CodeLiaison> {
+    let u = qui(&e, &en_tetes).await?;
+    Ok(Json(comptes::code_de_liaison(&e.pool, u).await?))
+}
+
+// --- Lectures ---------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct ALaDate {
+    pub le: Option<String>,
+}
+
+async fn enfants(State(e): State<Etat>, en_tetes: HeaderMap) -> Resultat<Vec<InscriptionVisible>> {
+    let u = qui(&e, &en_tetes).await?;
+    Ok(Json(lecture::enfants(&e.pool, u).await?))
+}
+
+async fn notes(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> Resultat<NotesPortail> {
+    let u = qui(&e, &en_tetes).await?;
+    Ok(Json(lecture::notes(&e.pool, u, InscriptionId(id)).await?))
+}
+
+async fn bulletins(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Path(id): Path<Uuid>,
+    Query(q): Query<ALaDate>,
+) -> Resultat<BulletinsPortail> {
+    let u = qui(&e, &en_tetes).await?;
+    let le = date(q.le.as_deref())?;
+    Ok(Json(
+        lecture::bulletins(&e.pool, u, InscriptionId(id), le).await?,
+    ))
+}
+
+async fn assiduite(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> Resultat<AssiduitePortail> {
+    let u = qui(&e, &en_tetes).await?;
+    Ok(Json(
+        lecture::assiduite(&e.pool, u, InscriptionId(id)).await?,
+    ))
+}
+
+async fn finances(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Path(id): Path<Uuid>,
+    Query(q): Query<ALaDate>,
+) -> Resultat<FinancesPortail> {
+    let u = qui(&e, &en_tetes).await?;
+    let le = date(q.le.as_deref())?;
+    Ok(Json(
+        lecture::finances(&e.pool, u, InscriptionId(id), le).await?,
+    ))
+}
+
+// --- Demandes ---------------------------------------------------------------------------------
+
+async fn demandes_envoyees(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> Resultat<DemandesDuParent> {
+    let u = qui(&e, &en_tetes).await?;
+    Ok(Json(
+        demandes::demandes_envoyees(&e.pool, u, InscriptionId(id)).await?,
+    ))
+}
+
+async fn envoyer_demande(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Json(d): Json<NouvelleDemande>,
+) -> Resultat<DemandeEnvoyee> {
+    let u = qui(&e, &en_tetes).await?;
+    Ok(Json(demandes::envoyer_demande(&e.pool, u, &d).await?))
+}
+
+async fn retirer_demande(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> Resultat<()> {
+    let u = qui(&e, &en_tetes).await?;
+    demandes::retirer_demande(&e.pool, u, DemandePortailId(id)).await?;
+    Ok(Json(()))
+}

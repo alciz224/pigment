@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE session_portail SET fermee_le = now()\n          WHERE empreinte = $1 AND fermee_le IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0a6032a1334c2416940dd153413b052ffccaebba3c3342fe28946b4e0f4dc0be"
+}

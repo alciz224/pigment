@@ -25,6 +25,13 @@ pub const CODES_PAR_HEURE: i64 = 5;
 pub const LONGUEUR_CODE_COURT: usize = 8;
 /// Longueur d'un code de vérification (chiffres).
 pub const LONGUEUR_CODE_VERIFICATION: usize = 6;
+/// **[HYPOTHÈSE]** Une session de portail dure 30 jours, comme celle d'un appareil (D-026) :
+/// un parent ne se reconnecte pas chaque semaine sur un téléphone partagé de la famille.
+pub const DUREE_SESSION_PORTAIL: Duration = Duration::days(30);
+/// **[AMÉLIORATION]** 5 mots de passe faux en 15 minutes ferment la porte de cet identifiant
+/// jusqu'à la fin de la fenêtre (essai de mots de passe au hasard).
+pub const ECHECS_PERMIS: i64 = 5;
+pub const FENETRE_ECHECS: Duration = Duration::minutes(15);
 
 fn refus(code: &'static str, message: &str) -> RefusScolarite {
     RefusScolarite {
