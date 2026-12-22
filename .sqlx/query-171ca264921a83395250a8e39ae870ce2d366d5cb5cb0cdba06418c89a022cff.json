@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id\n                                   WHERE s.inscription_id IN (SELECT inscriptions_de_la_chaine($1))\n                                     AND t.nature = 'exclusion_temporaire' AND s.statut = 'prononcee'\n                                     AND s.deleted_at IS NULL\n                                     AND s.date_debut <= $3 AND s.date_fin >= $2) AS \"oui!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oui!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "171ca264921a83395250a8e39ae870ce2d366d5cb5cb0cdba06418c89a022cff"
+}

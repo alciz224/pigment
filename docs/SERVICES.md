@@ -1448,6 +1448,7 @@ avant le corps. Erreurs `{code, message}` : 422 règle, 403 permission, 404, 409
 | `etablissement` | `salles`, `enseignants`, `situer_ecole`, `ajouter_cycles`, `creer_salle`, `modifier_salle`, `creer_enseignant`, `modifier_enseignant`, `retirer_enseignant` |
 | `annee` | `annees`, `calendriers`, `programme`, `classes`, `nom_propose` (`{niveau, serie, section}`), `programme_de_la_classe`, `ouvrir_annee`, `parametrer_annee`, `demarrer_annee`, `cloturer_annee`, `ouvrir_calendrier`, `poser_periode`, `creer_classe`, `modifier_classe`, `attribuer`, `retirer_attribution`, `poser_programme`, `modifier_programme`, `retirer_programme` |
 | `assiduite` | `faire_l_appel` (`rattrapage` facultatif = jour passé), `accorder_dispense`, `retirer_dispense`, `dispenses`, `signaler_absence_enseignant`, `trancher_absence_enseignant`, `absences_des_enseignants`, `justifier`, `signaler_depart`, `appel_du_jour`, `classes_sans_appel`, `compteurs_eleve`, `eleves_au_dessus_du_seuil`, `motifs_absence`, `regler_assiduite`, `declarer_jour_sans_cours`, `modifier_jour_sans_cours`, `retirer_jour_sans_cours` |
+| `discipline` | `types_de_faute`, `types_de_sanction`, `declarer_type_faute`, `declarer_type_sanction`, `retirer_type` (`{sanction, code}`), `adopter_types_proposes`, `signaler_incident`, `impliquer`, `retirer_implication`, `classer_incident`, `tenir_conseil`, `prononcer_sanction`, `informer_tuteur`, `annuler_sanction`, `incidents`, `sanctions` (`inscription` facultatif), `conseils` |
 | `evaluation` | `evaluations`, `feuille_de_notes`, `moyennes_provisoires`, `ponderer`, `retirer_ponderation`, `creer_evaluation`, `modifier_evaluation`, `supprimer_evaluation`, `saisir_notes`, `preparer_cloture`, `cloturer_periode`, `rouvrir_periode`, `fermer_reouverture`, `bulletins`, `bulletin`, `reouvertures`, `apprecier_bulletin`, `apprecier_matiere`, `accorder_distinction`, `retirer_distinction`, `preparer_decisions`, `decider` |
 | `finances` | `modes_acceptes`, `types_de_frais`, `tarifs`, `accepter_modes`, `declarer_type_frais`, `retirer_type_frais`, `poser_tarif`, `retirer_tarif`, `proposer_echeancier`, `poser_echeancier`, `compte`, `frais_manquants`, `fratries`, `types_de_reduction`, `rattraper_frais`, `souscrire`, `annuler_frais`, `poser_echeancier_eleve`, `declarer_type_reduction`, `retirer_type_reduction`, `accorder_reduction`, `annuler_reduction`, `encaisser`, `repartition_proposee`, `annuler_paiement`, `recu`, `imprimer_recu`, `paiements`, `caisse_du_jour`, `arreter_caisse`, `valider_arrete`, `arretes`, `poser_politique`, `retirer_politique`, `politiques`, `accorder_derogation`, `retirer_derogation`, `derogations`, `impayes`, `delivrance_autorisee` |
 | `messages` | `boite`, `lire`, `ecrire`, `apercu`, `annuler`, `ecrits`, `suivi_envois`, `credits`, `canaux`, `regler_canal`, `silence`, `regler_silence`, `modeles`, `creer_modele`, `modifier_modele`, `modifier_coordonnees`, `propositions`, `regles`, `regler_notification`, `reconduire_regles` |
@@ -1546,3 +1547,35 @@ reference)`** — refus `MOUVEMENT_INCOHERENT`, `MONTANT_INVALIDE`.
 
 Tests : `coeur/tests/envois.rs` (3) ; `synchro/tests/portail.rs`
 `le_sms_part_du_cloud_et_son_sort_redescend`.
+
+## Tranche T7 — discipline (`coeur::discipline`, D-042)
+
+### Sous-étape D1 — incidents, sanctions, conseil, recours (D112 à D117, D120, D122, D123, D124)
+Permissions (`domaine::discipline`) : `incident.signaler`, `sanction.prononcer_mineure`,
+`sanction.prononcer_mineure_siennes`, `sanction.prononcer_majeure`,
+`sanction.prononcer_definitive`, `sanction.annuler`, `conseil_discipline.gerer`,
+`discipline.consulter`, `discipline.consulter_siennes`, `discipline.parametrer`,
+`portail.discipline_consulter`.
+
+| Service | Permission | Règles et refus |
+|---|---|---|
+| `declarer_type_faute`, `declarer_type_sanction`, `retirer_type`, `adopter_types_proposes` | `discipline.parametrer` | code `^[A-Z0-9_]{1,20}$` ; durée maximale seulement pour une exclusion temporaire (`DUREE_INCOHERENTE`) ; nature d'un type employé figée (`NATURE_EMPLOYEE`) ; types proposés adoptés sans écraser l'existant (nombre ajouté) |
+| `signaler_incident` | `incident.signaler` | date pas dans le futur (`INCIDENT_FUTUR`), dans l'année (`INCIDENT_HORS_ANNEE`) ; type connu et actif (`TYPE_FAUTE_INCONNU`) ; élèves impliqués facultatifs, un rôle chacun (`ELEVE_DEJA_IMPLIQUE`) |
+| `impliquer`, `retirer_implication` | celui qui a signalé, ou `discipline.consulter` | un élève sanctionné pour cet incident ne se retire pas (`ELEVE_SANCTIONNE`) |
+| `classer_incident` | sanction mineure ou majeure | version attendue (`MODIFIEE_ENTRE_TEMPS`) |
+| `tenir_conseil` | `conseil_discipline.gerer` | pas dans le futur (`CONSEIL_FUTUR`) ; tuteur convoqué au moins la veille (`CONVOCATION_TARDIVE`) |
+| `prononcer_sanction` | selon le niveau de la nature | inscription en cours (`INSCRIPTION_CLOSE`, verrou exclusif) ; enseignant : ses classes (`PAS_SA_CLASSE`) ; décision pas dans le futur (`DECISION_FUTURE`) ; dates exigées ou interdites selon la nature (`SANCTION_DATES_REQUISES`, `SANCTION_SANS_DATES`) ; majeure commencée : tuteur informé (`TUTEUR_A_INFORMER`), jamais après le début (`TUTEUR_INFORME_TROP_TARD`) ; définitive : conseil du même élève tenu avant (`CONSEIL_REQUIS`, `CONSEIL_AUTRE_ELEVE`) ; sanction d'un incident : l'élève en est l'auteur (`SANCTION_SANS_AUTEUR`) ; exclusion : jours de cours ≤ durée du type (`EXCLUSION_TROP_LONGUE`), jamais deux le même jour (`EXCLUSIONS_CHEVAUCHEES`). Effets : incident `traite` ; exclusion temporaire : absences de ces jours retirées (`absences_retirees`) ; définitive : l'inscription part (`exclu`, au premier jour) |
+| `informer_tuteur` | le niveau de la sanction | pas dans le futur (`INFORMATION_FUTURE`) ; version attendue |
+| `annuler_sanction` | `sanction.annuler` | motif (`MOTIF_REQUIS`) ; pas déjà annulée (`SANCTION_DEJA_ANNULEE`) ; pas exécutée (`SANCTION_EXECUTEE`) ; définitive annulée : l'élève revient |
+| Recours (portail, `envoyer_demande` type `recours_sanction`) | le compte famille, `portail.demander` | sanction de l'élève, visible, non annulée (sinon `Introuvable`) ; motif (`MOTIF_RECOURS_REQUIS`) ; un seul par sanction (`DEMANDE_DEJA_ENVOYEE`, verrou consultatif) |
+| `traiter_demande` d'un recours | `sanction.annuler` | accepté → sanction annulée « Recours accepté : … », même exécutée (`appliquee = true`) ; refusé → elle reste |
+
+Lectures : `incidents(annee)` (avec les élèves impliqués), `sanctions(annee, inscription?)`
+(état, niveau, `tuteur_a_informer`), `conseils(annee)` ; `discipline.consulter` voit tout,
+`discipline.consulter_siennes` ses incidents et les sanctions des élèves de ses classes.
+Portail : `discipline(inscription)` → sanctions visibles non annulées (type, nature, motif,
+dates, état, recours), jamais l'incident ; route `GET /portail/inscriptions/{id}/discipline`.
+Appel : un exclu ce jour-là → ligne refusée `ELEVE_EXCLU` ; `appel_du_jour.exclus`.
+La base refuse : effacer une sanction (`SANCTION_JAMAIS_EFFACEE`), changer une annulée
+(`SANCTION_ANNULEE_FIGEE`), une absence pendant une exclusion (`ELEVE_EXCLU`, verrou partagé
+sur l'inscription contre la course avec la sanction).

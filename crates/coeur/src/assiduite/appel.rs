@@ -377,8 +377,23 @@ pub async fn faire_l_appel(
                 ));
                 continue;
             }
-            // L'exclusion temporaire (discipline, T7) se vérifiera ici : avant T7, personne
-            // n'est exclu (D-028, point 2).
+            // D122 : un élève exclu temporairement ce jour-là n'est pas noté absent ; sa
+            // ligne est refusée, le reste de l'appel passe (T7).
+            let exclu = sqlx::query_scalar!(
+                r#"SELECT exclu_ce_jour_la($1, $2) AS "exclu!""#,
+                qui.0,
+                date
+            )
+            .fetch_one(&mut *tx)
+            .await?;
+            if exclu {
+                bilan_refus.push(refus(
+                    qui,
+                    "ELEVE_EXCLU",
+                    "Cet élève est exclu temporairement ce jour-là : il n'est pas noté absent.",
+                ));
+                continue;
+            }
             if let Err(r) = verifier_ligne(mode, l.genre, l.minutes_retard, l.heure_depart) {
                 bilan_refus.push(RefusLigne {
                     inscription: qui,

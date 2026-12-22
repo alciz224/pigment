@@ -106,6 +106,7 @@ pub fn routeur_portail(pool: PgPool, expediteur: Expediteur) -> Router {
         .route("/portail/inscriptions/{id}/bulletins", get(bulletins))
         .route("/portail/inscriptions/{id}/assiduite", get(assiduite))
         .route("/portail/inscriptions/{id}/finances", get(finances))
+        .route("/portail/inscriptions/{id}/discipline", get(discipline))
         .route(
             "/portail/inscriptions/{id}/demandes",
             get(demandes_envoyees),
@@ -331,6 +332,17 @@ async fn assiduite(
     let u = qui(&e, &en_tetes).await?;
     Ok(Json(
         lecture::assiduite(&e.pool, u, InscriptionId(id)).await?,
+    ))
+}
+
+async fn discipline(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> Resultat<lecture::DisciplinePortail> {
+    let u = qui(&e, &en_tetes).await?;
+    Ok(Json(
+        lecture::discipline(&e.pool, u, InscriptionId(id)).await?,
     ))
 }
 

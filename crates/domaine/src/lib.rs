@@ -6,6 +6,7 @@
 pub mod annee;
 pub mod assiduite;
 pub mod connexion;
+pub mod discipline;
 pub mod doublons;
 pub mod droits;
 pub mod enums;

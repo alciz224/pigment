@@ -8,6 +8,7 @@ pub mod annee;
 pub mod assiduite;
 pub mod base;
 pub mod contexte;
+pub mod discipline;
 pub mod erreur;
 pub mod etablissement;
 pub mod evaluation;

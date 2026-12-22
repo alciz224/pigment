@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT exclu_ce_jour_la($1, $2) AS \"exclu!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exclu!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "034b94abf2d1544f3fe7da31965dd7692953ad227ae12e49d27fd2173b574a22"
+}

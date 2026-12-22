@@ -470,32 +470,69 @@ pub async fn quitter(
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
-        let i = inscription_et_classe_verrouillees(&mut tx, ctx, inscription).await?;
-        let annee = annee_ouverte(&mut tx, ctx, i.annee_scolaire_id).await?;
-        let sortie = peut_partir(Depart {
-            actuel: i.statut,
-            nouveau: motif,
-            date_sortie,
-            date_entree: i.date_entree,
-            debut_annee: annee.debut,
-            fin_annee: annee.fin,
-        })?;
-        let nouvelle = sqlx::query_scalar!(
-            "UPDATE inscription SET statut = $2, date_sortie = $3, modifie_par = $4, appareil_id = $5
-              WHERE id = $1 RETURNING version",
-            inscription.0,
-            motif.as_str(),
-            sortie,
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .fetch_one(&mut *tx)
-        .await?;
-        if let Some(c) = i.classe_id {
-            recalculer_suffixes(&mut tx, ctx, c).await?;
-        }
+        let nouvelle = quitter_dans(&mut tx, ctx, inscription, motif, date_sortie).await?;
         tx.commit().await?;
         Ok(nouvelle)
     })
     .await
+}
+
+/// Le départ, dans la transaction de l'appelant, droits déjà vérifiés (exclusion
+/// définitive prononcée en discipline, T7).
+pub(crate) async fn quitter_dans(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+    motif: StatutInscription,
+    date_sortie: Option<Date>,
+) -> Result<i64, Erreur> {
+    let i = inscription_et_classe_verrouillees(&mut *tx, ctx, inscription).await?;
+    let annee = annee_ouverte(&mut *tx, ctx, i.annee_scolaire_id).await?;
+    let sortie = peut_partir(Depart {
+        actuel: i.statut,
+        nouveau: motif,
+        date_sortie,
+        date_entree: i.date_entree,
+        debut_annee: annee.debut,
+        fin_annee: annee.fin,
+    })?;
+    let nouvelle = sqlx::query_scalar!(
+        "UPDATE inscription SET statut = $2, date_sortie = $3, modifie_par = $4, appareil_id = $5
+          WHERE id = $1 RETURNING version",
+        inscription.0,
+        motif.as_str(),
+        sortie,
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if let Some(c) = i.classe_id {
+        recalculer_suffixes(&mut *tx, ctx, c).await?;
+    }
+    Ok(nouvelle)
+}
+
+/// Une exclusion définitive annulée : l'élève revient (T7, **[HYPOTHÈSE]**).
+pub(crate) async fn revenir_dans(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    inscription: Uuid,
+) -> Result<(), Erreur> {
+    let classe = sqlx::query_scalar!(
+        "UPDATE inscription SET statut = 'inscrit', date_sortie = NULL, modifie_par = $3,
+                                appareil_id = $4
+          WHERE id = $1 AND ecole_id = $2 AND statut = 'exclu' RETURNING classe_id",
+        inscription,
+        ctx.ecole_id.0,
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .flatten();
+    if let Some(c) = classe {
+        recalculer_suffixes(&mut *tx, ctx, c).await?;
+    }
+    Ok(())
 }

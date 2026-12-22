@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO type_sanction (id, ecole_id, code, libelle, nature, duree_max_jours,\n                                            visible_portail, modifie_par, appareil_id)\n                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\n                 ON CONFLICT (ecole_id, code) WHERE deleted_at IS NULL DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Int2",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4d5257578713de04d4e29db9c9b86ca060d7b0104e9eff8ddac39d5b6ce6202c"
+}

@@ -29,10 +29,11 @@ use sqlx::PgPool;
 use time::macros::{date, datetime};
 use uuid::Uuid;
 
-const TOUT: [&str; 6] = [
+const TOUT: [&str; 7] = [
     lecture::ABSENCES,
     lecture::BULLETINS,
     lecture::DEMANDER,
+    lecture::DISCIPLINE,
     lecture::FINANCES,
     lecture::MESSAGES,
     lecture::NOTES,
@@ -373,6 +374,7 @@ async fn ce_que_voit_un_eleve_et_ce_que_regle_l_ecole(pool: PgPool) {
         [
             lecture::ABSENCES,
             lecture::BULLETINS,
+            lecture::DISCIPLINE,
             lecture::MESSAGES,
             lecture::NOTES
         ]

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id AS \"id!\" FROM inscription i\n            WHERE i.classe_id = $1 AND i.deleted_at IS NULL AND exclu_ce_jour_la(i.id, $2)\n            ORDER BY i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "bb6e603dc5296e98689f362955797e87bc15163bb5691ef054bf98f840a0b467"
+}

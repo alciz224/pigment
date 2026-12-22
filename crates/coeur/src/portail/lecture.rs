@@ -32,7 +32,11 @@ pub const FINANCES: &str = "portail.finances_consulter";
 pub const DEMANDER: &str = "portail.demande_envoyer";
 /// La boîte de réception (T6 P4, D132).
 pub const MESSAGES: &str = "portail.messages_consulter";
-const PORTAIL: [&str; 6] = [NOTES, BULLETINS, ABSENCES, FINANCES, DEMANDER, MESSAGES];
+/// Les sanctions visibles (T7, D120).
+pub const DISCIPLINE: &str = domaine::discipline::PORTAIL;
+const PORTAIL: [&str; 7] = [
+    NOTES, BULLETINS, ABSENCES, FINANCES, DEMANDER, MESSAGES, DISCIPLINE,
+];
 
 /// Comment la personne voit cette inscription.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
@@ -450,6 +454,83 @@ pub async fn assiduite(
         a_jour_au: a.a_jour_au,
         absences,
         dispenses,
+    })
+}
+
+// --- Discipline (T7, D120) -----------------------------------------------------------------------
+
+/// Une sanction vue par la famille : nature, motif, dates. Jamais la description interne de
+/// l'incident ni les autres élèves impliqués (D120).
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct SanctionPortail {
+    pub sanction: Uuid,
+    pub type_sanction: String,
+    pub nature: domaine::enums::NatureSanction,
+    pub motif: String,
+    pub date_decision: Date,
+    pub date_debut: Option<Date>,
+    pub date_fin: Option<Date>,
+    pub etat: domaine::discipline::EtatSanction,
+    /// Le recours envoyé sur elle, s'il y en a un : `envoyee`, `prise_en_charge`, `refusee`.
+    pub recours: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct DisciplinePortail {
+    pub lien: Lien,
+    pub a_jour_au: Option<OffsetDateTime>,
+    pub sanctions: Vec<SanctionPortail>,
+}
+
+/// Les sanctions visibles sur le portail, non annulées (D120).
+pub async fn discipline(
+    pool: &PgPool,
+    utilisateur: UtilisateurId,
+    inscription: InscriptionId,
+) -> Result<DisciplinePortail, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let a = acces(&mut cx, utilisateur, inscription, DISCIPLINE).await?;
+    let ids = chaine(&mut cx, &a).await?;
+    let le = OffsetDateTime::now_utc().date();
+    let sanctions = sqlx::query!(
+        r#"SELECT s.id, t.libelle, t.nature, s.motif, s.date_decision, s.date_debut, s.date_fin,
+                  (SELECT coalesce(r.statut, 'envoyee') FROM demande_portail d
+                     LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id
+                                                AND r.deleted_at IS NULL
+                    WHERE d.sanction_id = s.id AND d.deleted_at IS NULL AND d.retiree_le IS NULL
+                    ORDER BY d.envoyee_le DESC LIMIT 1) AS recours
+             FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id
+            WHERE s.inscription_id = ANY($1) AND t.visible_portail AND s.statut = 'prononcee'
+              AND s.deleted_at IS NULL
+            ORDER BY s.date_decision DESC, s.id DESC"#,
+        &ids
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|r| {
+        Ok(SanctionPortail {
+            sanction: r.id,
+            type_sanction: r.libelle,
+            nature: r.nature.parse()?,
+            motif: r.motif,
+            date_decision: r.date_decision,
+            date_debut: r.date_debut,
+            date_fin: r.date_fin,
+            etat: domaine::discipline::etat_sanction(
+                domaine::enums::StatutSanction::Prononcee,
+                r.date_decision,
+                r.date_debut.zip(r.date_fin),
+                le,
+            ),
+            recours: r.recours,
+        })
+    })
+    .collect::<Result<_, Erreur>>()?;
+    Ok(DisciplinePortail {
+        lien: a.lien,
+        a_jour_au: a.a_jour_au,
+        sanctions,
     })
 }
 

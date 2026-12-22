@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE implication SET deleted_at = now(), modifie_par = $3, appareil_id = $4\n              WHERE incident_id = $1 AND inscription_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3176fc50e91e81a56a8dc3d5105ff1a62b9d8cddf583b3dfc49fc7aa6274d3c8"
+}

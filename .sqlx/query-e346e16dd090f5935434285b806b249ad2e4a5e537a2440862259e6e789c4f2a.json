@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO demande_portail (id, ecole_id, annee_scolaire_id, inscription_id,\n                                          tuteur_id, auteur_id, type, absence_id,\n                                          motif_absence_id, telephone_propose, contenu,\n                                          sanction_id, envoyee_le, modifie_par)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now(), $6)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e346e16dd090f5935434285b806b249ad2e4a5e537a2440862259e6e789c4f2a"
+}

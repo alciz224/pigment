@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO sanction (id, ecole_id, annee_scolaire_id, inscription_id, incident_id,\n                                   type_sanction_id, motif, date_decision, date_debut, date_fin,\n                                   decidee_par, tuteur_informe_le, moyen_information,\n                                   conseil_discipline_id, modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $11, $15)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Date",
+        "Date",
+        "Date",
+        "Uuid",
+        "Timestamptz",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1220303afd2bf293abc69d93f87b826e40514916090a5a8ca12c1aed1902de82"
+}

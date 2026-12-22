@@ -287,7 +287,7 @@ async fn messages_telephone_refus_et_retrait(pool: PgPool) {
                 },
                 contenu: String::new(),
             },
-            "FONCTION_A_VENIR",
+            "MOTIF_RECOURS_REQUIS",
         ),
     ] {
         assert_eq!(code(envoyer_demande(&pool, e.mere, &d).await), attendu);

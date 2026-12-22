@@ -1,0 +1,107 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, t.libelle, t.nature, s.motif, s.date_decision, s.date_debut, s.date_fin,\n                  (SELECT coalesce(r.statut, 'envoyee') FROM demande_portail d\n                     LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id\n                                                AND r.deleted_at IS NULL\n                    WHERE d.sanction_id = s.id AND d.deleted_at IS NULL AND d.retiree_le IS NULL\n                    ORDER BY d.envoyee_le DESC LIMIT 1) AS recours\n             FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id\n            WHERE s.inscription_id = ANY($1) AND t.visible_portail AND s.statut = 'prononcee'\n              AND s.deleted_at IS NULL\n            ORDER BY s.date_decision DESC, s.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nature",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "nature"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "motif",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "motif"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "date_decision",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "date_decision"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "recours",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "7a0e96f96681e9651bc30ed7aeae10f5795ef96ba7da44b9615d24fcc9be682b"
+}

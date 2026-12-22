@@ -37,6 +37,8 @@ pub struct Perimetre {
     pub absences_enseignants: bool,
     /// Une permission financière, quelle qu'elle soit (D71).
     pub finances: bool,
+    /// `discipline.consulter` : incidents, élèves impliqués, conseils et sanctions (T7).
+    pub discipline: bool,
     /// Sa propre fiche d'enseignant : ses absences seulement (D-028 point 6).
     pub enseignant: Option<Uuid>,
     pub utilisateur: Uuid,
@@ -78,6 +80,12 @@ enum Filtre {
     AbsenceEnseignant,
     /// Paramétrage, frais, paiements : qui a une permission financière (D-032 point 7).
     Finances,
+    /// Incidents : qui consulte la discipline, et chacun ceux qu'il a signalés (T7).
+    Incident,
+    /// Sanctions : qui consulte la discipline, et l'enseignant celles de ses élèves (T7).
+    Sanction,
+    /// Implications et conseils : qui consulte la discipline seulement.
+    Discipline,
 }
 
 /// Le filtre de chaque table qui peut partir vers un appareil ; une table absente ne part
@@ -110,7 +118,12 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "modele_message"
         | "regle_notification"
         | "regle_notification_modele"
-        | "reglage_messages" => Tous,
+        | "reglage_messages"
+        | "type_faute"
+        | "type_sanction" => Tous,
+        "incident" => Incident,
+        "sanction" => Sanction,
+        "implication" | "conseil_discipline" => Discipline,
         "utilisateur" => Compte,
         "affectation" => Affectation,
         "ajustement_permission" | "historique_droit" => Personnel,
@@ -185,6 +198,7 @@ impl Perimetre {
         .iter()
         .any(|x| a(x));
         p.absences_enseignants = a("absence_enseignant.gerer");
+        p.discipline = a(domaine::discipline::CONSULTER);
         p.enseignant = sqlx::query_scalar!(
             "SELECT id FROM enseignant
               WHERE ecole_id = $1 AND utilisateur_id = $2 AND deleted_at IS NULL",
@@ -304,6 +318,11 @@ impl Perimetre {
                         .is_some_and(|e| uuid_de(l, "enseignant_id") == Some(e))
             }
             Filtre::Finances => self.finances,
+            Filtre::Incident => {
+                self.discipline || uuid_de(l, "signale_par") == Some(self.utilisateur)
+            }
+            Filtre::Sanction => self.discipline || dans("inscription_id", &self.inscriptions),
+            Filtre::Discipline => self.discipline,
         }
     }
 }

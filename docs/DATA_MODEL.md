@@ -1245,3 +1245,16 @@ traitement d'une demande (statut, réponse).
   un seul envoi vivant par destinataire, `parti_coherent`, tentatives ≤ 3, déclencheur
   `ENVOI_CLOS` / `ENVOI_DEJA_PARTI` / `ENVOI_FIGE`) ; `mouvement_credit` (écrite au cloud,
   `sens_coherent`, un débit par envoi).
+
+### Mise en œuvre de T7 D1 (2026-12-22, D-042)
+Migration `commun/20261228090000_discipline.sql` : `type_faute`, `type_sanction` (portée
+école), `incident`, `implication`, `conseil_discipline`, `sanction` (école et année, clés
+composites). Écarts à la référence (§ 16) : **[ADAPTATION]** pas de statut « exécutée »
+(lu des dates) ni de colonnes `recours_*` (le recours est une `demande_portail` liée par
+`sanction_id`, contrainte `demande_portail_sanction_fk`) ; `heure` en `time`. Fonctions
+`jours_de_cours(classe, du, au)` et `exclu_ce_jour_la(inscription, jour)`. Déclencheurs :
+`incident_controle`, `sanction_controle` (jamais effacée, annulée figée, dates, conseil,
+auteur, année, durée), `absence_hors_exclusion` (verrou partagé sur l'inscription).
+Synchronisation : types pour tous les appareils ; incidents pour qui consulte la
+discipline et pour celui qui les a signalés ; sanctions aussi pour l'enseignant de l'élève ;
+implications et conseils pour qui consulte la discipline seulement.

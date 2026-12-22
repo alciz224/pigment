@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE inscription SET statut = $2, date_sortie = $3, modifie_par = $4, appareil_id = $5\n              WHERE id = $1 RETURNING version",
+  "query": "UPDATE sanction SET tuteur_informe_le = $3, moyen_information = $4,\n                                 modifie_par = $5, appareil_id = $6\n              WHERE id = $1 AND version = $2 RETURNING version",
   "describe": {
     "columns": [
       {
@@ -9,7 +9,7 @@
         "type_info": "Int8",
         "origin": {
           "Table": {
-            "table": "inscription",
+            "table": "sanction",
             "name": "version"
           }
         }
@@ -18,8 +18,9 @@
     "parameters": {
       "Left": [
         "Uuid",
+        "Int8",
+        "Timestamptz",
         "Text",
-        "Date",
         "Uuid",
         "Uuid"
       ]
@@ -28,5 +29,5 @@
       false
     ]
   },
-  "hash": "69f6ddf4fee61015c0fc086796084ca78f4c418c21f5a63d2b7de2dd1df43be4"
+  "hash": "9b556d69dc9b57878e456f49371194596ee91203cbf9f4d9cbad81aae73996c1"
 }

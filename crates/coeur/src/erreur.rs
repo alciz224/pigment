@@ -1657,6 +1657,103 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CODE_LIAISON_EN_DOUBLE",
         "Ce code de liaison existe déjà ; en produire un autre.",
     ),
+    // --- Discipline, T7 D1 (D112 à D117, D122, D-042)
+    exact(
+        "type_sanction_duree_coherente",
+        Validation,
+        "DUREE_INCOHERENTE",
+        "Une durée maximale ne se donne qu'à une exclusion temporaire, et elle est d'au moins un jour.",
+    ),
+    exact(
+        "implication_unique",
+        Conflit,
+        "ELEVE_DEJA_IMPLIQUE",
+        "Cet élève est déjà impliqué dans l'incident.",
+    ),
+    exact(
+        "conseil_discipline_convocation_avant",
+        Validation,
+        "CONVOCATION_TARDIVE",
+        "Le tuteur doit être convoqué au moins la veille du conseil.",
+    ),
+    exact(
+        "sanction_dates_coherentes",
+        Validation,
+        "DATES_INCOHERENTES",
+        "Une sanction a ses deux dates ou aucune ; elle finit après son début, qui suit la décision.",
+    ),
+    exact(
+        "sanction_information_coherente",
+        Validation,
+        "INFORMATION_INCOHERENTE",
+        "Dire quand et comment le tuteur a été informé, au plus tard le premier jour de la sanction.",
+    ),
+    exact(
+        "sanction_annulation_coherente",
+        Integrite,
+        "ANNULATION_INCOHERENTE",
+        "Une sanction annulée porte son motif, son auteur et sa date.",
+    ),
+    exact(
+        "INCIDENT_HORS_ANNEE",
+        Validation,
+        "INCIDENT_HORS_ANNEE",
+        "La date de l'incident est hors de l'année scolaire.",
+    ),
+    exact(
+        "SANCTION_JAMAIS_EFFACEE",
+        Metier,
+        "SANCTION_JAMAIS_EFFACEE",
+        "Une sanction ne s'efface pas : l'annuler avec un motif.",
+    ),
+    exact(
+        "SANCTION_ANNULEE_FIGEE",
+        Metier,
+        "SANCTION_ANNULEE_FIGEE",
+        "Une sanction annulée ne change plus.",
+    ),
+    exact(
+        "SANCTION_DATES_REQUISES",
+        Validation,
+        "SANCTION_DATES_REQUISES",
+        "Cette sanction a une date de début et une date de fin.",
+    ),
+    exact(
+        "CONSEIL_REQUIS",
+        Metier,
+        "CONSEIL_REQUIS",
+        "Une exclusion définitive se prononce après un conseil de discipline.",
+    ),
+    exact(
+        "CONSEIL_AUTRE_ELEVE",
+        Metier,
+        "CONSEIL_AUTRE_ELEVE",
+        "Ce conseil de discipline concerne un autre élève, ou s'est tenu après la décision.",
+    ),
+    exact(
+        "SANCTION_SANS_AUTEUR",
+        Metier,
+        "SANCTION_SANS_AUTEUR",
+        "Seul un auteur de l'incident peut être sanctionné pour lui.",
+    ),
+    exact(
+        "SANCTION_HORS_ANNEE",
+        Validation,
+        "SANCTION_HORS_ANNEE",
+        "Les dates de la sanction sont hors de l'année scolaire.",
+    ),
+    exact(
+        "EXCLUSION_TROP_LONGUE",
+        Metier,
+        "EXCLUSION_TROP_LONGUE",
+        "Cette exclusion dépasse la durée maximale de son type (jours de cours).",
+    ),
+    exact(
+        "ELEVE_EXCLU",
+        Metier,
+        "ELEVE_EXCLU",
+        "Cet élève est exclu temporairement ce jour-là : aucune absence n'est notée.",
+    ),
     // --- Envois dehors, P5 (D130, D136, D-040)
     exact(
         "reglage_messages_silence_coherent",

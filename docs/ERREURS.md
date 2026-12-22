@@ -91,6 +91,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     `deny_unknown_fields` sur l'enveloppe ne protège pas les types imbriqués. (E-086)
 58. Un fichier de test qui inclut `bases` ou `commun` ne remet pas `#[allow(dead_code)]` :
     ces modules l'ont déjà en attribut interne (clippy `duplicated_attributes`). (E-086)
+59. Avant la contre-épreuve d'un verrou, chercher les verrous déjà pris sur la même ligne
+    (autres déclencheurs, qui passent par ordre alphabétique, clés étrangères, service) :
+    un test qui passe sans le verrou n'est pas forcément faux. (E-087)
 
 ## Journal
 
@@ -671,3 +674,14 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : `serde_ignored` relève tout champ ignoré à toute profondeur → `CORPS_INVALIDE` ;
   attributs retirés ; test sur l'identifiant normalisé.
 - Parade : règles 57 et 58.
+
+### E-087 · 2026-12-22 · Contre-épreuve, clippy · Verrou retiré sans effet ; `Ok(…?)` (T7 D1)
+- Symptôme : sans le `FOR SHARE` du déclencheur `absence_hors_exclusion`, les tests de
+  concurrence passent encore ; clippy `needless_question_mark` sur `Ok(code_de_frais(c).map_err(…)?)`.
+- Cause : `absence_controle` (déclenché avant) verrouille déjà l'inscription en partage, la clé
+  étrangère de l'absence fait attendre le `FOR UPDATE` du prononcé, et l'appel verrouille ses
+  inscriptions ; écriture redondante du `Result`.
+- Correction : deux tests déterministes (transaction tenue ouverte, dans les deux ordres) ;
+  contre-épreuve en retirant les deux verrous : le test échoue ; chacun suffit seul. `map_err`
+  rendu tel quel.
+- Parade : règle 59.

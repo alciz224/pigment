@@ -6,6 +6,7 @@
 //! choisit d'appliquer le changement dans la même action, avec ses propres permissions
 //! (**[AMÉLIORATION]**).
 
+use domaine::discipline::ANNULER;
 use domaine::enums::{Justificatif, StatutAbsence, StatutReponse, TypeDemande};
 use domaine::id::{AbsenceId, DemandePortailId, InscriptionId, UtilisateurId};
 use domaine::portail::{
@@ -23,6 +24,7 @@ use crate::assiduite::justification::{
     BilanJustification, DemandeJustification, justifier_dans, motif_par_code,
 };
 use crate::contexte::Contexte;
+use crate::discipline::sanctions::{annuler_dans, sanction_verrouillee};
 use crate::{Erreur, rejouer};
 
 pub const ENVOYER: &str = super::lecture::DEMANDER;
@@ -100,12 +102,6 @@ pub async fn envoyer_demande(
         Objet::ModificationContact { telephone } => Some(Telephone::nouveau(telephone)?),
         _ => None,
     };
-    if genre == TypeDemande::RecoursSanction {
-        return Err(Erreur::metier(
-            "FONCTION_A_VENIR",
-            "Les recours sur une sanction arriveront avec la discipline.",
-        ));
-    }
     rejouer!(async {
         let mut tx = pool.begin().await?;
         // Les demandes d'un même compte passent une à une : la limite du jour tient.
@@ -202,13 +198,50 @@ pub async fn envoyer_demande(
             en_retard = hors_delai(x.date, date_du_jour(), annee.delai_justification_jours);
         }
 
+        let mut sanction = None;
+        if let Objet::RecoursSanction { sanction: id } = &d.objet {
+            // Deux recours sur la même sanction ne se croisent pas.
+            verrou(&mut tx, format!("demande-sanction:{id}")).await?;
+            let ids = chaine(&mut tx, &a).await?;
+            // D120 : seule une sanction visible sur le portail, non annulée, se conteste.
+            let visible = sqlx::query_scalar!(
+                r#"SELECT EXISTS (SELECT 1 FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id
+                                   WHERE s.id = $1 AND s.inscription_id = ANY($2)
+                                     AND t.visible_portail AND s.statut = 'prononcee'
+                                     AND s.deleted_at IS NULL) AS "oui!""#,
+                id,
+                &ids
+            )
+            .fetch_one(&mut *tx)
+            .await?;
+            if !visible {
+                return Err(Erreur::Introuvable { entite: "sanction" });
+            }
+            let ouverte = sqlx::query_scalar!(
+                r#"SELECT EXISTS (
+                     SELECT 1 FROM demande_portail d
+                      WHERE d.sanction_id = $1 AND d.deleted_at IS NULL
+                        AND d.retiree_le IS NULL) AS "oui!""#,
+                id
+            )
+            .fetch_one(&mut *tx)
+            .await?;
+            if ouverte {
+                return Err(Erreur::metier(
+                    "DEMANDE_DEJA_ENVOYEE",
+                    "Un recours sur cette sanction a déjà été envoyé : un seul par sanction (le retirer pour le réécrire).",
+                ));
+            }
+            sanction = Some(*id);
+        }
+
         let id = Uuid::now_v7();
         sqlx::query!(
             "INSERT INTO demande_portail (id, ecole_id, annee_scolaire_id, inscription_id,
                                           tuteur_id, auteur_id, type, absence_id,
                                           motif_absence_id, telephone_propose, contenu,
-                                          envoyee_le, modifie_par)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), $6)",
+                                          sanction_id, envoyee_le, modifie_par)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now(), $6)",
             id,
             a.ecole.0,
             a.annee,
@@ -219,7 +252,8 @@ pub async fn envoyer_demande(
             absence,
             motif,
             telephone.as_ref().map(|t| t.as_str()),
-            contenu
+            contenu,
+            sanction
         )
         .execute(&mut *tx)
         .await?;
@@ -437,7 +471,8 @@ async fn demande_verrouillee(
 ) -> Result<Verrouillee, Erreur> {
     let d = sqlx::query!(
         r#"SELECT d.annee_scolaire_id, d.type, d.absence_id, d.tuteur_id, d.telephone_propose,
-                  m.code AS "motif?", d.retiree_le, r.statut AS "statut?"
+                  m.code AS "motif?", d.retiree_le, r.statut AS "statut?", d.sanction_id,
+                  d.contenu
              FROM demande_portail d
              LEFT JOIN motif_absence m ON m.id = d.motif_absence_id
              LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id AND r.deleted_at IS NULL
@@ -458,6 +493,8 @@ async fn demande_verrouillee(
         tuteur: d.tuteur_id,
         telephone: d.telephone_propose,
         motif: d.motif,
+        sanction: d.sanction_id,
+        contenu: d.contenu,
     })
 }
 
@@ -469,6 +506,8 @@ struct Verrouillee {
     tuteur: Uuid,
     telephone: Option<String>,
     motif: Option<String>,
+    sanction: Option<Uuid>,
+    contenu: String,
 }
 
 async fn repondre(
@@ -572,18 +611,19 @@ pub async fn traiter_demande(
         let droits = droits::de(&mut tx, ctx).await?;
         droits.exiger(TRAITER)?;
         let d = demande_verrouillee(&mut tx, ctx, demande).await?;
-        verifier_decision(
-            d.genre,
-            d.etat,
-            decision.accepter,
-            reponse,
-            decision.appliquer,
-        )?;
+        // D117 : un recours accepté annule la sanction ; il est tranché par qui peut annuler.
+        let appliquer = if d.genre == TypeDemande::RecoursSanction {
+            droits.exiger(ANNULER)?;
+            decision.accepter
+        } else {
+            decision.appliquer
+        };
+        verifier_decision(d.genre, d.etat, decision.accepter, reponse, appliquer)?;
         if let Some(r) = reponse {
             verifier_contenu(TypeDemande::Message, r)?;
         }
         let mut justification = None;
-        if decision.appliquer {
+        if appliquer {
             match d.genre {
                 TypeDemande::JustificationAbsence => {
                     let absence =
@@ -619,7 +659,18 @@ pub async fn traiter_demande(
                     .execute(&mut *tx)
                     .await?;
                 }
-                TypeDemande::Message | TypeDemande::RecoursSanction => {}
+                TypeDemande::RecoursSanction => {
+                    let id = d
+                        .sanction
+                        .ok_or(Erreur::Introuvable { entite: "sanction" })?;
+                    let s = sanction_verrouillee(&mut tx, ctx, id).await?;
+                    let motif = format!(
+                        "Recours accepté : {}",
+                        reponse.unwrap_or(d.contenu.as_str())
+                    );
+                    annuler_dans(&mut tx, ctx, &s, id, &motif, true).await?;
+                }
+                TypeDemande::Message => {}
             }
         }
         let statut = if decision.accepter {
@@ -627,20 +678,11 @@ pub async fn traiter_demande(
         } else {
             StatutReponse::Refusee
         };
-        repondre(
-            &mut tx,
-            ctx,
-            demande,
-            d.annee,
-            statut,
-            reponse,
-            decision.appliquer,
-        )
-        .await?;
+        repondre(&mut tx, ctx, demande, d.annee, statut, reponse, appliquer).await?;
         tx.commit().await?;
         Ok(Traitement {
             statut,
-            appliquee: decision.appliquer,
+            appliquee: appliquer,
             justification,
         })
     })

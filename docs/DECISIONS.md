@@ -682,7 +682,7 @@ Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
    essayés, statut, erreur), lisible aussi par son auteur ; crédit par canal avec « bas »
    et « épuisé » ; un envoi parti ne revient pas en arrière, un échec est définitif (base).
 
-## D-041 · 2026-12-22 · À VALIDER — routes du bureau au serveur d'école
+## D-041 · 2026-12-22 · VALIDÉE (porteur du projet, 2026-12-22) — routes du bureau au serveur d'école
 1. **Le poste du bureau est un appareil inscrit** (`type = poste`), comme une tablette
    (D-026) : même clé, même session de 30 jours, même heure de l'appareil exigée. Une seule
    façon d'entrer, une seule garde. Le premier poste est inscrit **depuis le serveur**
@@ -713,6 +713,49 @@ Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
    aussi durci les gestes des téléphones déjà en service.
 7. **[HYPOTHÈSE]** Pas de route de synchronisation au bureau : la commande
    `serveur-ecole synchroniser` reste celle de l'administrateur ; à revoir avec l'application.
+
+## D-042 · 2026-12-22 · À VALIDER — discipline, première partie (T7 D1)
+Reprend D112 à D117, D120, D122 (en partie), D123, D124 de scolaire-guinee.
+1. **Découpage.** D1 (ici) : types de faute et de sanction, incidents et élèves impliqués,
+   conseil de discipline, sanctions, information du tuteur, annulation, recours par le
+   portail, effet de l'exclusion sur l'appel, exclusion définitive, lecture du portail,
+   tirage, routes du bureau. D2 (plus tard) : note de conduite (D118), seuils d'alerte (D119),
+   archivage (D121), bulletin (`jours_exclusion`, D122), message automatique « sanction ».
+2. **Trois niveaux** (D116) : mineure (avertissements, retenue, travail éducatif, exclusion
+   de cours) par `sanction.prononcer_mineure` ou, pour l'enseignant, `…_mineure_siennes`
+   (élèves de ses classes, sinon `PAS_SA_CLASSE`) ; majeure (blâme, exclusion temporaire) ;
+   définitive (directeur seul, conseil de discipline obligatoire, D124).
+3. **Tuteur informé** (D117) : une sanction majeure qui commence aujourd'hui ou avant exige
+   l'information (date, moyen) ; si elle commence plus tard, elle s'enregistre et reste
+   « tuteur à informer » jusqu'à `informer_tuteur` **[HYPOTHÈSE]**. **[AMÉLIORATION]**
+   L'indicateur `tuteur_a_informer` dans les lectures.
+4. **Exclusion temporaire comptée en jours de cours** (repos et fermetures exclus), plafonnée
+   par le type ; deux exclusions ne se chevauchent jamais **[HYPOTHÈSE]**. Pendant
+   l'exclusion, l'élève n'est pas noté absent (D122) : la ligne de l'appel est refusée
+   `ELEVE_EXCLU`, le reste passe ; une absence déjà notée sur ces jours est retirée (comptée
+   dans la réponse) **[HYPOTHÈSE]** ; la base refuse toute absence d'un exclu, et le
+   déclencheur se sérialise avec la sanction (verrou partagé sur l'inscription).
+5. **Exclusion définitive** : l'inscription passe à `exclu` au premier jour (départ
+   ordinaire) ; annulée, l'élève revient (`inscrit`, suffixes recalculés) **[HYPOTHÈSE]**.
+   Conseil : le tuteur est convoqué au moins la veille **[HYPOTHÈSE]**.
+6. **Jamais effacée** (D123) : une sanction ne se supprime pas ; on l'annule avec un motif
+   (`sanction.annuler`). **[ADAPTATION]** « exécutée » n'est pas un statut écrit : il se lit
+   des dates (fin passée) ; une sanction exécutée ne s'annule plus, **sauf par un recours
+   accepté**.
+7. **Recours** (D117) : **[ADAPTATION]** il passe par les demandes du portail (D78) au lieu
+   de colonnes `recours_*` sur la sanction : un seul par sanction visible et non annulée,
+   motif obligatoire, tranché par qui peut annuler ; accepté, la sanction est annulée
+   (« Recours accepté : … ») ; refusé, elle reste.
+8. **Portail** (D120) : la famille voit les sanctions dont le type est visible (pas
+   l'avertissement oral par défaut), non annulées : nature, motif, dates, état, recours.
+   Jamais la description de l'incident ni les autres élèves. Permission
+   `portail.discipline_consulter`.
+9. **Incidents** : un incident peut être signalé sans élève, puis compléter **[HYPOTHÈSE]** ;
+   une sanction liée à un incident vise un **auteur** de cet incident (base). Le classer
+   (`traite`, `classe_sans_suite`) : qui sanctionne en mineur ou majeur **[HYPOTHÈSE]**.
+   L'enseignant voit les incidents qu'il a signalés et les sanctions des élèves de ses classes.
+10. **[AMÉLIORATION]** Types proposés (7 fautes, 8 sanctions) adoptés d'un geste, jamais
+    imposés ; la nature d'un type employé ne change plus.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

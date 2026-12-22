@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO conseil_discipline (id, ecole_id, annee_scolaire_id, inscription_id,\n                                             incident_id, date, membres, tuteur_convoque_le,\n                                             tuteur_present, eleve_entendu, avis,\n                                             type_sanction_propose_id, preside_par,\n                                             modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $14)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Text",
+        "Timestamptz",
+        "Bool",
+        "Bool",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2e7a208b1cff19ca5f8037b945231328ad417f261f8a7ded3a105baa944ef2b8"
+}

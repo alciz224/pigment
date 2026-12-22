@@ -39,6 +39,13 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
     verifier!(
         &pool,
         Sexe,
+        CategorieFaute,
+        GraviteFaute,
+        NatureSanction,
+        StatutIncident,
+        RoleImplication,
+        MoyenInformation,
+        StatutSanction,
         StatutJuridique,
         TypeEnseignement,
         TypeSalle,

@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE absence SET deleted_at = now(), modifie_par = $4, appareil_id = $5\n                  WHERE inscription_id IN (SELECT inscriptions_de_la_chaine($1))\n                    AND date BETWEEN $2 AND $3 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Date",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "331a0e3369d429aec2638762e116f640b432ea25be35d8b243755b110e433cde"
+}

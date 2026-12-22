@@ -213,6 +213,14 @@ pub fn verifier_contenu(genre: TypeDemande, contenu: &str) -> Result<String, Ref
             saisie: true,
         });
     }
+    // D117 : un recours dit pourquoi la sanction est contestée.
+    if genre == TypeDemande::RecoursSanction && texte.is_empty() {
+        return Err(RefusScolarite {
+            code: "MOTIF_RECOURS_REQUIS",
+            message: "Dire pourquoi la sanction est contestée.".to_owned(),
+            saisie: true,
+        });
+    }
     Ok(texte.to_owned())
 }
 
@@ -269,12 +277,14 @@ pub fn verifier_decision(
         && (!accepter
             || !matches!(
                 genre,
-                TypeDemande::JustificationAbsence | TypeDemande::ModificationContact
+                TypeDemande::JustificationAbsence
+                    | TypeDemande::ModificationContact
+                    | TypeDemande::RecoursSanction
             ))
     {
         return Err(refus(
             "APPLICATION_IMPOSSIBLE",
-            "Seule une justification ou un changement de téléphone accepté s'applique.",
+            "Seuls une justification, un changement de téléphone ou un recours accepté s'appliquent.",
         ));
     }
     Ok(())

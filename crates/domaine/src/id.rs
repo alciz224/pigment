@@ -83,6 +83,12 @@ identifiant!(
     MessageId,
     DestinataireMessageId,
     RegleNotificationId,
+    TypeFauteId,
+    TypeSanctionId,
+    IncidentId,
+    ImplicationId,
+    ConseilDisciplineId,
+    SanctionId,
 );
 
 /// Espace de noms des identifiants de référentiels (UUID v5). Ne jamais le changer :

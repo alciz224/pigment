@@ -19,9 +19,10 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
 use coeur::contexte::Contexte;
+use coeur::discipline as di;
 use coeur::{Erreur, acces as ac, annee as an, assiduite as asd, etablissement as et};
 use coeur::{evaluation as ev, finances as fi, messages as me, portail as po, scolarite as sc};
-use domaine::enums::{StatutAbsence, StatutInscription};
+use domaine::enums::{StatutAbsence, StatutIncident, StatutInscription};
 use domaine::finances::Echeance;
 use domaine::id::*;
 use sqlx::PgPool;
@@ -147,6 +148,51 @@ bureau! {
         |p, c, d| crate::appareil::nouvelle_cle_appareil(&p, &c, &d.code);
     "/bureau/acces/revoquer_appareil" => revoquer_appareil { code: String }
         |p, c, d| ac::appareils::revoquer_appareil(&p, &c, &d.code);
+
+    // --- Discipline (T7 D1) ------------------------------------------------------------
+    "/bureau/discipline/types_de_faute" => types_de_faute {}
+        |p, c, d| di::types_de_faute(&p, &c);
+    "/bureau/discipline/types_de_sanction" => types_de_sanction {}
+        |p, c, d| di::types_de_sanction(&p, &c);
+    "/bureau/discipline/declarer_type_faute" => declarer_type_faute { demande: di::DemandeTypeFaute }
+        |p, c, d| di::declarer_type_faute(&p, &c, &d.demande);
+    "/bureau/discipline/declarer_type_sanction" => declarer_type_sanction {
+        demande: di::DemandeTypeSanction,
+    } |p, c, d| di::declarer_type_sanction(&p, &c, &d.demande);
+    "/bureau/discipline/retirer_type" => retirer_type_discipline { sanction: bool, code: String }
+        |p, c, d| di::retirer_type(&p, &c, d.sanction, &d.code);
+    "/bureau/discipline/adopter_types_proposes" => adopter_types_proposes {}
+        |p, c, d| di::adopter_types_proposes(&p, &c);
+    "/bureau/discipline/signaler_incident" => signaler_incident {
+        demande: di::incidents::DemandeIncident,
+    } |p, c, d| di::incidents::signaler_incident(&p, &c, &d.demande);
+    "/bureau/discipline/impliquer" => impliquer {
+        incident: IncidentId, implique: di::incidents::Impliquer,
+    } |p, c, d| di::incidents::impliquer(&p, &c, d.incident, &d.implique);
+    "/bureau/discipline/retirer_implication" => retirer_implication {
+        incident: IncidentId, inscription: InscriptionId,
+    } |p, c, d| di::incidents::retirer_implication(&p, &c, d.incident, d.inscription);
+    "/bureau/discipline/classer_incident" => classer_incident {
+        incident: IncidentId, version: i64, statut: StatutIncident,
+    } |p, c, d| di::incidents::classer_incident(&p, &c, d.incident, d.version, d.statut);
+    "/bureau/discipline/tenir_conseil" => tenir_conseil { demande: di::sanctions::DemandeConseil }
+        |p, c, d| di::sanctions::tenir_conseil(&p, &c, &d.demande);
+    "/bureau/discipline/prononcer_sanction" => prononcer_sanction {
+        demande: di::sanctions::DemandeSanction,
+    } |p, c, d| di::sanctions::prononcer_sanction(&p, &c, &d.demande);
+    "/bureau/discipline/informer_tuteur" => informer_tuteur {
+        sanction: SanctionId, version: i64, information: di::sanctions::Information,
+    } |p, c, d| di::sanctions::informer_tuteur(&p, &c, d.sanction, d.version, &d.information);
+    "/bureau/discipline/annuler_sanction" => annuler_sanction {
+        sanction: SanctionId, version: i64, motif: String,
+    } |p, c, d| di::sanctions::annuler_sanction(&p, &c, d.sanction, d.version, &d.motif);
+    "/bureau/discipline/incidents" => incidents { annee: AnneeScolaireId }
+        |p, c, d| di::lecture::incidents(&p, &c, d.annee);
+    "/bureau/discipline/sanctions" => sanctions {
+        annee: AnneeScolaireId, inscription: Option<InscriptionId>,
+    } |p, c, d| di::lecture::sanctions(&p, &c, d.annee, d.inscription);
+    "/bureau/discipline/conseils" => conseils { annee: AnneeScolaireId }
+        |p, c, d| di::lecture::conseils(&p, &c, d.annee);
 
     // --- Établissement ------------------------------------------------------------------
     "/bureau/etablissement/salles" => salles {} |p, c, d| et::lecture::salles(&p, &c);

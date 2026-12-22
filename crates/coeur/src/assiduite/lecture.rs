@@ -53,6 +53,8 @@ pub struct AppelDuJour {
     pub fermetures: Vec<(DemiJournee, String)>,
     pub appels: Vec<AppelVue>,
     pub absences: Vec<AbsenceVue>,
+    /// D122 : les élèves exclus temporairement ce jour-là, affichés « exclu » à l'appel.
+    pub exclus: Vec<InscriptionId>,
 }
 
 /// L'appel d'une classe un jour donné : les appels faits et les élèves signalés.
@@ -161,11 +163,24 @@ pub async fn appel_du_jour(
             commentaire: r.commentaire,
         });
     }
+    let exclus = sqlx::query_scalar!(
+        r#"SELECT i.id AS "id!" FROM inscription i
+            WHERE i.classe_id = $1 AND i.deleted_at IS NULL AND exclu_ce_jour_la(i.id, $2)
+            ORDER BY i.id"#,
+        classe.0,
+        date
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(InscriptionId)
+    .collect();
     Ok(AppelDuJour {
         mode,
         fermetures,
         appels,
         absences,
+        exclus,
     })
 }
 

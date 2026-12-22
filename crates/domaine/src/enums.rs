@@ -433,3 +433,63 @@ enumeration!(
         Achat => "achat", Consommation => "consommation", Ajustement => "ajustement",
     }
 );
+
+// --- Discipline (T7 D1, D112 à D117) ------------------------------------------------------
+
+enumeration!(
+    /// D113 : catégories communes à toutes les écoles, pour les rapports.
+    CategorieFaute, "catégorie de faute", "type_faute.categorie" {
+        Retard => "retard", Absence => "absence", Comportement => "comportement",
+        Tricherie => "tricherie", Violence => "violence", Degradation => "degradation",
+        Autre => "autre",
+    }
+);
+
+enumeration!(
+    GraviteFaute, "gravité de faute", "type_faute.gravite" {
+        Legere => "legere", Moyenne => "moyenne", Grave => "grave",
+    }
+);
+
+enumeration!(
+    /// D115 : la nature fixe le niveau et la permission requise. Les châtiments corporels
+    /// ne sont pas une nature (D112).
+    NatureSanction, "nature de sanction", "type_sanction.nature" {
+        AvertissementOral => "avertissement_oral",
+        AvertissementEcrit => "avertissement_ecrit",
+        Retenue => "retenue",
+        TravailEducatif => "travail_educatif",
+        ExclusionCours => "exclusion_cours",
+        Blame => "blame",
+        ExclusionTemporaire => "exclusion_temporaire",
+        ExclusionDefinitive => "exclusion_definitive",
+    }
+);
+
+enumeration!(
+    StatutIncident, "statut d'incident", "incident.statut" {
+        Signale => "signale", Traite => "traite", ClasseSansSuite => "classe_sans_suite",
+    }
+);
+
+enumeration!(
+    /// D114 : seul un auteur peut être sanctionné ; une victime ou un témoin n'est jamais
+    /// nommé à la famille d'un autre élève.
+    RoleImplication, "rôle dans l'incident", "implication.role" {
+        Auteur => "auteur", Victime => "victime", Temoin => "temoin",
+    }
+);
+
+enumeration!(
+    MoyenInformation, "moyen d'information du tuteur", "sanction.moyen_information" {
+        Convocation => "convocation", Appel => "appel", Courrier => "courrier",
+        Portail => "portail", Autre => "autre",
+    }
+);
+
+enumeration!(
+    /// « Exécutée » se lit aux dates (`domaine::discipline::etat_sanction`).
+    StatutSanction, "statut de sanction", "sanction.statut" {
+        Prononcee => "prononcee", Annulee => "annulee",
+    }
+);

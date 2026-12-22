@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE incident SET statut = 'traite', modifie_par = $2, appareil_id = $3\n                  WHERE id = $1 AND statut = 'signale'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "57a071ea3d6d7cb04ed2cc67512b9c38c576a02c2f6780fa39fc24725408ebf6"
+}

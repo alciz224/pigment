@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT d.annee_scolaire_id, d.type, d.absence_id, d.tuteur_id, d.telephone_propose,\n                  m.code AS \"motif?\", d.retiree_le, r.statut AS \"statut?\"\n             FROM demande_portail d\n             LEFT JOIN motif_absence m ON m.id = d.motif_absence_id\n             LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id AND r.deleted_at IS NULL\n            WHERE d.id = $1 AND d.ecole_id = $2 AND d.deleted_at IS NULL\n            FOR UPDATE OF d",
+  "query": "SELECT d.annee_scolaire_id, d.type, d.absence_id, d.tuteur_id, d.telephone_propose,\n                  m.code AS \"motif?\", d.retiree_le, r.statut AS \"statut?\", d.sanction_id,\n                  d.contenu\n             FROM demande_portail d\n             LEFT JOIN motif_absence m ON m.id = d.motif_absence_id\n             LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id AND r.deleted_at IS NULL\n            WHERE d.id = $1 AND d.ecole_id = $2 AND d.deleted_at IS NULL\n            FOR UPDATE OF d",
   "describe": {
     "columns": [
       {
@@ -90,6 +90,28 @@
             "name": "statut"
           }
         }
+      },
+      {
+        "ordinal": 8,
+        "name": "sanction_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "sanction_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "contenu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "contenu"
+          }
+        }
       }
     ],
     "parameters": {
@@ -106,8 +128,10 @@
       true,
       false,
       true,
+      false,
+      true,
       false
     ]
   },
-  "hash": "6b813c1786aab715489b93e2cbbc4492854ec8757759479fc5724738c38e7259"
+  "hash": "8846fa7b2897d51944dabbb71c23961b777ef2e8b42417506f8a34b5242de184"
 }
