@@ -10,7 +10,7 @@ use domaine::finances::{
     Politique, consequences_applicables, message_de_blocage, retards, verifier_derogation,
     verifier_politique,
 };
-use domaine::id::{AnneeScolaireId, DerogationId, EleveId, InscriptionId, PolitiqueId};
+use domaine::id::{AnneeScolaireId, DerogationId, EcoleId, EleveId, InscriptionId, PolitiqueId};
 use sqlx::{PgConnection, PgPool};
 use time::{Date, OffsetDateTime};
 use uuid::Uuid;
@@ -419,14 +419,14 @@ pub async fn derogations(
 // --- Évaluer les conséquences -------------------------------------------------------------------
 
 /// Le compte d'un élève pour une année, et les conséquences qui s'y appliquent à `le`.
-pub(crate) struct Situation {
+pub struct Situation {
     pub compte: Compte,
     pub consequences: Vec<Consequence>,
 }
 
-pub(crate) async fn situation(
+pub async fn situation(
     cx: &mut PgConnection,
-    ctx: &Contexte,
+    ecole: EcoleId,
     inscription: Uuid,
     eleve: Uuid,
     annee: Uuid,
@@ -437,7 +437,7 @@ pub(crate) async fn situation(
         .await?;
     let compte = compte_de(
         &mut *cx,
-        ctx,
+        ecole,
         InscriptionId(inscription),
         eleve,
         annee,
@@ -451,7 +451,7 @@ pub(crate) async fn situation(
             WHERE p.ecole_id = $1 AND p.annee_scolaire_id = $2 AND p.actif
               AND p.deleted_at IS NULL
             ORDER BY p.consequence, t.code NULLS FIRST"#,
-        ctx.ecole_id.0,
+        ecole.0,
         annee
     )
     .fetch_all(&mut *cx)
@@ -477,7 +477,7 @@ pub(crate) async fn situation(
           WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND eleve_id = $3
             AND statut = 'active' AND deleted_at IS NULL
             AND (date_fin IS NULL OR date_fin >= $4)",
-        ctx.ecole_id.0,
+        ecole.0,
         annee,
         eleve,
         le
@@ -541,7 +541,7 @@ pub async fn impayes(
     .await?;
     let mut v = Vec::new();
     for e in eleves {
-        let s = situation(&mut cx, ctx, e.id, e.eleve_id, annee.0, le).await?;
+        let s = situation(&mut cx, ctx.ecole_id, e.id, e.eleve_id, annee.0, le).await?;
         if s.compte.impaye <= 0 || s.consequences.is_empty() {
             continue;
         }
@@ -599,7 +599,7 @@ pub async fn delivrance_autorisee(
     .ok_or_else(|| Erreur::validation("INSCRIPTION_INCONNUE", "Cette inscription n'existe pas."))?;
     let s = situation(
         &mut cx,
-        ctx,
+        ctx.ecole_id,
         inscription.0,
         i.eleve_id,
         i.annee_scolaire_id,
@@ -644,7 +644,15 @@ pub(crate) async fn reinscription_bloquee(
     .await?;
     let jour = aujourd_hui();
     for p in precedentes {
-        let s = situation(&mut *cx, ctx, p.id, eleve, p.annee_scolaire_id, jour).await?;
+        let s = situation(
+            &mut *cx,
+            ctx.ecole_id,
+            p.id,
+            eleve,
+            p.annee_scolaire_id,
+            jour,
+        )
+        .await?;
         if s.consequences.contains(&Consequence::BloquerReinscription) {
             return Ok(Some(message_de_blocage(
                 Consequence::BloquerReinscription,

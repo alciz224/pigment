@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.libelle AS matiere, d.date_debut, d.date_fin\n           FROM dispense d JOIN matiere m ON m.id = d.matiere_id\n          WHERE d.inscription_id = ANY($1) AND d.deleted_at IS NULL\n          ORDER BY d.date_debut DESC, d.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "dispense",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "dispense",
+            "name": "date_fin"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a6dfefc7623cfc33d27d127da696fed950fecf4c52dda5f31609cbb963330963"
+}

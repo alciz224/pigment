@@ -1362,3 +1362,34 @@ tolérance 14 jours), 5 essais, 5 codes par heure, compte créé après vérific
 rendu à l'appelant tant que l'envoi (P5) n'existe pas, QR confirmé sur place pour un compte
 connu de l'école, table `confirmation_rattachement` écrite au cloud. Pas encore fait : ajouter
 un second contact à un compte, remettre un nouveau code d'activation (avec P2).
+
+### Sous-étape P2 — lectures des portails parent et élève
+Règles reprises : D72, D73, D75, D77, D79, D68 (bulletin délivrable). Module
+`coeur::portail::lecture`. Elles tournent **au cloud** sur les copies reçues des écoles
+(elles marchent aussi sur une base d'école) ; elles prennent le compte de la personne
+(`UtilisateurId`), pas de `Contexte` d'école : la personne voit ses enfants dans toutes
+ses écoles.
+
+**Accès à une inscription** (toutes les lectures sauf `enfants`) :
+- parent : une tutelle de cette inscription, **ouverte au portail** (`acces_portail`), dont
+  la fiche tuteur est liée à son compte (D75 : seulement les années où il était tuteur) ;
+- élève : la fiche élève de l'inscription est liée à son compte ;
+- sinon : `INTROUVABLE` — la réponse ne dit pas si l'élève existe (D79) ;
+- puis la permission `portail.*` du rôle `parent` ou `eleve` **dans cette école**, ajustements
+  de l'école compris (`domaine::droits`, `est_parent` / `est_eleve`) : sinon `INTERDIT` ;
+- compte désactivé : `COMPTE_DESACTIVE`.
+
+| Lecture | Permission | Contenu |
+|---|---|---|
+| `enfants` | — | Les inscriptions visibles, de la plus récente à la plus ancienne : élève, école (nom), année, niveau, classe, lien (parent ou élève), ce que la personne peut y voir, date de la dernière synchronisation de l'école |
+| `notes` | `portail.notes_consulter` | Notes saisies (pas les « non saisie ») : date, matière, évaluation, sur combien, statut, valeur, période |
+| `bulletins` | `portail.bulletins_consulter` | Bulletins valides (pas les annulés) **seulement si la délivrance est permise** (D68, `impayes::situation`) ; sinon aucun bulletin et le message de blocage. Rang et moyennes de classe imprimés sur le bulletin : les seules données d'autres élèves (D79) |
+| `assiduite` | `portail.absences_consulter` | Absences, retards et départs (date, demi-journée, type, statut, motif), dispenses (matière, dates) |
+| `finances` | `portail.finances_consulter` | Le compte de l'élève (`compte_de`, à la date demandée) et ses reçus (numéro, date, montant, mode, statut) |
+
+Chaque lecture rend aussi `a_jour_au` : la dernière réception de l'école par le cloud
+(`etat_synchro`), vide sur une base d'école (D77 : « notes à jour au 12/11 à 17 h »).
+
+**[HYPOTHÈSE]** Les notes d'une période encore ouverte se voient dès leur saisie (la
+référence ne prévoit pas de publication). Les routes HTTP des portails (sessions des
+parents et élèves) viendront avec P3, qui y ajoute l'envoi des demandes.

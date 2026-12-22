@@ -74,6 +74,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 51. Une durée passée à SQL : un nombre de secondes (`$1::bigint * interval '1 second'`), pas
     un texte `::interval`. Un test de synchronisation commence par un vrai dépôt : la clé ne
     sait de quelle école elle est qu'après lui. (E-079)
+52. Le type d'un champ de vue se lit dans la migration (`smallint` → `i16`) ; un libellé
+    attendu par un test se lit dans le référentiel, pas dans le nom d'une variable. (E-080)
 
 ## Journal
 
@@ -589,4 +591,13 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Corrections : `$6::bigint * interval '1 second'` avec un nombre de secondes ;
   `is_multiple_of(2)` ; une synchronisation complète en tête du test.
 - Parade : règle 51.
+
+### E-080 · 2026-12-22 · Compilation, clippy, test · Type d'une colonne, libellé supposé (P2)
+- Symptômes : `expected Option<i32>, found Option<i16>` pour `minutes_retard` ; clippy
+  `map_entry` (`contains_key` puis `insert`) ; un test attendait la période « T1 » et lisait
+  « 1er trimestre ».
+- Causes : type de la vue écrit de mémoire au lieu de lire la migration (`smallint`) ; le
+  code court du monde de test (« T1 ») n'est pas le libellé du référentiel.
+- Corrections : `Option<i16>` ; `btree_map::Entry` ; libellé lu dans le référentiel.
+- Parade : règle 52.
 

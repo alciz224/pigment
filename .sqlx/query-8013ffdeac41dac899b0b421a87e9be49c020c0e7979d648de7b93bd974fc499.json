@@ -1,0 +1,90 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.date, p.libelle AS periode, m.libelle AS matiere, v.libelle AS evaluation,\n                  (v.note_sur * 100)::int8 AS \"note_sur!\", n.statut,\n                  (n.valeur * 100)::int8 AS \"valeur?\"\n             FROM note n\n             JOIN evaluation v ON v.id = n.evaluation_id\n             JOIN calendrier_periode k ON k.id = v.calendrier_periode_id\n             JOIN periode p ON p.id = k.periode_id\n             JOIN attribution t ON t.id = v.attribution_id\n             JOIN programme g ON g.id = t.programme_id\n             JOIN matiere m ON m.id = g.matiere_id\n            WHERE n.inscription_id = ANY($1) AND n.deleted_at IS NULL\n              AND v.deleted_at IS NULL AND n.statut <> 'non_saisie'\n            ORDER BY v.date DESC, m.libelle, v.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "periode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "evaluation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "note_sur!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "note",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "valeur?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      null
+    ]
+  },
+  "hash": "8013ffdeac41dac899b0b421a87e9be49c020c0e7979d648de7b93bd974fc499"
+}

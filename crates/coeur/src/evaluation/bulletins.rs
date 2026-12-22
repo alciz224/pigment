@@ -6,8 +6,8 @@ use std::collections::BTreeMap;
 use domaine::annee::Centiemes;
 use domaine::enums::{StatutBulletin, TypeDistinction};
 use domaine::id::{
-    BulletinId, BulletinLigneId, CalendrierPeriodeId, ClasseId, DistinctionId, InscriptionId,
-    ReouvertureId,
+    BulletinId, BulletinLigneId, CalendrierPeriodeId, ClasseId, DistinctionId, EcoleId,
+    InscriptionId, ReouvertureId,
 };
 use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
@@ -430,9 +430,9 @@ async fn exiger_lecture(cx: &mut PgConnection, ctx: &Contexte, classe: Uuid) -> 
 }
 
 /// Les bulletins choisis : un seul (`id`), ou les bulletins valides d'une classe.
-async fn charger(
+pub(crate) async fn charger(
     cx: &mut PgConnection,
-    ctx: &Contexte,
+    ecole: EcoleId,
     id: Option<Uuid>,
     classe: Option<(Uuid, Uuid)>,
 ) -> Result<Vec<BulletinVue>, Erreur> {
@@ -462,7 +462,7 @@ async fn charger(
               AND ($3::uuid IS NULL OR (b.classe_id = $3 AND b.calendrier_periode_id = $4
                                         AND b.statut = 'valide'))
             ORDER BY e.nom_recherche, i.suffixe_homonyme NULLS FIRST, b.id"#,
-        ctx.ecole_id.0,
+        ecole.0,
         id,
         classe,
         periode
@@ -545,7 +545,7 @@ pub async fn bulletins(
 ) -> Result<Vec<BulletinVue>, Erreur> {
     let mut cx = pool.acquire().await?;
     exiger_lecture(&mut cx, ctx, classe.0).await?;
-    charger(&mut cx, ctx, None, Some((classe.0, periode.0))).await
+    charger(&mut cx, ctx.ecole_id, None, Some((classe.0, periode.0))).await
 }
 
 /// Un bulletin, valide ou annulé.
@@ -555,7 +555,7 @@ pub async fn bulletin(
     id: BulletinId,
 ) -> Result<BulletinVue, Erreur> {
     let mut cx = pool.acquire().await?;
-    let b = charger(&mut cx, ctx, Some(id.0), None)
+    let b = charger(&mut cx, ctx.ecole_id, Some(id.0), None)
         .await?
         .pop()
         .ok_or(Erreur::Introuvable { entite: "bulletin" })?;

@@ -394,6 +394,15 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   `traiter_rattachements` (cloud). La descente est triée par école.
 - 7 tests `portail`, 4 tests de domaine, 1 de sécurité, contre-épreuves ; 324 tests réussis.
 
+## Fait (T6 P2 : lectures des portails) — compilé et testé le 2026-12-22
+- Module `coeur::portail::lecture` : `enfants`, `notes`, `bulletins` (bloqués par
+  l'impayé, D68), `assiduite`, `finances` (compte et reçus réduits à la part de l'élève) ;
+  accès par la fiche liée et la tutelle ouverte au portail, puis `portail.*` du rôle dans
+  l'école, ajustements compris ; « à jour au » (D77). Sans migration.
+- `compte_de`, `impayes::situation` et le chargement des bulletins prennent l'école au lieu
+  du contexte, pour servir au cloud.
+- 2 tests `portail` (cœur), 1 test au cloud, 8 contre-épreuves ; 327 tests réussis.
+
 ## Prochaine tâche
-**T6 P2 — Lectures des portails parent et élève** au cloud (droits par le rattachement,
-date de synchronisation), puis P3 à P5.
+**T6 P3 — Demandes du portail** (envoi par le parent, traitement par l'école, D-034), puis
+routes HTTP des portails, P4 et P5.

@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.date, a.demi_journee, a.type, a.statut, m.libelle AS \"motif?\",\n                  a.minutes_retard\n             FROM absence a LEFT JOIN motif_absence m ON m.id = a.motif_absence_id\n            WHERE a.inscription_id = ANY($1) AND a.deleted_at IS NULL\n            ORDER BY a.date DESC, a.demi_journee, a.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "demi_journee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "demi_journee"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "motif?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "motif_absence",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "minutes_retard",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "minutes_retard"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "fa057839dbaa1a0e8ca7dba09deec86abdfc668712e31418e7c13464e4ae29ad"
+}

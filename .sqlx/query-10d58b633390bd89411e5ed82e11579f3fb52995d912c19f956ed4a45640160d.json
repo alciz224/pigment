@@ -1,0 +1,79 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.ecole_id, i.eleve_id, i.annee_scolaire_id, y.date_fin,\n                  EXISTS (SELECT 1 FROM tutelle t JOIN tuteur u ON u.id = t.tuteur_id\n                           WHERE t.inscription_id = i.id AND t.acces_portail\n                             AND t.deleted_at IS NULL AND u.deleted_at IS NULL\n                             AND u.utilisateur_id = $2) AS \"parent!\",\n                  EXISTS (SELECT 1 FROM eleve e\n                           WHERE e.id = i.eleve_id AND e.deleted_at IS NULL\n                             AND e.utilisateur_id = $2) AS \"eleve!\"\n             FROM inscription i JOIN annee_scolaire y ON y.id = i.annee_scolaire_id\n            WHERE i.id = $1 AND i.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ecole_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "ecole_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "parent!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "eleve!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "10d58b633390bd89411e5ed82e11579f3fb52995d912c19f956ed4a45640160d"
+}

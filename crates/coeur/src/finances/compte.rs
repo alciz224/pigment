@@ -6,7 +6,8 @@ use std::collections::BTreeMap;
 use domaine::enums::{CategorieFrais, ModeReduction, StatutFrais, StatutReduction};
 use domaine::finances::{Echeance, EcheanceRemplie, impaye, remplir, restant_du};
 use domaine::id::{
-    AnneeScolaireId, EleveId, FraisId, InscriptionId, ReductionId, TuteurId, TypeReductionId,
+    AnneeScolaireId, EcoleId, EleveId, FraisId, InscriptionId, ReductionId, TuteurId,
+    TypeReductionId,
 };
 use sqlx::{PgConnection, PgPool};
 use time::Date;
@@ -93,7 +94,7 @@ pub async fn compte(
     .ok_or_else(|| Erreur::validation("INSCRIPTION_INCONNUE", "Cette inscription n'existe pas."))?;
     compte_de(
         &mut cx,
-        ctx,
+        ctx.ecole_id,
         inscription,
         i.eleve_id,
         i.annee_scolaire_id,
@@ -106,7 +107,7 @@ pub async fn compte(
 /// Le compte d'un élève pour une année, sans contrôle de droits (impayés, blocages).
 pub(crate) async fn compte_de(
     cx: &mut PgConnection,
-    ctx: &Contexte,
+    ecole: EcoleId,
     inscription: InscriptionId,
     eleve: Uuid,
     annee: Uuid,
@@ -120,7 +121,7 @@ pub(crate) async fn compte_de(
           WHERE f.ecole_id = $1 AND f.eleve_id = $2 AND f.annee_scolaire_id = $3
             AND f.deleted_at IS NULL
           ORDER BY f.statut, t.libelle, f.created_at",
-        ctx.ecole_id.0,
+        ecole.0,
         eleve,
         annee
     )

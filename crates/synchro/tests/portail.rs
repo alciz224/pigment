@@ -772,3 +772,58 @@ async fn poser(base: &PgPool, paquet: &synchro::Paquet, _ecole: Option<EcoleId>)
     }
     tx.commit().await.expect("commit");
 }
+
+/// P2 au cloud : la mère lit les notes de son enfant sur les copies reçues de l'école, avec
+/// la date de la dernière réception (D77) ; une note saisie ensuite attend la synchronisation.
+#[sqlx::test(migrations = false)]
+async fn le_portail_se_lit_au_cloud(pool: PgPool) {
+    use coeur::portail::lecture;
+    use time::macros::date;
+    let l = lier(&pool).await;
+    let cloud = &l.cloud.pool;
+    let ctx = &l.m.ctx;
+    let bah = l.m.eleves[0];
+    let mere = compte_au_cloud(cloud, "622000401").await;
+    let qr = comptes::code_de_liaison(cloud, mere)
+        .await
+        .expect("code")
+        .qr;
+    let t: Uuid = sqlx::query_scalar("SELECT tuteur_id FROM tutelle WHERE inscription_id = $1")
+        .bind(bah.0)
+        .fetch_one(&pool)
+        .await
+        .expect("tutelle");
+    sync(&pool).await;
+    rattacher_compte(&pool, ctx, &demande(FicheCompte::Tuteur(TuteurId(t)), &qr))
+        .await
+        .expect("rattacher");
+    let e = notes::evaluation(&pool, ctx, l.m.maths, "DEVOIR", date!(2026 - 10 - 15)).await;
+    notes::noter(&pool, ctx, e, &[notes::notee(bah, "14")]).await;
+    // Le rattachement se confirme ; la fiche liée remonte au tour suivant.
+    sync(&pool).await;
+    sync(&pool).await;
+
+    let vus = lecture::enfants(cloud, mere).await.expect("enfants");
+    assert_eq!(vus.len(), 1);
+    assert_eq!(vus[0].inscription, bah);
+    let a_jour = vus[0].a_jour_au.expect("date de synchronisation");
+    let n = lecture::notes(cloud, mere, bah).await.expect("notes");
+    assert_eq!(n.notes.len(), 1);
+    assert_eq!(n.a_jour_au, Some(a_jour));
+
+    let e2 = notes::evaluation(&pool, ctx, l.m.maths, "DEVOIR", date!(2026 - 11 - 15)).await;
+    notes::noter(&pool, ctx, e2, &[notes::notee(bah, "12")]).await;
+    assert_eq!(
+        lecture::notes(cloud, mere, bah)
+            .await
+            .expect("notes")
+            .notes
+            .len(),
+        1
+    );
+    sync(&pool).await;
+    let n = lecture::notes(cloud, mere, bah).await.expect("notes");
+    assert_eq!(n.notes.len(), 2);
+    assert!(n.a_jour_au.expect("date") > a_jour);
+    l.cloud.fermer().await;
+}

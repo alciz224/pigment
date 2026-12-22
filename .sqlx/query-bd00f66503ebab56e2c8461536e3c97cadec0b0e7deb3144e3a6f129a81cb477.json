@@ -1,0 +1,73 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.numero_recu, p.date_paiement, m.libelle AS mode, p.statut,\n                  sum(l.montant)::int8 AS \"montant!\"\n             FROM paiement p\n             JOIN paiement_ligne l ON l.paiement_id = p.id AND l.deleted_at IS NULL\n             JOIN frais_du f ON f.id = l.frais_du_id\n             JOIN mode_paiement m ON m.id = p.mode_paiement_id\n            WHERE f.eleve_id = $1 AND f.ecole_id = $2 AND f.annee_scolaire_id = $3\n              AND p.deleted_at IS NULL\n            GROUP BY p.id, m.libelle\n            ORDER BY p.date_paiement DESC, p.numero_recu DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "numero_recu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "numero_recu"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_paiement",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "date_paiement"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "mode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mode_paiement",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "montant!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "bd00f66503ebab56e2c8461536e3c97cadec0b0e7deb3144e3a6f129a81cb477"
+}
