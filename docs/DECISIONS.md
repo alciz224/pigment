@@ -623,7 +623,7 @@ Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
    canal préféré vérifié (adresse, accord WhatsApp) ; nombre de lectures par message ;
    nombre de non lus dans chaque boîte ; un enseignant suit ses propres messages.
 
-## D-039 · 2026-12-22 · À VALIDER — messages automatiques (T6 P4b)
+## D-039 · 2026-12-22 · VALIDÉE (porteur du projet, 2026-12-22) — messages automatiques (T6 P4b)
 1. **Règles de notification** (D127, D170) : une règle par événement et par année, éteinte
    au départ ; destinataires (contact principal, ou tuteurs avec accès au portail), canaux
    externes, forme, immédiat ou résumé du jour à une heure dite, durée de validité ; un
@@ -652,6 +652,35 @@ Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
    (`CHAMP_NON_REMPLI`) ; montants écrits « 150 000 GNF » ; la réponse à une demande va au
    seul tuteur qui l'a faite ; la passe ne prend aucune année clôturée ; une passe en échec
    n'empêche pas la synchronisation.
+
+## D-040 · 2026-12-22 · À VALIDER — envoi dehors par le cloud (T6 P5)
+1. Repris de la référence (D130, D131, D136) : le cloud seul parle aux fournisseurs ; une
+   ligne d'envoi par destinataire et par canal essayé (`envoi_message`), écrite au cloud,
+   qui descend vers l'école ; **un canal à la fois**, le préféré d'abord, le suivant après
+   un échec, dans la même passe ; WhatsApp seulement avec accord ; refus des messages
+   automatiques respecté ; adresse figée pour le premier canal, celle du jour pour un
+   repli ; annulé ou périmé avant de partir → abandonné ; accusés « délivré » puis « lu ».
+2. **Crédit** (D130) : livre de mouvements écrit au cloud (`mouvement_credit` : achat,
+   consommation, ajustement), solde jamais stocké ; débit une seule fois par envoi, au
+   départ, jamais sur un échec (garanti en base) ; compté sur toute la passe, jamais en
+   négatif ; crédit épuisé → l'envoi attend un achat, la boîte de réception a déjà servi.
+   En mode « compte de l'école », pas de crédit de la plateforme. Achat et ajustement :
+   commande de l'opérateur `serveur-cloud crediter`.
+3. **Clôture** : l'école pose « traité » sur ses messages quand plus rien n'attend dehors,
+   à chaque synchronisation (D39 : le cloud n'écrit pas dans ses messages).
+4. **[ADAPTATION]** La ligne « portail » de la référence n'existe pas : la lecture d'une
+   famille est déjà `lecture_message` (D-038).
+5. **[HYPOTHÈSE]** Pas encore de vrai fournisseur : un fournisseur simulé journalise
+   l'envoi (destination masquée). Les identifiants d'un compte de l'école (mode
+   `compte_ecole`) seront gardés au cloud seul quand un vrai fournisseur sera branché.
+   L'expédition tourne chaque minute au cloud. Alerte de crédit bas sous 100 unités.
+6. **[AMÉLIORATION]** Plage de silence **réglable** par l'école (`reglage_messages`, peut
+   ne pas passer minuit, ex. 12 h – 14 h) et **vérifiée au départ** : un message écrit à
+   15 h et monté à 23 h attend le matin ; panne passagère du fournisseur réessayée, échec
+   au troisième refus ; deux expéditions simultanées ne remettent jamais deux fois le même
+   envoi (verrou par école) ; suivi d'un message destinataire par destinataire (canaux
+   essayés, statut, erreur), lisible aussi par son auteur ; crédit par canal avec « bas »
+   et « épuisé » ; un envoi parti ne revient pas en arrière, un échec est définitif (base).
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

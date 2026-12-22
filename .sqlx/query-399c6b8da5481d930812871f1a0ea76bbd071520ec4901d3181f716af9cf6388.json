@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS \"pris!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pris!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "399c6b8da5481d930812871f1a0ea76bbd071520ec4901d3181f716af9cf6388"
+}

@@ -430,12 +430,21 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - 4 tests + 1 test HTTP, 9 contre-épreuves ; 346 tests réussis.
 
 ## Fait (T6 P4b, messages automatiques) — compilé et testé le 2026-12-22
-- D-039 (à valider) : règles de notification, passe des messages avant chaque
+- D-039 validée : règles de notification, passe des messages avant chaque
   synchronisation, fait dit une fois, retrait, résumé du jour, échéances relues une fois
   par jour, réponse à la seule demandeuse, textes proposés.
 - Migrations `commun/20261226100000_notifications.sql`, `ecole/20261226100100_passe_messages.sql` ;
   `coeur::messages::{regles, automatiques}` ; passe branchée dans `ClientCloud::synchroniser`.
 - 8 tests + 1 test de synchronisation + 2 tests de domaine.
 
+## Fait (T6 P5, envoi dehors) — compilé et testé le 2026-12-22
+- D-039 validée ; D-040 (à valider) : envois au cloud un canal à la fois, crédit en
+  mouvements, silence réglable vérifié au départ, pannes réessayées, abandon des annulés
+  et périmés, accusés, clôture à l'école, fournisseur simulé.
+- Migration `commun/20261227090000_envois.sql` ; `coeur::messages::envois` ; expédition
+  chaque minute dans `serveur-cloud`, commande `crediter`.
+- 3 tests + 1 test de synchronisation + 2 tests de domaine.
+
 ## Prochaine tâche
-**P5** (envoi SMS, WhatsApp, e-mail par le cloud), puis les routes du bureau, puis T7.
+**Routes du bureau** (session du personnel et routes sur les services existants), puis
+**T7**.

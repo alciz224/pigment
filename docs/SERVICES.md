@@ -1489,3 +1489,30 @@ sous verrou consultatif :
 
 Tests : `coeur/tests/notifications.rs` (8) ; `synchro/tests/portail.rs`
 `l_absence_arrive_dans_la_boite_a_la_synchronisation`.
+
+### Sous-étape P5 — envoi dehors par le cloud (`coeur::messages::envois`, D-040)
+
+**`regler_silence(ctx, Silence{debut, fin})`** — `communication.parametrer` ; refus
+`SILENCE_INVALIDE`. **`silence(ctx)`** lit la plage (défaut 20 h – 7 h). La plage sert à
+l'écriture (`programme_pour`) et au départ (cloud).
+
+**`expedier(pool, fournisseur, maintenant) → Expedition`** — au cloud, sans contexte,
+chaque minute (`serveur-cloud`). Par école, sous verrou consultatif (une école déjà en
+cours est laissée) :
+1. abandonner les envois en attente d'un message annulé, retiré ou périmé ;
+2. ouvrir le prochain canal de chaque destinataire tuteur sans envoi en route (ordre
+   recalculé sur la fiche du jour et les canaux allumés) ;
+3. hors plage de silence, et `programme_pour` passé : remettre au fournisseur ; crédit
+   compté sur la passe (mode plateforme) ; remis → `envoye`, unités, débit dans la même
+   transaction ; panne → tentative + 1, échec à 3 ; refus → échec, et retour en 2 (trois
+   tours au plus).
+
+**`noter_accuse(pool, envoi, delivre|lu, le)`** — n'avance jamais en arrière ; refus
+`ACCUSE_INVALIDE`. **`crediter(pool, ecole, canal, achat|ajustement, unites, montant,
+reference)`** — refus `MOUVEMENT_INCOHERENT`, `MONTANT_INVALIDE`.
+
+À l'école : **`credits(ctx)`** (consulter ou paramétrer), **`suivi_envois(ctx, message)`**
+(consulter, ou l'auteur), **`clore_les_messages(pool)`** (avant chaque synchronisation).
+
+Tests : `coeur/tests/envois.rs` (3) ; `synchro/tests/portail.rs`
+`le_sms_part_du_cloud_et_son_sort_redescend`.

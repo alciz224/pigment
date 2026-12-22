@@ -1657,6 +1657,67 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CODE_LIAISON_EN_DOUBLE",
         "Ce code de liaison existe déjà ; en produire un autre.",
     ),
+    // --- Envois dehors, P5 (D130, D136, D-040)
+    exact(
+        "reglage_messages_silence_coherent",
+        Validation,
+        "SILENCE_INVALIDE",
+        "La plage de silence commence et finit à deux heures différentes.",
+    ),
+    exact(
+        "reglage_messages_unique",
+        Conflit,
+        "REGLAGE_EN_DOUBLE",
+        "L'école a déjà son réglage des messages.",
+    ),
+    exact(
+        "envoi_message_parti_coherent",
+        Integrite,
+        "ENVOI_INCOHERENT",
+        "Un envoi parti porte ses unités, et lui seul.",
+    ),
+    exact(
+        "envoi_message_unique",
+        Conflit,
+        "ENVOI_EN_DOUBLE",
+        "Ce canal a déjà son envoi pour ce destinataire.",
+    ),
+    exact(
+        "envoi_message_un_seul_vivant",
+        Conflit,
+        "ENVOI_EN_COURS",
+        "Un envoi est déjà en route pour ce destinataire.",
+    ),
+    exact(
+        "ENVOI_CLOS",
+        Metier,
+        "ENVOI_CLOS",
+        "Un envoi en échec ou abandonné ne change plus.",
+    ),
+    exact(
+        "ENVOI_DEJA_PARTI",
+        Metier,
+        "ENVOI_DEJA_PARTI",
+        "Un envoi parti ne revient pas en arrière.",
+    ),
+    exact(
+        "ENVOI_FIGE",
+        Metier,
+        "ENVOI_FIGE",
+        "Le canal, le destinataire et les unités d'un envoi ne changent pas.",
+    ),
+    exact(
+        "mouvement_credit_sens_coherent",
+        Validation,
+        "MOUVEMENT_INCOHERENT",
+        "Un achat ajoute des unités, une consommation en retire pour un envoi, un ajustement corrige.",
+    ),
+    exact(
+        "mouvement_credit_envoi_unique",
+        Conflit,
+        "ENVOI_DEJA_DEBITE",
+        "Cet envoi est déjà débité.",
+    ),
     // --- Messages automatiques, P4b (D127, D131, D-039)
     exact(
         "regle_notification_heure_coherente",

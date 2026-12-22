@@ -1117,3 +1117,88 @@ async fn l_absence_arrive_dans_la_boite_a_la_synchronisation(pool: PgPool) {
     );
     l.cloud.fermer().await;
 }
+
+/// P5 : le message monte, le cloud l'expédie et débite le crédit ; la ligne d'envoi et le
+/// crédit descendent ; l'école voit le sort du message et le clôt, et la clôture remonte.
+#[sqlx::test(migrations = false)]
+async fn le_sms_part_du_cloud_et_son_sort_redescend(pool: PgPool) {
+    use coeur::messages::ecriture::{NouveauMessage, ecrire_message};
+    use coeur::messages::envois::{crediter, credits, expedier, suivi_envois};
+    use coeur::messages::reglages::{ReglageCanal, regler_canal};
+    use domaine::enums::{CanalExterne, ModeCanal, PublicMessage, StatutEnvoi, TypeMouvement};
+    let l = lier(&pool).await;
+    let cloud = &l.cloud.pool;
+    let ctx = &l.m.ctx;
+    regler_canal(
+        &pool,
+        ctx,
+        &ReglageCanal {
+            canal: CanalExterne::Sms,
+            mode: ModeCanal::Plateforme,
+            nom_expediteur: Some("GS KALOUM".into()),
+            actif: true,
+        },
+    )
+    .await
+    .expect("sms");
+    executer(
+        &pool,
+        "UPDATE tuteur SET telephone = '+224622000111' WHERE nom = 'Bah'",
+    )
+    .await;
+    let message = ecrire_message(
+        &pool,
+        ctx,
+        &NouveauMessage {
+            annee: l.m.annee,
+            public: PublicMessage::TuteursEleve,
+            inscription: Some(l.m.eleves[0]),
+            classe: None,
+            niveau: None,
+            cycle: None,
+            objet: Some("Réunion".into()),
+            contenu: "Réunion des parents samedi à 9 h.".into(),
+            canaux_externes: vec![CanalExterne::Sms],
+            forme_externe: None,
+            contact_principal_seulement: false,
+        },
+    )
+    .await
+    .expect("message")
+    .id
+    .expect("écrit");
+    sync(&pool).await;
+    crediter(
+        cloud,
+        ctx.ecole_id,
+        CanalExterne::Sms,
+        TypeMouvement::Achat,
+        20,
+        Some(6_000),
+        None,
+    )
+    .await
+    .expect("achat");
+    let demain = (time::OffsetDateTime::now_utc().date() + time::Duration::days(1))
+        .with_time(time::macros::time!(12:00))
+        .assume_utc();
+    let r = expedier(cloud, &synchro::portail::fournisseur_simule(), demain)
+        .await
+        .expect("expédition");
+    assert_eq!((r.envoyes, r.unites), (1, 1));
+
+    sync(&pool).await;
+    let suivi = suivi_envois(&pool, ctx, message).await.expect("suivi");
+    assert_eq!(suivi[0].essais[0].statut, StatutEnvoi::Envoye);
+    let c = credits(&pool, ctx).await.expect("crédits");
+    assert_eq!(c[0].solde, Some(19));
+    // La clôture se fait à la synchronisation suivante, et remonte.
+    sync(&pool).await;
+    let statut: String = sqlx::query_scalar("SELECT statut FROM message WHERE id = $1")
+        .bind(message.0)
+        .fetch_one(cloud)
+        .await
+        .expect("au cloud");
+    assert_eq!(statut, "traite");
+    l.cloud.fermer().await;
+}

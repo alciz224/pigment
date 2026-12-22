@@ -336,22 +336,57 @@ pub fn texte_externe(contenu: &str, forme: FormeExterne, canal: CanalExterne) ->
     }
 }
 
-/// Quand un message écrit la nuit pourra partir dehors, ou `None` s'il peut partir. La boîte
-/// de réception, elle, est servie tout de suite : elle ne réveille personne.
-pub fn prochaine_ouverture(maintenant: OffsetDateTime) -> Option<OffsetDateTime> {
-    let heure = maintenant.time();
-    if heure >= FIN_SILENCE && heure < DEBUT_SILENCE {
-        return None;
-    }
-    let jour = if heure >= DEBUT_SILENCE {
-        maintenant.date() + Duration::days(1)
-    } else {
-        maintenant.date()
+/// La plage de l'école où rien ne part dehors (D131 : 20 h – 7 h par défaut, réglable). La
+/// boîte de réception, elle, est servie tout de suite : elle ne réveille personne.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Silence {
+    pub debut: Time,
+    pub fin: Time,
+}
+
+impl Silence {
+    pub const DEFAUT: Silence = Silence {
+        debut: DEBUT_SILENCE,
+        fin: FIN_SILENCE,
     };
-    Some(
-        jour.with_time(FIN_SILENCE)
-            .assume_offset(maintenant.offset()),
-    )
+
+    pub fn verifier(self) -> Result<Silence, RefusScolarite> {
+        if self.debut == self.fin {
+            return Err(refus(
+                "SILENCE_INVALIDE",
+                "La plage de silence commence et finit à deux heures différentes.",
+            ));
+        }
+        Ok(self)
+    }
+
+    /// La plage passe minuit (20 h – 7 h) ou non (12 h – 14 h).
+    pub fn contient(self, heure: Time) -> bool {
+        if self.debut > self.fin {
+            heure >= self.debut || heure < self.fin
+        } else {
+            heure >= self.debut && heure < self.fin
+        }
+    }
+
+    /// Quand un message écrit dans la plage pourra partir, ou `None` s'il peut partir.
+    pub fn prochaine_ouverture(self, maintenant: OffsetDateTime) -> Option<OffsetDateTime> {
+        let heure = maintenant.time();
+        if !self.contient(heure) {
+            return None;
+        }
+        let jour = if heure >= self.fin {
+            maintenant.date() + Duration::days(1)
+        } else {
+            maintenant.date()
+        };
+        Some(jour.with_time(self.fin).assume_offset(maintenant.offset()))
+    }
+}
+
+/// Avec la plage par défaut.
+pub fn prochaine_ouverture(maintenant: OffsetDateTime) -> Option<OffsetDateTime> {
+    Silence::DEFAUT.prochaine_ouverture(maintenant)
 }
 
 // --- Destinataires ----------------------------------------------------------------------------
@@ -820,5 +855,155 @@ mod tests_automatiques {
         assert_eq!(ecrire_la_demi_journee("apres_midi"), "l'après-midi");
         assert_eq!(texte_du_resume(&["a".into()]), "a");
         assert_eq!(texte_du_resume(&["a".into(), "b".into()]), "- a\n- b");
+    }
+}
+
+// --- Envois dehors (P5, D-040) ----------------------------------------------------------------
+
+use crate::enums::StatutEnvoi;
+
+/// **[AMÉLIORATION]** Une panne passagère du fournisseur (réseau, surcharge) se réessaie ;
+/// au troisième refus, l'envoi échoue et le canal suivant s'ouvre.
+pub const TENTATIVES_PERMISES: i16 = 3;
+
+/// **[HYPOTHÈSE]** En dessous, la direction est prévenue que le crédit baisse.
+pub const CREDIT_BAS: i64 = 100;
+
+/// Le canal à ouvrir maintenant pour un destinataire : un seul à la fois, le suivant après
+/// l'échec du précédent ; rien si un envoi est en route, parti ou abandonné.
+pub fn prochain_canal(
+    ordre: &[CanalExterne],
+    etats: &[(CanalExterne, StatutEnvoi)],
+) -> Option<CanalExterne> {
+    for &c in ordre {
+        match etats.iter().find(|(e, _)| *e == c).map(|(_, s)| *s) {
+            None => return Some(c),
+            Some(StatutEnvoi::Echec) => continue,
+            Some(_) => return None,
+        }
+    }
+    None
+}
+
+/// Le sort d'un destinataire est scellé : un envoi est parti ou abandonné, ou tous les canaux
+/// qu'on pouvait essayer ont échoué.
+pub fn plus_rien_a_attendre(ordre: &[CanalExterne], etats: &[(CanalExterne, StatutEnvoi)]) -> bool {
+    if etats
+        .iter()
+        .any(|(_, s)| s.parti() || *s == StatutEnvoi::Abandonne)
+    {
+        return true;
+    }
+    if etats.iter().any(|(_, s)| *s == StatutEnvoi::EnAttente) {
+        return false;
+    }
+    prochain_canal(ordre, etats).is_none()
+}
+
+/// L'adresse d'un envoi : la copie figée par l'école vaut pour le premier canal, si elle en a
+/// la forme ; un canal de repli prend l'adresse d'aujourd'hui (un e-mail ne part pas vers un
+/// numéro).
+pub fn adresse_d_envoi(
+    canal: CanalExterne,
+    premier: Option<CanalExterne>,
+    figee: Option<&str>,
+    actuelle: Option<&str>,
+) -> Option<String> {
+    let figee = figee.map(str::trim).filter(|a| !a.is_empty());
+    if Some(canal) == premier
+        && let Some(f) = figee
+        && f.contains('@') == (canal == CanalExterne::Email)
+    {
+        return Some(f.to_owned());
+    }
+    actuelle
+        .map(str::trim)
+        .filter(|a| !a.is_empty())
+        .map(str::to_owned)
+}
+
+/// Ce qu'un envoi coûte : le nombre de SMS, une unité ailleurs.
+pub fn unites_d_envoi(canal: CanalExterne, texte: &str) -> i32 {
+    match canal {
+        CanalExterne::Sms => i32::try_from(nombre_de_sms(texte)).unwrap_or(i32::MAX),
+        _ => 1,
+    }
+}
+
+#[cfg(test)]
+mod tests_envois {
+    use super::*;
+    use CanalExterne::{Email, Sms, Whatsapp};
+    use StatutEnvoi::*;
+    use time::macros::{datetime, time};
+
+    #[test]
+    fn silence() {
+        let s = Silence::DEFAUT;
+        assert!(s.contient(time!(22:00)) && s.contient(time!(06:59)) && !s.contient(time!(07:00)));
+        assert_eq!(
+            s.prochaine_ouverture(datetime!(2026-12-22 22:00 UTC)),
+            Some(datetime!(2026-12-23 07:00 UTC))
+        );
+        assert_eq!(
+            s.prochaine_ouverture(datetime!(2026-12-23 05:00 UTC)),
+            Some(datetime!(2026-12-23 07:00 UTC))
+        );
+        assert_eq!(s.prochaine_ouverture(datetime!(2026-12-23 12:00 UTC)), None);
+        let midi = Silence {
+            debut: time!(12:00),
+            fin: time!(14:00),
+        };
+        assert!(midi.contient(time!(13:00)) && !midi.contient(time!(22:00)));
+        assert_eq!(
+            midi.prochaine_ouverture(datetime!(2026-12-23 13:00 UTC)),
+            Some(datetime!(2026-12-23 14:00 UTC))
+        );
+        assert!(
+            Silence {
+                debut: time!(08:00),
+                fin: time!(08:00)
+            }
+            .verifier()
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn repli_et_sort() {
+        let ordre = [Whatsapp, Sms];
+        assert_eq!(prochain_canal(&ordre, &[]), Some(Whatsapp));
+        assert_eq!(prochain_canal(&ordre, &[(Whatsapp, EnAttente)]), None);
+        assert_eq!(prochain_canal(&ordre, &[(Whatsapp, Echec)]), Some(Sms));
+        assert_eq!(prochain_canal(&ordre, &[(Whatsapp, Abandonne)]), None);
+        assert_eq!(
+            prochain_canal(&ordre, &[(Whatsapp, Echec), (Sms, Echec)]),
+            None
+        );
+        assert!(!plus_rien_a_attendre(&ordre, &[]));
+        assert!(!plus_rien_a_attendre(&ordre, &[(Whatsapp, Echec)]));
+        assert!(plus_rien_a_attendre(
+            &ordre,
+            &[(Whatsapp, Echec), (Sms, Echec)]
+        ));
+        assert!(plus_rien_a_attendre(
+            &ordre,
+            &[(Whatsapp, Echec), (Sms, Delivre)]
+        ));
+        assert!(plus_rien_a_attendre(&[], &[]));
+        assert_eq!(
+            adresse_d_envoi(Sms, Some(Sms), Some("+224622"), Some("+224699")).as_deref(),
+            Some("+224622")
+        );
+        assert_eq!(
+            adresse_d_envoi(Email, Some(Sms), Some("+224622"), Some("a@b.gn")).as_deref(),
+            Some("a@b.gn")
+        );
+        assert_eq!(
+            adresse_d_envoi(Email, Some(Email), Some("+224622"), None),
+            None
+        );
+        assert_eq!(unites_d_envoi(Email, &"x".repeat(500)), 1);
+        assert_eq!(unites_d_envoi(Sms, &"x".repeat(200)), 2);
     }
 }

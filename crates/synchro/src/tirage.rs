@@ -109,7 +109,8 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "configuration_canal"
         | "modele_message"
         | "regle_notification"
-        | "regle_notification_modele" => Tous,
+        | "regle_notification_modele"
+        | "reglage_messages" => Tous,
         "utilisateur" => Compte,
         "affectation" => Affectation,
         "ajustement_permission" | "historique_droit" => Personnel,
@@ -126,7 +127,9 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "reponse_demande"
         | "message"
         | "destinataire_message"
-        | "lecture_message" => Scolarite,
+        | "lecture_message"
+        | "envoi_message" => Scolarite,
+        "mouvement_credit" => Personnel,
         "evaluation" => Evaluation,
         "note" => Note,
         "bulletin" | "bulletin_ligne" | "distinction" | "decision_fin_annee" => Resultats,

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE envoi_message e\n            SET statut = 'abandonne', horodatage = $2,\n                erreur = CASE WHEN m.statut = 'annule' OR m.deleted_at IS NOT NULL\n                              THEN 'Message annulé par l''école avant son départ.'\n                              ELSE 'Message périmé : il n''informerait plus.' END\n           FROM destinataire_message d, message m, annee_scolaire y\n          WHERE e.ecole_id = $1 AND e.statut = 'en_attente' AND e.deleted_at IS NULL\n            AND d.id = e.destinataire_message_id AND m.id = d.message_id\n            AND y.id = m.annee_scolaire_id AND y.statut <> 'cloturee'\n            AND (m.statut = 'annule' OR m.deleted_at IS NOT NULL OR d.deleted_at IS NOT NULL\n                 OR m.perime_le <= $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "82512d3efb745be3fc71ee4d939b30797484cbadf83bcd0b7f632a6406f05345"
+}

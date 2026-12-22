@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT silence_debut, silence_fin FROM reglage_messages\n          WHERE ecole_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "silence_debut",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "reglage_messages",
+            "name": "silence_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "silence_fin",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "reglage_messages",
+            "name": "silence_fin"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "1c92f59ff61b2a584fd5ea3ad88016238a8432820b1fdeb6dbe19951b2ef5480"
+}

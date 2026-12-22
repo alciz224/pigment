@@ -408,3 +408,28 @@ enumeration!(
         Immediat => "immediat", ResumeQuotidien => "resume_quotidien",
     }
 );
+
+enumeration!(
+    /// Où en est un envoi dehors (D136) ; `envoye`, `delivre` et `lu` sont partis.
+    StatutEnvoi, "statut de l'envoi", "envoi_message.statut" {
+        EnAttente => "en_attente", Envoye => "envoye", Delivre => "delivre", Lu => "lu",
+        Echec => "echec", Abandonne => "abandonne",
+    }
+);
+
+impl StatutEnvoi {
+    /// Le message a quitté la plateforme : c'est là que le crédit se débite.
+    pub fn parti(self) -> bool {
+        matches!(
+            self,
+            StatutEnvoi::Envoye | StatutEnvoi::Delivre | StatutEnvoi::Lu
+        )
+    }
+}
+
+enumeration!(
+    /// Un mouvement du crédit de messages (D130).
+    TypeMouvement, "type de mouvement", "mouvement_credit.type" {
+        Achat => "achat", Consommation => "consommation", Ajustement => "ajustement",
+    }
+);

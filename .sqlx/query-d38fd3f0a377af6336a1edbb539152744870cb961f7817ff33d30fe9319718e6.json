@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, u.prenom || ' ' || u.nom AS \"nom!\", e.canal AS \"canal?\",\n                  e.statut AS \"statut?\", e.erreur\n             FROM destinataire_message d\n             JOIN tuteur u ON u.id = d.tuteur_id\n             LEFT JOIN envoi_message e ON e.destinataire_message_id = d.id AND e.deleted_at IS NULL\n            WHERE d.message_id = $1 AND d.deleted_at IS NULL\n            ORDER BY u.nom, u.prenom, d.id, e.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "destinataire_message",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "canal?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "envoi_message",
+            "name": "canal"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "statut?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "envoi_message",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "erreur",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "envoi_message",
+            "name": "erreur"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "d38fd3f0a377af6336a1edbb539152744870cb961f7817ff33d30fe9319718e6"
+}

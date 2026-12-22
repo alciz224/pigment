@@ -6,6 +6,8 @@
 //!   serveur-cloud declarer-ecole "<nom>"          → clé de liaison, montrée une fois
 //!   serveur-cloud remplacer-cle <liaison>         → nouvelle clé, l'ancienne révoquée
 //!   serveur-cloud revoquer-liaison <liaison>
+//!   serveur-cloud crediter <école> <sms|whatsapp|email> <unités> [montant GNF] [référence]
+//!                                                 → achat (avec montant) ou ajustement
 //!   serveur-cloud deposer-fichier <chemin>        → fichier apporté d'une école (clé USB)
 //!   serveur-cloud exporter-fichier <école> <chemin> → fichier à rapporter à l'école
 //! Une route ou une commande ne contient jamais de règle ni de SQL.
@@ -53,6 +55,24 @@ async fn demarrer() -> Result<(), String> {
         return commande(&pool, &arguments).await;
     }
 
+    // D-040 : l'expédition dehors tourne chaque minute (fin du silence de nuit, repli,
+    // crédit racheté) ; elle ne contient aucune règle ici.
+    let expedition = pool.clone();
+    tokio::spawn(async move {
+        let fournisseur = synchro::portail::fournisseur_simule();
+        let mut minute = tokio::time::interval(std::time::Duration::from_secs(60));
+        loop {
+            minute.tick().await;
+            let maintenant = sqlx::types::time::OffsetDateTime::now_utc();
+            match coeur::messages::envois::expedier(&expedition, &fournisseur, maintenant).await {
+                Ok(r) if r.envoyes + r.echecs + r.sans_credit > 0 => {
+                    tracing::info!(?r, "expédition des messages");
+                }
+                Ok(_) => {}
+                Err(e) => tracing::warn!(erreur = %e, "expédition des messages"),
+            }
+        }
+    });
     let routes = Router::new()
         .route("/sante", get(|| async { "ok" }))
         .merge(synchro::portail::routeur_portail(
@@ -86,6 +106,39 @@ async fn commande(pool: &sqlx::PgPool, arguments: &[String]) -> Result<(), Strin
     use synchro::{fichier, liaison};
     let a: Vec<&str> = arguments.iter().map(String::as_str).collect();
     match a.as_slice() {
+        ["crediter", ecole, canal, unites, reste @ ..] => {
+            use domaine::enums::{CanalExterne, TypeMouvement};
+            let canal: CanalExterne = canal
+                .parse()
+                .map_err(|_| format!("Canal inconnu : {canal}"))?;
+            let unites: i32 = unites
+                .parse()
+                .map_err(|_| format!("Nombre d'unités invalide : {unites}"))?;
+            let montant = match reste.first() {
+                Some(m) => Some(
+                    m.parse::<i64>()
+                        .map_err(|_| format!("Montant invalide : {m}"))?,
+                ),
+                None => None,
+            };
+            let genre = if unites > 0 && montant.is_some() {
+                TypeMouvement::Achat
+            } else {
+                TypeMouvement::Ajustement
+            };
+            coeur::messages::envois::crediter(
+                pool,
+                domaine::id::EcoleId(identifiant(ecole)?),
+                canal,
+                genre,
+                unites,
+                montant,
+                reste.get(1).copied(),
+            )
+            .await
+            .map_err(message)?;
+            println!("Crédit noté : {unites} {canal} ({genre}).");
+        }
         ["declarer-ecole", nom] => {
             let l = liaison::declarer_ecole(pool, nom).await.map_err(message)?;
             println!(

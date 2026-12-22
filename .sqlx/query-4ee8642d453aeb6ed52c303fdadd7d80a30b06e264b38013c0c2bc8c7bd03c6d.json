@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE message SET statut = 'traite' WHERE id = ANY($1) AND statut = 'en_file'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4ee8642d453aeb6ed52c303fdadd7d80a30b06e264b38013c0c2bc8c7bd03c6d"
+}

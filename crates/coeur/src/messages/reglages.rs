@@ -3,7 +3,9 @@
 
 use domaine::enums::{Canal, CanalExterne, Evenement, ModeCanal};
 use domaine::id::{ConfigurationCanalId, ModeleMessageId, TuteurId};
-use domaine::messages::{Joignable, verifier_expediteur, verifier_modele, verifier_preference};
+use domaine::messages::{
+    Joignable, Silence, verifier_expediteur, verifier_modele, verifier_preference,
+};
 use domaine::valeurs::Telephone;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -102,6 +104,61 @@ pub(crate) async fn canaux_allumes(
     .into_iter()
     .map(|c| Ok(c.parse()?))
     .collect()
+}
+
+/// La plage de silence de l'école (la plage par défaut sans réglage).
+pub(crate) async fn silence_de(
+    cx: &mut sqlx::PgConnection,
+    ecole: Uuid,
+) -> Result<Silence, Erreur> {
+    Ok(sqlx::query!(
+        "SELECT silence_debut, silence_fin FROM reglage_messages
+          WHERE ecole_id = $1 AND deleted_at IS NULL",
+        ecole
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .map_or(Silence::DEFAUT, |r| Silence {
+        debut: r.silence_debut,
+        fin: r.silence_fin,
+    }))
+}
+
+/// D131 : l'école règle les heures où rien ne part dehors.
+pub async fn regler_silence(pool: &PgPool, ctx: &Contexte, s: Silence) -> Result<(), Erreur> {
+    let s = s.verifier()?;
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(PARAMETRER)?;
+        sqlx::query!(
+            "INSERT INTO reglage_messages (id, ecole_id, silence_debut, silence_fin, modifie_par,
+                                           appareil_id)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT (ecole_id) WHERE deleted_at IS NULL DO UPDATE
+                SET silence_debut = EXCLUDED.silence_debut, silence_fin = EXCLUDED.silence_fin,
+                    modifie_par = EXCLUDED.modifie_par, appareil_id = EXCLUDED.appareil_id",
+            Uuid::now_v7(),
+            ctx.ecole_id.0,
+            s.debut,
+            s.fin,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    })
+    .await
+}
+
+pub async fn silence(pool: &PgPool, ctx: &Contexte) -> Result<Silence, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let d = droits::de(&mut cx, ctx).await?;
+    if d.exiger(CONSULTER).is_err() {
+        d.exiger(PARAMETRER)?;
+    }
+    silence_de(&mut cx, ctx.ecole_id.0).await
 }
 
 // --- Modèles ---------------------------------------------------------------------------------

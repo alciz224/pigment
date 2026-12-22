@@ -47,6 +47,26 @@ pub fn expediteur_simule() -> Expediteur {
     })
 }
 
+/// Le fournisseur des messages tant qu'aucun vrai n'est branché (D-040) : il journalise
+/// l'envoi, destination masquée, et le dit remis.
+pub fn fournisseur_simule() -> coeur::messages::envois::Fournisseur {
+    use coeur::messages::envois::{EnvoiPret, Remise};
+    Arc::new(|e: EnvoiPret| {
+        Box::pin(async move {
+            tracing::info!(
+                canal = %e.canal,
+                destination = %masquer(&e.adresse),
+                unites = e.unites,
+                "message (envoi simulé)"
+            );
+            Remise::Remis {
+                reference: None,
+                unites: None,
+            }
+        })
+    })
+}
+
 /// **[AMÉLIORATION]** `+224 6•• •• •• 01`, `a•••@example.org` : on sait où chercher le code
 /// sans apprendre le contact d'un autre (mot de passe oublié).
 pub fn masquer(destination: &str) -> String {

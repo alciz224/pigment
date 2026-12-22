@@ -20,7 +20,7 @@ use domaine::enums::{
 use domaine::id::{EcoleId, InscriptionId};
 use domaine::messages::{
     DELAI_ECHEANCE_PROCHE, Joignable, ecrire_la_date, ecrire_la_demi_journee, ecrire_le_montant,
-    forme_conseillee, prochaine_ouverture, remplir, texte_du_resume,
+    forme_conseillee, remplir, texte_du_resume,
 };
 use sqlx::{PgConnection, PgPool};
 use time::{Duration, OffsetDateTime};
@@ -577,7 +577,9 @@ async fn ecrire(
     let differe = if r.canaux.is_empty() {
         None
     } else {
-        prochaine_ouverture(maintenant)
+        super::reglages::silence_de(cx, ecole.0)
+            .await?
+            .prochaine_ouverture(maintenant)
     };
     let perime = r
         .validite_heures

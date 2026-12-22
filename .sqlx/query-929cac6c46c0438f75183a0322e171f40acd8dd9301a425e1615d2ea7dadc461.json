@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE envoi_message SET statut = 'echec', erreur = $2, horodatage = $3\n                          WHERE id = $1 AND statut = 'en_attente'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "929cac6c46c0438f75183a0322e171f40acd8dd9301a425e1615d2ea7dadc461"
+}

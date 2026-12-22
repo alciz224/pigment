@@ -1238,3 +1238,10 @@ traitement d'une demande (statut, réponse).
 - Migration `ecole/20261226100100_passe_messages.sql` : `relecture_comptes` (locale, une
   ligne par année : dernier jour où les comptes ont été relus).
 - Les deux tables de règles descendent vers tous les appareils (`Tous`).
+
+### Mise en œuvre de P5 (2026-12-22, D-040)
+- Migration `commun/20261227090000_envois.sql` : `reglage_messages` (école, plage de silence,
+  `silence_coherent`) ; `envoi_message` (écrite au cloud : unique par destinataire et canal,
+  un seul envoi vivant par destinataire, `parti_coherent`, tentatives ≤ 3, déclencheur
+  `ENVOI_CLOS` / `ENVOI_DEJA_PARTI` / `ENVOI_FIGE`) ; `mouvement_credit` (écrite au cloud,
+  `sens_coherent`, un débit par envoi).

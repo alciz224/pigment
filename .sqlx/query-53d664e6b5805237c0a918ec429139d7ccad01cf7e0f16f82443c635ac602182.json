@@ -1,0 +1,175 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.ecole_id, d.annee_scolaire_id, d.adresse, m.canaux_externes,\n                  m.origine, u.telephone, u.whatsapp, u.email, u.canal_prefere,\n                  u.consentement_whatsapp, u.refuse_messages_automatiques,\n                  coalesce(array_agg(e.canal) FILTER (WHERE e.id IS NOT NULL), '{}') AS \"canaux!\",\n                  coalesce(array_agg(e.statut) FILTER (WHERE e.id IS NOT NULL), '{}') AS \"statuts!\"\n             FROM destinataire_message d\n             JOIN message m ON m.id = d.message_id\n             JOIN annee_scolaire y ON y.id = m.annee_scolaire_id\n             JOIN tuteur u ON u.id = d.tuteur_id AND u.deleted_at IS NULL\n             LEFT JOIN envoi_message e ON e.destinataire_message_id = d.id AND e.deleted_at IS NULL\n            WHERE d.ecole_id = $1 AND d.deleted_at IS NULL AND m.deleted_at IS NULL\n              AND m.statut = 'en_file' AND cardinality(m.canaux_externes) > 0\n              AND (m.perime_le IS NULL OR m.perime_le > $2) AND y.statut <> 'cloturee'\n              AND NOT EXISTS (SELECT 1 FROM envoi_message v\n                               WHERE v.destinataire_message_id = d.id AND v.deleted_at IS NULL\n                                 AND v.statut NOT IN ('echec', 'abandonne'))\n              AND NOT EXISTS (SELECT 1 FROM envoi_message v\n                               WHERE v.destinataire_message_id = d.id AND v.deleted_at IS NULL\n                                 AND v.statut = 'abandonne')\n            GROUP BY d.id, m.id, u.id\n            ORDER BY m.created_at, d.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "destinataire_message",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ecole_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "destinataire_message",
+            "name": "ecole_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "destinataire_message",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "adresse",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "destinataire_message",
+            "name": "adresse"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "canaux_externes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "canaux_externes"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "origine",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "origine"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "telephone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "whatsapp",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "whatsapp"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "canal_prefere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "canal_prefere"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "consentement_whatsapp",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "consentement_whatsapp"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "refuse_messages_automatiques",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "refuse_messages_automatiques"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "canaux!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "statuts!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "53d664e6b5805237c0a918ec429139d7ccad01cf7e0f16f82443c635ac602182"
+}

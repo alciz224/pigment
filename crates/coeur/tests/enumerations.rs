@@ -89,7 +89,9 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         FormeExterne,
         StatutMessage,
         DestinatairesRegle,
-        Regroupement
+        Regroupement,
+        StatutEnvoi,
+        TypeMouvement
     );
 }
 

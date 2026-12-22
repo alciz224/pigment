@@ -1,0 +1,108 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id, e.canal, e.adresse, e.tentatives, m.contenu, m.objet,\n                      m.forme_externe, m.textes_externes ->> e.canal AS \"propre?\"\n                 FROM envoi_message e\n                 JOIN destinataire_message d ON d.id = e.destinataire_message_id\n                 JOIN message m ON m.id = d.message_id\n                WHERE e.ecole_id = $1 AND e.statut = 'en_attente' AND e.deleted_at IS NULL\n                  AND m.statut = 'en_file' AND m.deleted_at IS NULL\n                  AND (m.programme_pour IS NULL OR m.programme_pour <= $2)\n                ORDER BY m.created_at, e.id LIMIT 500",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "envoi_message",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "canal",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "envoi_message",
+            "name": "canal"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "adresse",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "envoi_message",
+            "name": "adresse"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "tentatives",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "envoi_message",
+            "name": "tentatives"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "contenu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "contenu"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "objet",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "objet"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "forme_externe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "forme_externe"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "propre?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "9a7d556117ce79c0ed4631b40e80549600eb8c7e709c8f2ace10f277f45f97ce"
+}

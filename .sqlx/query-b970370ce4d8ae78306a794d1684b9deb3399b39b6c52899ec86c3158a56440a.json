@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pg_advisory_unlock(hashtextextended($1, 0)) AS \"libere!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "libere!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b970370ce4d8ae78306a794d1684b9deb3399b39b6c52899ec86c3158a56440a"
+}

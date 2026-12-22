@@ -186,6 +186,9 @@ impl ClientCloud {
         {
             tracing::warn!(erreur = %e, "passe des messages automatiques");
         }
+        if let Err(e) = coeur::messages::envois::clore_les_messages(pool).await {
+            tracing::warn!(erreur = %e, "clôture des messages");
+        }
         let montee = self.monter(pool, LIMITE_PAR_DEFAUT).await?;
         let descente = self.descendre(pool, LIMITE_PAR_DEFAUT).await?;
         Ok((montee, descente))

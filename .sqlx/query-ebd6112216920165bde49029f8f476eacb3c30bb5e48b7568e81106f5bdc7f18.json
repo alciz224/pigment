@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT m.ecole_id AS \"ecole!\" FROM message m\n            WHERE m.statut = 'en_file' AND m.deleted_at IS NULL AND cardinality(m.canaux_externes) > 0\n           UNION\n           SELECT DISTINCT ecole_id FROM envoi_message WHERE statut = 'en_attente' AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ecole!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ebd6112216920165bde49029f8f476eacb3c30bb5e48b7568e81106f5bdc7f18"
+}

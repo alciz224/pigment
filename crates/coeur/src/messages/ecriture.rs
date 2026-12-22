@@ -10,8 +10,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use domaine::enums::{CanalExterne, FormeExterne, OrigineMessage, PublicMessage, StatutMessage};
 use domaine::id::{AnneeScolaireId, ClasseId, InscriptionId, MessageId, UtilisateurId};
 use domaine::messages::{
-    Joignable, forme_conseillee, nombre_de_sms, prochaine_ouverture, remplir, sans_accents,
-    texte_externe, verifier_message,
+    Joignable, forme_conseillee, nombre_de_sms, remplir, sans_accents, texte_externe,
+    verifier_message,
 };
 use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
@@ -427,7 +427,9 @@ async fn preparer(
     let differe = if demandes.is_empty() {
         None
     } else {
-        prochaine_ouverture(maintenant)
+        super::reglages::silence_de(tx, ctx.ecole_id.0)
+            .await?
+            .prochaine_ouverture(maintenant)
     };
     let sms = |texte: &str| -> u32 {
         destinataires

@@ -520,7 +520,13 @@ async fn la_boite_de_reception_du_parent(pool: PgPool) {
     assert_eq!((lu.destinataires, lu.lus), (1, 1));
 
     // Annulé à l'école : il quitte la boîte du parent, même lu.
-    annuler_message(&pool, &b.m.ctx, individuel, 1)
+    // Clos à la synchronisation (rien ne partait dehors) : sa version a changé.
+    let version: i64 = sqlx::query_scalar("SELECT version FROM message WHERE id = $1")
+        .bind(individuel.0)
+        .fetch_one(&pool)
+        .await
+        .expect("version");
+    annuler_message(&pool, &b.m.ctx, individuel, version)
         .await
         .expect("annuler");
     sync(&pool).await;

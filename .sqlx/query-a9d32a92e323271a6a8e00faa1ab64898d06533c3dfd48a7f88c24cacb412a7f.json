@@ -1,0 +1,160 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id, m.ecole_id, m.canaux_externes, m.origine, d.id AS \"destinataire?\",\n                  u.telephone AS \"telephone?\", u.whatsapp AS \"whatsapp?\", u.email AS \"email?\",\n                  u.canal_prefere AS \"canal_prefere?\",\n                  u.consentement_whatsapp AS \"consentement?\",\n                  u.refuse_messages_automatiques AS \"refuse?\",\n                  coalesce(array_agg(e.canal) FILTER (WHERE e.id IS NOT NULL), '{}') AS \"canaux!\",\n                  coalesce(array_agg(e.statut) FILTER (WHERE e.id IS NOT NULL), '{}') AS \"statuts!\"\n             FROM message m\n             JOIN annee_scolaire y ON y.id = m.annee_scolaire_id AND y.statut <> 'cloturee'\n             LEFT JOIN destinataire_message d\n                    ON d.message_id = m.id AND d.tuteur_id IS NOT NULL AND d.deleted_at IS NULL\n             LEFT JOIN tuteur u ON u.id = d.tuteur_id AND u.deleted_at IS NULL\n             LEFT JOIN envoi_message e ON e.destinataire_message_id = d.id AND e.deleted_at IS NULL\n            WHERE m.statut = 'en_file' AND m.deleted_at IS NULL\n            GROUP BY m.id, d.id, u.id\n            ORDER BY m.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ecole_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "ecole_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "canaux_externes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "canaux_externes"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "origine",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "origine"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "destinataire?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "destinataire_message",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "telephone?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "whatsapp?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "whatsapp"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "email?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "canal_prefere?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "canal_prefere"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "consentement?",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "consentement_whatsapp"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "refuse?",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "refuse_messages_automatiques"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "canaux!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "statuts!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "a9d32a92e323271a6a8e00faa1ab64898d06533c3dfd48a7f88c24cacb412a7f"
+}

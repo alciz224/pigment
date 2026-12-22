@@ -161,6 +161,9 @@ pub const TABLES: &[Table] = &[
     t("regle_notification", EcoleAnnee, Partout),
     t("regle_notification_modele", EcoleAnnee, Partout),
     t("relecture_comptes", Locale, EcoleSeulement),
+    t("reglage_messages", Ecole, Partout),
+    t("envoi_message", EcoleAnnee, Partout),
+    t("mouvement_credit", Ecole, Partout),
 ];
 
 /// Tables d'école **écrites au cloud** (D-006, T18 ; D-034 point 4) : elles descendent vers
@@ -169,6 +172,8 @@ pub const ECRITES_AU_CLOUD: &[&str] = &[
     "confirmation_rattachement",
     "demande_portail",
     "lecture_message",
+    "envoi_message",
+    "mouvement_credit",
 ];
 
 /// Vrai si la table est écrite au cloud.

@@ -85,6 +85,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 55. Une colonne se vérifie dans **la dernière** migration qui touche la table (une colonne
     peut avoir été retirée) ; un service sans contexte ne suppose pas l'année « en cours » :
     les jeux d'essai la laissent « en préparation ». (E-084)
+56. Un test lit la version d'une ligne avant de la modifier, jamais `1` en dur : une passe
+    automatique (clôture des messages) peut l'avoir changée. (E-085)
 
 ## Journal
 
@@ -649,3 +651,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Corrections : filtre retiré ; `sum(...)::int8` ; `HashMap` ; passe sur toute année non
   clôturée.
 - Parade : règle 55.
+
+### E-085 · 2026-12-22 · Test · Version en dur après une passe automatique (P5)
+- Symptôme : `la_boite_de_reception_du_parent` échoue : `MODIFIEE_ENTRE_TEMPS` à l'annulation.
+- Cause : la clôture des messages, lancée à chaque synchronisation, pose « traité » sur un
+  message sans canal externe ; le test annulait avec la version 1 écrite en dur.
+- Correction : le test relit la version.
+- Parade : règle 56.

@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO mouvement_credit (id, ecole_id, canal, type, unites,\n                                                           envoi_message_id, le)\n                             VALUES ($1, $2, $3, 'consommation', $4, $5, $6)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int4",
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "56e4f6840556c735939e7c4c55a6abcc485dc9b0a17433f67b1d20f4c0a604e9"
+}
