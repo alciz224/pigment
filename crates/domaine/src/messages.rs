@@ -1,0 +1,627 @@
+//! Les messages de l'école (section 17 ; D125 à D132, D168, D170 ; D-038).
+//!
+//! **Le message vit sur la plateforme** (D132) : il est toujours déposé dans la boîte de
+//! réception, qui ne coûte rien. SMS, WhatsApp et e-mail ne font que prévenir ou recopier le
+//! texte ; leur échec n'est pas la perte du message.
+
+use std::collections::BTreeMap;
+
+use time::{Duration, OffsetDateTime, Time};
+
+use crate::enums::{Canal, CanalExterne, FormeExterne, ModeCanal, PublicMessage};
+use crate::scolarite::RefusScolarite;
+
+/// Longueur maximale d'un texte (message ou modèle).
+pub const LONGUEUR_MESSAGE: usize = 2000;
+
+/// Les champs qu'un texte peut demander : `{prenom_eleve}` est remplacé à l'envoi.
+pub const CHAMPS_CONNUS: &[&str] = &[
+    "prenom_eleve",
+    "nom_eleve",
+    "classe",
+    "ecole",
+    "date",
+    "heure",
+    "montant",
+    "numero_recu",
+    "periode",
+    "moyenne",
+    "demi_journee",
+    "motif",
+    "solde",
+    "echeance",
+];
+
+/// Les champs qui désignent **un** enfant ou **son** argent : jamais dans un message que
+/// plusieurs familles liront (section 17, confidentialité).
+pub const CHAMPS_INDIVIDUELS: &[&str] = &[
+    "prenom_eleve",
+    "nom_eleve",
+    "moyenne",
+    "montant",
+    "numero_recu",
+    "demi_journee",
+    "motif",
+    "solde",
+    "echeance",
+];
+
+/// Le texte qui part dehors quand on n'envoie que l'avis.
+pub const AVIS_PAR_DEFAUT: &str = "Nouveau message de l'école. Consultez votre portail.";
+
+/// D131 : pas d'envoi externe entre 20 h et 7 h. L'heure de Guinée est l'heure UTC, sans
+/// heure d'été : les heures se comparent directement.
+pub const DEBUT_SILENCE: Time = time::macros::time!(20:00);
+pub const FIN_SILENCE: Time = time::macros::time!(07:00);
+
+fn refus(code: &'static str, message: impl Into<String>) -> RefusScolarite {
+    RefusScolarite {
+        code,
+        message: message.into(),
+        saisie: true,
+    }
+}
+
+impl PublicMessage {
+    /// Plusieurs familles liront le même texte.
+    pub fn collectif(self) -> bool {
+        matches!(
+            self,
+            PublicMessage::Classe
+                | PublicMessage::Niveau
+                | PublicMessage::Cycle
+                | PublicMessage::Ecole
+        )
+    }
+
+    pub fn vers_des_familles(self) -> bool {
+        !matches!(self, PublicMessage::Enseignants | PublicMessage::Personnel)
+    }
+
+    /// **[AMÉLIORATION]** Les champs qu'un message manuel sait remplir pour ce public :
+    /// un champ qu'on ne peut pas remplir est refusé plutôt que laissé en trou.
+    pub fn champs_remplissables(self) -> &'static [&'static str] {
+        match self {
+            PublicMessage::TuteursEleve => {
+                &["prenom_eleve", "nom_eleve", "classe", "ecole", "date"]
+            }
+            PublicMessage::Classe => &["classe", "ecole", "date"],
+            _ => &["ecole", "date"],
+        }
+    }
+}
+
+impl Canal {
+    /// Un e-mail ou un message du portail sans objet ne se retrouve pas dans une liste.
+    pub fn exige_un_objet(self) -> bool {
+        matches!(self, Canal::Portail | Canal::Email)
+    }
+}
+
+/// Les champs qu'un texte demande, dans l'ordre, sans doublon.
+pub fn champs(contenu: &str) -> Vec<String> {
+    let mut vus: Vec<String> = Vec::new();
+    let mut reste = contenu;
+    while let Some(debut) = reste.find('{') {
+        let apres = &reste[debut + 1..];
+        match apres.find('}') {
+            Some(fin) => {
+                let nom = &apres[..fin];
+                if !nom.is_empty()
+                    && nom.chars().all(|c| c.is_ascii_lowercase() || c == '_')
+                    && !vus.iter().any(|v| v == nom)
+                {
+                    vus.push(nom.to_owned());
+                }
+                reste = &apres[fin + 1..];
+            }
+            None => break,
+        }
+    }
+    vus
+}
+
+fn liste(champs: &[String]) -> String {
+    champs
+        .iter()
+        .map(|c| format!("{{{c}}}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn verifier_texte(contenu: &str) -> Result<String, RefusScolarite> {
+    let texte = contenu.trim();
+    if texte.is_empty() {
+        return Err(refus("CONTENU_VIDE", "Écrire le texte du message."));
+    }
+    if texte.chars().count() > LONGUEUR_MESSAGE {
+        return Err(refus(
+            "CONTENU_TROP_LONG",
+            format!("Le texte dépasse {LONGUEUR_MESSAGE} caractères."),
+        ));
+    }
+    let inconnus: Vec<String> = champs(texte)
+        .into_iter()
+        .filter(|c| !CHAMPS_CONNUS.contains(&c.as_str()))
+        .collect();
+    if !inconnus.is_empty() {
+        return Err(refus(
+            "CHAMP_INCONNU",
+            format!(
+                "Ces champs ne seraient pas remplacés et partiraient tels quels : {}.",
+                liste(&inconnus)
+            ),
+        ));
+    }
+    Ok(texte.to_owned())
+}
+
+/// Un modèle : un texte, un objet pour la boîte de réception et l'e-mail, des champs connus.
+pub fn verifier_modele(
+    canal: Canal,
+    objet: Option<&str>,
+    contenu: &str,
+) -> Result<(Option<String>, String), RefusScolarite> {
+    let texte = verifier_texte(contenu)?;
+    let objet = objet.map(str::trim).filter(|o| !o.is_empty());
+    if canal.exige_un_objet() && objet.is_none() {
+        return Err(refus(
+            "OBJET_REQUIS",
+            "Un message du portail ou un e-mail porte un objet : sans lui, il ne se retrouve pas.",
+        ));
+    }
+    Ok((objet.map(str::to_owned), texte))
+}
+
+/// Un message écrit à la main. La règle qui compte le plus : **un message collectif ne
+/// contient aucune donnée individuelle** (le message est déjà lu quand on voit l'erreur).
+pub fn verifier_message(
+    public: PublicMessage,
+    objet: Option<&str>,
+    contenu: &str,
+) -> Result<(Option<String>, String), RefusScolarite> {
+    let texte = verifier_texte(contenu)?;
+    let demandes = champs(&texte);
+    if public.collectif() || !public.vers_des_familles() {
+        let fautifs: Vec<String> = demandes
+            .iter()
+            .filter(|c| CHAMPS_INDIVIDUELS.contains(&c.as_str()))
+            .cloned()
+            .collect();
+        if !fautifs.is_empty() {
+            return Err(refus(
+                "MESSAGE_COLLECTIF_INDIVIDUEL",
+                format!(
+                    "Ce message part à plusieurs personnes et ne peut rien contenir qui concerne un seul élève : {}. Écrire un message par élève, ou retirer ces champs.",
+                    liste(&fautifs)
+                ),
+            ));
+        }
+    }
+    let trous: Vec<String> = demandes
+        .into_iter()
+        .filter(|c| !public.champs_remplissables().contains(&c.as_str()))
+        .collect();
+    if !trous.is_empty() {
+        return Err(refus(
+            "CHAMP_NON_REMPLI",
+            format!(
+                "Un message écrit à la main ne sait pas remplir {} : écrire la valeur elle-même.",
+                liste(&trous)
+            ),
+        ));
+    }
+    let objet = objet.map(str::trim).filter(|o| !o.is_empty());
+    Ok((objet.map(str::to_owned), texte))
+}
+
+/// Remplace les champs ; un champ sans valeur devient vide, et les espaces doublés se
+/// referment (« Absence de le 12/11 » se comprend encore ; « {prenom_eleve} » fait croire
+/// à une panne).
+pub fn remplir(contenu: &str, valeurs: &BTreeMap<&str, String>) -> String {
+    let mut sortie = String::with_capacity(contenu.len());
+    let mut reste = contenu;
+    while let Some(debut) = reste.find('{') {
+        sortie.push_str(&reste[..debut]);
+        let apres = &reste[debut + 1..];
+        match apres.find('}') {
+            Some(fin) if CHAMPS_CONNUS.contains(&&apres[..fin]) => {
+                if let Some(v) = valeurs.get(&apres[..fin]) {
+                    sortie.push_str(v);
+                }
+                reste = &apres[fin + 1..];
+            }
+            _ => {
+                sortie.push('{');
+                reste = apres;
+            }
+        }
+    }
+    sortie.push_str(reste);
+    let mut propre = String::with_capacity(sortie.len());
+    for c in sortie.chars() {
+        if c == ' ' && propre.ends_with(' ') {
+            continue;
+        }
+        propre.push(c);
+    }
+    propre.trim().to_owned()
+}
+
+// --- SMS --------------------------------------------------------------------------------------
+
+const GSM7: &str = "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
+const GSM7_EXTENSION: &str = "^{}\\[~]|€\u{c}";
+
+/// Le texte s'écrit-il avec l'alphabet des SMS simples (GSM 03.38) ? Sinon un SMS ne porte
+/// que 70 caractères.
+pub fn tient_en_gsm7(texte: &str) -> bool {
+    texte
+        .chars()
+        .all(|c| GSM7.contains(c) || GSM7_EXTENSION.contains(c))
+}
+
+/// Combien de SMS ce texte coûte (160 / 153 caractères en alphabet simple, 70 / 67 sinon).
+pub fn nombre_de_sms(texte: &str) -> u32 {
+    let (longueur, seul, morceau) = if tient_en_gsm7(texte) {
+        let n: usize = texte
+            .chars()
+            .map(|c| if GSM7_EXTENSION.contains(c) { 2 } else { 1 })
+            .sum();
+        (n, 160, 153)
+    } else {
+        (texte.encode_utf16().count(), 70, 67)
+    };
+    if longueur == 0 {
+        0
+    } else if longueur <= seul {
+        1
+    } else {
+        u32::try_from(longueur.div_ceil(morceau)).unwrap_or(u32::MAX)
+    }
+}
+
+/// Le texte sans les accents que l'alphabet des SMS n'a pas (« ê » → « e ») : souvent deux
+/// ou trois fois moins de SMS à payer.
+pub fn sans_accents(texte: &str) -> String {
+    texte
+        .chars()
+        .map(|c| {
+            if GSM7.contains(c) || GSM7_EXTENSION.contains(c) {
+                return c.to_string();
+            }
+            match c {
+                'á' | 'â' | 'ã' => "a".into(),
+                'ê' | 'ë' => "e".into(),
+                'í' | 'î' | 'ï' => "i".into(),
+                'ó' | 'ô' | 'õ' => "o".into(),
+                'ú' | 'û' => "u".into(),
+                'ç' => "c".into(),
+                'ÿ' | 'ý' => "y".into(),
+                'À' | 'Á' | 'Â' | 'Ã' => "A".into(),
+                'È' | 'Ê' | 'Ë' => "E".into(),
+                'Î' | 'Ï' | 'Í' => "I".into(),
+                'Ô' | 'Ó' => "O".into(),
+                'Ù' | 'Û' | 'Ú' => "U".into(),
+                'œ' => "oe".into(),
+                'Œ' => "OE".into(),
+                '’' | '‘' => "'".into(),
+                '«' | '»' | '“' | '”' => "\"".into(),
+                '–' | '—' => "-".into(),
+                '…' => "...".into(),
+                '\u{a0}' | '\u{202f}' => " ".into(),
+                autre => autre.to_string(),
+            }
+        })
+        .collect()
+}
+
+/// `copie` si le texte tient dans un SMS, `avis` sinon (section 17).
+pub fn forme_conseillee(contenu: &str) -> FormeExterne {
+    if nombre_de_sms(contenu) <= 1 {
+        FormeExterne::Copie
+    } else {
+        FormeExterne::Avis
+    }
+}
+
+/// Ce qui part réellement dehors : l'avis, ou le texte s'il tient dans un SMS.
+pub fn texte_externe(contenu: &str, forme: FormeExterne, canal: CanalExterne) -> String {
+    match forme {
+        FormeExterne::Avis => AVIS_PAR_DEFAUT.to_owned(),
+        FormeExterne::Copie if canal == CanalExterne::Sms && nombre_de_sms(contenu) > 1 => {
+            AVIS_PAR_DEFAUT.to_owned()
+        }
+        FormeExterne::Copie => contenu.to_owned(),
+    }
+}
+
+/// Quand un message écrit la nuit pourra partir dehors, ou `None` s'il peut partir. La boîte
+/// de réception, elle, est servie tout de suite : elle ne réveille personne.
+pub fn prochaine_ouverture(maintenant: OffsetDateTime) -> Option<OffsetDateTime> {
+    let heure = maintenant.time();
+    if heure >= FIN_SILENCE && heure < DEBUT_SILENCE {
+        return None;
+    }
+    let jour = if heure >= DEBUT_SILENCE {
+        maintenant.date() + Duration::days(1)
+    } else {
+        maintenant.date()
+    };
+    Some(
+        jour.with_time(FIN_SILENCE)
+            .assume_offset(maintenant.offset()),
+    )
+}
+
+// --- Destinataires ----------------------------------------------------------------------------
+
+/// Où joindre un tuteur, et ce qu'il accepte.
+#[derive(Debug, Clone, Default)]
+pub struct Joignable {
+    pub telephone: Option<String>,
+    pub whatsapp: Option<String>,
+    pub email: Option<String>,
+    pub canal_prefere: Option<CanalExterne>,
+    pub consentement_whatsapp: bool,
+    pub refuse_messages_automatiques: bool,
+}
+
+impl Joignable {
+    /// L'adresse d'un canal ; WhatsApp retombe sur le téléphone.
+    pub fn adresse(&self, canal: CanalExterne) -> Option<&str> {
+        let a = match canal {
+            CanalExterne::Sms => self.telephone.as_deref(),
+            CanalExterne::Whatsapp => self.whatsapp.as_deref().or(self.telephone.as_deref()),
+            CanalExterne::Email => self.email.as_deref(),
+        };
+        a.map(str::trim).filter(|a| !a.is_empty())
+    }
+
+    /// Les canaux externes à essayer pour cette personne, dans l'ordre : le préféré d'abord ;
+    /// jamais WhatsApp sans consentement, ni un canal sans adresse ; aucun pour un message
+    /// automatique si elle les a refusés (un message de la direction lui parvient quand même).
+    pub fn canaux(&self, demandes: &[CanalExterne], automatique: bool) -> Vec<CanalExterne> {
+        if automatique && self.refuse_messages_automatiques {
+            return Vec::new();
+        }
+        let mut retenus: Vec<CanalExterne> = Vec::new();
+        for &c in demandes {
+            if retenus.contains(&c)
+                || (c == CanalExterne::Whatsapp && !self.consentement_whatsapp)
+                || self.adresse(c).is_none()
+            {
+                continue;
+            }
+            retenus.push(c);
+        }
+        if let Some(p) = self.canal_prefere
+            && let Some(i) = retenus.iter().position(|&c| c == p)
+        {
+            let c = retenus.remove(i);
+            retenus.insert(0, c);
+        }
+        retenus
+    }
+}
+
+/// **[AMÉLIORATION]** Un canal préféré doit pouvoir servir : un e-mail préféré sans
+/// adresse, ou WhatsApp sans accord, laisserait croire qu'on prévient la famille.
+pub fn verifier_preference(j: &Joignable) -> Result<(), RefusScolarite> {
+    match j.canal_prefere {
+        Some(c) if j.adresse(c).is_none() => Err(refus(
+            "PREFERENCE_SANS_ADRESSE",
+            "Le canal préféré n'a pas d'adresse : la renseigner, ou choisir un autre canal.",
+        )),
+        Some(CanalExterne::Whatsapp) if !j.consentement_whatsapp => Err(refus(
+            "WHATSAPP_SANS_ACCORD",
+            "WhatsApp demande l'accord du tuteur : le noter avant d'en faire son canal préféré.",
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// Le nom d'expéditeur d'un canal : obligatoire pour un SMS envoyé par la plateforme ; un SMS
+/// porte au plus 11 lettres ou chiffres.
+pub fn verifier_expediteur(
+    canal: CanalExterne,
+    mode: ModeCanal,
+    nom: Option<&str>,
+) -> Result<Option<String>, RefusScolarite> {
+    let nom = nom.map(str::trim).filter(|n| !n.is_empty());
+    if canal == CanalExterne::Sms {
+        match nom {
+            None if mode == ModeCanal::Plateforme => {
+                return Err(refus(
+                    "EXPEDITEUR_REQUIS",
+                    "Donner le nom qui s'affichera à la réception : un SMS venu d'un numéro inconnu ne se lit pas.",
+                ));
+            }
+            Some(n)
+                if n.chars().count() > 11
+                    || !n.chars().all(|c| c.is_ascii_alphanumeric() || c == ' ') =>
+            {
+                return Err(refus(
+                    "EXPEDITEUR_SMS_INVALIDE",
+                    "Le nom d'expéditeur d'un SMS tient en 11 lettres ou chiffres, sans accent (ex. « GS KALOUM »).",
+                ));
+            }
+            _ => {}
+        }
+    }
+    Ok(nom.map(str::to_owned))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use time::macros::datetime;
+
+    #[test]
+    fn champs_et_remplissage() {
+        assert_eq!(
+            champs("Bonjour {prenom_eleve}, le {date} {prenom_eleve} {X} {"),
+            vec!["prenom_eleve", "date"]
+        );
+        let mut v = BTreeMap::new();
+        v.insert("prenom_eleve", "Mariama".to_owned());
+        assert_eq!(
+            remplir("Absence de {prenom_eleve} le {date} ici", &v),
+            "Absence de Mariama le ici"
+        );
+        assert_eq!(remplir("{a} reste {", &v), "{a} reste {");
+    }
+
+    #[test]
+    fn modeles_et_messages() {
+        assert!(verifier_modele(Canal::Sms, None, "Bonjour").is_ok());
+        assert_eq!(
+            verifier_modele(Canal::Portail, Some("  "), "Bonjour").map_err(|e| e.code),
+            Err("OBJET_REQUIS")
+        );
+        assert_eq!(
+            verifier_modele(Canal::Sms, None, "Bonjour {prenom}").map_err(|e| e.code),
+            Err("CHAMP_INCONNU")
+        );
+        assert_eq!(
+            verifier_message(PublicMessage::Classe, None, "Moyenne {moyenne}").map_err(|e| e.code),
+            Err("MESSAGE_COLLECTIF_INDIVIDUEL")
+        );
+        assert_eq!(
+            verifier_message(PublicMessage::Personnel, None, "Bonjour {prenom_eleve}")
+                .map_err(|e| e.code),
+            Err("MESSAGE_COLLECTIF_INDIVIDUEL")
+        );
+        assert_eq!(
+            verifier_message(PublicMessage::TuteursEleve, None, "Reste {solde}")
+                .map_err(|e| e.code),
+            Err("CHAMP_NON_REMPLI")
+        );
+        assert!(
+            verifier_message(PublicMessage::Classe, None, "La {classe} sort le {date}").is_ok()
+        );
+        assert!(
+            verifier_message(PublicMessage::TuteursEleve, None, "Bonjour, {prenom_eleve}").is_ok()
+        );
+        assert_eq!(
+            verifier_message(PublicMessage::Ecole, None, "   ").map_err(|e| e.code),
+            Err("CONTENU_VIDE")
+        );
+    }
+
+    #[test]
+    fn sms() {
+        assert_eq!(nombre_de_sms(""), 0);
+        assert_eq!(nombre_de_sms(&"a".repeat(160)), 1);
+        assert_eq!(nombre_de_sms(&"a".repeat(161)), 2);
+        assert_eq!(
+            nombre_de_sms(&"[".repeat(80)),
+            1,
+            "extension : 2 caractères chacun"
+        );
+        assert_eq!(nombre_de_sms(&"[".repeat(81)), 2);
+        assert!(
+            tient_en_gsm7("Été à l'école"),
+            "É, é et à sont dans l'alphabet"
+        );
+        assert!(!tient_en_gsm7("Fête"));
+        let texte = format!("Fête de fin d'année : {}", "a".repeat(60));
+        assert_eq!(nombre_de_sms(&texte), 2);
+        assert_eq!(sans_accents("Fête «œuvre»"), "Fete \"oeuvre\"");
+        assert_eq!(nombre_de_sms(&sans_accents(&texte)), 1);
+        assert_eq!(forme_conseillee("Court"), FormeExterne::Copie);
+        assert_eq!(forme_conseillee(&"a".repeat(200)), FormeExterne::Avis);
+        assert_eq!(
+            texte_externe(&"a".repeat(200), FormeExterne::Copie, CanalExterne::Sms),
+            AVIS_PAR_DEFAUT
+        );
+        assert_eq!(
+            texte_externe("Court", FormeExterne::Copie, CanalExterne::Email),
+            "Court"
+        );
+    }
+
+    #[test]
+    fn silence_de_nuit() {
+        assert_eq!(prochaine_ouverture(datetime!(2027-01-10 12:00 UTC)), None);
+        assert_eq!(prochaine_ouverture(datetime!(2027-01-10 07:00 UTC)), None);
+        assert_eq!(
+            prochaine_ouverture(datetime!(2027-01-10 20:00 UTC)),
+            Some(datetime!(2027-01-11 07:00 UTC))
+        );
+        assert_eq!(
+            prochaine_ouverture(datetime!(2027-01-10 05:59 UTC)),
+            Some(datetime!(2027-01-10 07:00 UTC))
+        );
+    }
+
+    #[test]
+    fn canaux_d_un_tuteur() {
+        let mut j = Joignable {
+            telephone: Some("+224622000001".into()),
+            email: Some("a@b.gn".into()),
+            canal_prefere: Some(CanalExterne::Email),
+            ..Joignable::default()
+        };
+        let tous = [
+            CanalExterne::Whatsapp,
+            CanalExterne::Sms,
+            CanalExterne::Email,
+        ];
+        assert_eq!(
+            j.canaux(&tous, false),
+            vec![CanalExterne::Email, CanalExterne::Sms]
+        );
+        j.consentement_whatsapp = true;
+        assert_eq!(j.adresse(CanalExterne::Whatsapp), Some("+224622000001"));
+        assert_eq!(
+            j.canaux(&tous, false),
+            vec![
+                CanalExterne::Email,
+                CanalExterne::Whatsapp,
+                CanalExterne::Sms
+            ]
+        );
+        j.refuse_messages_automatiques = true;
+        assert!(j.canaux(&tous, true).is_empty());
+        assert_eq!(
+            j.canaux(&tous, false).len(),
+            3,
+            "un message de la direction passe"
+        );
+        j.email = None;
+        assert_eq!(
+            verifier_preference(&j).map_err(|e| e.code),
+            Err("PREFERENCE_SANS_ADRESSE")
+        );
+        j.canal_prefere = Some(CanalExterne::Whatsapp);
+        j.consentement_whatsapp = false;
+        assert_eq!(
+            verifier_preference(&j).map_err(|e| e.code),
+            Err("WHATSAPP_SANS_ACCORD")
+        );
+    }
+
+    #[test]
+    fn expediteur() {
+        use CanalExterne::*;
+        assert_eq!(
+            verifier_expediteur(Sms, ModeCanal::Plateforme, None).map_err(|e| e.code),
+            Err("EXPEDITEUR_REQUIS")
+        );
+        assert!(verifier_expediteur(Sms, ModeCanal::CompteEcole, None).is_ok());
+        assert_eq!(
+            verifier_expediteur(Sms, ModeCanal::Plateforme, Some("GS Kaloum Élite"))
+                .map_err(|e| e.code),
+            Err("EXPEDITEUR_SMS_INVALIDE")
+        );
+        assert_eq!(
+            verifier_expediteur(Sms, ModeCanal::Plateforme, Some(" GS KALOUM ")),
+            Ok(Some("GS KALOUM".into()))
+        );
+        assert!(
+            verifier_expediteur(Email, ModeCanal::Plateforme, Some("Groupe scolaire Kaloum"))
+                .is_ok()
+        );
+    }
+}

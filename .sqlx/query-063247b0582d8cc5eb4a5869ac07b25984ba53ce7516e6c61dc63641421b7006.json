@@ -1,0 +1,148 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id, m.version, m.origine, m.public, m.objet, m.contenu, m.statut, m.auteur_id,\n                  m.created_at,\n                  count(d.id) AS \"destinataires!\",\n                  count(d.id) FILTER (WHERE d.enseignant_id IS NOT NULL AND e.utilisateur_id IS NULL\n                                         OR d.tuteur_id IS NOT NULL AND t.utilisateur_id IS NULL)\n                      AS \"sans_compte!\",\n                  count(d.id) FILTER (WHERE d.lu_le IS NOT NULL OR EXISTS (\n                      SELECT 1 FROM lecture_message l\n                       WHERE l.destinataire_message_id = d.id AND l.deleted_at IS NULL)) AS \"lus!\"\n             FROM message m\n             LEFT JOIN destinataire_message d ON d.message_id = m.id AND d.deleted_at IS NULL\n             LEFT JOIN tuteur t ON t.id = d.tuteur_id\n             LEFT JOIN enseignant e ON e.id = d.enseignant_id\n            WHERE m.ecole_id = $1 AND m.annee_scolaire_id = $2 AND m.deleted_at IS NULL\n              AND ($3 OR m.auteur_id = $4)\n            GROUP BY m.id\n            ORDER BY m.created_at DESC, m.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "origine",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "origine"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "public",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "public"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "objet",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "objet"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "contenu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "contenu"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "auteur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "auteur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "destinataires!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "sans_compte!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "lus!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "063247b0582d8cc5eb4a5869ac07b25984ba53ce7516e6c61dc63641421b7006"
+}

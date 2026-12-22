@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.nom, e.prenom, c.nom AS \"classe?\"\n                   FROM inscription i JOIN eleve e ON e.id = i.eleve_id\n                   LEFT JOIN classe c ON c.id = i.classe_id\n                  WHERE i.id = $1 AND i.ecole_id = $2 AND i.annee_scolaire_id = $3\n                    AND i.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "9e52695a74a493c5605d2bbed58d96257b7d902daa6c66077524a2d6e24d0e05"
+}

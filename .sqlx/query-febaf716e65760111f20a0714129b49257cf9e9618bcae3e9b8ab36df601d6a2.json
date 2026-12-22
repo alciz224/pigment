@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT telephone FROM tuteur WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "telephone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "febaf716e65760111f20a0714129b49257cf9e9618bcae3e9b8ab36df601d6a2"
+}

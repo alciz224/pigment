@@ -29,11 +29,12 @@ use sqlx::PgPool;
 use time::macros::{date, datetime};
 use uuid::Uuid;
 
-const TOUT: [&str; 5] = [
+const TOUT: [&str; 6] = [
     lecture::ABSENCES,
     lecture::BULLETINS,
     lecture::DEMANDER,
     lecture::FINANCES,
+    lecture::MESSAGES,
     lecture::NOTES,
 ];
 
@@ -369,7 +370,12 @@ async fn ce_que_voit_un_eleve_et_ce_que_regle_l_ecole(pool: PgPool) {
     assert_eq!(vus[0].lien, Lien::Eleve);
     assert_eq!(
         vus[0].lectures,
-        [lecture::ABSENCES, lecture::BULLETINS, lecture::NOTES]
+        [
+            lecture::ABSENCES,
+            lecture::BULLETINS,
+            lecture::MESSAGES,
+            lecture::NOTES
+        ]
     );
     let n = lecture::notes(&pool, eleve, bah).await.expect("notes");
     assert_eq!((n.lien, n.notes.len()), (Lien::Eleve, 2));

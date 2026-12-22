@@ -105,7 +105,9 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "ponderation"
         | "reouverture_periode"
         | "jour_sans_cours"
-        | "changement_mode_appel" => Tous,
+        | "changement_mode_appel"
+        | "configuration_canal"
+        | "modele_message" => Tous,
         "utilisateur" => Compte,
         "affectation" => Affectation,
         "ajustement_permission" | "historique_droit" => Personnel,
@@ -119,7 +121,10 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "rattachement_compte"
         | "confirmation_rattachement"
         | "demande_portail"
-        | "reponse_demande" => Scolarite,
+        | "reponse_demande"
+        | "message"
+        | "destinataire_message"
+        | "lecture_message" => Scolarite,
         "evaluation" => Evaluation,
         "note" => Note,
         "bulletin" | "bulletin_ligne" | "distinction" | "decision_fin_annee" => Resultats,

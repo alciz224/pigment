@@ -14,13 +14,16 @@ use axum::http::{HeaderMap, header};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use coeur::Erreur;
+use coeur::messages::boites::{self, BoiteDeReception};
 use coeur::portail::comptes::{self, CanalCode, CodeEmis, CodeLiaison, DemandeInscription};
 use coeur::portail::demandes::{self, DemandeEnvoyee, DemandesDuParent, NouvelleDemande};
 use coeur::portail::lecture::{
     self, AssiduitePortail, BulletinsPortail, FinancesPortail, InscriptionVisible, NotesPortail,
 };
 use coeur::portail::session::{self, SessionPortail};
-use domaine::id::{DemandeCodeId, DemandePortailId, InscriptionId, UtilisateurId};
+use domaine::id::{
+    DemandeCodeId, DemandePortailId, DestinataireMessageId, InscriptionId, UtilisateurId,
+};
 use sqlx::PgPool;
 use time::format_description::well_known::Iso8601;
 use time::{Date, OffsetDateTime};
@@ -89,6 +92,8 @@ pub fn routeur_portail(pool: PgPool, expediteur: Expediteur) -> Router {
         )
         .route("/portail/demandes", post(envoyer_demande))
         .route("/portail/demandes/{id}", delete(retirer_demande))
+        .route("/portail/messages", get(boite))
+        .route("/portail/messages/{id}/lu", post(lire_message))
         .with_state(Etat { pool, expediteur })
 }
 
@@ -351,5 +356,22 @@ async fn retirer_demande(
 ) -> Resultat<()> {
     let u = qui(&e, &en_tetes).await?;
     demandes::retirer_demande(&e.pool, u, DemandePortailId(id)).await?;
+    Ok(Json(()))
+}
+
+// --- Boîte de réception -------------------------------------------------------------------------
+
+async fn boite(State(e): State<Etat>, en_tetes: HeaderMap) -> Resultat<BoiteDeReception> {
+    let u = qui(&e, &en_tetes).await?;
+    Ok(Json(boites::boite_portail(&e.pool, u).await?))
+}
+
+async fn lire_message(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> Resultat<()> {
+    let u = qui(&e, &en_tetes).await?;
+    boites::lire_message_portail(&e.pool, u, DestinataireMessageId(id)).await?;
     Ok(Json(()))
 }

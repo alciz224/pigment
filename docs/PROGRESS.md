@@ -422,6 +422,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   branché dans `serveur-cloud`.
 - 2 tests HTTP de bout en bout, 7 contre-épreuves ; 334 tests réussis.
 
+## Fait (T6 P4a, messages écrits à la main) — compilé et testé le 2026-12-22
+- D-037 validée ; D-038 (à valider) : canaux, coordonnées du tuteur, modèles, messages
+  manuels avec aperçu, destinataires figés, annulation, boîtes de réception du personnel
+  (école) et des parents (cloud, routes `/portail/messages`).
+- Migration `commun/20261226090000_messages.sql` ; `domaine::messages` ; `coeur::messages`.
+- 4 tests + 1 test HTTP, 9 contre-épreuves ; 346 tests réussis.
+
 ## Prochaine tâche
-**T6 P4** (messages : canaux, modèles, règles, boîte de réception), puis **P5** (envoi SMS,
-WhatsApp, e-mail par le cloud ; l'expéditeur simulé y sera remplacé).
+**T6 P4b** (règles de notification, messages automatiques nés des faits, retrait, passe),
+puis **P5** (envoi SMS, WhatsApp, e-mail par le cloud), puis les routes du bureau, puis T7.

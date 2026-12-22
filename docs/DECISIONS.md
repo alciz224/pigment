@@ -598,6 +598,31 @@ Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
    introuvable (y compris l'enfant d'un autre, D79) ; 422 refus métier ; 429 trop d'essais,
    de codes ou de demandes.
 
+## D-038 · 2026-12-22 · PROPOSÉE (à valider) — messages de l'école, première partie (T6 P4a)
+1. **Découpage** : P4a = canaux, coordonnées du tuteur, modèles, messages écrits à la main,
+   boîtes de réception ; P4b = règles de notification et messages automatiques (nés des
+   faits, retirés quand le fait disparaît, passe pour les échéances et le résumé du jour).
+2. Repris de la référence : boîte de réception toujours servie (D132) ; pas de brouillon,
+   un message écrit est déposé (statuts `en_file`, `traite`, `annule`) ; destinataires
+   figés à l'écriture ; un tuteur de deux enfants reçoit un message collectif une fois ;
+   un message collectif ou au personnel ne contient aucun champ individuel ; un enseignant
+   n'écrit qu'aux familles de ses classes (`message.envoyer_siennes`) ; annulé, un message
+   quitte les boîtes même lu ; WhatsApp seulement avec accord ; silence de nuit 20 h – 7 h
+   pour les seuls canaux externes (l'heure de Guinée est l'heure UTC).
+3. **[ADAPTATION]** Les lectures : celle du personnel est notée à l'école
+   (`destinataire_message.lu_le`), celle d'une famille au cloud (`lecture_message`, table
+   écrite au cloud qui descend vers l'école) ; une ligne n'est jamais écrite des deux côtés
+   (D39). Les statuts d'envoi externes viendront en P5.
+4. **[HYPOTHÈSE]** Pas de message aux élèves en P4a (la référence n'a aucun public
+   « élèves ») ; plage de silence fixe jusqu'à P5.
+5. **[AMÉLIORATION]** Aperçu avant envoi (destinataires, sans compte, joints dehors, SMS à
+   payer tels quels et sans accents, envoi différé), rien d'écrit ; un message sans
+   destinataire est refusé ; les champs d'un message écrit à la main sont remplis
+   (`{prenom_eleve}`, `{classe}`, `{ecole}`, `{date}`) et un champ qu'on ne sait pas remplir
+   est refusé plutôt que laissé en trou ; nom d'expéditeur SMS de 11 caractères au plus ;
+   canal préféré vérifié (adresse, accord WhatsApp) ; nombre de lectures par message ;
+   nombre de non lus dans chaque boîte ; un enseignant suit ses propres messages.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

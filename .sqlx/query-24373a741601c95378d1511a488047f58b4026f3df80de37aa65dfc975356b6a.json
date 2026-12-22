@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tuteur SET email = $4, whatsapp = $5, canal_prefere = $6,\n                               consentement_whatsapp = $7, refuse_messages_automatiques = $8,\n                               modifie_par = $9, appareil_id = $10\n              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL\n              RETURNING version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "24373a741601c95378d1511a488047f58b4026f3df80de37aa65dfc975356b6a"
+}

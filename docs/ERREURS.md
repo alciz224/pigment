@@ -78,7 +78,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     attendu par un test se lit dans le référentiel, pas dans le nom d'une variable. (E-080)
 53. Un test de concurrence se répète (au moins 5 tours) et sa contre-épreuve se fait
     toujours : un seul tour peut passer sans la course. Une nouvelle permission du portail
-    entre dans la liste `PORTAIL`. (E-081)
+    entre dans la liste `PORTAIL`, et les listes attendues **de chaque rôle** (parent, élève)
+    se mettent à jour avec elle. (E-081, E-083)
 54. Toute contrainte nommée se traduit, même sur une table locale du cloud. Un test qui
     crée un `reqwest::Client` installe d'abord le fournisseur `ring`. (E-082)
 
@@ -626,4 +627,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   `reqwest` sans fournisseur installé (comme le fait `ClientCloud::nouveau`).
 - Corrections : traductions exactes ; `ring` installé en tête du banc d'essai.
 - Parade : règle 54.
+
+### E-083 · 2026-12-22 · Test · Une permission de portail de plus change ce que voit l'élève
+- Symptôme : `ce_que_voit_un_eleve…` échoue : `portail.messages_consulter` en plus.
+- Cause : la permission ajoutée à `PORTAIL` vaut aussi pour le rôle élève (catalogue) ;
+  seul le test du parent avait été mis à jour.
+- Correction : liste attendue de l'élève complétée.
+- Parade : règle 53 étendue.
 

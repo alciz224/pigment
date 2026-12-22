@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE destinataire_message SET lu_le = now(), modifie_par = $2, appareil_id = $3\n                  WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "62865ebdd046c6838edc27b6eacfd160a1d567d186fcc6739bb4e9ca4e0d7e5d"
+}

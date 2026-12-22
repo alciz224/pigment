@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO message (id, ecole_id, annee_scolaire_id, origine, auteur_id, public,\n                              inscription_id, classe_id, niveau_id, cycle_id,\n                              contact_principal_seulement, objet, contenu, canaux_externes,\n                              forme_externe, programme_pour, statut, modifie_par, appareil_id)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $5, $18)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Text",
+        "Text",
+        "TextArray",
+        "Text",
+        "Timestamptz",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a5b108657e84625d29ae8e5992972315a5f3d95c46965e58c37fbfa5baa52a6e"
+}

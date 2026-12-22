@@ -79,7 +79,15 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         FormeRattachement,
         StatutRattachement,
         TypeDemande,
-        StatutReponse
+        StatutReponse,
+        CanalExterne,
+        ModeCanal,
+        Canal,
+        Evenement,
+        PublicMessage,
+        OrigineMessage,
+        FormeExterne,
+        StatutMessage
     );
 }
 
@@ -116,5 +124,28 @@ async fn mode_de_reduction_aligne(pool: PgPool) {
     assert_eq!(
         domaine,
         valeurs_du_check(&pool, "type_reduction.mode").await
+    );
+}
+
+/// Le canal préféré d'un tuteur, les canaux demandés d'un message et l'événement d'un message
+/// ont les valeurs de leurs énumérations.
+#[sqlx::test(migrations = false)]
+async fn canaux_et_evenements_alignes(pool: PgPool) {
+    commun::migrer(&pool, Serveur::Ecole).await;
+    let externes: BTreeSet<String> = CanalExterne::TOUTES
+        .iter()
+        .map(|v| v.as_str().to_owned())
+        .collect();
+    assert_eq!(
+        externes,
+        valeurs_du_check(&pool, "tuteur.canal_prefere").await
+    );
+    let evenements: BTreeSet<String> = Evenement::TOUTES
+        .iter()
+        .map(|v| v.as_str().to_owned())
+        .collect();
+    assert_eq!(
+        evenements,
+        valeurs_du_check(&pool, "message.evenement").await
     );
 }

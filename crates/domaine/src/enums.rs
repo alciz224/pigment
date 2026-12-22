@@ -333,3 +333,63 @@ enumeration!(
         PriseEnCharge => "prise_en_charge", Acceptee => "acceptee", Refusee => "refusee",
     }
 );
+
+enumeration!(
+    /// D125 : les canaux externes. La boîte de réception n'en est pas un : elle sert toujours.
+    CanalExterne, "canal externe", "configuration_canal.canal" {
+        Sms => "sms", Whatsapp => "whatsapp", Email => "email",
+    }
+);
+
+enumeration!(
+    /// D126 : le compte et le crédit de la plateforme, ou le fournisseur propre de l'école.
+    ModeCanal, "mode du canal", "configuration_canal.mode" {
+        Plateforme => "plateforme", CompteEcole => "compte_ecole",
+    }
+);
+
+enumeration!(
+    /// Le canal d'un modèle : la boîte de réception (`portail`) ou un canal externe.
+    Canal, "canal", "modele_message.canal" {
+        Portail => "portail", Sms => "sms", Whatsapp => "whatsapp", Email => "email",
+    }
+);
+
+enumeration!(
+    /// D127 : ce qui peut déclencher un message automatique.
+    Evenement, "événement", "modele_message.evenement" {
+        Absence => "absence", Retard => "retard", DepartAnticipe => "depart_anticipe",
+        SeuilAbsences => "seuil_absences", RecuPaiement => "recu_paiement",
+        EcheanceProche => "echeance_proche", Impaye => "impaye",
+        BulletinDisponible => "bulletin_disponible",
+        ResultatExamenBlanc => "resultat_examen_blanc", SeanceModifiee => "seance_modifiee",
+        Sanction => "sanction", DemandeTraitee => "demande_traitee",
+    }
+);
+
+enumeration!(
+    /// D128 : à qui un message s'adresse.
+    PublicMessage, "public du message", "message.public" {
+        TuteursEleve => "tuteurs_eleve", Classe => "classe", Niveau => "niveau",
+        Cycle => "cycle", Ecole => "ecole", Enseignants => "enseignants",
+        Personnel => "personnel",
+    }
+);
+
+enumeration!(
+    OrigineMessage, "origine du message", "message.origine" {
+        Manuel => "manuel", Automatique => "automatique",
+    }
+);
+
+enumeration!(
+    /// Ce qui part dehors : le texte (`copie`), ou seulement l'avis qu'il existe.
+    FormeExterne, "forme externe", "message.forme_externe" { Copie => "copie", Avis => "avis" }
+);
+
+enumeration!(
+    /// En file jusqu'à ce que plus rien ne parte dehors ; annulé, il quitte les boîtes.
+    StatutMessage, "statut du message", "message.statut" {
+        EnFile => "en_file", Traite => "traite", Annule => "annule",
+    }
+);

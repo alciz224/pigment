@@ -152,11 +152,21 @@ pub const TABLES: &[Table] = &[
     t("confirmation_rattachement", Ecole, Partout),
     t("demande_portail", EcoleAnnee, Partout),
     t("reponse_demande", EcoleAnnee, Partout),
+    // Messages (T6 P4, D-038)
+    t("configuration_canal", Ecole, Partout),
+    t("modele_message", Ecole, Partout),
+    t("message", EcoleAnnee, Partout),
+    t("destinataire_message", EcoleAnnee, Partout),
+    t("lecture_message", EcoleAnnee, Partout),
 ];
 
 /// Tables d'école **écrites au cloud** (D-006, T18 ; D-034 point 4) : elles descendent vers
 /// leur école et ne montent jamais.
-pub const ECRITES_AU_CLOUD: &[&str] = &["confirmation_rattachement", "demande_portail"];
+pub const ECRITES_AU_CLOUD: &[&str] = &[
+    "confirmation_rattachement",
+    "demande_portail",
+    "lecture_message",
+];
 
 /// Vrai si la table est écrite au cloud.
 pub fn ecrite_au_cloud(nom: &str) -> bool {

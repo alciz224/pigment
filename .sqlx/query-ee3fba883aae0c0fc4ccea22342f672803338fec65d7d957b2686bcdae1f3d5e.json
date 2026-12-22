@@ -1,0 +1,126 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id AS tuteur, i.id AS inscription, u.telephone, u.whatsapp, u.email,\n                  u.canal_prefere, u.consentement_whatsapp, u.refuse_messages_automatiques,\n                  (u.utilisateur_id IS NOT NULL) AS \"a_compte!\"\n             FROM inscription i\n             JOIN tutelle t ON t.inscription_id = i.id AND t.deleted_at IS NULL\n             JOIN tuteur u ON u.id = t.tuteur_id AND u.deleted_at IS NULL\n            WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.deleted_at IS NULL\n              AND i.statut = 'inscrit'\n              AND (NOT $3 OR t.contact_principal)\n              AND CASE $4::text WHEN 'tuteurs_eleve' THEN i.id = $5::uuid\n                                WHEN 'classe' THEN i.classe_id = $6::uuid\n                                WHEN 'niveau' THEN i.niveau_id = $7::uuid\n                                WHEN 'cycle' THEN i.cycle_id = $8::uuid\n                                ELSE true END\n            ORDER BY u.nom, u.prenom, u.id, i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tuteur",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inscription",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "telephone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "whatsapp",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "whatsapp"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "canal_prefere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "canal_prefere"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "consentement_whatsapp",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "consentement_whatsapp"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "refuse_messages_automatiques",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "refuse_messages_automatiques"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "a_compte!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "ee3fba883aae0c0fc4ccea22342f672803338fec65d7d957b2686bcdae1f3d5e"
+}

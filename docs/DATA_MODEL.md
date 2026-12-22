@@ -1217,3 +1217,15 @@ traitement d'une demande (statut, réponse).
 - `tentative_connexion` (cloud, locale) : identifiant normalisé, réussie ou non, date ;
   sert la garde des 5 essais en 15 minutes.
 
+### Mise en œuvre de P4a (2026-12-22, D-038)
+- `tuteur` : `email`, `whatsapp`, `canal_prefere` (sms par défaut), `consentement_whatsapp`,
+  `refuse_messages_automatiques`.
+- `configuration_canal` (école) : canal externe, mode, nom d'expéditeur, actif ; un par canal.
+- `modele_message` (école) : nom, événement facultatif, canal, objet, contenu (≤ 2000), actif.
+- `message` (école + année) : origine, événement, auteur, public et sa cible (contrainte
+  `message_cible_coherente`), contacts principaux seulement, objet, contenu, canaux externes,
+  forme externe, `programme_pour`, statut, textes externes, sources, annulation ; figé.
+- `destinataire_message` (école + année) : un seul de tuteur, enseignant, compte ; élève
+  concerné ; adresse figée ; `lu_le` (personnel seulement) ; figé hors lecture.
+- `lecture_message` (école + année, **écrite au cloud**) : lecture d'une famille.
+

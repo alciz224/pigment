@@ -30,7 +30,9 @@ pub const BULLETINS: &str = "portail.bulletins_consulter";
 pub const ABSENCES: &str = "portail.absences_consulter";
 pub const FINANCES: &str = "portail.finances_consulter";
 pub const DEMANDER: &str = "portail.demande_envoyer";
-const PORTAIL: [&str; 5] = [NOTES, BULLETINS, ABSENCES, FINANCES, DEMANDER];
+/// La boîte de réception (T6 P4, D132).
+pub const MESSAGES: &str = "portail.messages_consulter";
+const PORTAIL: [&str; 6] = [NOTES, BULLETINS, ABSENCES, FINANCES, DEMANDER, MESSAGES];
 
 /// Comment la personne voit cette inscription.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
@@ -90,7 +92,7 @@ pub(crate) async fn compte_actif(
 }
 
 /// Les lectures du portail permises dans l'école, selon le lien.
-async fn lectures(
+pub(crate) async fn lectures(
     cx: &mut PgConnection,
     ecole: EcoleId,
     utilisateur: UtilisateurId,

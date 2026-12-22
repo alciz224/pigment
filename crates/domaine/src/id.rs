@@ -78,6 +78,10 @@ identifiant!(
     RattachementId,
     DemandeCodeId,
     DemandePortailId,
+    ConfigurationCanalId,
+    ModeleMessageId,
+    MessageId,
+    DestinataireMessageId,
 );
 
 /// Espace de noms des identifiants de référentiels (UUID v5). Ne jamais le changer :

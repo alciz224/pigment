@@ -1,0 +1,365 @@
+//! Les réglages des messages : canaux de l'école, modèles, coordonnées des tuteurs
+//! (D126, D127, D131, D170).
+
+use domaine::enums::{Canal, CanalExterne, Evenement, ModeCanal};
+use domaine::id::{ConfigurationCanalId, ModeleMessageId, TuteurId};
+use domaine::messages::{Joignable, verifier_expediteur, verifier_modele, verifier_preference};
+use domaine::valeurs::Telephone;
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use crate::acces::droits;
+use crate::contexte::Contexte;
+use crate::transaction::controler_version;
+use crate::{Erreur, rejouer};
+
+pub const PARAMETRER: &str = "communication.parametrer";
+pub const CONSULTER: &str = "communication.consulter";
+
+/// Le réglage d'un canal externe.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ReglageCanal {
+    pub canal: CanalExterne,
+    pub mode: ModeCanal,
+    pub nom_expediteur: Option<String>,
+    pub actif: bool,
+}
+
+/// Règle (ou règle de nouveau) un canal : une ligne par canal et par école.
+pub async fn regler_canal(
+    pool: &PgPool,
+    ctx: &Contexte,
+    r: &ReglageCanal,
+) -> Result<ConfigurationCanalId, Erreur> {
+    let nom = verifier_expediteur(r.canal, r.mode, r.nom_expediteur.as_deref())?;
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(PARAMETRER)?;
+        let id = sqlx::query_scalar!(
+            "INSERT INTO configuration_canal (id, ecole_id, canal, mode, nom_expediteur, actif,
+                                              modifie_par, appareil_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+             ON CONFLICT (ecole_id, canal) WHERE deleted_at IS NULL DO UPDATE
+                SET mode = EXCLUDED.mode, nom_expediteur = EXCLUDED.nom_expediteur,
+                    actif = EXCLUDED.actif, modifie_par = EXCLUDED.modifie_par,
+                    appareil_id = EXCLUDED.appareil_id
+             RETURNING id",
+            Uuid::now_v7(),
+            ctx.ecole_id.0,
+            r.canal.as_str(),
+            r.mode.as_str(),
+            nom,
+            r.actif,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(ConfigurationCanalId(id))
+    })
+    .await
+}
+
+/// Les canaux réglés de l'école.
+pub async fn canaux(pool: &PgPool, ctx: &Contexte) -> Result<Vec<ReglageCanal>, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let d = droits::de(&mut cx, ctx).await?;
+    if d.exiger(CONSULTER).is_err() {
+        d.exiger(PARAMETRER)?;
+    }
+    sqlx::query!(
+        "SELECT canal, mode, nom_expediteur, actif FROM configuration_canal
+          WHERE ecole_id = $1 AND deleted_at IS NULL ORDER BY canal",
+        ctx.ecole_id.0
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|l| {
+        Ok(ReglageCanal {
+            canal: l.canal.parse()?,
+            mode: l.mode.parse()?,
+            nom_expediteur: l.nom_expediteur,
+            actif: l.actif,
+        })
+    })
+    .collect()
+}
+
+/// Les canaux externes allumés de l'école.
+pub(crate) async fn canaux_allumes(
+    cx: &mut sqlx::PgConnection,
+    ctx: &Contexte,
+) -> Result<Vec<CanalExterne>, Erreur> {
+    sqlx::query_scalar!(
+        "SELECT canal FROM configuration_canal
+          WHERE ecole_id = $1 AND actif AND deleted_at IS NULL",
+        ctx.ecole_id.0
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|c| Ok(c.parse()?))
+    .collect()
+}
+
+// --- Modèles ---------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct FicheModele {
+    pub nom: String,
+    /// Vide : un modèle pour les messages écrits à la main.
+    pub evenement: Option<Evenement>,
+    pub canal: Canal,
+    pub objet: Option<String>,
+    pub contenu: String,
+    pub actif: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ModeleVu {
+    pub id: ModeleMessageId,
+    pub version: i64,
+    #[serde(flatten)]
+    pub fiche: FicheModele,
+    /// Ce que le texte coûte en SMS, tel quel et sans accents.
+    pub sms: u32,
+    pub sms_sans_accents: u32,
+}
+
+struct ModeleVerifie {
+    nom: String,
+    objet: Option<String>,
+    contenu: String,
+}
+
+fn verifier(f: &FicheModele) -> Result<ModeleVerifie, Erreur> {
+    let nom = f.nom.trim();
+    if nom.is_empty() {
+        return Err(Erreur::validation("NOM_REQUIS", "Donner un nom au modèle."));
+    }
+    let (objet, contenu) = verifier_modele(f.canal, f.objet.as_deref(), &f.contenu)?;
+    Ok(ModeleVerifie {
+        nom: nom.to_owned(),
+        objet,
+        contenu,
+    })
+}
+
+pub async fn creer_modele(
+    pool: &PgPool,
+    ctx: &Contexte,
+    f: &FicheModele,
+) -> Result<ModeleMessageId, Erreur> {
+    let v = verifier(f)?;
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(PARAMETRER)?;
+        let id = ModeleMessageId(Uuid::now_v7());
+        sqlx::query!(
+            "INSERT INTO modele_message (id, ecole_id, nom, evenement, canal, objet, contenu, actif,
+                                         modifie_par, appareil_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+            id.0,
+            ctx.ecole_id.0,
+            v.nom,
+            f.evenement.map(Evenement::as_str),
+            f.canal.as_str(),
+            v.objet,
+            v.contenu,
+            f.actif,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(id)
+    })
+    .await
+}
+
+/// Renvoie la nouvelle version.
+pub async fn modifier_modele(
+    pool: &PgPool,
+    ctx: &Contexte,
+    modele: ModeleMessageId,
+    version: i64,
+    f: &FicheModele,
+) -> Result<i64, Erreur> {
+    let v = verifier(f)?;
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(PARAMETRER)?;
+        let nouvelle = sqlx::query_scalar!(
+            "UPDATE modele_message SET nom = $4, evenement = $5, canal = $6, objet = $7,
+                                       contenu = $8, actif = $9, modifie_par = $10, appareil_id = $11
+              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL
+              RETURNING version",
+            modele.0,
+            ctx.ecole_id.0,
+            version,
+            v.nom,
+            f.evenement.map(Evenement::as_str),
+            f.canal.as_str(),
+            v.objet,
+            v.contenu,
+            f.actif,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+        let Some(nouvelle) = nouvelle else {
+            return Err(controler_version(
+                &mut tx,
+                "modele_message",
+                "modèle de message",
+                modele.0,
+                ctx.ecole_id,
+                0,
+            )
+            .await
+            .err()
+            .unwrap_or_else(Erreur::modifiee_entre_temps));
+        };
+        tx.commit().await?;
+        Ok(nouvelle)
+    })
+    .await
+}
+
+/// Les modèles de l'école : ceux qui servent à écrire, pour qui écrit ou règle.
+pub async fn modeles(pool: &PgPool, ctx: &Contexte) -> Result<Vec<ModeleVu>, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let d = droits::de(&mut cx, ctx).await?;
+    if ![
+        PARAMETRER,
+        CONSULTER,
+        super::ecriture::ENVOYER,
+        super::ecriture::SIENNES,
+    ]
+    .iter()
+    .any(|p| d.exiger(p).is_ok())
+    {
+        return Err(Erreur::interdit(PARAMETRER));
+    }
+    sqlx::query!(
+        "SELECT id, version, nom, evenement, canal, objet, contenu, actif FROM modele_message
+          WHERE ecole_id = $1 AND deleted_at IS NULL ORDER BY lower(nom), canal",
+        ctx.ecole_id.0
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|l| {
+        Ok(ModeleVu {
+            id: ModeleMessageId(l.id),
+            version: l.version,
+            sms: domaine::messages::nombre_de_sms(&l.contenu),
+            sms_sans_accents: domaine::messages::nombre_de_sms(&domaine::messages::sans_accents(
+                &l.contenu,
+            )),
+            fiche: FicheModele {
+                nom: l.nom,
+                evenement: l.evenement.map(|e| e.parse()).transpose()?,
+                canal: l.canal.parse()?,
+                objet: l.objet,
+                contenu: l.contenu,
+                actif: l.actif,
+            },
+        })
+    })
+    .collect()
+}
+
+// --- Coordonnées des tuteurs ------------------------------------------------------------------
+
+/// Où et comment l'école joint un tuteur (D131).
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+pub struct Coordonnees {
+    pub email: Option<String>,
+    pub whatsapp: Option<String>,
+    pub canal_prefere: Option<CanalExterne>,
+    pub consentement_whatsapp: bool,
+    pub refuse_messages_automatiques: bool,
+}
+
+/// Renvoie la nouvelle version de la fiche du tuteur.
+pub async fn modifier_coordonnees(
+    pool: &PgPool,
+    ctx: &Contexte,
+    tuteur: TuteurId,
+    version: i64,
+    c: &Coordonnees,
+) -> Result<i64, Erreur> {
+    let email = c
+        .email
+        .as_deref()
+        .map(str::trim)
+        .filter(|e| !e.is_empty())
+        .map(str::to_lowercase);
+    if let Some(e) = &email
+        && !(e.contains('@')
+            && e.split_once('@')
+                .is_some_and(|(a, b)| !a.is_empty() && b.contains('.'))
+            && !e.contains(char::is_whitespace))
+    {
+        return Err(Erreur::validation(
+            "EMAIL_INVALIDE",
+            "Une adresse e-mail s'écrit nom@domaine.gn.",
+        ));
+    }
+    let whatsapp = c
+        .whatsapp
+        .as_deref()
+        .map(str::trim)
+        .filter(|w| !w.is_empty())
+        .map(Telephone::nouveau)
+        .transpose()?;
+    let canal = c.canal_prefere.unwrap_or(CanalExterne::Sms);
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
+        let telephone = sqlx::query_scalar!(
+            "SELECT telephone FROM tuteur WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+            tuteur.0,
+            ctx.ecole_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(Erreur::Introuvable { entite: "tuteur" })?;
+        verifier_preference(&Joignable {
+            telephone,
+            whatsapp: whatsapp.as_ref().map(|w| w.as_str().to_owned()),
+            email: email.clone(),
+            canal_prefere: Some(canal),
+            consentement_whatsapp: c.consentement_whatsapp,
+            refuse_messages_automatiques: c.refuse_messages_automatiques,
+        })?;
+        let nouvelle = sqlx::query_scalar!(
+            "UPDATE tuteur SET email = $4, whatsapp = $5, canal_prefere = $6,
+                               consentement_whatsapp = $7, refuse_messages_automatiques = $8,
+                               modifie_par = $9, appareil_id = $10
+              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL
+              RETURNING version",
+            tuteur.0,
+            ctx.ecole_id.0,
+            version,
+            email,
+            whatsapp.as_ref().map(Telephone::as_str),
+            canal.as_str(),
+            c.consentement_whatsapp,
+            c.refuse_messages_automatiques,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(Erreur::modifiee_entre_temps)?;
+        tx.commit().await?;
+        Ok(nouvelle)
+    })
+    .await
+}

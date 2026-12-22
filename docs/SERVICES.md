@@ -1429,3 +1429,27 @@ Avec `Authorization: Bearer <jeton>` : `DELETE /portail/session`, `GET /portail/
 (`{inscription, objet: {type, …}, contenu}`), `DELETE /portail/demandes/{id}`.
 Les erreurs rendent `{code, message}` (D-037 point 8).
 
+### Sous-étape P4a — messages écrits à la main et boîtes de réception (`coeur::messages`, D-038)
+Repris : D125 à D132, D168, D170 (référence `core/communication.py`, `data/communication.py`).
+
+| Service | Permission | Garde-fous | Résultat / erreurs |
+|---|---|---|---|
+| `regler_canal` | `communication.parametrer` | expéditeur SMS requis en mode plateforme, ≤ 11 caractères ; une ligne par canal (`ON CONFLICT`) | id ; `EXPEDITEUR_REQUIS`, `EXPEDITEUR_SMS_INVALIDE` |
+| `canaux` | `communication.consulter` ou `parametrer` | — | réglages |
+| `creer_modele`, `modifier_modele` (version) | `communication.parametrer` | objet pour portail et e-mail ; champs connus ; nom unique par canal | `OBJET_REQUIS`, `CHAMP_INCONNU`, `MODELE_EN_DOUBLE` |
+| `modeles` | qui écrit ou règle | — | modèles, avec le coût en SMS tel quel et sans accents |
+| `modifier_coordonnees` (version) | `eleve.gerer` | e-mail valide, WhatsApp au format, canal préféré joignable | version ; `EMAIL_INVALIDE`, `PREFERENCE_SANS_ADRESSE`, `WHATSAPP_SANS_ACCORD` |
+| `ecrire_message` | `message.envoyer`, ou `message.envoyer_siennes` (familles de ses classes) | cible du public ; année ouverte ; canaux allumés, aucun pour le personnel ; pas de champ individuel en collectif ; champs remplis ; au moins un destinataire | `MessageEcrit` ; `CIBLE_REQUISE`, `CIBLE_INCOHERENTE`, `CANAL_ETEINT`, `CANAL_INUTILE`, `MESSAGE_COLLECTIF_INDIVIDUEL`, `CHAMP_NON_REMPLI`, `AUCUN_DESTINATAIRE`, `PAS_SA_CLASSE`, `PUBLIC_NON_PERMIS` |
+| `apercu_message` | idem | la même préparation, annulée | `MessageEcrit` sans id |
+| `annuler_message` (version) | `message.envoyer`, ou l'auteur | `FOR UPDATE` ; déjà annulé ; année ouverte | version ; `MESSAGE_DEJA_ANNULE`, `PAS_SON_MESSAGE` |
+| `messages_ecrits` | `communication.consulter` (tous), sinon les siens | — | suivi : destinataires, sans compte, lus |
+| `boite_personnel`, `lire_message_personnel` | aucune (sa boîte) | annulé invisible ; année clôturée : rien | boîte (`non_lus`) |
+| `boite_portail`, `lire_message_portail` (cloud) | `portail.messages_consulter` ; tutelle avec accès au portail l'année du message (D75) | message d'un autre : `INTROUVABLE` | boîte ; la lecture descend vers l'école |
+
+Destinataires : familles = tuteurs (tutelles en cours) des élèves inscrits que le public
+désigne, éventuellement les seuls contacts principaux ; adresse figée = celle du premier
+canal externe retenu. Personnel = comptes ayant une affectation en cours hors rôle de
+portail, et enseignants actifs (par leur fiche s'ils n'ont pas de compte). Base : message et
+destinataires figés (`MESSAGE_FIGE`, `DESTINATAIRE_FIGE`), un annulé ne revit pas
+(`MESSAGE_ANNULE`). Routes : `GET /portail/messages`, `POST /portail/messages/{id}/lu`.
+

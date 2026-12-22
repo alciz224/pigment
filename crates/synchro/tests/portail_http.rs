@@ -376,3 +376,156 @@ async fn la_porte_se_ferme_apres_cinq_essais(pool: PgPool) {
     assert_eq!(essayer("622000801", "motdepasse1").await.0, 200);
     b.cloud.fermer().await;
 }
+
+/// La boîte de réception d'un parent au cloud : les messages de l'école y arrivent par la
+/// synchronisation ; lu au cloud, la lecture descend vers l'école ; annulé à l'école, il
+/// quitte la boîte.
+#[sqlx::test(migrations = false)]
+async fn la_boite_de_reception_du_parent(pool: PgPool) {
+    use coeur::messages::ecriture::{
+        NouveauMessage, annuler_message, ecrire_message, messages_ecrits,
+    };
+    use domaine::enums::PublicMessage;
+
+    let b = ouvrir(&pool).await;
+    let bah = b.m.eleves[0];
+    let (_, r) = b
+        .poster(
+            "/portail/compte",
+            json!({"nom": "Bah", "prenom": "Mariama", "identifiant": "622000701",
+                   "mot_de_passe": "motdepasse1"}),
+            None,
+        )
+        .await;
+    let (_, session) = b
+        .poster(
+            "/portail/compte/confirmation",
+            json!({"demande": r["demande"], "code": b.dernier_code(), "identifiant": "622000701",
+                   "mot_de_passe": "motdepasse1"}),
+            None,
+        )
+        .await;
+    let jeton = session["jeton"].as_str().expect("jeton").to_owned();
+    let (_, liaison) = b.lire("/portail/code-liaison", Some(&jeton)).await;
+    let t: Uuid = sqlx::query_scalar("SELECT tuteur_id FROM tutelle WHERE inscription_id = $1")
+        .bind(bah.0)
+        .fetch_one(&pool)
+        .await
+        .expect("tutelle");
+    sync(&pool).await;
+    rattacher_compte(
+        &pool,
+        &b.m.ctx,
+        &DemandeRattachement {
+            fiche: FicheCompte::Tuteur(TuteurId(t)),
+            code: liaison["qr"].as_str().expect("qr").into(),
+            identite_verifiee: true,
+        },
+    )
+    .await
+    .expect("rattacher");
+
+    let ecrire = |public: PublicMessage, contenu: &'static str| NouveauMessage {
+        annee: b.m.annee,
+        public,
+        inscription: (public == PublicMessage::TuteursEleve).then_some(bah),
+        classe: (public == PublicMessage::Classe).then_some(b.m.cm2a),
+        niveau: None,
+        cycle: None,
+        objet: Some("Information".into()),
+        contenu: contenu.into(),
+        canaux_externes: Vec::new(),
+        forme_externe: None,
+        contact_principal_seulement: false,
+    };
+    let individuel = ecrire_message(
+        &pool,
+        &b.m.ctx,
+        &ecrire(
+            PublicMessage::TuteursEleve,
+            "{prenom_eleve} a oublié son cahier.",
+        ),
+    )
+    .await
+    .expect("individuel")
+    .id
+    .expect("id");
+    ecrire_message(
+        &pool,
+        &b.m.ctx,
+        &ecrire(PublicMessage::Classe, "Sortie de la {classe}."),
+    )
+    .await
+    .expect("classe");
+    ecrire_message(
+        &pool,
+        &b.m.ctx,
+        &ecrire(PublicMessage::Personnel, "Réunion."),
+    )
+    .await
+    .expect("personnel");
+    assert_eq!(b.lire("/portail/messages", None).await.0, 401);
+    sync(&pool).await;
+    sync(&pool).await;
+
+    let (s, boite) = b.lire("/portail/messages", Some(&jeton)).await;
+    assert_eq!(s, 200, "{boite}");
+    assert_eq!(boite["non_lus"], 2, "{boite}");
+    let messages = boite["messages"].as_array().expect("messages");
+    assert_eq!(messages.len(), 2, "pas le message du personnel");
+    let perso = messages
+        .iter()
+        .find(|m| m["eleve"].is_string())
+        .expect("le message individuel");
+    assert_eq!(perso["eleve"], "Aïssatou Bah");
+    assert_eq!(perso["contenu"], "Aïssatou a oublié son cahier.");
+    assert_eq!(perso["ecole"], "Groupe scolaire Kaloum");
+    assert!(perso.get("ecole_id").is_none());
+    let id = perso["id"].as_str().expect("id").to_owned();
+    let (s, _) = b
+        .poster(
+            &format!("/portail/messages/{id}/lu"),
+            json!({}),
+            Some(&jeton),
+        )
+        .await;
+    assert_eq!(s, 200);
+    let (s, _) = b
+        .poster(
+            &format!("/portail/messages/{id}/lu"),
+            json!({}),
+            Some(&jeton),
+        )
+        .await;
+    assert_eq!(s, 200, "deux fois : rien ne change");
+    let (s, _) = b
+        .poster(
+            &format!("/portail/messages/{}/lu", Uuid::now_v7()),
+            json!({}),
+            Some(&jeton),
+        )
+        .await;
+    assert_eq!(s, 404);
+    assert_eq!(
+        b.lire("/portail/messages", Some(&jeton)).await.1["non_lus"],
+        1
+    );
+
+    // La lecture descend vers l'école.
+    sync(&pool).await;
+    let suivi = messages_ecrits(&pool, &b.m.ctx, b.m.annee)
+        .await
+        .expect("suivi");
+    let lu = suivi.iter().find(|m| m.id == individuel).expect("suivi");
+    assert_eq!((lu.destinataires, lu.lus), (1, 1));
+
+    // Annulé à l'école : il quitte la boîte du parent, même lu.
+    annuler_message(&pool, &b.m.ctx, individuel, 1)
+        .await
+        .expect("annuler");
+    sync(&pool).await;
+    let (_, boite) = b.lire("/portail/messages", Some(&jeton)).await;
+    assert_eq!(boite["messages"].as_array().map(Vec::len), Some(1));
+    assert_eq!(boite["non_lus"], 1);
+    b.cloud.fermer().await;
+}

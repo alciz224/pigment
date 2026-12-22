@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.lu_le, y.statut AS annee\n                 FROM destinataire_message d\n                 JOIN message m ON m.id = d.message_id\n                 JOIN annee_scolaire y ON y.id = d.annee_scolaire_id\n                 LEFT JOIN enseignant e ON e.id = d.enseignant_id\n                WHERE d.id = $1 AND d.ecole_id = $2 AND d.deleted_at IS NULL\n                  AND m.statut <> 'annule'\n                  AND (d.utilisateur_id = $3 OR e.utilisateur_id = $3)\n                FOR UPDATE OF d",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "lu_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "destinataire_message",
+            "name": "lu_le"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "statut"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "05964cf112b781530530a56cc0d00bb85ecbc1cf06bddde29a8e51db82ed9a77"
+}

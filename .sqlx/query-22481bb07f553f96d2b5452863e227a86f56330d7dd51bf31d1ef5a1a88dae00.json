@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO configuration_canal (id, ecole_id, canal, mode, nom_expediteur, actif,\n                                              modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n             ON CONFLICT (ecole_id, canal) WHERE deleted_at IS NULL DO UPDATE\n                SET mode = EXCLUDED.mode, nom_expediteur = EXCLUDED.nom_expediteur,\n                    actif = EXCLUDED.actif, modifie_par = EXCLUDED.modifie_par,\n                    appareil_id = EXCLUDED.appareil_id\n             RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "configuration_canal",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "22481bb07f553f96d2b5452863e227a86f56330d7dd51bf31d1ef5a1a88dae00"
+}

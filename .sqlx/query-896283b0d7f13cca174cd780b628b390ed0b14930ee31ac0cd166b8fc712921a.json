@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT a.utilisateur_id AS \"u!\"\n             FROM affectation a JOIN utilisateur u ON u.id = a.utilisateur_id\n             LEFT JOIN role r ON r.id = a.role_id\n            WHERE a.ecole_id = $1 AND a.actif AND a.deleted_at IS NULL\n              AND a.date_debut <= current_date AND (a.date_fin IS NULL OR a.date_fin > current_date)\n              AND u.actif AND u.deleted_at IS NULL\n              AND (a.fonction_id IS NOT NULL OR r.portail NOT IN ('parent', 'eleve', 'plateforme'))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "u!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "affectation",
+            "name": "utilisateur_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "896283b0d7f13cca174cd780b628b390ed0b14930ee31ac0cd166b8fc712921a"
+}

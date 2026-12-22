@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM niveau n JOIN ecole_cycle c ON c.cycle_id = n.cycle_id\n                                   WHERE n.id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL) AS \"existe!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "existe!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1455234919a51040daf43b286a17ccdd4273ad5c09388ee7df73af535e9b8f48"
+}

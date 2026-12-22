@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE modele_message SET nom = $4, evenement = $5, canal = $6, objet = $7,\n                                       contenu = $8, actif = $9, modifie_par = $10, appareil_id = $11\n              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL\n              RETURNING version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "635569f364ea8508614f1989984e50c1bd31fbd6e1181d1df221b653d410ceff"
+}

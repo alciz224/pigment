@@ -13,6 +13,7 @@ pub mod evaluation;
 pub mod finances;
 pub mod id;
 pub mod import;
+pub mod messages;
 pub mod portail;
 pub mod repartition;
 pub mod scolarite;
