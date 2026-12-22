@@ -1,0 +1,257 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.code, t.date_emission, t.motif, t.statut, t.inscription_id,\n                  o.nom AS ecole_nom, a.code AS annee, n.code AS niveau, s.code AS \"serie?\",\n                  i.redoublant, y.transmettre_absences_transfert,\n                  e.id AS eleve_id, e.matricule_national, e.nom, e.prenom, e.sexe,\n                  e.date_naissance, e.lieu_naissance, e.nom_pere, e.nom_mere\n             FROM transfert t\n             JOIN ecole o ON o.id = t.ecole_id\n             JOIN inscription i ON i.id = t.inscription_id\n             JOIN annee_scolaire y ON y.id = t.annee_scolaire_id\n             JOIN annee a ON a.id = y.annee_id\n             JOIN niveau n ON n.id = i.niveau_id\n             LEFT JOIN serie s ON s.id = i.serie_id\n             JOIN eleve e ON e.id = i.eleve_id\n            WHERE t.id = $1 AND t.ecole_id = $2 AND t.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_emission",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "date_emission"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "motif",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "motif"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "ecole_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "niveau",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "serie?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "redoublant",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "redoublant"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "transmettre_absences_transfert",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "transmettre_absences_transfert"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "matricule_national",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "matricule_national"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "date_naissance",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "date_naissance"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "lieu_naissance",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "lieu_naissance"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "nom_pere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_pere"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "nom_mere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_mere"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "6fe151e60521afd7363cb0a57a9336e3cdadaeb5d576e59ad084faf78b782a30"
+}

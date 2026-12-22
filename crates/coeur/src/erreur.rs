@@ -1657,6 +1657,103 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CODE_LIAISON_EN_DOUBLE",
         "Ce code de liaison existe déjà ; en produire un autre.",
     ),
+    // --- Transferts entre écoles, T7 TR1 (D26, D33, D-044)
+    exact(
+        "transfert_motif_court",
+        Validation,
+        "TEXTE_TROP_LONG",
+        "Le motif du transfert tient en 500 caractères.",
+    ),
+    exact(
+        "transfert_destination_courte",
+        Validation,
+        "TEXTE_TROP_LONG",
+        "Le nom de l'école d'accueil tient en 200 caractères.",
+    ),
+    exact(
+        "transfert_annulation_coherente",
+        Integrite,
+        "INTEGRITE",
+        "Un exeat annulé porte son motif, son auteur et sa date ; un exeat émis n'en a pas.",
+    ),
+    exact(
+        "transfert_code_unique",
+        Conflit,
+        "CODE_TRANSFERT_EXISTANT",
+        "Ce code d'exeat existe déjà.",
+    ),
+    exact(
+        "transfert_inscription_unique",
+        Conflit,
+        "EXEAT_DEJA_EMIS",
+        "Un exeat est déjà émis pour cette inscription.",
+    ),
+    exact(
+        "TRANSFERT_FIGE",
+        Metier,
+        "TRANSFERT_FIGE",
+        "Un exeat émis ne change plus : on l'annule, puis on en émet un autre.",
+    ),
+    exact(
+        "TRANSFERT_ANNULE",
+        Metier,
+        "TRANSFERT_ANNULE",
+        "Cet exeat est annulé : il ne change plus.",
+    ),
+    exact(
+        "EXEAT_SANS_DEPART",
+        Metier,
+        "EXEAT_SANS_DEPART",
+        "Un exeat accompagne le départ de l'élève, à la même date.",
+    ),
+    exact(
+        "EXEAT_EMIS",
+        Metier,
+        "EXEAT_EMIS",
+        "Un exeat est émis pour cet élève : il faut l'annuler avant de changer son départ.",
+    ),
+    exact(
+        "transfert_recu_autre_ecole",
+        Validation,
+        "TRANSFERT_MEME_ECOLE",
+        "Ce dossier vient de cette école : un changement de classe ne passe pas par un transfert.",
+    ),
+    exact(
+        "transfert_recu_unique",
+        Conflit,
+        "TRANSFERT_DEJA_RECU",
+        "Ce dossier de transfert a déjà été reçu.",
+    ),
+    exact(
+        "transfert_recu_inscription_unique",
+        Integrite,
+        "INTEGRITE",
+        "Une inscription ne reçoit qu'un dossier de transfert.",
+    ),
+    exact(
+        "transfert_recu_id_inscription_unique",
+        Integrite,
+        "INTEGRITE",
+        "Le dossier reçu et son inscription vont ensemble.",
+    ),
+    exact(
+        "note_recue_valeur_coherente",
+        Validation,
+        "DOSSIER_INVALIDE",
+        "Une note reçue a une valeur si elle est notée, aucune sinon.",
+    ),
+    exact(
+        "note_recue_valeur_bareme",
+        Validation,
+        "DOSSIER_INVALIDE",
+        "Une note reçue dépasse son barème.",
+    ),
+    exact(
+        "RECU_FIGE",
+        Metier,
+        "RECU_FIGE",
+        "Ce qui a été reçu d'une autre école ne se modifie pas.",
+    ),
     // --- Discipline, T7 D2 (D118 à D122, D-043)
     exact(
         "annee_scolaire_conduite_coherente",

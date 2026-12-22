@@ -622,7 +622,7 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
 | Note de conduite (D118) | T7 | Colonne vide, hors moyenne |
 | Blocage de la délivrance pour impayé (D68) | T5 | Bulletin toujours délivrable |
 | Examens blancs, résultats nationaux (D110, D111) | T7 | `compte_dans_moyenne` déjà là ; décision « en attente » tranchée à la main |
-| Transfert entre écoles (notes reçues d'ailleurs) | T7 | Chaîne d'inscriptions de l'école seulement |
+| Transfert entre écoles (notes reçues d'ailleurs) | T7 | Fait en TR1 (D-045) : `note_recue` |
 | Impression PDF | Plus tard | Le moteur fournit les données |
 
 ### Découpage proposé
@@ -1273,3 +1273,12 @@ pour la ligne `conduite` (une au plus par bulletin). Fonctions `jours_exclusion`
 Synchronisation : notes de conduite pour la direction pédagogique, qui saisit la conduite et
 l'enseignant de l'élève ; seuils avec la discipline ; rien des années archivées sans la
 permission des archives.
+
+### Mise en œuvre de T7 TR1 (2026-12-22, D-044, D-045)
+Migration `commun/20261230090000_transferts.sql` : `transfert` (l'exeat, à l'origine ; code
+unique jamais rendu ; un seul émis par inscription ; déclencheurs `transfert_controle` : figé,
+émis seulement avec le départ à sa date ; `inscription_exeat` : pas de retour tant qu'il est
+émis) ; à l'accueil `transfert_recu` (le dossier en jsonb, sans clé vers l'origine, qui n'est
+pas sur ce serveur), `note_recue` et `absence_recue` (figées, déclencheur `recu_fige`).
+`compteurs_absences` compte aussi les absences reçues. Synchronisation : exeats et dossiers
+reçus avec la scolarité, notes reçues avec les résultats, absences reçues avec l'assiduité.

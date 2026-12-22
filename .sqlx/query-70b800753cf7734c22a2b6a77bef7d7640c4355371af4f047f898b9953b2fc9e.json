@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, code, ecole_origine_nom, date_emission, dossier FROM transfert_recu\n          WHERE inscription_id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transfert_recu",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert_recu",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "ecole_origine_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert_recu",
+            "name": "ecole_origine_nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date_emission",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "transfert_recu",
+            "name": "date_emission"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "dossier",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "transfert_recu",
+            "name": "dossier"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "70b800753cf7734c22a2b6a77bef7d7640c4355371af4f047f898b9953b2fc9e"
+}

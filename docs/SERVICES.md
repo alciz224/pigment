@@ -1596,3 +1596,20 @@ discipline d'une année archivée exigent `discipline.archives_consulter` ; le p
 tirage ne la montrent plus. Bulletin : `note_conduite`, `jours_exclusion`, `sanctions` (si
 affichées), ligne `conduite`. Notes : « absent justifié » appuyé sur une exclusion en mode
 `exclue`. Message automatique `sanction` (champs `date`, `motif` = type de sanction).
+
+## Tranche T7 — transferts entre écoles, TR1 (D26, D33, D-044, D-045)
+
+Module `coeur::scolarite::transferts`. Permission : `transfert.gerer` (directeur, secrétaire).
+
+| Service | Règles et refus |
+|---|---|
+| `emettre_transfert({inscription, date?, motif?, destination?})` → `Exeat{id, code, date_emission}` | comme un départ (`INSCRIPTION_CLOSE`, dates de l'année) ; l'inscription passe à `transfere` à la date ; code unique, numéroté sous verrou de l'école ; textes ≤ 500 et 200 |
+| `annuler_transfert(id, version, motif)` | motif (`MOTIF_REQUIS`), année ouverte, déjà annulé (`TRANSFERT_ANNULE`), version (`MODIFIEE_ENTRE_TEMPS`) ; l'élève revient (`inscrit`), homonymes recalculés |
+| `recevoir_transfert({annee, dossier, niveau?, serie?, date_entree?})` → `Recu` | format (`DOSSIER_FORMAT_INCONNU`), autre école (`TRANSFERT_MEME_ECOLE`), même année nationale (`ANNEE_DIFFERENTE`), une fois (`TRANSFERT_DEJA_RECU`), entrée ≥ exeat (`ENTREE_AVANT_EXEAT`), notes dans leur barème (`DOSSIER_INVALIDE`) ; fiche reprise avec son identifiant, matricule d'ici, inscription sans classe ; notes et absences reçues à part |
+
+Lectures : `transferts(annee)` (les exeats) ; `dossier_de_transfert(id)` (le dossier à
+remettre, refusé s'il est annulé) ; `recu_de(inscription)` (le dossier reçu, pour le
+parcours ; `transfert.gerer` ou `eleve.gerer`). Moyennes (D33) : les notes reçues comptent
+avec celles de la chaîne. Compteurs d'absences du bulletin : les absences reçues aussi.
+Routes du bureau : `/bureau/scolarite/{emettre_transfert, annuler_transfert, transferts,
+dossier_de_transfert, recevoir_transfert, transfert_recu}`.

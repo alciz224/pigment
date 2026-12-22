@@ -495,6 +495,13 @@ enumeration!(
 );
 
 enumeration!(
+    /// D26 : un exeat émis, ou annulé par l'école d'origine. « Reçu » vient avec TR2.
+    StatutTransfert, "statut d'exeat", "transfert.statut" {
+        Emis => "emis", Annule => "annule",
+    }
+);
+
+enumeration!(
     /// D119 : un seuil compte les incidents de la période en cours, ou de toute l'année.
     PorteeSeuil, "portée du seuil", "seuil_alerte_discipline.portee" {
         Periode => "periode", Annee => "annee",

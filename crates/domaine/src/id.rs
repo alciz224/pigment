@@ -89,6 +89,8 @@ identifiant!(
     ImplicationId,
     ConseilDisciplineId,
     SanctionId,
+    TransfertId,
+    TransfertRecuId,
 );
 
 /// Espace de noms des identifiants de référentiels (UUID v5). Ne jamais le changer :

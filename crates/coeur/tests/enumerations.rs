@@ -46,6 +46,7 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         RoleImplication,
         MoyenInformation,
         StatutSanction,
+        StatutTransfert,
         PorteeSeuil,
         EvaluationPendantExclusion,
         StatutJuridique,

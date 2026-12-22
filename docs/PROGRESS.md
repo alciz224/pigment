@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2) ; emploi du temps (M9), examens (M11) et transferts entre écoles restent  |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2), transferts TR1 faits ; transferts TR2, emploi du temps (M9) et examens (M11) restent  |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -473,6 +473,14 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   `coeur::discipline::{conduite, seuils}` ; calcul des résultats et bulletins complétés.
 - 8 tests PostgreSQL + 1 test du tirage + 2 tests de domaine.
 
+## Fait (T7 TR1, transferts entre écoles) — compilé et testé le 2026-12-22
+- D-044 validée ; D-045 **à valider** : exeat (code unique, annulation), dossier de transfert
+  (fiche, notes, bulletins, absences ; jamais tuteurs, argent, discipline), réception même
+  hors ligne sans doublon, notes et absences reçues comptées à l'accueil, 6 routes du bureau.
+- Migration `commun/20261230090000_transferts.sql` ; `coeur::scolarite::transferts`.
+- 3 tests PostgreSQL à deux bases (origine et accueil), concurrence comprise.
+
 ## Prochaine tâche
-**Phase 8** (finalisation du moteur) après validation de D-043, puis phase 9 (préparation
-de l'interface).
+**T7 TR2** (réception par code via le cloud, accusé de réception, contrôle du dossier, entre
+deux années, élèves partis sans exeat) après validation de D-045 ; puis examens (M11),
+emploi du temps (M9), phase 8.

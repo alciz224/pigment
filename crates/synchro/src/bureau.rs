@@ -584,6 +584,22 @@ bureau! {
     "/bureau/scolarite/quitter" => quitter {
         inscription: InscriptionId, motif: StatutInscription, date_sortie: Option<Date>,
     } |p, c, d| sc::eleves::quitter(&p, &c, d.inscription, d.motif, d.date_sortie);
+    // Transferts entre écoles (T7 TR1, D-044)
+    "/bureau/scolarite/emettre_transfert" => emettre_transfert {
+        demande: sc::transferts::DemandeExeat,
+    } |p, c, d| sc::transferts::emettre_transfert(&p, &c, &d.demande);
+    "/bureau/scolarite/annuler_transfert" => annuler_transfert {
+        transfert: TransfertId, version: i64, motif: String,
+    } |p, c, d| sc::transferts::annuler_transfert(&p, &c, d.transfert, d.version, &d.motif);
+    "/bureau/scolarite/transferts" => transferts { annee: AnneeScolaireId }
+        |p, c, d| sc::transferts::transferts(&p, &c, d.annee);
+    "/bureau/scolarite/dossier_de_transfert" => dossier_de_transfert { transfert: TransfertId }
+        |p, c, d| sc::transferts::dossier_de_transfert(&p, &c, d.transfert);
+    "/bureau/scolarite/recevoir_transfert" => recevoir_transfert {
+        demande: sc::transferts::DemandeReception,
+    } |p, c, d| sc::transferts::recevoir_transfert(&p, &c, &d.demande);
+    "/bureau/scolarite/transfert_recu" => transfert_recu { inscription: InscriptionId }
+        |p, c, d| sc::transferts::recu_de(&p, &c, d.inscription);
     "/bureau/scolarite/changer_de_classe" => changer_de_classe {
         inscription: InscriptionId, classe: ClasseId, date: Option<Date>,
     } |p, c, d| sc::changement::changer_de_classe(

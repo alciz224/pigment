@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, p.libelle FROM bulletin b\n           JOIN calendrier_periode cp ON cp.id = b.calendrier_periode_id\n           JOIN periode p ON p.id = cp.periode_id\n          WHERE b.inscription_id IN (SELECT inscriptions_de_la_chaine($1))\n            AND b.statut = 'valide' AND b.deleted_at IS NULL\n          ORDER BY cp.date_debut",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bulletin",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "115908e8702af29f2a797a815108f91b3879794cb52b8186c2dbeb7410e75f46"
+}

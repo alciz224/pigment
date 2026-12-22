@@ -1,0 +1,113 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id AS periode, p.libelle AS periode_libelle, m.id AS matiere,\n                  m.libelle AS matiere_libelle, x.type_evaluation_id AS \"type_evaluation_id!\",\n                  x.date AS \"date!\", x.libelle AS \"libelle?\",\n                  (x.note_sur * 100)::int8 AS \"note_sur!\", x.statut AS \"statut!\",\n                  (x.valeur * 100)::int8 AS \"valeur?\", x.compte_dans_moyenne AS \"compte_dans_moyenne!\"\n             FROM (SELECT cp.periode_id, pr.matiere_id, e.type_evaluation_id, e.date, e.libelle,\n                          e.note_sur, n.statut, n.valeur, e.compte_dans_moyenne\n                     FROM note n\n                     JOIN evaluation e ON e.id = n.evaluation_id AND e.deleted_at IS NULL\n                     JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id\n                     JOIN attribution at ON at.id = e.attribution_id\n                     JOIN programme pr ON pr.id = at.programme_id\n                    WHERE n.inscription_id IN (SELECT inscriptions_de_la_chaine($1))\n                      AND n.deleted_at IS NULL AND n.statut <> 'non_saisie'\n                   UNION ALL\n                   SELECT r.periode_id, r.matiere_id, r.type_evaluation_id, r.date, r.libelle,\n                          r.note_sur, r.statut, r.valeur, r.compte_dans_moyenne\n                     FROM note_recue r\n                    WHERE r.inscription_id IN (SELECT inscriptions_de_la_chaine($1))\n                      AND r.deleted_at IS NULL) x\n             JOIN periode p ON p.id = x.periode_id\n             JOIN matiere m ON m.id = x.matiere_id\n            ORDER BY x.date, m.code, x.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "periode",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "periode_libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "matiere",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "matiere_libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "type_evaluation_id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "date!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "libelle?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "note_sur!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "statut!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "valeur?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "compte_dans_moyenne!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "55630a3e878cd3f67c1d338afe7edc55b378ce5b0bebd4f14f8750f867d57e04"
+}

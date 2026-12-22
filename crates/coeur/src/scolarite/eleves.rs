@@ -38,12 +38,12 @@ pub struct EtatCivil {
 
 /// L'état civil vérifié, prêt à écrire.
 pub(crate) struct EtatCivilVerifie {
-    nom: Texte,
-    prenom: Texte,
-    nom_recherche: String,
-    lieu_naissance: Option<String>,
-    nom_pere: Option<String>,
-    nom_mere: Option<String>,
+    pub(crate) nom: Texte,
+    pub(crate) prenom: Texte,
+    pub(crate) nom_recherche: String,
+    pub(crate) lieu_naissance: Option<String>,
+    pub(crate) nom_pere: Option<String>,
+    pub(crate) nom_mere: Option<String>,
     avertissement: Option<Avertissement>,
 }
 
@@ -112,6 +112,10 @@ async fn exiger_eleve_de_l_ecole(
 pub enum EleveAInscrire {
     Nouveau(EtatCivil),
     Connu(EleveId),
+    /// Reçu d'une autre école par son dossier de transfert : la fiche est déjà là, l'école
+    /// ne la connaît pas encore (D26). Jamais lu d'une demande.
+    #[serde(skip)]
+    Recu(EleveId),
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -148,7 +152,7 @@ pub async fn inscrire(
 ) -> Result<Inscrit, Erreur> {
     let nouveau = match &d.eleve {
         EleveAInscrire::Nouveau(e) => Some(verifier(e)?),
-        EleveAInscrire::Connu(_) => None,
+        EleveAInscrire::Connu(_) | EleveAInscrire::Recu(_) => None,
     };
     rejouer!(async {
         let mut tx = pool.begin().await?;
@@ -218,8 +222,10 @@ pub(crate) async fn inscrire_dans(
                 .extend(avertir_si_doublon(&mut *tx, ctx, &fiche, &v.nom_recherche).await?);
             id
         }
-        (EleveAInscrire::Connu(id), _) => {
-            exiger_eleve_de_l_ecole(&mut *tx, ctx, *id).await?;
+        (EleveAInscrire::Connu(id) | EleveAInscrire::Recu(id), _) => {
+            if matches!(d.eleve, EleveAInscrire::Connu(_)) {
+                exiger_eleve_de_l_ecole(&mut *tx, ctx, *id).await?;
+            }
             let deja = sqlx::query_scalar!(
                 r#"SELECT EXISTS (SELECT 1 FROM inscription
                                    WHERE ecole_id = $1 AND eleve_id = $2 AND annee_id = $3
@@ -486,6 +492,22 @@ pub(crate) async fn quitter_dans(
     motif: StatutInscription,
     date_sortie: Option<Date>,
 ) -> Result<i64, Erreur> {
+    partir_dans(tx, ctx, inscription, motif, date_sortie, None, None)
+        .await
+        .map(|(v, _)| v)
+}
+
+/// Le départ ; un transfert vers une autre école emporte son exeat (D26, D-044 point 1),
+/// avec son motif et l'école d'accueil si on les connaît.
+pub(crate) async fn partir_dans(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+    motif: StatutInscription,
+    date_sortie: Option<Date>,
+    motif_exeat: Option<&str>,
+    destination: Option<&str>,
+) -> Result<(i64, Option<super::transferts::Exeat>), Erreur> {
     let i = inscription_et_classe_verrouillees(&mut *tx, ctx, inscription).await?;
     let annee = annee_ouverte(&mut *tx, ctx, i.annee_scolaire_id).await?;
     let sortie = peut_partir(Depart {
@@ -510,7 +532,23 @@ pub(crate) async fn quitter_dans(
     if let Some(c) = i.classe_id {
         recalculer_suffixes(&mut *tx, ctx, c).await?;
     }
-    Ok(nouvelle)
+    let exeat = if motif == StatutInscription::Transfere {
+        Some(
+            super::transferts::creer_exeat(
+                &mut *tx,
+                ctx,
+                inscription,
+                i.annee_scolaire_id,
+                sortie,
+                motif_exeat,
+                destination,
+            )
+            .await?,
+        )
+    } else {
+        None
+    };
+    Ok((nouvelle, exeat))
 }
 
 /// Une exclusion définitive annulée : l'élève revient (T7, **[HYPOTHÈSE]**).

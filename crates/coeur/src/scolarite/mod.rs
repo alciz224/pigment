@@ -15,6 +15,7 @@ pub mod import;
 pub mod lecture;
 pub mod reinscription;
 pub mod repartition;
+pub mod transferts;
 pub mod tuteurs;
 
 use std::borrow::Cow;

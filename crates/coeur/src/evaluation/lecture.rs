@@ -228,8 +228,10 @@ pub struct ResultatsDeClasse {
 /// Le calcul complet d'une classe pour une période, sur les élèves inscrits dans la classe
 /// aujourd'hui, ou présents dans la classe le jour `presents_le` (le bulletin : la fin de la
 /// période).
-/// Les notes sont celles de **toute la chaîne d'inscriptions** de l'année (D33), rattachées
-/// par matière et par période nationale ; coefficients et poids sont ceux de la classe.
+/// Les notes sont celles de **toute la chaîne d'inscriptions** de l'année (D33), et celles
+/// reçues d'une autre école avec un transfert (D-044), rattachées par matière et par période
+/// nationale ; coefficients et poids sont ceux de la classe. Une matière qu'ici n'enseigne
+/// pas, ou un type sans pondération ici, ne compte pas **[HYPOTHÈSE]**.
 pub(crate) async fn resultats_de_la_classe(
     cx: &mut PgConnection,
     ctx: &Contexte,
@@ -332,16 +334,24 @@ pub(crate) async fn resultats_de_la_classe(
                  FROM chaine c JOIN inscription i ON i.id = c.id
                 WHERE i.inscription_origine_id IS NOT NULL
            )
-           SELECT c.racine AS "racine!", n.statut, (n.valeur * 100)::int8 AS "valeur?",
-                  (e.note_sur * 100)::int8 AS "note_sur!", e.type_evaluation_id,
-                  e.compte_dans_moyenne, p.matiere_id
+           SELECT c.racine AS "racine!", n.statut AS "statut!", (n.valeur * 100)::int8 AS "valeur?",
+                  (e.note_sur * 100)::int8 AS "note_sur!", e.type_evaluation_id AS "type_evaluation_id!",
+                  e.compte_dans_moyenne AS "compte_dans_moyenne!", p.matiere_id AS "matiere_id!"
              FROM chaine c
              JOIN note n ON n.inscription_id = c.id AND n.deleted_at IS NULL
              JOIN evaluation e ON e.id = n.evaluation_id AND e.deleted_at IS NULL
              JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id
              JOIN attribution a ON a.id = e.attribution_id
              JOIN programme p ON p.id = a.programme_id
-            WHERE cp.periode_id = $2"#,
+            WHERE cp.periode_id = $2
+           UNION ALL
+           -- D33, D-044 : les notes reçues d'une autre école, rangées par matière et par type
+           -- d'évaluation, avec les coefficients et pondérations d'ici.
+           SELECT c.racine, r.statut, (r.valeur * 100)::int8, (r.note_sur * 100)::int8,
+                  r.type_evaluation_id, r.compte_dans_moyenne, r.matiere_id
+             FROM chaine c
+             JOIN note_recue r ON r.inscription_id = c.id AND r.deleted_at IS NULL
+            WHERE r.periode_id = $2"#,
         &ids,
         c.periode_id
     )

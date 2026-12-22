@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH RECURSIVE chaine (racine, id) AS (\n               SELECT id, id FROM inscription WHERE id = ANY($1)\n               UNION ALL\n               SELECT c.racine, i.inscription_origine_id\n                 FROM chaine c JOIN inscription i ON i.id = c.id\n                WHERE i.inscription_origine_id IS NOT NULL\n           )\n           SELECT c.racine AS \"racine!\", n.statut AS \"statut!\", (n.valeur * 100)::int8 AS \"valeur?\",\n                  (e.note_sur * 100)::int8 AS \"note_sur!\", e.type_evaluation_id AS \"type_evaluation_id!\",\n                  e.compte_dans_moyenne AS \"compte_dans_moyenne!\", p.matiere_id AS \"matiere_id!\"\n             FROM chaine c\n             JOIN note n ON n.inscription_id = c.id AND n.deleted_at IS NULL\n             JOIN evaluation e ON e.id = n.evaluation_id AND e.deleted_at IS NULL\n             JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id\n             JOIN attribution a ON a.id = e.attribution_id\n             JOIN programme p ON p.id = a.programme_id\n            WHERE cp.periode_id = $2\n           UNION ALL\n           -- D33, D-044 : les notes reçues d'une autre école, rangées par matière et par type\n           -- d'évaluation, avec les coefficients et pondérations d'ici.\n           SELECT c.racine, r.statut, (r.valeur * 100)::int8, (r.note_sur * 100)::int8,\n                  r.type_evaluation_id, r.compte_dans_moyenne, r.matiere_id\n             FROM chaine c\n             JOIN note_recue r ON r.inscription_id = c.id AND r.deleted_at IS NULL\n            WHERE r.periode_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "racine!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "statut!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "valeur?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "note_sur!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "type_evaluation_id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "compte_dans_moyenne!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "matiere_id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "498d5f84a43e284577a937916cb0322c1a2298348216e8eb7bc316679a2a867e"
+}

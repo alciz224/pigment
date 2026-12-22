@@ -794,7 +794,7 @@ Reprend D118, D119, D120 (bulletin), D121, D122 de scolaire-guinee.
    sur le portail est annoncée une fois ; le texte dit le type et la date, jamais le motif
    écrit ni l'incident **[HYPOTHÈSE]** ; annulée, le message se retire.
 
-## D-044 · 2026-12-22 · À VALIDER — modèle des transferts entre écoles (T7, D17, D21, D25, D26, D33)
+## D-044 · 2026-12-22 · VALIDÉE (porteur du projet, 2026-12-22) — modèle des transferts entre écoles (T7, D17, D21, D25, D26, D33)
 Aujourd'hui, un départ « transféré » ferme l'inscription, et l'école d'accueil crée une
 nouvelle fiche : un doublon, que le cloud devra fusionner. Le modèle proposé :
 1. **Exeat** (`transfert`, école d'origine + année, `transfert.gerer`) : émis par l'école
@@ -837,6 +837,29 @@ nouvelle fiche : un doublon, que le cloud devra fusionner. Le modèle proposé :
 
 Découpage : **TR1** exeat, dossier, réception avec dossier, notes reçues dans les moyennes ;
 **TR2** code seul par le cloud, accusé, contrôle, entre deux années, partis sans exeat.
+
+## D-045 · 2026-12-22 · À VALIDER — transferts, première partie (TR1, mise en œuvre de D-044)
+1. **Code de l'exeat** : `TR-<8 derniers caractères de l'identifiant de l'école>-<année>-<numéro>`
+   (ex. `TR-3FA2C1D9-2026-0001`), unique sur la plateforme, jamais rendu même annulé
+   **[HYPOTHÈSE]** ; la fin de l'identifiant, car son début est l'heure de création de
+   l'école, le même pour deux écoles installées le même jour.
+2. **École d'accueil** sur l'exeat : un nom libre, facultatif ; l'origine ne connaît pas les
+   autres écoles **[ADAPTATION]** de `ecole_destination_id`.
+3. **Départ « transféré »** (`quitter`) : il émet l'exeat lui-même (sans motif). Un changement
+   de classe n'en émet pas (D21).
+4. **Annuler** : motif exigé ; l'élève revient dans sa classe ; refusé si l'année est close.
+   La base refuse qu'un élève revienne tant que son exeat est émis.
+5. **Dossier** : les notes saisies de la chaîne (une note jamais saisie ne part pas
+   **[HYPOTHÈSE]**), celles reçues d'une école précédente, les bulletins valides avec leurs
+   appréciations (déjà remises à la famille), les absences si l'école les transmet (défaut
+   oui). Pas de note de conduite ni de dispense **[HYPOTHÈSE]** ; les dispenses viendront avec
+   TR2 si besoin.
+6. **Réception** : `transfert.gerer` ; même année nationale (`ANNEE_DIFFERENTE` sinon) ; entrée
+   le jour de l'exeat au plus tôt (défaut : ce jour-là) ; même niveau et série que l'origine
+   par défaut ; une fiche déjà connue ici n'est pas réécrite **[HYPOTHÈSE]** ; l'élève n'est
+   pas placé dans une classe : il lui faut d'abord son contact principal, saisi ici (D25).
+7. **Ce qui est reçu ne se modifie pas** (base) ; il compte dans les moyennes (avec les
+   coefficients et pondérations d'ici) et dans les compteurs d'absences du bulletin.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

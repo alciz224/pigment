@@ -1,0 +1,851 @@
+//! Transferts entre écoles, première partie (T7 TR1, D-044 ; référence section 8, D26, D33).
+//!
+//! - L'école d'origine **émet l'exeat** (seule à modifier ses inscriptions) et produit le
+//!   **dossier de transfert** : la fiche de l'élève, ses notes, ses bulletins et, si l'école
+//!   le veut, ses absences de l'année. Jamais ses tuteurs, son argent ni sa discipline.
+//! - L'école d'accueil **reçoit le dossier**, même hors ligne : l'élève garde sa fiche (pas
+//!   de doublon), et ce qui vient de l'origine est gardé tel quel, à part (`note_recue`,
+//!   `absence_recue`), puis compte dans ses moyennes et ses compteurs.
+
+use domaine::annee::Centiemes;
+use domaine::enums::{
+    DemiJournee, Sexe, StatutInscription, StatutNote, StatutTransfert, TypeAbsence,
+};
+use domaine::id::{AnneeScolaireId, EleveId, InscriptionId, TransfertId, TransfertRecuId};
+use sqlx::{PgConnection, PgPool};
+use time::Date;
+use uuid::Uuid;
+
+use super::eleves::{
+    DemandeInscription, EleveAInscrire, EtatCivil, inscrire_dans, partir_dans, verifier,
+};
+use super::{inscription_et_classe_verrouillees, recalculer_suffixes};
+use crate::Erreur;
+use crate::acces::droits;
+use crate::annee::annee_ouverte;
+use crate::contexte::Contexte;
+use crate::rejouer;
+
+/// Permission des transferts (par défaut : directeur, secrétaire).
+pub const TRANSFERT: &str = "transfert.gerer";
+
+/// Version du format du dossier : un dossier d'un autre format est refusé, pas deviné.
+pub const FORMAT_DOSSIER: u32 = 1;
+
+/// Un exeat émis.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Exeat {
+    pub id: TransfertId,
+    /// Imprimé sur l'exeat ; l'école d'accueil peut le saisir (TR2).
+    pub code: String,
+    pub date_emission: Date,
+}
+
+fn texte_facultatif(t: Option<&str>) -> Option<&str> {
+    t.map(str::trim).filter(|t| !t.is_empty())
+}
+
+/// Crée l'exeat d'une inscription qui vient de partir en transfert, dans la transaction du
+/// départ. Le code : `TR-<école>-<année>-<numéro>`, le numéro compté sur tous les exeats
+/// de l'école (jamais rendu, même annulé), sous un verrou qui sérialise deux émissions.
+pub(crate) async fn creer_exeat(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+    annee: Uuid,
+    date: Date,
+    motif: Option<&str>,
+    destination: Option<&str>,
+) -> Result<Exeat, Erreur> {
+    sqlx::query_scalar!(
+        r#"SELECT 1 AS "verrou!" FROM pg_advisory_xact_lock(hashtext('exeat:' || $1::uuid::text))"#,
+        ctx.ecole_id.0
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    let r = sqlx::query!(
+        r#"SELECT (SELECT count(*) FROM transfert WHERE ecole_id = $1) AS "deja!", a.code
+             FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id WHERE s.id = $2"#,
+        ctx.ecole_id.0,
+        annee
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    // La fin de l'identifiant de l'école : son début est l'heure de sa création (UUID v7),
+    // le même pour deux écoles installées le même jour.
+    let ecole = ctx.ecole_id.0.simple().to_string().to_uppercase();
+    let prefixe = &ecole[ecole.len() - 8..];
+    let annee_code: String = r.code.chars().take(4).collect();
+    let code = format!("TR-{prefixe}-{annee_code}-{:04}", r.deja + 1);
+    let id = TransfertId::nouveau();
+    sqlx::query!(
+        "INSERT INTO transfert (id, ecole_id, annee_scolaire_id, inscription_id, code,
+                                date_emission, motif, destination, modifie_par, appareil_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+        id.0,
+        ctx.ecole_id.0,
+        annee,
+        inscription.0,
+        code,
+        date,
+        texte_facultatif(motif),
+        texte_facultatif(destination),
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .execute(&mut *cx)
+    .await?;
+    Ok(Exeat {
+        id,
+        code,
+        date_emission: date,
+    })
+}
+
+// --- Émettre, annuler -----------------------------------------------------------------
+
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct DemandeExeat {
+    pub inscription: InscriptionId,
+    /// Aujourd'hui si absente ; c'est aussi la date de sortie de l'inscription.
+    pub date: Option<Date>,
+    pub motif: Option<String>,
+    /// L'école d'accueil, si on la connaît (un nom).
+    pub destination: Option<String>,
+}
+
+/// D26 : l'école d'origine émet l'exeat ; l'inscription passe à « transféré » à sa date.
+pub async fn emettre_transfert(
+    pool: &PgPool,
+    ctx: &Contexte,
+    d: &DemandeExeat,
+) -> Result<Exeat, Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(TRANSFERT)?;
+        let (_, exeat) = partir_dans(
+            &mut tx,
+            ctx,
+            d.inscription,
+            StatutInscription::Transfere,
+            d.date,
+            d.motif.as_deref(),
+            d.destination.as_deref(),
+        )
+        .await?;
+        let exeat = exeat.ok_or_else(|| {
+            Erreur::technique(std::io::Error::other("départ en transfert sans exeat"))
+        })?;
+        tx.commit().await?;
+        Ok(exeat)
+    })
+    .await
+}
+
+/// D26 : tant que l'élève n'est pas reçu ailleurs, l'école d'origine annule l'exeat ;
+/// l'élève revient (inscription en cours, sans date de sortie). Renvoie la nouvelle version
+/// de l'exeat.
+pub async fn annuler_transfert(
+    pool: &PgPool,
+    ctx: &Contexte,
+    id: TransfertId,
+    version: i64,
+    motif: &str,
+) -> Result<i64, Erreur> {
+    let motif = motif.trim();
+    if motif.is_empty() {
+        return Err(Erreur::validation(
+            "MOTIF_REQUIS",
+            "Dire pourquoi l'exeat est annulé.",
+        ));
+    }
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(TRANSFERT)?;
+        let lu = sqlx::query!(
+            "SELECT inscription_id, annee_scolaire_id FROM transfert
+              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+            id.0,
+            ctx.ecole_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(Erreur::Introuvable { entite: "exeat" })?;
+        annee_ouverte(&mut tx, ctx, lu.annee_scolaire_id).await?;
+        // La classe, puis l'inscription, puis l'exeat : l'ordre de tous les départs.
+        let i = inscription_et_classe_verrouillees(&mut tx, ctx, InscriptionId(lu.inscription_id))
+            .await?;
+        let statut = sqlx::query_scalar!(
+            "SELECT statut FROM transfert WHERE id = $1 FOR UPDATE",
+            id.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if statut == StatutTransfert::Annule.as_str() {
+            return Err(Erreur::metier(
+                "TRANSFERT_ANNULE",
+                "Cet exeat est déjà annulé.",
+            ));
+        }
+        let nouvelle = sqlx::query_scalar!(
+            "UPDATE transfert SET statut = 'annule', motif_annulation = $3, annule_par = $4,
+                                  annule_le = now(), modifie_par = $4, appareil_id = $5
+              WHERE id = $1 AND version = $2 RETURNING version",
+            id.0,
+            version,
+            motif,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(Erreur::modifiee_entre_temps)?;
+        sqlx::query!(
+            "UPDATE inscription SET statut = 'inscrit', date_sortie = NULL, modifie_par = $2,
+                                    appareil_id = $3
+              WHERE id = $1 AND statut = 'transfere'",
+            lu.inscription_id,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?;
+        if let Some(c) = i.classe_id {
+            recalculer_suffixes(&mut tx, ctx, c).await?;
+        }
+        tx.commit().await?;
+        Ok(nouvelle)
+    })
+    .await
+}
+
+/// Un exeat de l'école, pour la liste.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ExeatVue {
+    pub id: TransfertId,
+    pub version: i64,
+    pub code: String,
+    pub inscription: InscriptionId,
+    pub nom: String,
+    pub prenom: String,
+    pub date_emission: Date,
+    pub motif: Option<String>,
+    pub destination: Option<String>,
+    pub statut: StatutTransfert,
+    pub motif_annulation: Option<String>,
+}
+
+/// Les exeats de l'année, les plus récents d'abord.
+pub async fn transferts(
+    pool: &PgPool,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+) -> Result<Vec<ExeatVue>, Erreur> {
+    let mut cx = pool.acquire().await?;
+    droits::de(&mut cx, ctx).await?.exiger(TRANSFERT)?;
+    sqlx::query!(
+        "SELECT t.id, t.version, t.code, t.inscription_id, e.nom, e.prenom, t.date_emission,
+                t.motif, t.destination, t.statut, t.motif_annulation
+           FROM transfert t
+           JOIN inscription i ON i.id = t.inscription_id
+           JOIN eleve e ON e.id = i.eleve_id
+          WHERE t.ecole_id = $1 AND t.annee_scolaire_id = $2 AND t.deleted_at IS NULL
+          ORDER BY t.date_emission DESC, t.code DESC",
+        ctx.ecole_id.0,
+        annee.0
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|t| {
+        Ok(ExeatVue {
+            id: t.id.into(),
+            version: t.version,
+            code: t.code,
+            inscription: t.inscription_id.into(),
+            nom: t.nom,
+            prenom: t.prenom,
+            date_emission: t.date_emission,
+            motif: t.motif,
+            destination: t.destination,
+            statut: t.statut.parse()?,
+            motif_annulation: t.motif_annulation,
+        })
+    })
+    .collect()
+}
+
+// --- Le dossier de transfert ----------------------------------------------------------
+
+/// La fiche de l'élève, sans le matricule de l'école (jamais repris ailleurs, D86).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FicheTransferee {
+    pub id: EleveId,
+    pub matricule_national: Option<String>,
+    pub nom: String,
+    pub prenom: String,
+    pub sexe: Sexe,
+    pub date_naissance: Option<Date>,
+    pub lieu_naissance: Option<String>,
+    pub nom_pere: Option<String>,
+    pub nom_mere: Option<String>,
+}
+
+/// Une note de l'année : rangée par matière, type et période nationale, avec son barème.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NoteTransferee {
+    pub periode: Uuid,
+    pub periode_libelle: String,
+    pub matiere: Uuid,
+    pub matiere_libelle: String,
+    pub type_evaluation: Uuid,
+    pub date: Date,
+    pub libelle: Option<String>,
+    pub note_sur: Centiemes,
+    pub statut: StatutNote,
+    pub valeur: Option<Centiemes>,
+    pub compte_dans_moyenne: bool,
+}
+
+/// Une absence de l'année (si l'école d'origine les transmet).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AbsenceTransferee {
+    pub date: Date,
+    pub demi_journee: DemiJournee,
+    pub type_absence: TypeAbsence,
+    pub justifiee: bool,
+}
+
+/// Une ligne d'un bulletin délivré par l'école d'origine.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LigneTransferee {
+    pub matiere: String,
+    pub coefficient: Option<Centiemes>,
+    pub moyenne: Option<Centiemes>,
+    pub rang: Option<i32>,
+    pub appreciation: Option<String>,
+}
+
+/// Un bulletin délivré par l'école d'origine, recopié pour le parcours de l'élève.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BulletinTransfere {
+    pub periode_libelle: String,
+    pub base_notation: Centiemes,
+    pub moyenne_generale: Option<Centiemes>,
+    pub rang: Option<i32>,
+    pub effectif_classe: i32,
+    pub mention: Option<String>,
+    pub appreciation: Option<String>,
+    pub absences_justifiees: i32,
+    pub absences_non_justifiees: i32,
+    pub lignes: Vec<LigneTransferee>,
+}
+
+/// Le dossier de transfert : ce que l'école d'origine remet, en fichier ou par le cloud.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DossierTransfert {
+    pub format: u32,
+    pub transfert: TransfertId,
+    pub code: String,
+    pub date_emission: Date,
+    pub motif: Option<String>,
+    pub ecole_origine: Uuid,
+    pub ecole_origine_nom: String,
+    /// Code de l'année nationale, ex. « 2026-2027 ».
+    pub annee: String,
+    pub inscription_origine: InscriptionId,
+    /// Code du niveau et de la série à l'origine : l'accueil les propose par défaut.
+    pub niveau: String,
+    pub serie: Option<String>,
+    pub redoublant: bool,
+    pub eleve: FicheTransferee,
+    pub notes: Vec<NoteTransferee>,
+    /// Vide (`None`) : l'école d'origine ne transmet pas les absences.
+    pub absences: Option<Vec<AbsenceTransferee>>,
+    pub bulletins: Vec<BulletinTransfere>,
+}
+
+/// D26 : le dossier d'un exeat émis, à remettre à l'école d'accueil.
+pub async fn dossier_de_transfert(
+    pool: &PgPool,
+    ctx: &Contexte,
+    id: TransfertId,
+) -> Result<DossierTransfert, Erreur> {
+    let mut cx = pool.acquire().await?;
+    droits::de(&mut cx, ctx).await?.exiger(TRANSFERT)?;
+    dossier_dans(&mut cx, ctx, id).await
+}
+
+pub(crate) async fn dossier_dans(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    id: TransfertId,
+) -> Result<DossierTransfert, Erreur> {
+    let t = sqlx::query!(
+        r#"SELECT t.code, t.date_emission, t.motif, t.statut, t.inscription_id,
+                  o.nom AS ecole_nom, a.code AS annee, n.code AS niveau, s.code AS "serie?",
+                  i.redoublant, y.transmettre_absences_transfert,
+                  e.id AS eleve_id, e.matricule_national, e.nom, e.prenom, e.sexe,
+                  e.date_naissance, e.lieu_naissance, e.nom_pere, e.nom_mere
+             FROM transfert t
+             JOIN ecole o ON o.id = t.ecole_id
+             JOIN inscription i ON i.id = t.inscription_id
+             JOIN annee_scolaire y ON y.id = t.annee_scolaire_id
+             JOIN annee a ON a.id = y.annee_id
+             JOIN niveau n ON n.id = i.niveau_id
+             LEFT JOIN serie s ON s.id = i.serie_id
+             JOIN eleve e ON e.id = i.eleve_id
+            WHERE t.id = $1 AND t.ecole_id = $2 AND t.deleted_at IS NULL"#,
+        id.0,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or(Erreur::Introuvable { entite: "exeat" })?;
+    if t.statut == StatutTransfert::Annule.as_str() {
+        return Err(Erreur::metier(
+            "TRANSFERT_ANNULE",
+            "Cet exeat est annulé : il n'a plus de dossier.",
+        ));
+    }
+    // Les notes de toute la chaîne d'inscriptions de l'année (D33), et celles qu'elle avait
+    // elle-même reçues d'une école précédente. Une note jamais saisie ne part pas.
+    let notes = sqlx::query!(
+        r#"SELECT p.id AS periode, p.libelle AS periode_libelle, m.id AS matiere,
+                  m.libelle AS matiere_libelle, x.type_evaluation_id AS "type_evaluation_id!",
+                  x.date AS "date!", x.libelle AS "libelle?",
+                  (x.note_sur * 100)::int8 AS "note_sur!", x.statut AS "statut!",
+                  (x.valeur * 100)::int8 AS "valeur?", x.compte_dans_moyenne AS "compte_dans_moyenne!"
+             FROM (SELECT cp.periode_id, pr.matiere_id, e.type_evaluation_id, e.date, e.libelle,
+                          e.note_sur, n.statut, n.valeur, e.compte_dans_moyenne
+                     FROM note n
+                     JOIN evaluation e ON e.id = n.evaluation_id AND e.deleted_at IS NULL
+                     JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id
+                     JOIN attribution at ON at.id = e.attribution_id
+                     JOIN programme pr ON pr.id = at.programme_id
+                    WHERE n.inscription_id IN (SELECT inscriptions_de_la_chaine($1))
+                      AND n.deleted_at IS NULL AND n.statut <> 'non_saisie'
+                   UNION ALL
+                   SELECT r.periode_id, r.matiere_id, r.type_evaluation_id, r.date, r.libelle,
+                          r.note_sur, r.statut, r.valeur, r.compte_dans_moyenne
+                     FROM note_recue r
+                    WHERE r.inscription_id IN (SELECT inscriptions_de_la_chaine($1))
+                      AND r.deleted_at IS NULL) x
+             JOIN periode p ON p.id = x.periode_id
+             JOIN matiere m ON m.id = x.matiere_id
+            ORDER BY x.date, m.code, x.libelle"#,
+        t.inscription_id
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|n| {
+        Ok(NoteTransferee {
+            periode: n.periode,
+            periode_libelle: n.periode_libelle,
+            matiere: n.matiere,
+            matiere_libelle: n.matiere_libelle,
+            type_evaluation: n.type_evaluation_id,
+            date: n.date,
+            libelle: n.libelle,
+            note_sur: Centiemes::depuis_centiemes(n.note_sur),
+            statut: n.statut.parse()?,
+            valeur: n.valeur.map(Centiemes::depuis_centiemes),
+            compte_dans_moyenne: n.compte_dans_moyenne,
+        })
+    })
+    .collect::<Result<Vec<_>, Erreur>>()?;
+    let absences = if t.transmettre_absences_transfert {
+        Some(
+            sqlx::query!(
+                r#"SELECT x.date AS "date!", x.demi_journee AS "demi_journee!",
+                          x.type AS "type_absence!", x.justifiee AS "justifiee!"
+                     FROM (SELECT a.date, a.demi_journee, a.type, a.statut = 'justifiee' AS justifiee
+                             FROM absence a
+                            WHERE a.inscription_id IN (SELECT inscriptions_de_la_chaine($1))
+                              AND a.deleted_at IS NULL
+                              AND pas_de_cours(a.classe_id, a.date, a.demi_journee) IS NULL
+                           UNION ALL
+                           SELECT r.date, r.demi_journee, r.type, r.justifiee
+                             FROM absence_recue r
+                            WHERE r.inscription_id IN (SELECT inscriptions_de_la_chaine($1))
+                              AND r.deleted_at IS NULL) x
+                    ORDER BY 1, 2, 3"#,
+                t.inscription_id
+            )
+            .fetch_all(&mut *cx)
+            .await?
+            .into_iter()
+            .map(|a| {
+                Ok(AbsenceTransferee {
+                    date: a.date,
+                    demi_journee: a.demi_journee.parse()?,
+                    type_absence: a.type_absence.parse()?,
+                    justifiee: a.justifiee,
+                })
+            })
+            .collect::<Result<Vec<_>, Erreur>>()?,
+        )
+    } else {
+        None
+    };
+    // Les bulletins délivrés (valides) de la chaîne.
+    let mut bulletins = Vec::new();
+    for b in sqlx::query!(
+        "SELECT b.id, p.libelle FROM bulletin b
+           JOIN calendrier_periode cp ON cp.id = b.calendrier_periode_id
+           JOIN periode p ON p.id = cp.periode_id
+          WHERE b.inscription_id IN (SELECT inscriptions_de_la_chaine($1))
+            AND b.statut = 'valide' AND b.deleted_at IS NULL
+          ORDER BY cp.date_debut",
+        t.inscription_id
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    {
+        for v in
+            crate::evaluation::bulletins::charger(&mut *cx, ctx.ecole_id, Some(b.id), None).await?
+        {
+            bulletins.push(BulletinTransfere {
+                periode_libelle: b.libelle.clone(),
+                base_notation: v.base_notation,
+                moyenne_generale: v.moyenne_generale,
+                rang: v.rang,
+                effectif_classe: v.effectif_classe,
+                mention: v.mention,
+                appreciation: v.appreciation,
+                absences_justifiees: v.absences_justifiees,
+                absences_non_justifiees: v.absences_non_justifiees,
+                lignes: v
+                    .lignes
+                    .into_iter()
+                    .map(|l| LigneTransferee {
+                        matiere: l.matiere,
+                        coefficient: l.coefficient,
+                        moyenne: l.moyenne,
+                        rang: l.rang,
+                        appreciation: l.appreciation,
+                    })
+                    .collect(),
+            });
+        }
+    }
+    Ok(DossierTransfert {
+        format: FORMAT_DOSSIER,
+        transfert: id,
+        code: t.code,
+        date_emission: t.date_emission,
+        motif: t.motif,
+        ecole_origine: ctx.ecole_id.0,
+        ecole_origine_nom: t.ecole_nom,
+        annee: t.annee,
+        inscription_origine: t.inscription_id.into(),
+        niveau: t.niveau,
+        serie: t.serie,
+        redoublant: t.redoublant,
+        eleve: FicheTransferee {
+            id: t.eleve_id.into(),
+            matricule_national: t.matricule_national,
+            nom: t.nom,
+            prenom: t.prenom,
+            sexe: t.sexe.parse()?,
+            date_naissance: t.date_naissance,
+            lieu_naissance: t.lieu_naissance,
+            nom_pere: t.nom_pere,
+            nom_mere: t.nom_mere,
+        },
+        notes,
+        absences,
+        bulletins,
+    })
+}
+
+// --- Recevoir -------------------------------------------------------------------------
+
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct DemandeReception {
+    pub annee: AnneeScolaireId,
+    pub dossier: DossierTransfert,
+    /// Le niveau et la série du dossier si absents.
+    pub niveau: Option<String>,
+    pub serie: Option<String>,
+    /// La date de l'exeat (ou le début de l'année) si absente ; jamais avant l'exeat.
+    pub date_entree: Option<Date>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Recu {
+    pub transfert_recu: TransfertRecuId,
+    pub inscription: InscriptionId,
+    pub eleve: EleveId,
+    /// Le matricule de l'élève dans cette école (jamais celui de l'origine).
+    pub matricule: String,
+    /// La fiche existait déjà ici (élève déjà passé par l'école) : elle n'est pas réécrite.
+    pub fiche_connue: bool,
+    pub notes: usize,
+    pub absences: usize,
+    pub bulletins: usize,
+}
+
+/// D26 : l'école d'accueil reçoit le dossier, même hors ligne. L'élève garde sa fiche ; ses
+/// tuteurs se saisissent ici (D25) ; notes et absences de l'origine sont gardées à part.
+pub async fn recevoir_transfert(
+    pool: &PgPool,
+    ctx: &Contexte,
+    d: &DemandeReception,
+) -> Result<Recu, Erreur> {
+    let dossier = &d.dossier;
+    if dossier.format != FORMAT_DOSSIER {
+        return Err(Erreur::validation(
+            "DOSSIER_FORMAT_INCONNU",
+            format!(
+                "Ce dossier est au format {} ; ce serveur lit le format {FORMAT_DOSSIER}.",
+                dossier.format
+            ),
+        ));
+    }
+    if dossier.ecole_origine == ctx.ecole_id.0 {
+        return Err(Erreur::validation(
+            "TRANSFERT_MEME_ECOLE",
+            "Ce dossier vient de cette école : un changement de classe ne passe pas par un transfert.",
+        ));
+    }
+    let f = &dossier.eleve;
+    let fiche = verifier(&EtatCivil {
+        nom: f.nom.clone(),
+        prenom: f.prenom.clone(),
+        sexe: f.sexe,
+        date_naissance: f.date_naissance,
+        lieu_naissance: f.lieu_naissance.clone(),
+        nom_pere: f.nom_pere.clone(),
+        nom_mere: f.nom_mere.clone(),
+    })?;
+    let contenu = serde_json::to_value(dossier).map_err(Erreur::technique)?;
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(TRANSFERT)?;
+        let annee = annee_ouverte(&mut tx, ctx, d.annee.0).await?;
+        let code_annee = sqlx::query_scalar!(
+            "SELECT a.code FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id WHERE s.id = $1",
+            d.annee.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if code_annee != dossier.annee {
+            return Err(Erreur::metier(
+                "ANNEE_DIFFERENTE",
+                format!(
+                    "Ce dossier est de l'année {} : il se reçoit dans cette année-là.",
+                    dossier.annee
+                ),
+            ));
+        }
+        let deja = sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM transfert_recu
+                               WHERE transfert_id = $1 AND deleted_at IS NULL) AS "existe!""#,
+            dossier.transfert.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if deja {
+            return Err(Erreur::Conflit {
+                code: "TRANSFERT_DEJA_RECU",
+                message: "Ce dossier de transfert a déjà été reçu.".into(),
+            });
+        }
+        let entree = d
+            .date_entree
+            .unwrap_or_else(|| dossier.date_emission.max(annee.debut));
+        if entree < dossier.date_emission {
+            return Err(Erreur::validation(
+                "ENTREE_AVANT_EXEAT",
+                "L'élève entre ici le jour de son exeat ou après.",
+            ));
+        }
+
+        // La fiche : celle d'ici si l'élève est déjà connu (ou la fiche gardée d'une fusion),
+        // sinon celle du dossier, avec le même identifiant (D17, pas de doublon).
+        let ici = sqlx::query_scalar!(
+            "SELECT fusionnee_dans_id FROM eleve WHERE id = $1 AND deleted_at IS NULL FOR SHARE",
+            f.id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+        let fiche_connue = ici.is_some();
+        let eleve =
+            match ici {
+                Some(fusion) => EleveId(fusion.unwrap_or(f.id.0)),
+                None => {
+                    sqlx::query!(
+                    "INSERT INTO eleve (id, matricule_national, nom, prenom, nom_recherche, sexe,
+                                        date_naissance, lieu_naissance, nom_pere, nom_mere,
+                                        modifie_par, appareil_id)
+                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+                    f.id.0,
+                    f.matricule_national.as_deref().map(str::trim).filter(|m| !m.is_empty()),
+                    fiche.nom.as_str(),
+                    fiche.prenom.as_str(),
+                    fiche.nom_recherche,
+                    f.sexe.as_str(),
+                    f.date_naissance,
+                    fiche.lieu_naissance,
+                    fiche.nom_pere,
+                    fiche.nom_mere,
+                    ctx.utilisateur_id.0,
+                    ctx.appareil_id.0
+                )
+                    .execute(&mut *tx)
+                    .await?;
+                    f.id
+                }
+            };
+        let inscrit = inscrire_dans(
+            &mut tx,
+            ctx,
+            &DemandeInscription {
+                annee: d.annee,
+                eleve: EleveAInscrire::Recu(eleve),
+                niveau: d.niveau.clone().unwrap_or_else(|| dossier.niveau.clone()),
+                serie: d.serie.clone().or_else(|| dossier.serie.clone()),
+                date_entree: Some(entree),
+                redoublant: dossier.redoublant,
+            },
+            None,
+        )
+        .await?;
+
+        let recu = TransfertRecuId::nouveau();
+        sqlx::query!(
+            "INSERT INTO transfert_recu (id, ecole_id, annee_scolaire_id, inscription_id,
+                                         transfert_id, code, ecole_origine_id, ecole_origine_nom,
+                                         date_emission, inscription_origine_id, dossier, recu_par,
+                                         modifie_par, appareil_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12, $13)",
+            recu.0,
+            ctx.ecole_id.0,
+            d.annee.0,
+            inscrit.inscription.0,
+            dossier.transfert.0,
+            dossier.code.trim(),
+            dossier.ecole_origine,
+            dossier.ecole_origine_nom.trim(),
+            dossier.date_emission,
+            dossier.inscription_origine.0,
+            contenu,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?;
+        for n in &dossier.notes {
+            sqlx::query!(
+                "INSERT INTO note_recue (id, ecole_id, annee_scolaire_id, transfert_recu_id,
+                                         inscription_id, periode_id, matiere_id,
+                                         type_evaluation_id, date, libelle, note_sur, statut,
+                                         valeur, compte_dans_moyenne, modifie_par, appareil_id)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::int8 / 100.0, $12,
+                         $13::int8 / 100.0, $14, $15, $16)",
+                Uuid::now_v7(),
+                ctx.ecole_id.0,
+                d.annee.0,
+                recu.0,
+                inscrit.inscription.0,
+                n.periode,
+                n.matiere,
+                n.type_evaluation,
+                n.date,
+                n.libelle.as_deref(),
+                n.note_sur.en_centiemes(),
+                n.statut.as_str(),
+                n.valeur.map(Centiemes::en_centiemes),
+                n.compte_dans_moyenne,
+                ctx.utilisateur_id.0,
+                ctx.appareil_id.0
+            )
+            .execute(&mut *tx)
+            .await?;
+        }
+        let absences = dossier.absences.as_deref().unwrap_or_default();
+        for a in absences {
+            sqlx::query!(
+                "INSERT INTO absence_recue (id, ecole_id, annee_scolaire_id, transfert_recu_id,
+                                            inscription_id, date, demi_journee, type, justifiee,
+                                            modifie_par, appareil_id)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+                Uuid::now_v7(),
+                ctx.ecole_id.0,
+                d.annee.0,
+                recu.0,
+                inscrit.inscription.0,
+                a.date,
+                a.demi_journee.as_str(),
+                a.type_absence.as_str(),
+                a.justifiee,
+                ctx.utilisateur_id.0,
+                ctx.appareil_id.0
+            )
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(Recu {
+            transfert_recu: recu,
+            inscription: inscrit.inscription,
+            eleve,
+            matricule: inscrit.matricule,
+            fiche_connue,
+            notes: dossier.notes.len(),
+            absences: absences.len(),
+            bulletins: dossier.bulletins.len(),
+        })
+    })
+    .await
+}
+
+/// Ce qu'une inscription a reçu de l'école d'origine : le dossier tel quel (notes, absences,
+/// bulletins délivrés), pour le parcours de l'élève.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct TransfertRecuVue {
+    pub id: TransfertRecuId,
+    pub code: String,
+    pub ecole_origine_nom: String,
+    pub date_emission: Date,
+    pub dossier: DossierTransfert,
+}
+
+/// Le dossier reçu par une inscription, s'il y en a un.
+pub async fn recu_de(
+    pool: &PgPool,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+) -> Result<Option<TransfertRecuVue>, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let d = droits::de(&mut cx, ctx).await?;
+    if d.exiger(TRANSFERT).is_err() {
+        d.exiger("eleve.gerer")?;
+    }
+    sqlx::query!(
+        "SELECT id, code, ecole_origine_nom, date_emission, dossier FROM transfert_recu
+          WHERE inscription_id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+        inscription.0,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .map(|r| {
+        Ok(TransfertRecuVue {
+            id: r.id.into(),
+            code: r.code,
+            ecole_origine_nom: r.ecole_origine_nom,
+            date_emission: r.date_emission,
+            dossier: serde_json::from_value(r.dossier).map_err(Erreur::technique)?,
+        })
+    })
+    .transpose()
+}
