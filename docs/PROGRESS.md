@@ -468,7 +468,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   conduite (titulaire ou surveillance, figée, ligne « Conduite » si comptée), jours
   d'exclusion et sanctions sur le bulletin, « absent justifié » pendant une exclusion,
   seuils d'alerte, archivage après l'année suivante, message automatique « sanction »,
-  9 routes du bureau.
+  8 routes du bureau.
 - Migration `commun/20261229090000_discipline_suite.sql` ;
   `coeur::discipline::{conduite, seuils}` ; calcul des résultats et bulletins complétés.
 - 8 tests PostgreSQL + 1 test du tirage + 2 tests de domaine.
