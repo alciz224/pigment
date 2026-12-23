@@ -12,3 +12,4 @@ cargo test
 # D-053 : installation, refus sans droit, sauvegarde et restauration, de bout en bout.
 cargo build -q -p serveur-ecole
 ./scripts/essai-exploitation.sh target/debug/serveur-ecole
+./scripts/windows/essai-windows.sh target/debug/serveur-ecole

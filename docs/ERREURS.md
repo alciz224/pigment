@@ -117,6 +117,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 66. Shell : pas d'apostrophe dans le message de `${VAR:?message}` (bash la prend pour un
     guillemet ouvert) ; une requête SQL sur plusieurs lignes se lit par `read -r -d '' v <<'SQL'`.
     Un script d'exploitation s'essaie de bout en bout (`bash -n` ne suffit pas). (E-094)
+67. Un test qui lit la configuration utilise des noms de variables propres au test : une
+    vraie variable d'environnement (`DATABASE_URL` de la machine) l'emporte sur le fichier. (E-095)
 
 ## Journal
 
@@ -772,3 +774,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Aussi : une base restaurée par l'administrateur aurait appartenu à l'administrateur ; elle
   est créée au nom du rôle de l'application et restaurée sous son nom (vu par l'essai).
 - Parade : règle 66.
+
+### E-095 · 2026-12-23 · Configuration par fichier (école sous Windows)
+- Symptôme : le test de `Configuration::lire` lisait l'adresse de la base de développement.
+- Cause : le test employait `DATABASE_URL`, présente dans l'environnement de la machine, qui
+  l'emporte (voulu) sur le fichier.
+- Aussi : l'essai Windows prenait le dossier de `pg_dump` (un aiguillage de Debian) pour celui
+  de PostgreSQL ; le disque plein après la construction pour Windows (dossier `target` à vider).
+- Parade : règle 67.

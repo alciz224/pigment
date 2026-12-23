@@ -1126,14 +1126,27 @@ jour, M9c la génération automatique.
    étrangère à un déclencheur, même règle et même message.
 
 ## D-053 · 2026-12-23 · À VALIDER — phase 8, F2 : exploitation
-1. **Machine du serveur [HYPOTHÈSE]** : un PC sous Linux (Ubuntu 24.04 ou Debian 12), allumé
-   pendant les heures de cours, sur le réseau de l'école (Wi-Fi ou câble) ; PostgreSQL 16 de
-   la distribution. Un serveur sous Windows n'est pas prévu dans cette phase (à rouvrir si les
-   écoles n'ont que des PC Windows : PostgreSQL et le binaire Rust y tournent aussi).
-2. **Installation** : `scripts/installer.sh ecole|cloud <binaire>`, relançable sans rien
-   écraser : PostgreSQL, rôle `pigment` au mot de passe tiré au hasard et son droit de mode
-   réplique, base, configuration `/etc/pigment/<serveur>.env` (lisible par root seul), service
-   systemd (redémarre seul ; migrations appliquées au démarrage) et minuteur de sauvegarde.
+1. **Machine du serveur** — révisée après la réponse du porteur (2026-12-23 : « C'est
+   windows ») : le serveur de l'école est un **PC sous Windows 10 ou 11** (64 bits), avec
+   PostgreSQL 16 (installateur officiel). Le cloud reste sous Linux.
+   - `serveur-ecole.exe` se construit depuis Linux (`scripts/windows/construire.sh`, cible
+     `x86_64-pc-windows-gnu`) ; il ne dépend que de bibliothèques livrées avec Windows.
+   - Pas de service Windows : une **tâche planifiée** (au démarrage du PC, sans session ouverte,
+     compte SYSTEM) lance `lancer.ps1`, qui relance le serveur s'il s'arrête (PostgreSQL pas
+     encore prêt au démarrage, panne). Un vrai service Windows demanderait une dépendance de
+     plus (crate `windows-service`) ou un outil tiers (NSSM) pour le même résultat.
+   - Le serveur lit sa configuration dans un fichier (`--config`), son journal va dans un
+     fichier (`JOURNAL_FICHIER`) : une tâche planifiée n'a ni environnement ni écran.
+   - L'installateur ouvre le pare-feu sur le **réseau privé** seulement (le Wi-Fi de l'école doit
+     être déclaré « privé » dans Windows) et coupe la mise en veille sur secteur
+     **[HYPOTHÈSE]** (un PC en veille laisse les téléphones sans serveur).
+   - Les scripts Linux (`scripts/installer.sh`…) restent pour le cloud et pour une école qui
+     aurait un PC Linux.
+2. **Installation** : à l'école, `scripts/windows/installer.ps1` (PowerShell administrateur) ;
+   au cloud, `scripts/installer.sh cloud <binaire>`. Relançables sans rien écraser : rôle
+   `pigment` au mot de passe tiré au hasard et son droit de mode réplique, base, configuration
+   lisible par l'administrateur seul (`C:\ProgramData\Pigment\ecole.env`), démarrage
+   automatique (migrations appliquées au démarrage) et sauvegardes planifiées.
 3. **Droit vérifié au démarrage** : sans le droit de mode réplique, le serveur refuse de
    démarrer et dit la commande à lancer (`DROIT_REPLIQUE_MANQUANT`), au lieu d'échouer à la
    première synchronisation.
@@ -1150,6 +1163,7 @@ jour, M9c la génération automatique.
    cinquante fois part une fois. La remise à zéro d'un téléphone et la première
    synchronisation d'une école deviennent proportionnelles au nombre de lignes, plus au nombre
    de modifications. Le contenu reçu est le même (l'état actuel de la ligne partait déjà).
-7. **Essai de bout en bout** (`scripts/essai-exploitation.sh`, dans la vérification complète) :
+7. **Essai de bout en bout** (`scripts/essai-exploitation.sh` et `scripts/windows/essai-windows.sh`,
+   ce dernier avec PowerShell 7 sous Linux, dans la vérification complète) :
    installation dans un dossier vide, refus sans le droit, démarrage, sauvegarde et rotation,
    restauration comparée table par table, redémarrage sur la base restaurée.

@@ -529,8 +529,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Fait (phase 8, F2 : exploitation) — compilé et testé le 2026-12-23
 - D-052 validée ; D-053 **à valider**.
-- Scripts `installer.sh`, `sauvegarder.sh`, `restaurer.sh`, `essai-exploitation.sh` (dans
-  `test.sh`) ; guide `docs/EXPLOITATION.md`.
+- École sous **Windows** (réponse du porteur) : `serveur-ecole.exe` construit depuis Linux,
+  `scripts/windows/` (installation, tâche planifiée avec relance, sauvegardes, restauration),
+  configuration par fichier (`--config`), journal dans un fichier. Cloud sous Linux :
+  `installer.sh`, `sauvegarder.sh`, `restaurer.sh`. Les deux essais sont dans `test.sh` ;
+  guide `docs/EXPLOITATION.md`.
+- Pas encore essayé sur un vrai Windows : tâches planifiées, droits des dossiers, pare-feu,
+  veille (le reste des scripts PowerShell est essayé sous Linux avec PowerShell 7).
 - `coeur::exploitation` : droit de mode réplique vérifié au démarrage, ménage chaque heure.
 - Journal sans entrées dépassées (synchronisation, tirage, restauration plus légers).
 

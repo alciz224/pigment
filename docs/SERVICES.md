@@ -1740,5 +1740,8 @@ Commandes du cloud : `conflits [école]`, `trancher-conflit <id> recue|ici`.
 | `coeur::exploitation::menage(pool, serveur, maintenant)` → `Menage{jetons, codes, sessions, tentatives}` | chaque heure ; idempotent ; marque, n'efface pas |
 | `coeur::journal::depuis` | saute les entrées dépassées par une plus récente de la même ligne |
 
-Scripts : `installer.sh`, `sauvegarder.sh`, `restaurer.sh`, `essai-exploitation.sh` ; guide
-`docs/EXPLOITATION.md`.
+| `coeur::exploitation::Configuration` | configuration des serveurs : environnement, puis fichier `--config` (ou `PIGMENT_CONFIG`) ; `JOURNAL_FICHIER`, `RUST_LOG` |
+
+Scripts : école sous Windows, `scripts/windows/` (`construire.sh`, `installer.ps1`, `lancer.ps1`,
+`sauvegarder.ps1`, `restaurer.ps1`, `essai-windows.sh`) ; cloud sous Linux, `installer.sh`,
+`sauvegarder.sh`, `restaurer.sh`, `essai-exploitation.sh`. Guide `docs/EXPLOITATION.md`.

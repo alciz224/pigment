@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à 8 F2) — 423 tests et l'essai d'exploitation, tous réussis le 2026-12-23
+## Tests en place (phases 4 à 8 F2) — 425 tests et les essais d'exploitation (Linux, Windows), tous réussis le 2026-12-23
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -496,3 +496,12 @@ sans condition d'expiration ; b. des tentatives récentes ; c. des sessions d'ap
 valables ; d. journal sans le saut des entrées dépassées — toutes échouent comme attendu.
 Pour d, la première version du test passait encore (le paquet dédoublonnait déjà au sein d'un
 lot) : le test compte maintenant les envois d'une ligne modifiée cinquante fois, par petits lots.
+
+**École sous Windows (D-053).** `scripts/windows/essai-windows.sh` (dans `test.sh`, sauté si
+`pwsh` manque) : les scripts PowerShell sous PowerShell 7, installation dans un dossier vide,
+configuration gardée à la relance, serveur lancé avec `--config` et son journal dans un fichier,
+sauvegarde, rotation, restauration comparée table par table. Les parties propres à Windows
+(tâches planifiées, `icacls`, pare-feu, `powercfg`) ne s'essaient que sur un vrai Windows ; la
+syntaxe des quatre scripts est vérifiée par l'analyseur de PowerShell. `construire.sh` produit
+`serveur-ecole.exe` (cible `x86_64-pc-windows-gnu`) ; il n'importe que des bibliothèques de
+Windows (vérifié avec `objdump -p`).
