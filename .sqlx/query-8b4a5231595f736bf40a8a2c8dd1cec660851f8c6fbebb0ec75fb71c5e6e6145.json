@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE seance SET jour = $2, creneau_debut_id = $3, creneau_fin_id = $4, salle_id = $5,\n                    verrouillee = true, modifie_par = $6, appareil_id = $7\n              WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8b4a5231595f736bf40a8a2c8dd1cec660851f8c6fbebb0ec75fb71c5e6e6145"
+}

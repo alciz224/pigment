@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, jour, heure_debut, heure_fin, type, libelle FROM creneau\n              WHERE grille_id = $1 AND deleted_at IS NULL ORDER BY jour, heure_debut",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "jour",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "jour"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "heure_debut",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "heure_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "heure_fin",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "heure_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "d4f34a4ccbc895e6c52c6760e0a30c0c6b1be5b90c955a8a4e937839c7213ce3"
+}

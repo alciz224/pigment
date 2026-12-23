@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT grille_id FROM creneau WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "grille_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "grille_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a090511db1c68338907e60ef19c624444bf84fa50c4cd4bde6e38c1aa2e7d3b2"
+}

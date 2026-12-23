@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM seance s JOIN attribution a ON a.id = s.attribution_id\n                        WHERE s.version_id = $1 AND s.deleted_at IS NULL AND a.deleted_at IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "af8054ca3af09caf5ddc3f453caf47f70c33d291e0b6162efcf48984e3a02a64"
+}

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO version_emploi_du_temps (id, ecole_id, annee_scolaire_id, libelle,\n                                                  date_debut, version_precedente_id,\n                                                  motif_changement, modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Date",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4c3d7549e6db378272a27ef2415cce8d85983cffa39eab8ee700d1e146ac28d3"
+}

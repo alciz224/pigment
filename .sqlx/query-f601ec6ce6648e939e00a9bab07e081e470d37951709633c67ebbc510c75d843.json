@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.id FROM version_emploi_du_temps v JOIN annee_scolaire y ON y.id = v.annee_scolaire_id\n          WHERE v.annee_scolaire_id = $1 AND v.deleted_at IS NULL\n            AND v.statut IN ('publiee', 'remplacee')\n            AND $2 BETWEEN v.date_debut AND coalesce(v.date_fin, y.date_fin)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f601ec6ce6648e939e00a9bab07e081e470d37951709633c67ebbc510c75d843"
+}

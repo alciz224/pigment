@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT statut, annee_scolaire_id FROM avis_enseignant\n              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "avis_enseignant",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "avis_enseignant",
+            "name": "annee_scolaire_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "b37721d95511cf582720177d1446b88b4cb4db7581a5e9908e5f60c2eea51d51"
+}

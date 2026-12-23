@@ -9,6 +9,7 @@ pub mod assiduite;
 pub mod base;
 pub mod contexte;
 pub mod discipline;
+pub mod emploi_du_temps;
 pub mod erreur;
 pub mod etablissement;
 pub mod evaluation;

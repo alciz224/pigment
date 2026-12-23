@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE avis_enseignant SET statut = $2, reponse = $3, traite_par = $4, traite_le = now(),\n                    modifie_par = $4, appareil_id = $5\n              WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "22b0974b7d6c5fc1b5c3d8351dbd3d90ac66f1fd7a41e5bc85f76f77703d6841"
+}

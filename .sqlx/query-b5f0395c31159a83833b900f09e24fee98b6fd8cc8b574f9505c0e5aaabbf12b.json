@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE version_emploi_du_temps SET statut = 'publiee', publiee_par = $2,\n                    publiee_le = now(), modifie_par = $2, appareil_id = $3\n              WHERE id = $1 RETURNING version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b5f0395c31159a83833b900f09e24fee98b6fd8cc8b574f9505c0e5aaabbf12b"
+}

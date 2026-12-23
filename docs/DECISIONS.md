@@ -942,7 +942,7 @@ Précisions de mise en œuvre :
 Hypothèses à valider : 2, 5, 6 (candidats). Pas encore fait : message automatique aux familles
 à la publication (`ResultatExamenBlanc`), qui viendra avec les examens nationaux.
 
-## D-048 · 2026-12-23 · À VALIDER — examens nationaux (M11b, D107, D108, D111)
+## D-048 · 2026-12-23 · VALIDÉE (porteur du projet, 2026-12-23) — examens nationaux (M11b, D107, D108, D111)
 Rappel du porteur du projet (2026-12-23) : « les examens nationaux ne relèvent pas de notre
 système ; on attend les résultats régionaux ou nationaux pour faire l'admission des élèves des
 classes d'examen ». Reprise de D111 dans cet esprit : **pas de candidatures, pas d'épreuves à
@@ -989,3 +989,41 @@ Hypothèses à valider : 3 (redouble → admis), 8 ; codes et niveaux du point 1
 - Technologie desktop du système local (Tauri envisagé ; mobiles : Flutter, D-035).
 - Règles guinéennes : cycles, notation (/10, /20), trimestres/semestres, compositions, examens.
 - Comptes élèves : existent-ils ? Parents/tuteurs : comptes ou simples contacts ?
+
+## D-049 · 2026-12-23 · À VALIDER — emploi du temps, première partie (M9a, D98 à D104, D106)
+Reprise de la section 14 de la référence ; M9a pose le socle, M9b les changements au jour le
+jour, M9c la génération automatique.
+1. **Horaires (D98, D99, D100).** Une grille par année pour l'école, et au besoin une par cycle
+   (celle du cycle prend le pas). Créneaux de durée libre, « cours » ou « pause », sans
+   chevauchement dans un jour (contrainte EXCLUDE), jamais un jour de repos de l'année (D175).
+   Un créneau occupé par une séance ne change plus ni ne se retire : on en pose un autre.
+   **[AMÉLIORATION]** un créneau se pose sur plusieurs jours d'un coup ; les grilles se
+   reconduisent d'une année à l'autre (sans les jours devenus jours de repos).
+2. **Versions datées (D101, D104).** La semaine type vit en versions : brouillon ⇄ en
+   consultation des enseignants → publiée → remplacée. **Une version publiée ne change jamais**
+   (déclencheur) ; pour changer, on crée une version « à partir de » la publiée (séances
+   recopiées avec l'enseignant actuel de chaque attribution ; **motif exigé**), et sa
+   publication clôt la précédente la veille de sa date de début. Deux versions publiées ne se
+   chevauchent pas (EXCLUDE) ; deux publications simultanées sont sérialisées par l'année.
+3. **Séances (D100, D102).** Une attribution, un jour, un créneau de début et de fin (un bloc
+   de deux heures se pose d'un coup), dans la grille de la classe, sans passer sur une pause.
+   Les heures réelles sont recopiées des créneaux. Salle facultative : vide = salle habituelle
+   de la classe. Une séance placée à la main est verrouillée (contre la génération de M9c).
+4. **Conflits (D106).** Bloquants : même classe, même enseignant, même salle non partageable
+   au même moment, séance pendant une indisponibilité de l'enseignant (sur les dates de la
+   version). Ils **n'empêchent pas de placer** **[AMÉLIORATION]** (on arrange à la main ; le
+   conflit est rendu tout de suite, en clair) mais **empêchent de publier**, en Rust et en
+   base. Alertes, sans blocage : heures placées ≠ heures du programme, salle d'un autre type
+   que celui de la matière, plus d'élèves que de places.
+5. **Indisponibilités (D103).** Déclarées par l'enseignant lui-même ou par la direction ;
+   plusieurs jours d'un coup, dates facultatives, commentaire facultatif (il n'a pas à dire où
+   il travaille). Déclarée après publication, la version ne change pas : les séances gênées
+   sont signalées **[AMÉLIORATION]** (à régler par M9b ou une nouvelle version).
+6. **Avis des enseignants (D106).** Sur une version en consultation ; l'enseignant y voit ses
+   séances et celles de ses classes, jamais un brouillon. La direction répond : pris en compte
+   ou non retenu. Un avis envoyé ne change plus.
+7. **Reporté.** M9b : modifications de séance datées (annulation, remplacement, déplacement,
+   changement de salle), emploi du temps d'une date (moins les jours sans cours), appel par le
+   remplaçant, portail des parents et élèves, message `SeanceModifiee`, lien absence ↔ séance.
+   M9c : génération automatique. Le conflit d'horaires d'un enseignant **entre deux écoles**
+   (D106) demande le cloud : plus tard **[HYPOTHÈSE]**.

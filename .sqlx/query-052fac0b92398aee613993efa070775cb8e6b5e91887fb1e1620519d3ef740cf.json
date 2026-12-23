@@ -1,0 +1,130 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.id AS a, y.id AS b, x.jour,\n                  greatest(x.heure_debut, y.heure_debut) AS \"debut!\",\n                  least(x.heure_fin, y.heure_fin) AS \"fin!\",\n                  x.classe_id = y.classe_id AS \"meme_classe!\",\n                  x.enseignant_id = y.enseignant_id AS \"meme_enseignant!\",\n                  coalesce(coalesce(x.salle_id, cx.salle_id) = coalesce(y.salle_id, cy.salle_id)\n                           AND NOT s.partageable, false) AS \"meme_salle!\",\n                  cx.nom AS classe_a, cy.nom AS classe_b, t.nom || ' ' || t.prenom AS \"enseignant!\",\n                  s.nom AS \"salle?\"\n             FROM seance x\n             JOIN seance y ON y.version_id = x.version_id AND x.id < y.id AND y.deleted_at IS NULL\n                          AND x.jour = y.jour AND x.heure_debut < y.heure_fin\n                          AND y.heure_debut < x.heure_fin\n             JOIN classe cx ON cx.id = x.classe_id\n             JOIN classe cy ON cy.id = y.classe_id\n             JOIN enseignant t ON t.id = x.enseignant_id\n             LEFT JOIN salle s ON s.id = coalesce(x.salle_id, cx.salle_id)\n            WHERE x.version_id = $1 AND x.deleted_at IS NULL\n            ORDER BY x.jour, 4, x.id, y.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "a",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "b",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "jour",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "jour"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "debut!",
+        "type_info": "Time",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "fin!",
+        "type_info": "Time",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "meme_classe!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "meme_enseignant!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "meme_salle!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "classe_a",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "classe_b",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "enseignant!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "salle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      false,
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "052fac0b92398aee613993efa070775cb8e6b5e91887fb1e1620519d3ef740cf"
+}

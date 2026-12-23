@@ -1672,3 +1672,23 @@ portail : `GET /portail/inscriptions/{id}/examens`.
 
 Routes du bureau : `/bureau/examens/{enregistrer_releves, corriger_releve, retirer_releve,
 candidats, releves}`.
+
+## Tranche M9a — emploi du temps (`coeur::emploi_du_temps`, D98 à D104, D106, D-049)
+
+| Service | Règles et refus |
+|---|---|
+| `creer_grille({annee, cycle?, libelle, creneaux})`, `ajouter_creneaux(grille, creneaux)` (`{jours, heure_debut, heure_fin, type_creneau, libelle?}`), `retirer_creneau`, `reconduire_grilles(annee)` → nombre | `emploi_du_temps.gerer` ; `CYCLE_INCONNU`, `GRILLE_EXISTANTE`, `JOUR_INVALIDE`, `HEURES_INCOHERENTES`, `CRENEAUX_CHEVAUCHES`, `JOUR_DE_REPOS`, `CRENEAU_UTILISE`, `ANNEE_CLOTUREE` |
+| `creer_version({annee, libelle, date_debut, copier_de?, motif?})` → `{id, seances_copiees, seances_ecartees}` | `MOTIF_REQUIS` (copie sans motif), `LIBELLE_DEJA_UTILISE`, `VERSION_HORS_ANNEE` |
+| `consulter_enseignants(id, version, oui/non)`, `retirer_version(id, version)` | `MODIFIEE_ENTRE_TEMPS`, `VERSION_FIGEE` |
+| `publier_version(id, version)` → `{version, remplacee, alertes}` | `CONFLITS_BLOQUANTS` (nombre et premier conflit en clair), `VERSION_AVANT_PRECEDENTE`, `VERSION_FIGEE` ; la précédente → remplacée la veille ; année verrouillée |
+| `seances::{placer_seance(version, attribution, place), deplacer_seance(seance, place)}` → `{seance, conflits}` ; `retirer_seance`, `verrouiller_seance` | `CRENEAU_HORS_GRILLE`, `CRENEAUX_INCOHERENTS`, `SEANCE_SUR_PAUSE`, `VERSION_FIGEE` ; le conflit n'empêche pas de placer |
+| `seances::conflits(version)` → `{bloquants, alertes}` | gestion ou consultation |
+| `enseignants::{declarer_indisponibilite → {ids, seances_genees}, retirer_indisponibilite, indisponibilites(annee)}` | soi : `disponibilite.declarer_siennes` ; autrui : `disponibilite.gerer` ; `ENSEIGNANT_REQUIS` |
+| `enseignants::{donner_avis(version, texte), traiter_avis(avis, retenu, reponse?), avis(version)}` | `VERSION_HORS_CONSULTATION`, `ENSEIGNANT_REQUIS`, `AVIS_DEJA_TRAITE`, `AVIS_FIGE` |
+| `lecture::{versions(annee), version_a_la_date(annee, date), semaine(version, vue: tout / classe / enseignant / salle / moi), grilles(annee)}` | tout : gestion ou consultation ; enseignant : ses séances et ses classes, jamais un brouillon |
+
+Routes du bureau : `/bureau/emploi_du_temps/{creer_grille, ajouter_creneaux, retirer_creneau,
+reconduire_grilles, grilles, creer_version, consulter_enseignants, publier_version,
+retirer_version, versions, version_a_la_date, semaine, conflits, placer_seance,
+deplacer_seance, retirer_seance, verrouiller_seance, declarer_indisponibilite,
+retirer_indisponibilite, indisponibilites, donner_avis, traiter_avis, avis}`.

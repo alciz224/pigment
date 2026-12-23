@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, c.nom AS classe, m.libelle AS matiere,\n                  (g.heures_semaine * 100)::int8 AS \"attendues!\",\n                  coalesce((SELECT sum(extract(epoch FROM s.heure_fin - s.heure_debut)) / 36\n                              FROM seance s WHERE s.version_id = $1 AND s.attribution_id = a.id\n                               AND s.deleted_at IS NULL), 0)::int8 AS \"placees!\"\n             FROM attribution a\n             JOIN classe c ON c.id = a.classe_id AND c.deleted_at IS NULL\n             JOIN programme g ON g.id = a.programme_id\n             JOIN matiere m ON m.id = g.matiere_id\n             JOIN version_emploi_du_temps v ON v.id = $1\n            WHERE a.annee_scolaire_id = v.annee_scolaire_id AND a.deleted_at IS NULL\n              AND g.heures_semaine > 0\n            ORDER BY c.nom, m.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "classe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "attendues!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "placees!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "273a711f0aaac3817210cafc95c977ecec58d1103a7b0ac8732d8269a121ba7a"
+}

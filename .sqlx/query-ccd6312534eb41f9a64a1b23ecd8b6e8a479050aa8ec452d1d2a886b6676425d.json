@@ -1,0 +1,73 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.id, x.jour, greatest(x.heure_debut, i.heure_debut) AS \"debut!\",\n                  least(x.heure_fin, i.heure_fin) AS \"fin!\", t.nom || ' ' || t.prenom AS \"enseignant!\",\n                  c.nom AS classe\n             FROM seance x\n             JOIN version_emploi_du_temps v ON v.id = x.version_id\n             JOIN annee_scolaire y ON y.id = v.annee_scolaire_id\n             JOIN classe c ON c.id = x.classe_id\n             JOIN enseignant t ON t.id = x.enseignant_id\n             JOIN indisponibilite_enseignant i ON i.enseignant_id = x.enseignant_id\n                  AND i.deleted_at IS NULL AND i.annee_scolaire_id = v.annee_scolaire_id\n                  AND i.jour = x.jour AND i.heure_debut < x.heure_fin AND x.heure_debut < i.heure_fin\n                  AND daterange(i.date_debut, i.date_fin, '[]')\n                      && daterange(v.date_debut, coalesce(v.date_fin, y.date_fin), '[]')\n            WHERE x.version_id = $1 AND x.deleted_at IS NULL\n            ORDER BY x.jour, 3, x.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "jour",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "jour"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "debut!",
+        "type_info": "Time",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "fin!",
+        "type_info": "Time",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "enseignant!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "classe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "ccd6312534eb41f9a64a1b23ecd8b6e8a479050aa8ec452d1d2a886b6676425d"
+}

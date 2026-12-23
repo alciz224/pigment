@@ -1,0 +1,121 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.enseignant_id, t.nom || ' ' || t.prenom AS nom, i.jour, i.heure_debut,\n                i.heure_fin, i.date_debut, i.date_fin, i.commentaire\n           FROM indisponibilite_enseignant i JOIN enseignant t ON t.id = i.enseignant_id\n          WHERE i.annee_scolaire_id = $1 AND i.ecole_id = $2 AND i.deleted_at IS NULL\n            AND ($3::uuid IS NULL OR i.enseignant_id = $3)\n          ORDER BY t.nom, t.prenom, i.jour, i.heure_debut",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "indisponibilite_enseignant",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "enseignant_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "indisponibilite_enseignant",
+            "name": "enseignant_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "jour",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "indisponibilite_enseignant",
+            "name": "jour"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "heure_debut",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "indisponibilite_enseignant",
+            "name": "heure_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "heure_fin",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "indisponibilite_enseignant",
+            "name": "heure_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "indisponibilite_enseignant",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "indisponibilite_enseignant",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "commentaire",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "indisponibilite_enseignant",
+            "name": "commentaire"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "c356f4161125be9832d41023aa5b40a14e6c5e6a511ae6cb535235275cbba35f"
+}

@@ -151,6 +151,12 @@ pub const TABLES: &[Table] = &[
     t("resultat_examen_blanc", EcoleAnnee, Partout),
     t("releve_examen_national", EcoleAnnee, Partout),
     t("note_examen_national", EcoleAnnee, Partout),
+    t("grille_horaire", EcoleAnnee, Partout),
+    t("creneau", EcoleAnnee, Partout),
+    t("version_emploi_du_temps", EcoleAnnee, Partout),
+    t("seance", EcoleAnnee, Partout),
+    t("indisponibilite_enseignant", EcoleAnnee, Partout),
+    t("avis_enseignant", EcoleAnnee, Partout),
     t("absence_enseignant", EcoleAnnee, Partout),
     // Finances (T5) : jamais vers une autre école ; le cloud n'en garde qu'une sauvegarde (D39).
     t("mode_paiement", Nationale, Partout),

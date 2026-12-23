@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO avis_enseignant (id, ecole_id, annee_scolaire_id, version_id, enseignant_id,\n                                          texte, modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e55f6b768e01b3089c1f2998543e69fa2d7f363f0fdad558d89aa516bad3327a"
+}

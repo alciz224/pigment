@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO indisponibilite_enseignant (id, ecole_id, annee_scolaire_id,\n                        enseignant_id, jour, heure_debut, heure_fin, date_debut, date_fin,\n                        commentaire, declaree_par, modifie_par, appareil_id)\n                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11, $12)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int2",
+        "Time",
+        "Time",
+        "Date",
+        "Date",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "abc47652d5c9a64d03e9723d067d1d1e7511ea66e91bf64efd703738254f5a57"
+}

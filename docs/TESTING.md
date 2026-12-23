@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à M11b) — 402 tests, tous réussis le 2026-12-23
+## Tests en place (phases 4 à M9a) — 407 tests, tous réussis le 2026-12-23
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -451,3 +451,13 @@ f. décision non remise en attente au retrait ; g. service sans le droit de chan
 décision close (le relevé échoue) ; h. identité du relevé modifiable ; i. décision close
 modifiable hors du service. **j. barème des notes retiré du service** : le test passe encore —
 la contrainte `note_examen_national_bareme` refuse en base, traduite par le même code.
+
+**Contre-épreuves de M9a (faites le 2026-12-23) :** a à n échouent comme attendu — a. séance
+modifiable dans une version publiée ; b. séance sur une pause ; c. publication en base malgré
+un conflit ; d. publication par le service malgré un conflit (la base refuse, mais sans le
+message en clair) ; e. version modifiée au passage à « remplacée » (test ajouté après coup,
+E-091) ; f. précédente non remplacée (chevauchement) ; g. publications simultanées sans le
+verrou de l'année (la seconde échoue en chevauchement au lieu d'un refus propre) ; h.
+indisponibilité hors des dates de la version comptée ; i. enseignant qui déclare pour un autre ;
+j. brouillon visible d'un enseignant ; k. créneau occupé modifiable ; l. copie sans motif ; m.
+avis modifiable ; n. créneau un jour de repos.

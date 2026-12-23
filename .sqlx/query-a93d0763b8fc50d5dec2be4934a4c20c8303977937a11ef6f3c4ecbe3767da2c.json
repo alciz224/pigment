@@ -1,0 +1,119 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.id, x.attribution_id, c.nom AS classe, m.libelle AS matiere,\n                  g.type_salle AS \"type_attendu?\", s.nom AS \"salle?\", s.type AS \"type_salle?\",\n                  s.capacite AS \"capacite?\",\n                  (SELECT count(*) FROM inscription i WHERE i.classe_id = c.id\n                      AND i.statut = 'inscrit' AND i.deleted_at IS NULL) AS \"effectif!\"\n             FROM seance x\n             JOIN classe c ON c.id = x.classe_id\n             JOIN attribution a ON a.id = x.attribution_id\n             JOIN programme g ON g.id = a.programme_id\n             JOIN matiere m ON m.id = g.matiere_id\n             LEFT JOIN salle s ON s.id = coalesce(x.salle_id, c.salle_id)\n            WHERE x.version_id = $1 AND x.deleted_at IS NULL\n            ORDER BY x.jour, x.heure_debut, x.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "attribution_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "attribution_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "classe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "type_attendu?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "programme",
+            "name": "type_salle"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "salle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "type_salle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "capacite?",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "capacite"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "effectif!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "a93d0763b8fc50d5dec2be4934a4c20c8303977937a11ef6f3c4ecbe3767da2c"
+}

@@ -1317,3 +1317,20 @@ Migration `commun/20270103090000_examens_nationaux.sql` :
 - `note_examen_national` (ordre, intitulé, matière facultative, note, sur, coefficient).
 - `outil_annee_ouverte` remplacée : deux passages de décision de plus, l'année close, depuis
   le service des relevés seulement (`pigment.releve`).
+
+### Mise en œuvre de M9a (2026-12-23, D-049)
+Migration `commun/20270104090000_emploi_du_temps.sql` (portée école-année, tirée par tous) :
+- `grille_horaire` (année, cycle facultatif, libellé ; une par année et par cycle ou école).
+- `creneau` (grille, jour 1–7, heures, cours ou pause ; EXCLUDE `creneau_chevauchement`) ;
+  déclencheur : jour de repos refusé, créneau occupé figé.
+- `version_emploi_du_temps` (libellé, dates, statut, version précédente, motif, publiée par et
+  le ; EXCLUDE `version_emploi_du_temps_chevauchement` sur les publiées et remplacées) ;
+  déclencheur : dates dans l'année, passages d'état, figée une fois publiée, publication
+  refusée s'il reste un conflit bloquant (`edt_conflits_bloquants`).
+- `seance` (version, attribution, classe et enseignant recopiés, jour, créneaux de début et de
+  fin, heures recopiées, salle facultative, verrouillée) ; déclencheur : version en
+  préparation, créneaux de la grille de la classe (`edt_grille_de`), même jour, pas de pause.
+- `indisponibilite_enseignant` (enseignant, jour, heures, dates facultatives, commentaire,
+  déclarée par).
+- `avis_enseignant` (version, enseignant, texte, statut, réponse, traité par et le) ;
+  déclencheur : version en consultation, texte figé.

@@ -20,6 +20,7 @@ use axum::routing::post;
 use axum::{Json, Router};
 use coeur::contexte::Contexte;
 use coeur::discipline as di;
+use coeur::emploi_du_temps as edt;
 use coeur::examens::blancs as ex;
 use coeur::examens::nationaux as en;
 use coeur::{Erreur, acces as ac, annee as an, assiduite as asd, etablissement as et};
@@ -651,6 +652,65 @@ bureau! {
         |p, c, d| en::candidats(&p, &c, d.annee);
     "/bureau/examens/releves" => releves_examen { inscription: InscriptionId }
         |p, c, d| en::releves(&p, &c, d.inscription);
+    "/bureau/emploi_du_temps/creer_grille" => creer_grille { demande: edt::DemandeGrille }
+        |p, c, d| edt::creer_grille(&p, &c, &d.demande);
+    "/bureau/emploi_du_temps/ajouter_creneaux" => ajouter_creneaux {
+        grille: GrilleHoraireId, creneaux: Vec<edt::DemandeCreneau>,
+    } |p, c, d| edt::ajouter_creneaux(&p, &c, d.grille, &d.creneaux);
+    "/bureau/emploi_du_temps/retirer_creneau" => retirer_creneau { creneau: CreneauId }
+        |p, c, d| edt::retirer_creneau(&p, &c, d.creneau);
+    "/bureau/emploi_du_temps/reconduire_grilles" => reconduire_grilles { annee: AnneeScolaireId }
+        |p, c, d| edt::reconduire_grilles(&p, &c, d.annee);
+    "/bureau/emploi_du_temps/grilles" => grilles_horaires { annee: AnneeScolaireId }
+        |p, c, d| edt::lecture::grilles(&p, &c, d.annee);
+    "/bureau/emploi_du_temps/creer_version" => creer_version_edt { demande: edt::DemandeVersion }
+        |p, c, d| edt::creer_version(&p, &c, &d.demande);
+    "/bureau/emploi_du_temps/consulter_enseignants" => consulter_enseignants {
+        id: VersionEmploiDuTempsId, version: i64, en_consultation: bool,
+    } |p, c, d| edt::consulter_enseignants(&p, &c, d.id, d.version, d.en_consultation);
+    "/bureau/emploi_du_temps/publier_version" => publier_version_edt {
+        id: VersionEmploiDuTempsId, version: i64,
+    } |p, c, d| edt::publier_version(&p, &c, d.id, d.version);
+    "/bureau/emploi_du_temps/retirer_version" => retirer_version_edt {
+        id: VersionEmploiDuTempsId, version: i64,
+    } |p, c, d| edt::retirer_version(&p, &c, d.id, d.version);
+    "/bureau/emploi_du_temps/versions" => versions_edt { annee: AnneeScolaireId }
+        |p, c, d| edt::lecture::versions(&p, &c, d.annee);
+    "/bureau/emploi_du_temps/version_a_la_date" => version_edt_a_la_date {
+        annee: AnneeScolaireId, date: Date,
+    } |p, c, d| edt::lecture::version_a_la_date(&p, &c, d.annee, d.date);
+    "/bureau/emploi_du_temps/semaine" => semaine_edt {
+        version: VersionEmploiDuTempsId, vue: edt::lecture::Vue,
+    } |p, c, d| edt::lecture::semaine(&p, &c, d.version, d.vue);
+    "/bureau/emploi_du_temps/conflits" => conflits_edt { version: VersionEmploiDuTempsId }
+        |p, c, d| edt::seances::conflits(&p, &c, d.version);
+    "/bureau/emploi_du_temps/placer_seance" => placer_seance {
+        version: VersionEmploiDuTempsId, attribution: AttributionId, place: edt::seances::Place,
+    } |p, c, d| edt::seances::placer_seance(&p, &c, d.version, d.attribution, &d.place);
+    "/bureau/emploi_du_temps/deplacer_seance" => deplacer_seance {
+        seance: SeanceId, place: edt::seances::Place,
+    } |p, c, d| edt::seances::deplacer_seance(&p, &c, d.seance, &d.place);
+    "/bureau/emploi_du_temps/retirer_seance" => retirer_seance { seance: SeanceId }
+        |p, c, d| edt::seances::retirer_seance(&p, &c, d.seance);
+    "/bureau/emploi_du_temps/verrouiller_seance" => verrouiller_seance {
+        seance: SeanceId, verrouillee: bool,
+    } |p, c, d| edt::seances::verrouiller_seance(&p, &c, d.seance, d.verrouillee);
+    "/bureau/emploi_du_temps/declarer_indisponibilite" => declarer_indisponibilite {
+        demande: edt::enseignants::DemandeIndisponibilite,
+    } |p, c, d| edt::enseignants::declarer_indisponibilite(&p, &c, &d.demande);
+    "/bureau/emploi_du_temps/retirer_indisponibilite" => retirer_indisponibilite {
+        id: IndisponibiliteId,
+    } |p, c, d| edt::enseignants::retirer_indisponibilite(&p, &c, d.id);
+    "/bureau/emploi_du_temps/indisponibilites" => indisponibilites { annee: AnneeScolaireId }
+        |p, c, d| edt::enseignants::indisponibilites(&p, &c, d.annee);
+    "/bureau/emploi_du_temps/donner_avis" => donner_avis_edt {
+        version: VersionEmploiDuTempsId, texte: String,
+    } |p, c, d| edt::enseignants::donner_avis(&p, &c, d.version, &d.texte);
+    "/bureau/emploi_du_temps/traiter_avis" => traiter_avis_edt {
+        avis: AvisEnseignantId, retenu: bool, reponse: Option<String>,
+    } |p, c, d| edt::enseignants::traiter_avis(&p, &c, d.avis, d.retenu, d.reponse.as_deref());
+    "/bureau/emploi_du_temps/avis" => avis_edt { version: VersionEmploiDuTempsId }
+        |p, c, d| edt::enseignants::avis(&p, &c, d.version);
     "/bureau/scolarite/changer_de_classe" => changer_de_classe {
         inscription: InscriptionId, classe: ClasseId, date: Option<Date>,
     } |p, c, d| sc::changement::changer_de_classe(

@@ -1,0 +1,94 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.version_id, s.jour, s.heure_debut, s.heure_fin, c.nom AS classe\n                 FROM seance s\n                 JOIN version_emploi_du_temps v ON v.id = s.version_id AND v.statut = 'publiee'\n                 JOIN annee_scolaire y ON y.id = v.annee_scolaire_id\n                 JOIN classe c ON c.id = s.classe_id\n                WHERE s.enseignant_id = $1 AND s.deleted_at IS NULL AND v.annee_scolaire_id = $2\n                  AND s.jour = ANY($3) AND s.heure_debut < $5 AND $4 < s.heure_fin\n                  AND daterange($6, $7, '[]') && daterange(v.date_debut, coalesce(v.date_fin, y.date_fin), '[]')\n                ORDER BY s.jour, s.heure_debut",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "version_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "jour",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "jour"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "heure_debut",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "heure_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "heure_fin",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "heure_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "classe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int2Array",
+        "Time",
+        "Time",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "12554322e7bdb49bdb5faa50b87382ec843243f559a1d0d5731014b005d1a78b"
+}

@@ -1,0 +1,109 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.id, v.version, v.libelle, v.date_debut, v.date_fin, v.statut, v.motif_changement,\n                  (SELECT count(*) FROM seance s WHERE s.version_id = v.id\n                      AND s.deleted_at IS NULL) AS \"seances!\"\n             FROM version_emploi_du_temps v\n            WHERE v.annee_scolaire_id = $1 AND v.ecole_id = $2 AND v.deleted_at IS NULL\n              AND ($3 OR v.statut <> 'brouillon')\n            ORDER BY v.date_debut, v.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "motif_changement",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "motif_changement"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "seances!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "90c3c54cc11ec8e64bfd8ff51d97e0c27801fa2767d53ed52664f277d5c21fef"
+}

@@ -104,6 +104,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     `type` : clippy `type_complexity` le refuse, tests compris. Dans un test, une note
     « dispensé » exige une dispense accordée ; calculer la mention attendue en pourcentage de la
     base avant de l'écrire. (E-090)
+63. Dans un test : `expect_err("…")`, jamais `unwrap_err()` (clippy `unwrap_used`) ; un refus
+    de droit a le code `INTERDIT` ; un garde-fou de déclencheur à deux conditions se contre-éprouve
+    condition par condition, avec un test pour chacune. (E-091)
 
 ## Journal
 
@@ -725,3 +728,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : alias `type Ligne` ; note de Diallo retirée (non noté, même effet) ; attendu
   corrigé.
 - Parade : règle 62 ; `cargo clippy --all-targets` avant la suite complète.
+
+### E-091 · 2026-12-23 · Rust / tests · attendus et contre-épreuve non couverte (M9a)
+- Symptôme : clippy `unwrap_used` sur `unwrap_err()` dans les tests ; attendus
+  `PERMISSION_REFUSEE` au lieu de `INTERDIT`, `INTERDIT` au lieu de `ENSEIGNANT_REQUIS` (la
+  direction a le droit de consulter ses séances, mais pas de fiche d'enseignant) ; contre-épreuve
+  « e » (version figée au passage à « remplacée ») passée : aucun test ne la couvrait.
+- Cause : codes écrits de mémoire ; test du déclencheur sur une seule de ses deux conditions.
+- Correction : `expect_err`, codes réels ; test ajouté (remplacée + libellé changé → refus).
+- Parade : règle 63.

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jours_de_repos AS \"j!\" FROM annee_scolaire WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "j!",
+        "type_info": "Int2Array",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "jours_de_repos"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "14f1685531c6f405bd394536de3d7b6a2d232937a1304e07d92e4808afa828b2"
+}

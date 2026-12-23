@@ -510,6 +510,25 @@ enumeration!(
 );
 
 enumeration!(
+    /// D101, D104 : une semaine type se prépare, se soumet aux enseignants, se publie, puis
+    /// est remplacée par la suivante ; publiée, elle ne change plus.
+    StatutVersionEdt, "statut de version d'emploi du temps", "version_emploi_du_temps.statut" {
+        Brouillon => "brouillon", EnConsultation => "en_consultation", Publiee => "publiee",
+        Remplacee => "remplacee",
+    }
+);
+
+enumeration!(
+    TypeCreneau, "type de créneau", "creneau.type" { Cours => "cours", Pause => "pause" }
+);
+
+enumeration!(
+    StatutAvis, "statut d'avis", "avis_enseignant.statut" {
+        Envoye => "envoye", PrisEnCompte => "pris_en_compte", NonRetenu => "non_retenu",
+    }
+);
+
+enumeration!(
     /// D110 : un résultat figé, annulé (et gardé) quand la session est corrigée.
     StatutResultatExamen, "statut de résultat d'examen blanc", "resultat_examen_blanc.statut" {
         Valide => "valide", Annule => "annule",

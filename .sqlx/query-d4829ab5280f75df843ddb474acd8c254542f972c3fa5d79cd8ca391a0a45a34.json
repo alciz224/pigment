@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO creneau (id, ecole_id, annee_scolaire_id, grille_id, jour, heure_debut,\n                                      heure_fin, type, libelle, modifie_par, appareil_id)\n                 SELECT gen_random_uuid(), ecole_id, $2, $3, jour, heure_debut, heure_fin, type,\n                        libelle, $4, $5\n                   FROM creneau WHERE grille_id = $1 AND deleted_at IS NULL AND jour <> ALL ($6)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int2Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d4829ab5280f75df843ddb474acd8c254542f972c3fa5d79cd8ca391a0a45a34"
+}

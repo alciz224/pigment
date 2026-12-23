@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE version_emploi_du_temps SET statut = 'remplacee', date_fin = $2,\n                        modifie_par = $3, appareil_id = $4\n                  WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f8e92bf30e6d94d1c98e514f115a9655a3c5b9479bfd87d834fd970b9e047fb9"
+}
