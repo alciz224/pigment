@@ -4,20 +4,25 @@
 mod commun;
 
 use coeur::Famille;
+use coeur::annee::calendrier::{DemandeCalendrier, ouvrir_calendrier};
+use coeur::annee::{DemandeAnnee, ouvrir_annee};
 use coeur::assiduite::appel::{DemandeAppel, LigneAppel, Quand, faire_l_appel};
+use coeur::etablissement::structure::ajouter_cycles;
 use coeur::evaluation::bulletins::{BulletinVue, bulletins};
 use coeur::evaluation::periodes::cloturer_periode;
 use coeur::scolarite::eleves::quitter;
+use coeur::scolarite::reinscription::reinscrire;
 use coeur::scolarite::repartition::placer_plusieurs;
 use coeur::scolarite::transferts::{
-    DemandeExeat, DemandeReception, DossierTransfert, annuler_transfert, dossier_de_transfert,
-    emettre_transfert, recevoir_transfert, recu_de, transferts,
+    DemandeAdmission, DemandeExeat, DemandeReception, DossierTransfert, annuler_transfert,
+    dossier_de_fin_d_annee, dossier_de_transfert, emettre_transfert, partis_sans_exeat,
+    recevoir_fin_d_annee, recevoir_transfert, recu_de, transferts,
 };
 use coeur::scolarite::tuteurs::{DemandeTutelle, FicheTuteur, creer_tuteur, rattacher_tuteur};
 use commun::notes::{Monde, c, code, eleve, evaluation, notee, noter, preparer};
-use commun::{compter, executer, id, refus};
-use domaine::enums::{DemiJournee, LienTutelle, StatutInscription, TypeAbsence};
-use domaine::id::InscriptionId;
+use commun::{cloturer_d_office, compter, decider_d_office, executer, id, refus};
+use domaine::enums::{DecisionFinAnnee, DemiJournee, LienTutelle, StatutInscription, TypeAbsence};
+use domaine::id::{AnneeScolaireId, InscriptionId};
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use time::Date;
@@ -436,5 +441,292 @@ async fn deux_exeats_en_meme_temps(pool: PgPool) {
     assert_eq!(
         compter(&pool, "SELECT count(DISTINCT code) FROM transfert").await,
         10
+    );
+}
+
+async fn annee_suivante(pool: &PgPool, m: &Monde) -> AnneeScolaireId {
+    ajouter_cycles(pool, &m.ctx, &["COLLEGE".into()])
+        .await
+        .expect("collège");
+    let a = ouvrir_annee(
+        pool,
+        &m.ctx,
+        &DemandeAnnee {
+            annee: "2027-2028".into(),
+            date_debut: date!(2027 - 10 - 01),
+            date_fin: date!(2028 - 06 - 30),
+        },
+    )
+    .await
+    .expect("année suivante")
+    .id;
+    ouvrir_calendrier(
+        pool,
+        &m.ctx,
+        a,
+        &DemandeCalendrier {
+            cycle: "PRIMAIRE".into(),
+            type_periode: "TRIMESTRIEL".into(),
+            base_notation: Some("20".into()),
+            afficher_rang: true,
+        },
+    )
+    .await
+    .expect("calendrier");
+    a
+}
+
+async fn decision(pool: &PgPool, i: InscriptionId, d: &str, suivant: Option<&str>) {
+    let suivant = suivant.map_or("NULL".into(), |c| {
+        format!("(SELECT id FROM niveau WHERE code = '{c}')")
+    });
+    executer(
+        pool,
+        &format!(
+            "UPDATE decision_fin_annee SET decision = '{d}', niveau_suivant_id = {suivant},
+                    moyenne_annuelle = 12.5
+              WHERE inscription_id = '{}'",
+            i.0
+        ),
+    )
+    .await;
+}
+
+fn admission(
+    annee: AnneeScolaireId,
+    d: &coeur::scolarite::transferts::DossierFinAnnee,
+) -> DemandeAdmission {
+    DemandeAdmission {
+        annee,
+        dossier: d.clone(),
+        niveau: None,
+        serie: None,
+        date_entree: None,
+    }
+}
+
+/// D-044 point 8 : entre deux années, la fiche et la décision ; l'accueil inscrit au niveau
+/// décidé, sans doublon ; l'origine n'écrit rien.
+#[sqlx::test(migrations = false)]
+async fn entre_deux_annees(pool: PgPool) {
+    let o = preparer(&pool).await;
+    let (bah, camara, diallo) = (o.eleves[0], o.eleves[1], o.eleves[2]);
+    let sow = eleve(&pool, &o.ctx, o.annee, "Sow", o.cm2b).await;
+    decider_d_office(&pool).await;
+    executer(
+        &pool,
+        &format!(
+            "UPDATE decision_fin_annee SET deleted_at = now() WHERE inscription_id = '{}'",
+            sow.0
+        ),
+    )
+    .await;
+    decision(&pool, bah, "admis", Some("7E")).await;
+    decision(&pool, diallo, "en_attente_examen", None).await;
+    cloturer_d_office(&pool, o.annee.0).await;
+
+    let e = dossier_de_fin_d_annee(&pool, &o.prof, bah)
+        .await
+        .expect_err("prof");
+    assert_eq!(e.famille(), Famille::Interdit);
+    assert_eq!(
+        code(dossier_de_fin_d_annee(&pool, &o.ctx, sow).await),
+        "DECISION_MANQUANTE"
+    );
+    assert_eq!(
+        code(dossier_de_fin_d_annee(&pool, &o.ctx, diallo).await),
+        "DECISION_EN_ATTENTE"
+    );
+    let d_bah = dossier_de_fin_d_annee(&pool, &o.ctx, bah)
+        .await
+        .expect("dossier");
+    assert_eq!(d_bah.decision, DecisionFinAnnee::Admis);
+    assert_eq!(d_bah.niveau, "CM2");
+    assert_eq!(d_bah.niveau_suivant.as_deref(), Some("7E"));
+    assert_eq!(d_bah.moyenne_annuelle.as_deref(), Some("12.50"));
+    let texte = serde_json::to_string(&d_bah).expect("json");
+    assert!(!texte.contains("Mariama"), "{texte}");
+    let d_camara = dossier_de_fin_d_annee(&pool, &o.ctx, camara)
+        .await
+        .expect("dossier");
+    assert_eq!(d_camara.decision, DecisionFinAnnee::Redouble);
+    // Camara réinscrit ici : plus de dossier pour une autre école.
+    let suivante = annee_suivante(&pool, &o).await;
+    reinscrire(&pool, &o.ctx, suivante, &[camara])
+        .await
+        .expect("réinscrire");
+    assert_eq!(
+        code(dossier_de_fin_d_annee(&pool, &o.ctx, camara).await),
+        "REINSCRIT_ICI"
+    );
+    // L'origine elle-même ne le reçoit pas.
+    assert_eq!(
+        code(recevoir_fin_d_annee(&pool, &o.ctx, &admission(suivante, &d_bah)).await),
+        "TRANSFERT_MEME_ECOLE"
+    );
+
+    let accueil = Accueil::ouvrir(&pool).await;
+    let a = preparer(&accueil.pool).await;
+    let ap = &accueil.pool;
+    let nouvelle = annee_suivante(ap, &a).await;
+    let avant = compter(ap, "SELECT count(*) FROM inscription").await;
+    // Dans l'année qui finit, ou par un prof, ou dans un autre format : refusé.
+    assert_eq!(
+        code(recevoir_fin_d_annee(ap, &a.ctx, &admission(a.annee, &d_bah)).await),
+        "ANNEE_NON_SUIVANTE"
+    );
+    let e = recevoir_fin_d_annee(ap, &a.prof, &admission(nouvelle, &d_bah))
+        .await
+        .expect_err("prof");
+    assert_eq!(e.famille(), Famille::Interdit);
+    let mut autre = d_bah.clone();
+    autre.format = 2;
+    assert_eq!(
+        code(recevoir_fin_d_annee(ap, &a.ctx, &admission(nouvelle, &autre)).await),
+        "DOSSIER_FORMAT_INCONNU"
+    );
+    let mut sans_suivant = d_bah.clone();
+    sans_suivant.niveau_suivant = None;
+    assert_eq!(
+        code(recevoir_fin_d_annee(ap, &a.ctx, &admission(nouvelle, &sans_suivant)).await),
+        "NIVEAU_A_CHOISIR"
+    );
+    assert_eq!(compter(ap, "SELECT count(*) FROM inscription").await, avant);
+
+    // Admis : au niveau suivant, même fiche.
+    let r = recevoir_fin_d_annee(ap, &a.ctx, &admission(nouvelle, &d_bah))
+        .await
+        .expect("admis");
+    assert_eq!(
+        (r.niveau.as_str(), r.redoublant, r.fiche_connue),
+        ("7E", false, false)
+    );
+    assert_eq!(r.eleve, d_bah.eleve.id);
+    assert_eq!(
+        statut_de(ap, r.inscription).await,
+        ("inscrit".to_owned(), None)
+    );
+    assert_eq!(
+        code(recevoir_fin_d_annee(ap, &a.ctx, &admission(nouvelle, &d_bah)).await),
+        "DOSSIER_DEJA_RECU"
+    );
+    assert_eq!(
+        refus(ap, "UPDATE admission_recue SET ecole_origine_nom = 'x'")
+            .await
+            .code(),
+        "RECU_FIGE"
+    );
+    // Redouble : au même niveau, redoublant (dossier pris avant sa réinscription à l'origine).
+    let r = recevoir_fin_d_annee(ap, &a.ctx, &admission(nouvelle, &d_camara))
+        .await
+        .expect("redouble");
+    assert_eq!((r.niveau.as_str(), r.redoublant), ("CM2", true));
+    let redoublant: bool = sqlx::query_scalar("SELECT redoublant FROM inscription WHERE id = $1")
+        .bind(r.inscription.0)
+        .fetch_one(ap)
+        .await
+        .expect("inscription");
+    assert!(redoublant);
+    // L'origine n'a rien écrit pour ces dossiers.
+    assert_eq!(
+        compter(&pool, "SELECT count(*) FROM admission_recue").await,
+        0
+    );
+    accueil.fermer().await;
+}
+
+/// D-044 point 9 : un élève absent depuis plus du délai d'abandon (en jours d'appel de sa
+/// classe) est listé ; une seule demi-journée de présence remet le compte à zéro ; rien ne
+/// change seul.
+#[sqlx::test(migrations = false)]
+async fn partis_sans_exeat_listes(pool: PgPool) {
+    let m = preparer(&pool).await;
+    let (bah, camara, diallo) = (m.eleves[0], m.eleves[1], m.eleves[2]);
+    executer(&pool, "UPDATE annee_scolaire SET delai_abandon_jours = 2").await;
+    let appel = |jour: Date, demi: DemiJournee, absents: Vec<InscriptionId>| {
+        let p = pool.clone();
+        let ctx = m.ctx;
+        let classe = m.cm2a;
+        async move {
+            let b = faire_l_appel(
+                &p,
+                &ctx,
+                Quand::Rattrapage(jour),
+                &DemandeAppel {
+                    classe,
+                    demi_journee: demi,
+                    attribution: None,
+                    moment: None,
+                    manquants: absents.into_iter().map(absent).collect(),
+                },
+            )
+            .await
+            .expect("appel");
+            assert!(b.refus.is_empty(), "{:?}", b.refus);
+        }
+    };
+    use DemiJournee::{ApresMidi, Matin};
+    appel(date!(2026 - 11 - 02), Matin, vec![bah]).await;
+    appel(date!(2026 - 11 - 03), Matin, vec![bah, camara]).await;
+    appel(date!(2026 - 11 - 04), Matin, vec![bah, diallo]).await;
+    appel(date!(2026 - 11 - 05), Matin, vec![bah, diallo]).await;
+
+    let e = partis_sans_exeat(&pool, &m.prof, m.annee, date!(2026 - 11 - 05))
+        .await
+        .expect_err("prof");
+    assert_eq!(e.famille(), Famille::Interdit);
+    let au_3 = partis_sans_exeat(&pool, &m.ctx, m.annee, date!(2026 - 11 - 03))
+        .await
+        .expect("liste");
+    assert!(au_3.is_empty(), "{au_3:?}");
+    let liste = partis_sans_exeat(&pool, &m.ctx, m.annee, date!(2026 - 11 - 05))
+        .await
+        .expect("liste");
+    // Bah : jamais vu depuis son entrée, 4 jours ; Diallo : 2 jours, pas plus que le délai.
+    assert_eq!(liste.len(), 1, "{liste:?}");
+    assert_eq!(liste[0].inscription, bah);
+    assert_eq!(
+        (liste[0].derniere_presence, liste[0].jours_d_absence),
+        (None, 4)
+    );
+    assert_eq!(statut_de(&pool, bah).await.0, "inscrit");
+
+    // Présent l'après-midi du 5 : le compte repart.
+    appel(date!(2026 - 11 - 05), ApresMidi, vec![diallo]).await;
+    let liste = partis_sans_exeat(&pool, &m.ctx, m.annee, date!(2026 - 11 - 05))
+        .await
+        .expect("liste");
+    assert!(liste.is_empty(), "{liste:?}");
+
+    // Toujours absent les jours suivants : la direction statue (abandon), il sort de la liste.
+    for jour in [
+        date!(2026 - 11 - 06),
+        date!(2026 - 11 - 09),
+        date!(2026 - 11 - 10),
+    ] {
+        appel(jour, Matin, vec![bah]).await;
+    }
+    let liste = partis_sans_exeat(&pool, &m.ctx, m.annee, date!(2026 - 11 - 10))
+        .await
+        .expect("liste");
+    assert_eq!(liste.len(), 1, "{liste:?}");
+    assert_eq!(
+        (liste[0].derniere_presence, liste[0].jours_d_absence),
+        (Some(date!(2026 - 11 - 05)), 3)
+    );
+    quitter(
+        &pool,
+        &m.ctx,
+        bah,
+        StatutInscription::Abandon,
+        Some(date!(2026 - 11 - 11)),
+    )
+    .await
+    .expect("abandon");
+    assert!(
+        partis_sans_exeat(&pool, &m.ctx, m.annee, date!(2026 - 11 - 10))
+            .await
+            .expect("liste")
+            .is_empty()
     );
 }

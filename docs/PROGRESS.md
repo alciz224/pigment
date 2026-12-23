@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2), transferts TR1 et TR2a faits ; transferts TR2b, emploi du temps (M9) et examens (M11) restent  |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2), transferts faits (TR1, TR2) ; emploi du temps (M9) et examens (M11) restent  |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -487,6 +487,11 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Migration `commun/20261231090000_transferts_suite.sql` ; `synchro::transferts` ; passe du
   cloud chaque minute.
 
+## Fait (T7 TR2b) — compilé et testé le 2026-12-23
+- Dossier de fin d'année (fiche et décision) et réception dans l'année suivante au niveau
+  décidé ; liste des élèves partis sans exeat (D-046, à valider).
+- Migration `commun/20270101090000_transferts_fin_annee.sql` ; 3 routes du bureau.
+
 ## Prochaine tâche
-**T7 TR2b** (entre deux années, partis sans exeat), puis examens (M11),
+Après validation de D-046 : examens (M11),
 emploi du temps (M9), phase 8.

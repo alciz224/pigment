@@ -144,6 +144,7 @@ pub const TABLES: &[Table] = &[
     t("absence_recue", EcoleAnnee, Partout),
     t("accuse_transfert", EcoleAnnee, Partout),
     t("controle_transfert", EcoleAnnee, Partout),
+    t("admission_recue", EcoleAnnee, Partout),
     t("absence_enseignant", EcoleAnnee, Partout),
     // Finances (T5) : jamais vers une autre école ; le cloud n'en garde qu'une sauvegarde (D39).
     t("mode_paiement", Nationale, Partout),

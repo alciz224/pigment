@@ -1626,3 +1626,14 @@ dossier_de_transfert, recevoir_transfert, transfert_recu}`.
 Lectures : `transferts(annee)` montre `recu_le` et `recu_malgre_annulation` ; `recu_de` montre
 le `controle` (conforme, écarts, annulé à l'origine). Route du bureau :
 `/bureau/scolarite/recevoir_par_code`.
+
+## Tranche T7 — transferts entre écoles, TR2b (D-044 points 8 et 9, D-046)
+
+| Service | Règles et refus |
+|---|---|
+| `dossier_de_fin_d_annee(inscription)` → `DossierFinAnnee` (lecture, `transfert.gerer`) | `DECISION_MANQUANTE`, `DECISION_EN_ATTENTE`, `REINSCRIT_ICI` ; rien n'est écrit |
+| `recevoir_fin_d_annee({annee, dossier, niveau?, serie?, date_entree?})` → `Admis{inscription, eleve, matricule, fiche_connue, niveau, redoublant}` | `transfert.gerer` ; `DOSSIER_FORMAT_INCONNU`, `TRANSFERT_MEME_ECOLE`, `DECISION_EN_ATTENTE`, `NIVEAU_A_CHOISIR`, `ANNEE_NON_SUIVANTE`, `DOSSIER_DEJA_RECU` ; fiche reprise, inscription au niveau de la décision, `admission_recue` figée |
+| `partis_sans_exeat(annee, au)` → `[PartiSansExeat{inscription, nom, prenom, classe, derniere_presence, jours_d_absence}]` (lecture, `eleve.gerer`) | inscrits d'une classe, absents à chaque appel depuis plus du délai d'abandon ; les plus longs d'abord |
+
+Routes du bureau : `/bureau/scolarite/{dossier_de_fin_d_annee, recevoir_fin_d_annee,
+partis_sans_exeat}`.

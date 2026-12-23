@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO eleve (id, matricule_national, nom, prenom, nom_recherche, sexe,\n                            date_naissance, lieu_naissance, nom_pere, nom_mere,\n                            modifie_par, appareil_id)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Date",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5cf128a91401112493ef86ff2126e2cbe6cd80b32c31f0412405714702efb475"
+}

@@ -1289,3 +1289,8 @@ d'origine) et `controle_transfert` (à l'école d'accueil), toutes deux **écrit
 une par exeat et par dossier reçu ; déclencheur `transfert_recu_ailleurs` : un exeat accusé ne
 s'annule plus. Réception de la synchronisation : une fiche d'élève reprise (autre auteur, même
 identité) n'est pas une nouvelle version.
+
+### Mise en œuvre de T7 TR2b (2026-12-23, D-046)
+Migration `commun/20270101090000_transferts_fin_annee.sql` : `admission_recue` (à l'école
+d'accueil : l'école, l'année et l'inscription d'origine sans clé, la décision, le dossier en
+jsonb), une par dossier et par inscription, figée (`recu_fige`), protégée par l'année.

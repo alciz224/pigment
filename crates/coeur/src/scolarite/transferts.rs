@@ -9,7 +9,8 @@
 
 use domaine::annee::Centiemes;
 use domaine::enums::{
-    DemiJournee, Sexe, StatutInscription, StatutNote, StatutTransfert, TypeAbsence,
+    DecisionFinAnnee, DemiJournee, Sexe, StatutInscription, StatutNote, StatutTransfert,
+    TypeAbsence,
 };
 use domaine::id::{AnneeScolaireId, EcoleId, EleveId, InscriptionId, TransfertId, TransfertRecuId};
 use sqlx::{PgConnection, PgPool};
@@ -617,6 +618,61 @@ pub struct Recu {
 
 /// D26 : l'école d'accueil reçoit le dossier, même hors ligne. L'élève garde sa fiche ; ses
 /// tuteurs se saisissent ici (D25) ; notes et absences de l'origine sont gardées à part.
+/// La fiche d'un élève venu d'ailleurs : celle d'ici s'il est déjà connu (ou la fiche gardée
+/// d'une fusion), sinon celle du dossier, avec le même identifiant (D17, pas de doublon).
+async fn reprendre_fiche(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    f: &FicheTransferee,
+    fiche: &super::eleves::EtatCivilVerifie,
+) -> Result<(EleveId, bool), Erreur> {
+    let ici = sqlx::query_scalar!(
+        "SELECT fusionnee_dans_id FROM eleve WHERE id = $1 AND deleted_at IS NULL FOR SHARE",
+        f.id.0
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some(fusion) = ici {
+        return Ok((EleveId(fusion.unwrap_or(f.id.0)), true));
+    }
+    sqlx::query!(
+        "INSERT INTO eleve (id, matricule_national, nom, prenom, nom_recherche, sexe,
+                            date_naissance, lieu_naissance, nom_pere, nom_mere,
+                            modifie_par, appareil_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+        f.id.0,
+        f.matricule_national
+            .as_deref()
+            .map(str::trim)
+            .filter(|m| !m.is_empty()),
+        fiche.nom.as_str(),
+        fiche.prenom.as_str(),
+        fiche.nom_recherche,
+        f.sexe.as_str(),
+        f.date_naissance,
+        fiche.lieu_naissance,
+        fiche.nom_pere,
+        fiche.nom_mere,
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .execute(&mut *tx)
+    .await?;
+    Ok((f.id, false))
+}
+
+fn etat_civil(f: &FicheTransferee) -> Result<super::eleves::EtatCivilVerifie, Erreur> {
+    verifier(&EtatCivil {
+        nom: f.nom.clone(),
+        prenom: f.prenom.clone(),
+        sexe: f.sexe,
+        date_naissance: f.date_naissance,
+        lieu_naissance: f.lieu_naissance.clone(),
+        nom_pere: f.nom_pere.clone(),
+        nom_mere: f.nom_mere.clone(),
+    })
+}
+
 pub async fn recevoir_transfert(
     pool: &PgPool,
     ctx: &Contexte,
@@ -639,15 +695,7 @@ pub async fn recevoir_transfert(
         ));
     }
     let f = &dossier.eleve;
-    let fiche = verifier(&EtatCivil {
-        nom: f.nom.clone(),
-        prenom: f.prenom.clone(),
-        sexe: f.sexe,
-        date_naissance: f.date_naissance,
-        lieu_naissance: f.lieu_naissance.clone(),
-        nom_pere: f.nom_pere.clone(),
-        nom_mere: f.nom_mere.clone(),
-    })?;
+    let fiche = etat_civil(f)?;
     let contenu = serde_json::to_value(dossier).map_err(Erreur::technique)?;
     rejouer!(async {
         let mut tx = pool.begin().await?;
@@ -691,42 +739,7 @@ pub async fn recevoir_transfert(
             ));
         }
 
-        // La fiche : celle d'ici si l'élève est déjà connu (ou la fiche gardée d'une fusion),
-        // sinon celle du dossier, avec le même identifiant (D17, pas de doublon).
-        let ici = sqlx::query_scalar!(
-            "SELECT fusionnee_dans_id FROM eleve WHERE id = $1 AND deleted_at IS NULL FOR SHARE",
-            f.id.0
-        )
-        .fetch_optional(&mut *tx)
-        .await?;
-        let fiche_connue = ici.is_some();
-        let eleve =
-            match ici {
-                Some(fusion) => EleveId(fusion.unwrap_or(f.id.0)),
-                None => {
-                    sqlx::query!(
-                    "INSERT INTO eleve (id, matricule_national, nom, prenom, nom_recherche, sexe,
-                                        date_naissance, lieu_naissance, nom_pere, nom_mere,
-                                        modifie_par, appareil_id)
-                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
-                    f.id.0,
-                    f.matricule_national.as_deref().map(str::trim).filter(|m| !m.is_empty()),
-                    fiche.nom.as_str(),
-                    fiche.prenom.as_str(),
-                    fiche.nom_recherche,
-                    f.sexe.as_str(),
-                    f.date_naissance,
-                    fiche.lieu_naissance,
-                    fiche.nom_pere,
-                    fiche.nom_mere,
-                    ctx.utilisateur_id.0,
-                    ctx.appareil_id.0
-                )
-                    .execute(&mut *tx)
-                    .await?;
-                    f.id
-                }
-            };
+        let (eleve, fiche_connue) = reprendre_fiche(&mut tx, ctx, f, &fiche).await?;
         let inscrit = inscrire_dans(
             &mut tx,
             ctx,
@@ -1102,4 +1115,360 @@ pub async fn controler_transferts(pool: &PgPool) -> Result<RapportControle, Erre
         }
     }
     Ok(rapport)
+}
+
+// --- Entre deux années (TR2b, D-044 point 8) ---------------------------------------------
+
+/// Le format du dossier de fin d'année.
+pub const FORMAT_FIN_ANNEE: i32 = 1;
+
+/// Ce qu'un élève qui change d'école entre deux années emporte **[AMÉLIORATION]** : sa fiche
+/// et la décision de fin d'année, sans notes (D-044 point 8).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DossierFinAnnee {
+    pub format: i32,
+    pub ecole_origine: Uuid,
+    pub ecole_origine_nom: String,
+    /// Le code de l'année finie, ex. « 2026-2027 ».
+    pub annee: String,
+    pub inscription_origine: InscriptionId,
+    pub niveau: String,
+    pub serie: Option<String>,
+    pub decision: DecisionFinAnnee,
+    pub niveau_suivant: Option<String>,
+    pub serie_suivante: Option<String>,
+    pub moyenne_annuelle: Option<String>,
+    pub eleve: FicheTransferee,
+}
+
+/// À l'origine : le dossier de fin d'année d'une inscription dont la décision est prise.
+/// Rien n'est écrit (l'année est close) ; refusé si l'élève est réinscrit ici l'année suivante.
+pub async fn dossier_de_fin_d_annee(
+    pool: &PgPool,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+) -> Result<DossierFinAnnee, Erreur> {
+    let mut cx = pool.acquire().await?;
+    droits::de(&mut cx, ctx).await?.exiger(TRANSFERT)?;
+    let r = sqlx::query!(
+        r#"SELECT o.nom AS ecole_nom, a.code AS annee, n.code AS niveau, s.code AS "serie?",
+                  d.decision AS "decision?", ns.code AS "niveau_suivant?",
+                  ss.code AS "serie_suivante?",
+                  to_char(d.moyenne_annuelle, 'FM990.00') AS "moyenne?",
+                  e.id AS eleve_id, e.matricule_national, e.nom, e.prenom, e.sexe,
+                  e.date_naissance, e.lieu_naissance, e.nom_pere, e.nom_mere,
+                  EXISTS (SELECT 1 FROM inscription j
+                            JOIN annee_scolaire y2 ON y2.id = j.annee_scolaire_id
+                            JOIN annee a2 ON a2.id = y2.annee_id
+                           WHERE j.eleve_id = i.eleve_id AND j.ecole_id = i.ecole_id
+                             AND j.deleted_at IS NULL AND a2.code > a.code) AS "reinscrit!"
+             FROM inscription i
+             JOIN ecole o ON o.id = i.ecole_id
+             JOIN annee_scolaire y ON y.id = i.annee_scolaire_id
+             JOIN annee a ON a.id = y.annee_id
+             JOIN niveau n ON n.id = i.niveau_id
+             LEFT JOIN serie s ON s.id = i.serie_id
+             JOIN eleve e ON e.id = i.eleve_id
+             LEFT JOIN decision_fin_annee d ON d.inscription_id = i.id AND d.deleted_at IS NULL
+             LEFT JOIN niveau ns ON ns.id = d.niveau_suivant_id
+             LEFT JOIN serie ss ON ss.id = d.serie_suivante_id
+            WHERE i.id = $1 AND i.ecole_id = $2 AND i.deleted_at IS NULL"#,
+        inscription.0,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or(Erreur::Introuvable {
+        entite: "inscription",
+    })?;
+    let decision: DecisionFinAnnee = match r.decision {
+        None => {
+            return Err(Erreur::metier(
+                "DECISION_MANQUANTE",
+                "La décision de fin d'année n'est pas encore prise pour cet élève.",
+            ));
+        }
+        Some(d) => d.parse()?,
+    };
+    if decision == DecisionFinAnnee::EnAttenteExamen {
+        return Err(Erreur::metier(
+            "DECISION_EN_ATTENTE",
+            "L'élève attend le résultat de son examen : la décision n'est pas encore définitive.",
+        ));
+    }
+    if r.reinscrit {
+        return Err(Erreur::metier(
+            "REINSCRIT_ICI",
+            "L'élève est déjà réinscrit dans cette école pour l'année suivante.",
+        ));
+    }
+    Ok(DossierFinAnnee {
+        format: FORMAT_FIN_ANNEE,
+        ecole_origine: ctx.ecole_id.0,
+        ecole_origine_nom: r.ecole_nom,
+        annee: r.annee,
+        inscription_origine: inscription,
+        niveau: r.niveau,
+        serie: r.serie,
+        decision,
+        niveau_suivant: r.niveau_suivant,
+        serie_suivante: r.serie_suivante,
+        moyenne_annuelle: r.moyenne,
+        eleve: FicheTransferee {
+            id: EleveId(r.eleve_id),
+            matricule_national: r.matricule_national,
+            nom: r.nom,
+            prenom: r.prenom,
+            sexe: r.sexe.parse()?,
+            date_naissance: r.date_naissance,
+            lieu_naissance: r.lieu_naissance,
+            nom_pere: r.nom_pere,
+            nom_mere: r.nom_mere,
+        },
+    })
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DemandeAdmission {
+    pub annee: AnneeScolaireId,
+    pub dossier: DossierFinAnnee,
+    /// Celui de la décision si absent (niveau suivant, ou le même s'il redouble).
+    pub niveau: Option<String>,
+    pub serie: Option<String>,
+    pub date_entree: Option<Date>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Admis {
+    pub inscription: InscriptionId,
+    pub eleve: EleveId,
+    pub matricule: String,
+    pub fiche_connue: bool,
+    pub niveau: String,
+    pub redoublant: bool,
+}
+
+/// L'année qui suit `code` (« 2026-2027 » → « 2027-2028 »).
+fn annee_suivante(code: &str) -> Option<String> {
+    let debut: i32 = code.get(..4)?.parse().ok()?;
+    Some(format!("{}-{}", debut + 1, debut + 2))
+}
+
+/// À l'accueil : inscrit l'élève d'un dossier de fin d'année dans l'année qui suit, au niveau
+/// de la décision (admis : le niveau suivant ; redouble : le même, redoublant). Sans doublon de
+/// fiche ; un dossier se reçoit une fois.
+pub async fn recevoir_fin_d_annee(
+    pool: &PgPool,
+    ctx: &Contexte,
+    d: &DemandeAdmission,
+) -> Result<Admis, Erreur> {
+    let dossier = &d.dossier;
+    if dossier.format != FORMAT_FIN_ANNEE {
+        return Err(Erreur::validation(
+            "DOSSIER_FORMAT_INCONNU",
+            format!(
+                "Ce dossier est au format {} ; ce serveur lit le format {FORMAT_FIN_ANNEE}.",
+                dossier.format
+            ),
+        ));
+    }
+    if dossier.ecole_origine == ctx.ecole_id.0 {
+        return Err(Erreur::validation(
+            "TRANSFERT_MEME_ECOLE",
+            "Ce dossier vient de cette école : l'élève se réinscrit ici.",
+        ));
+    }
+    if dossier.decision == DecisionFinAnnee::EnAttenteExamen {
+        return Err(Erreur::metier(
+            "DECISION_EN_ATTENTE",
+            "L'élève attend le résultat de son examen : la décision n'est pas encore définitive.",
+        ));
+    }
+    let redoublant = dossier.decision == DecisionFinAnnee::Redouble;
+    let (niveau, serie) = match (&d.niveau, redoublant) {
+        (Some(n), _) => (n.clone(), d.serie.clone()),
+        (None, true) => (
+            dossier.niveau.clone(),
+            d.serie.clone().or_else(|| dossier.serie.clone()),
+        ),
+        (None, false) => match &dossier.niveau_suivant {
+            Some(n) => (
+                n.clone(),
+                d.serie.clone().or_else(|| dossier.serie_suivante.clone()),
+            ),
+            None => {
+                return Err(Erreur::validation(
+                    "NIVEAU_A_CHOISIR",
+                    "Le dossier ne dit pas le niveau suivant : choisir le niveau de l'élève.",
+                ));
+            }
+        },
+    };
+    let f = &dossier.eleve;
+    let fiche = etat_civil(f)?;
+    let contenu = serde_json::to_value(dossier).map_err(Erreur::technique)?;
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(TRANSFERT)?;
+        annee_ouverte(&mut tx, ctx, d.annee.0).await?;
+        let code_annee = sqlx::query_scalar!(
+            "SELECT a.code FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id WHERE s.id = $1",
+            d.annee.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if annee_suivante(&dossier.annee).as_deref() != Some(code_annee.as_str()) {
+            return Err(Erreur::metier(
+                "ANNEE_NON_SUIVANTE",
+                format!(
+                    "Ce dossier clôt l'année {} : il se reçoit dans l'année qui la suit.",
+                    dossier.annee
+                ),
+            ));
+        }
+        let deja = sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM admission_recue
+                               WHERE ecole_id = $1 AND inscription_origine_id = $2
+                                 AND deleted_at IS NULL) AS "existe!""#,
+            ctx.ecole_id.0,
+            dossier.inscription_origine.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if deja {
+            return Err(Erreur::Conflit {
+                code: "DOSSIER_DEJA_RECU",
+                message: "Ce dossier de fin d'année a déjà été reçu.".into(),
+            });
+        }
+        let (eleve, fiche_connue) = reprendre_fiche(&mut tx, ctx, f, &fiche).await?;
+        let inscrit = inscrire_dans(
+            &mut tx,
+            ctx,
+            &DemandeInscription {
+                annee: d.annee,
+                eleve: EleveAInscrire::Recu(eleve),
+                niveau: niveau.clone(),
+                serie: serie.clone(),
+                date_entree: d.date_entree,
+                redoublant,
+            },
+            None,
+        )
+        .await?;
+        sqlx::query!(
+            "INSERT INTO admission_recue (id, ecole_id, annee_scolaire_id, inscription_id,
+                                          ecole_origine_id, ecole_origine_nom, annee_origine,
+                                          inscription_origine_id, decision, dossier, recu_par,
+                                          modifie_par, appareil_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11, $12)",
+            Uuid::now_v7(),
+            ctx.ecole_id.0,
+            d.annee.0,
+            inscrit.inscription.0,
+            dossier.ecole_origine,
+            dossier.ecole_origine_nom.trim(),
+            dossier.annee,
+            dossier.inscription_origine.0,
+            dossier.decision.as_str(),
+            contenu,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(Admis {
+            inscription: inscrit.inscription,
+            eleve,
+            matricule: inscrit.matricule,
+            fiche_connue,
+            niveau: niveau.clone(),
+            redoublant,
+        })
+    })
+    .await
+}
+
+// --- Partis sans exeat (TR2b, D-044 point 9) ---------------------------------------------
+
+/// Un élève inscrit qui ne vient plus.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct PartiSansExeat {
+    pub inscription: InscriptionId,
+    pub nom: String,
+    pub prenom: String,
+    pub classe: String,
+    /// Le dernier jour où il était là à un appel (aucun : jamais vu depuis son entrée).
+    pub derniere_presence: Option<Date>,
+    /// Les jours d'appel de sa classe depuis, où il était absent à chaque appel.
+    pub jours_d_absence: i64,
+}
+
+/// Les élèves inscrits absents depuis plus de `delai_abandon_jours` jours de cours (les jours
+/// où sa classe a fait l'appel **[HYPOTHÈSE]** : un jour sans appel ne dit rien), au jour
+/// `au`. Une liste pour la direction, qui statue (départ « abandon ») ; rien ne change seul.
+pub async fn partis_sans_exeat(
+    pool: &PgPool,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    au: Date,
+) -> Result<Vec<PartiSansExeat>, Erreur> {
+    let mut cx = pool.acquire().await?;
+    droits::de(&mut cx, ctx).await?.exiger("eleve.gerer")?;
+    let lignes = sqlx::query!(
+        r#"WITH eleves AS (
+               SELECT i.id, i.classe_id, i.date_entree, e.nom, e.prenom, c.nom AS classe,
+                      y.delai_abandon_jours
+                 FROM inscription i
+                 JOIN annee_scolaire y ON y.id = i.annee_scolaire_id
+                 JOIN eleve e ON e.id = i.eleve_id
+                 JOIN classe c ON c.id = i.classe_id
+                WHERE i.annee_scolaire_id = $1 AND i.ecole_id = $2 AND i.statut = 'inscrit'
+                  AND i.deleted_at IS NULL),
+           appels AS (
+               SELECT el.id AS inscription, ap.date,
+                      bool_or(NOT EXISTS (
+                          SELECT 1 FROM absence a
+                           WHERE a.inscription_id = el.id AND a.date = ap.date
+                             AND a.type = 'absence' AND a.deleted_at IS NULL
+                             AND (a.demi_journee = 'journee' OR ap.demi_journee = 'journee'
+                                  OR a.demi_journee = ap.demi_journee)
+                             AND (ap.attribution_id IS NULL
+                                  OR a.attribution_id IS NOT DISTINCT FROM ap.attribution_id)))
+                        AS present
+                 FROM eleves el
+                 JOIN appel ap ON ap.classe_id = el.classe_id AND ap.deleted_at IS NULL
+                                AND ap.date >= el.date_entree AND ap.date <= $3
+                GROUP BY el.id, ap.date),
+           dernieres AS (
+               SELECT inscription, max(date) FILTER (WHERE present) AS derniere
+                 FROM appels GROUP BY inscription)
+           SELECT el.id, el.nom, el.prenom, el.classe, d.derniere AS "derniere?",
+                  (SELECT count(*) FROM appels p WHERE p.inscription = el.id
+                      AND (d.derniere IS NULL OR p.date > d.derniere)) AS "jours!"
+             FROM eleves el
+             JOIN dernieres d ON d.inscription = el.id
+            WHERE (SELECT count(*) FROM appels p WHERE p.inscription = el.id
+                      AND (d.derniere IS NULL OR p.date > d.derniere)) > el.delai_abandon_jours
+            ORDER BY 6 DESC, el.nom, el.prenom"#,
+        annee.0,
+        ctx.ecole_id.0,
+        au
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    Ok(lignes
+        .into_iter()
+        .map(|l| PartiSansExeat {
+            inscription: InscriptionId(l.id),
+            nom: l.nom,
+            prenom: l.prenom,
+            classe: l.classe,
+            derniere_presence: l.derniere,
+            jours_d_absence: l.jours,
+        })
+        .collect())
 }

@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO admission_recue (id, ecole_id, annee_scolaire_id, inscription_id,\n                                          ecole_origine_id, ecole_origine_nom, annee_origine,\n                                          inscription_origine_id, decision, dossier, recu_par,\n                                          modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11, $12)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Text",
+        "Jsonb",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dd1fcd6bbaf90635eaf8094f9b5a3ebd702a79b94128bd425440b1db22da91e0"
+}

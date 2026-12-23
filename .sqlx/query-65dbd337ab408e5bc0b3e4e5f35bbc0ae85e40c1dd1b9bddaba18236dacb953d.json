@@ -1,0 +1,223 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.nom AS ecole_nom, a.code AS annee, n.code AS niveau, s.code AS \"serie?\",\n                  d.decision AS \"decision?\", ns.code AS \"niveau_suivant?\",\n                  ss.code AS \"serie_suivante?\",\n                  to_char(d.moyenne_annuelle, 'FM990.00') AS \"moyenne?\",\n                  e.id AS eleve_id, e.matricule_national, e.nom, e.prenom, e.sexe,\n                  e.date_naissance, e.lieu_naissance, e.nom_pere, e.nom_mere,\n                  EXISTS (SELECT 1 FROM inscription j\n                            JOIN annee_scolaire y2 ON y2.id = j.annee_scolaire_id\n                            JOIN annee a2 ON a2.id = y2.annee_id\n                           WHERE j.eleve_id = i.eleve_id AND j.ecole_id = i.ecole_id\n                             AND j.deleted_at IS NULL AND a2.code > a.code) AS \"reinscrit!\"\n             FROM inscription i\n             JOIN ecole o ON o.id = i.ecole_id\n             JOIN annee_scolaire y ON y.id = i.annee_scolaire_id\n             JOIN annee a ON a.id = y.annee_id\n             JOIN niveau n ON n.id = i.niveau_id\n             LEFT JOIN serie s ON s.id = i.serie_id\n             JOIN eleve e ON e.id = i.eleve_id\n             LEFT JOIN decision_fin_annee d ON d.inscription_id = i.id AND d.deleted_at IS NULL\n             LEFT JOIN niveau ns ON ns.id = d.niveau_suivant_id\n             LEFT JOIN serie ss ON ss.id = d.serie_suivante_id\n            WHERE i.id = $1 AND i.ecole_id = $2 AND i.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ecole_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "niveau",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "serie?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "decision?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "decision"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "niveau_suivant?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "serie_suivante?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "moyenne?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "matricule_national",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "matricule_national"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "date_naissance",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "date_naissance"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "lieu_naissance",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "lieu_naissance"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "nom_pere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_pere"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "nom_mere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_mere"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "reinscrit!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      null,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "65dbd337ab408e5bc0b3e4e5f35bbc0ae85e40c1dd1b9bddaba18236dacb953d"
+}

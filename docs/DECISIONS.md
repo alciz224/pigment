@@ -882,6 +882,23 @@ Découpage : **TR1** exeat, dossier, réception avec dossier, notes reçues dans
    cloud (pas de conflit, E-089). Le compte du portail de l'élève se rattache de nouveau à
    l'accueil, comme ses tuteurs (D25) **[HYPOTHÈSE]**.
 
+**TR2b — entre deux années, partis sans exeat**
+5. **Dossier de fin d'année** **[AMÉLIORATION]** : la fiche, la décision (admis ou redouble),
+   le niveau et la série suivants, la moyenne annuelle ; ni notes ni tuteurs. Refusé sans
+   décision (`DECISION_MANQUANTE`), pendant l'attente d'un examen (`DECISION_EN_ATTENTE`, D34) et
+   si l'élève est déjà réinscrit dans l'école (`REINSCRIT_ICI`). L'origine n'écrit rien : son
+   année est close, et l'élève non réinscrit y est simplement parti **[HYPOTHÈSE]**. Remis en
+   main (pas de code ni de passage par le cloud) **[HYPOTHÈSE]**.
+6. **Réception** : dans l'année qui suit celle du dossier seulement (`ANNEE_NON_SUIVANTE`) ;
+   admis : au niveau suivant de la décision ; redouble : au même niveau, redoublant ; l'école
+   peut choisir un autre niveau, et doit le faire si le dossier n'en donne pas
+   (`NIVEAU_A_CHOISIR`, fin de cycle). Même fiche, une fois par dossier, figé.
+7. **Partis sans exeat** : la liste des inscrits absents à **chaque appel de leur classe**
+   depuis plus de `delai_abandon_jours` jours d'appel (30 par défaut). Un jour sans appel ne
+   compte pas : on ne sait pas **[HYPOTHÈSE]**. Une seule demi-journée de présence remet le
+   compte à zéro. Permission `eleve.gerer` ; la direction statue par un départ « abandon »,
+   jamais seul.
+
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à
   des écoles indépendantes ? (impacte l'isolation entre écoles)

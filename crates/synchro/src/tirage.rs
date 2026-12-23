@@ -156,7 +156,8 @@ fn filtre(table: &str) -> Option<Filtre> {
         "evaluation" => Evaluation,
         "note" => Note,
         "note_recue" => Resultats,
-        "transfert" | "transfert_recu" | "accuse_transfert" | "controle_transfert" => Scolarite,
+        "transfert" | "transfert_recu" | "accuse_transfert" | "controle_transfert"
+        | "admission_recue" => Scolarite,
         "absence_recue" => Assiduite,
         "bulletin" | "bulletin_ligne" | "distinction" | "decision_fin_annee" => Resultats,
         "appel" | "absence" => Assiduite,

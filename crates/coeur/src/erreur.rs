@@ -1657,6 +1657,25 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CODE_LIAISON_EN_DOUBLE",
         "Ce code de liaison existe déjà ; en produire un autre.",
     ),
+    // --- Transferts entre écoles, T7 TR2b (D-046)
+    exact(
+        "admission_recue_autre_ecole",
+        Validation,
+        "TRANSFERT_MEME_ECOLE",
+        "Ce dossier vient de cette école : l'élève se réinscrit ici.",
+    ),
+    exact(
+        "admission_recue_unique",
+        Conflit,
+        "DOSSIER_DEJA_RECU",
+        "Ce dossier de fin d'année a déjà été reçu.",
+    ),
+    exact(
+        "admission_recue_inscription_unique",
+        Integrite,
+        "INTEGRITE",
+        "Une inscription n'a qu'un dossier de fin d'année reçu.",
+    ),
     // --- Transferts entre écoles, T7 TR2a (D-046)
     exact(
         "TRANSFERT_DEJA_RECU",

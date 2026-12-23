@@ -603,6 +603,15 @@ bureau! {
     "/bureau/scolarite/recevoir_par_code" => recevoir_par_code {
         demande: crate::transferts::DemandeParCode,
     } |p, c, d| crate::transferts::recevoir_par_code(&p, &c, &d.demande);
+    "/bureau/scolarite/dossier_de_fin_d_annee" => dossier_de_fin_d_annee {
+        inscription: InscriptionId,
+    } |p, c, d| sc::transferts::dossier_de_fin_d_annee(&p, &c, d.inscription);
+    "/bureau/scolarite/recevoir_fin_d_annee" => recevoir_fin_d_annee {
+        demande: sc::transferts::DemandeAdmission,
+    } |p, c, d| sc::transferts::recevoir_fin_d_annee(&p, &c, &d.demande);
+    "/bureau/scolarite/partis_sans_exeat" => partis_sans_exeat {
+        annee: AnneeScolaireId, au: time::Date,
+    } |p, c, d| sc::transferts::partis_sans_exeat(&p, &c, d.annee, d.au);
     "/bureau/scolarite/changer_de_classe" => changer_de_classe {
         inscription: InscriptionId, classe: ClasseId, date: Option<Date>,
     } |p, c, d| sc::changement::changer_de_classe(
