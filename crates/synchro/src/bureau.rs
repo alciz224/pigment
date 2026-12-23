@@ -600,6 +600,9 @@ bureau! {
     } |p, c, d| sc::transferts::recevoir_transfert(&p, &c, &d.demande);
     "/bureau/scolarite/transfert_recu" => transfert_recu { inscription: InscriptionId }
         |p, c, d| sc::transferts::recu_de(&p, &c, d.inscription);
+    "/bureau/scolarite/recevoir_par_code" => recevoir_par_code {
+        demande: crate::transferts::DemandeParCode,
+    } |p, c, d| crate::transferts::recevoir_par_code(&p, &c, &d.demande);
     "/bureau/scolarite/changer_de_classe" => changer_de_classe {
         inscription: InscriptionId, classe: ClasseId, date: Option<Date>,
     } |p, c, d| sc::changement::changer_de_classe(

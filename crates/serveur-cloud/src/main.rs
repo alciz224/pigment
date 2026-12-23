@@ -71,6 +71,12 @@ async fn demarrer() -> Result<(), String> {
                 Ok(_) => {}
                 Err(e) => tracing::warn!(erreur = %e, "expédition des messages"),
             }
+            // D-046 : le contrôle des dossiers reçus et les accusés pour l'origine.
+            match coeur::scolarite::transferts::controler_transferts(&expedition).await {
+                Ok(r) if r.controles > 0 => tracing::info!(?r, "contrôle des transferts"),
+                Ok(_) => {}
+                Err(e) => tracing::warn!(erreur = %e, "contrôle des transferts"),
+            }
         }
     });
     let routes = Router::new()

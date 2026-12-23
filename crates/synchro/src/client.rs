@@ -36,6 +36,11 @@ const CODES_DU_CLOUD: &[&str] = &[
     "FICHIER_INCONNU",
     "FORMAT_INCONNU",
     "CURSEUR_INVALIDE",
+    "ECOLE_PAS_ENCORE_SYNCHRONISEE",
+    "EXEAT_INCONNU",
+    "TRANSFERT_ANNULE",
+    "TRANSFERT_DEJA_RECU",
+    "TRANSFERT_MEME_ECOLE",
 ];
 
 /// Le bilan d'une restauration.
@@ -110,6 +115,25 @@ impl ClientCloud {
             }))
             .await?;
         Ok(j.jeton)
+    }
+
+    /// Le dossier d'un exeat d'une autre école, par son code et le nom de l'élève (TR2a).
+    pub async fn dossier_de_transfert(
+        &self,
+        code: &str,
+        nom: &str,
+    ) -> Result<coeur::scolarite::transferts::DossierTransfert, Erreur> {
+        let jeton = self.jeton().await?;
+        self.appel(
+            self.http
+                .post(self.url("/sync/dossier_transfert"))
+                .bearer_auth(&jeton)
+                .json(&crate::http::DemandeDossier {
+                    code: code.to_owned(),
+                    nom: nom.to_owned(),
+                }),
+        )
+        .await
     }
 
     /// Envoie au cloud tout ce qu'il n'a pas encore, par lots.

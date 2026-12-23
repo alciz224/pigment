@@ -11,7 +11,7 @@ use domaine::annee::Centiemes;
 use domaine::enums::{
     DemiJournee, Sexe, StatutInscription, StatutNote, StatutTransfert, TypeAbsence,
 };
-use domaine::id::{AnneeScolaireId, EleveId, InscriptionId, TransfertId, TransfertRecuId};
+use domaine::id::{AnneeScolaireId, EcoleId, EleveId, InscriptionId, TransfertId, TransfertRecuId};
 use sqlx::{PgConnection, PgPool};
 use time::Date;
 use uuid::Uuid;
@@ -187,6 +187,19 @@ pub async fn annuler_transfert(
                 "Cet exeat est déjà annulé.",
             ));
         }
+        let recu = sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM accuse_transfert
+                               WHERE transfert_id = $1 AND deleted_at IS NULL) AS "recu!""#,
+            id.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if recu {
+            return Err(Erreur::metier(
+                "TRANSFERT_DEJA_RECU",
+                "L'élève a été reçu dans une autre école : l'exeat ne s'annule plus.",
+            ));
+        }
         let nouvelle = sqlx::query_scalar!(
             "UPDATE transfert SET statut = 'annule', motif_annulation = $3, annule_par = $4,
                                   annule_le = now(), modifie_par = $4, appareil_id = $5
@@ -233,6 +246,10 @@ pub struct ExeatVue {
     pub destination: Option<String>,
     pub statut: StatutTransfert,
     pub motif_annulation: Option<String>,
+    /// Le jour où l'élève a été reçu ailleurs, selon l'accusé du cloud (rien d'autre de
+    /// l'école d'accueil, D-044 point 6).
+    pub recu_le: Option<Date>,
+    pub recu_malgre_annulation: bool,
 }
 
 /// Les exeats de l'année, les plus récents d'abord.
@@ -244,13 +261,15 @@ pub async fn transferts(
     let mut cx = pool.acquire().await?;
     droits::de(&mut cx, ctx).await?.exiger(TRANSFERT)?;
     sqlx::query!(
-        "SELECT t.id, t.version, t.code, t.inscription_id, e.nom, e.prenom, t.date_emission,
-                t.motif, t.destination, t.statut, t.motif_annulation
+        r#"SELECT t.id, t.version, t.code, t.inscription_id, e.nom, e.prenom, t.date_emission,
+                t.motif, t.destination, t.statut, t.motif_annulation,
+                a.recu_le AS "recu_le?", a.malgre_annulation AS "malgre_annulation?"
            FROM transfert t
            JOIN inscription i ON i.id = t.inscription_id
            JOIN eleve e ON e.id = i.eleve_id
+           LEFT JOIN accuse_transfert a ON a.transfert_id = t.id AND a.deleted_at IS NULL
           WHERE t.ecole_id = $1 AND t.annee_scolaire_id = $2 AND t.deleted_at IS NULL
-          ORDER BY t.date_emission DESC, t.code DESC",
+          ORDER BY t.date_emission DESC, t.code DESC"#,
         ctx.ecole_id.0,
         annee.0
     )
@@ -270,6 +289,8 @@ pub async fn transferts(
             destination: t.destination,
             statut: t.statut.parse()?,
             motif_annulation: t.motif_annulation,
+            recu_le: t.recu_le,
+            recu_malgre_annulation: t.malgre_annulation.unwrap_or(false),
         })
     })
     .collect()
@@ -379,13 +400,16 @@ pub async fn dossier_de_transfert(
 ) -> Result<DossierTransfert, Erreur> {
     let mut cx = pool.acquire().await?;
     droits::de(&mut cx, ctx).await?.exiger(TRANSFERT)?;
-    dossier_dans(&mut cx, ctx, id).await
+    dossier_dans(&mut cx, ctx.ecole_id, id, false).await
 }
 
+/// Le dossier d'un exeat de l'école `ecole`. Au cloud, pour le contrôle, celui d'un exeat
+/// annulé depuis se lit encore (`meme_annule`).
 pub(crate) async fn dossier_dans(
     cx: &mut PgConnection,
-    ctx: &Contexte,
+    ecole: EcoleId,
     id: TransfertId,
+    meme_annule: bool,
 ) -> Result<DossierTransfert, Erreur> {
     let t = sqlx::query!(
         r#"SELECT t.code, t.date_emission, t.motif, t.statut, t.inscription_id,
@@ -403,12 +427,12 @@ pub(crate) async fn dossier_dans(
              JOIN eleve e ON e.id = i.eleve_id
             WHERE t.id = $1 AND t.ecole_id = $2 AND t.deleted_at IS NULL"#,
         id.0,
-        ctx.ecole_id.0
+        ecole.0
     )
     .fetch_optional(&mut *cx)
     .await?
     .ok_or(Erreur::Introuvable { entite: "exeat" })?;
-    if t.statut == StatutTransfert::Annule.as_str() {
+    if !meme_annule && t.statut == StatutTransfert::Annule.as_str() {
         return Err(Erreur::metier(
             "TRANSFERT_ANNULE",
             "Cet exeat est annulé : il n'a plus de dossier.",
@@ -509,9 +533,7 @@ pub(crate) async fn dossier_dans(
     .fetch_all(&mut *cx)
     .await?
     {
-        for v in
-            crate::evaluation::bulletins::charger(&mut *cx, ctx.ecole_id, Some(b.id), None).await?
-        {
+        for v in crate::evaluation::bulletins::charger(&mut *cx, ecole, Some(b.id), None).await? {
             bulletins.push(BulletinTransfere {
                 periode_libelle: b.libelle.clone(),
                 base_notation: v.base_notation,
@@ -542,7 +564,7 @@ pub(crate) async fn dossier_dans(
         code: t.code,
         date_emission: t.date_emission,
         motif: t.motif,
-        ecole_origine: ctx.ecole_id.0,
+        ecole_origine: ecole.0,
         ecole_origine_nom: t.ecole_nom,
         annee: t.annee,
         inscription_origine: t.inscription_id.into(),
@@ -817,6 +839,34 @@ pub struct TransfertRecuVue {
     pub ecole_origine_nom: String,
     pub date_emission: Date,
     pub dossier: DossierTransfert,
+    /// Le contrôle du cloud, une fois fait (TR2).
+    pub controle: Option<ControleVue>,
+}
+
+/// Ce que le cloud a trouvé en comparant le dossier reçu à la copie de l'origine.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ControleVue {
+    pub conforme: bool,
+    pub ecarts: Vec<Ecart>,
+    pub annule_a_l_origine: bool,
+}
+
+/// Un écart entre le dossier reçu et l'origine.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Ecart {
+    pub nature: NatureEcart,
+    pub matiere: String,
+    pub date: Date,
+    pub valeur: Option<Centiemes>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NatureEcart {
+    /// Une note du dossier n'est pas à l'origine (dossier modifié) : non conforme.
+    AbsenteALOrigine,
+    /// Une note de l'origine manque au dossier (notée après son émission) : à rattraper.
+    AjouteeALOrigine,
 }
 
 /// Le dossier reçu par une inscription, s'il y en a un.
@@ -831,8 +881,12 @@ pub async fn recu_de(
         d.exiger("eleve.gerer")?;
     }
     sqlx::query!(
-        "SELECT id, code, ecole_origine_nom, date_emission, dossier FROM transfert_recu
-          WHERE inscription_id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+        r#"SELECT r.id, r.code, r.ecole_origine_nom, r.date_emission, r.dossier,
+                  c.conforme AS "conforme?", c.ecarts AS "ecarts?",
+                  c.annule_a_l_origine AS "annule_a_l_origine?"
+             FROM transfert_recu r
+             LEFT JOIN controle_transfert c ON c.transfert_recu_id = r.id AND c.deleted_at IS NULL
+            WHERE r.inscription_id = $1 AND r.ecole_id = $2 AND r.deleted_at IS NULL"#,
         inscription.0,
         ctx.ecole_id.0
     )
@@ -845,7 +899,207 @@ pub async fn recu_de(
             ecole_origine_nom: r.ecole_origine_nom,
             date_emission: r.date_emission,
             dossier: serde_json::from_value(r.dossier).map_err(Erreur::technique)?,
+            controle: match (r.conforme, r.ecarts) {
+                (Some(conforme), Some(ecarts)) => Some(ControleVue {
+                    conforme,
+                    ecarts: serde_json::from_value(ecarts).map_err(Erreur::technique)?,
+                    annule_a_l_origine: r.annule_a_l_origine.unwrap_or(false),
+                }),
+                _ => None,
+            },
         })
     })
     .transpose()
+}
+
+/// Refuse tôt, avant d'appeler le cloud, une personne sans la permission des transferts.
+pub async fn exiger_transferts(pool: &PgPool, ctx: &Contexte) -> Result<(), Erreur> {
+    let mut cx = pool.acquire().await?;
+    droits::de(&mut cx, ctx).await?.exiger(TRANSFERT)
+}
+
+// --- Au cloud : le dossier par son code, l'accusé et le contrôle (TR2a) ---------------
+
+/// Au cloud : le dossier d'un exeat, pour l'école `demandeuse`, par le code imprimé et le nom
+/// de l'élève (sans accents ni majuscules) **[AMÉLIORATION]** : un code seul se devine (il
+/// est numéroté). Le cloud lit sa copie de l'origine sans rien y écrire (D39).
+pub async fn dossier_par_code(
+    pool: &PgPool,
+    demandeuse: EcoleId,
+    code: &str,
+    nom: &str,
+) -> Result<DossierTransfert, Erreur> {
+    let inconnu = || {
+        Erreur::metier(
+            "EXEAT_INCONNU",
+            "Aucun exeat ne porte ce code pour cet élève : vérifier le code et le nom, ou attendre que l'école d'origine se synchronise.",
+        )
+    };
+    let mut cx = pool.acquire().await?;
+    let t = sqlx::query!(
+        "SELECT t.id, t.ecole_id, t.statut, e.nom
+           FROM transfert t
+           JOIN inscription i ON i.id = t.inscription_id
+           JOIN eleve e ON e.id = i.eleve_id
+          WHERE upper(t.code) = upper(btrim($1)) AND t.deleted_at IS NULL",
+        code
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or_else(inconnu)?;
+    let cle = domaine::texte::cle_de_comparaison;
+    if cle(&t.nom) != cle(nom) {
+        return Err(inconnu());
+    }
+    if t.ecole_id == demandeuse.0 {
+        return Err(Erreur::validation(
+            "TRANSFERT_MEME_ECOLE",
+            "Cet exeat vient de cette école : un changement de classe ne passe pas par un transfert.",
+        ));
+    }
+    if t.statut == StatutTransfert::Annule.as_str() {
+        return Err(Erreur::metier(
+            "TRANSFERT_ANNULE",
+            "Cet exeat a été annulé par l'école d'origine.",
+        ));
+    }
+    let ailleurs = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM transfert_recu WHERE transfert_id = $1
+                            AND ecole_id <> $2 AND deleted_at IS NULL) AS "existe!""#,
+        t.id,
+        demandeuse.0
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    if ailleurs {
+        return Err(Erreur::Conflit {
+            code: "TRANSFERT_DEJA_RECU",
+            message: "Cet élève a déjà été reçu dans une autre école.".into(),
+        });
+    }
+    dossier_dans(&mut cx, EcoleId(t.ecole_id), TransfertId(t.id), false).await
+}
+
+/// Ce qu'une passe de contrôle a fait.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+pub struct RapportControle {
+    pub controles: u32,
+    pub non_conformes: u32,
+    pub malgre_annulation: u32,
+}
+
+/// La clé d'une note pour la comparaison : tout ce qui la décrit (sa forme JSON).
+fn cle_note(n: &NoteTransferee) -> String {
+    serde_json::to_string(n).unwrap_or_default()
+}
+
+/// Les écarts entre le dossier reçu et celui de l'origine, aujourd'hui.
+pub fn comparer(recu: &DossierTransfert, origine: &DossierTransfert) -> Vec<Ecart> {
+    use std::collections::BTreeMap;
+    type Compte<'a> = BTreeMap<String, (usize, &'a NoteTransferee)>;
+    fn compter(d: &DossierTransfert) -> Compte<'_> {
+        let mut m = Compte::new();
+        for n in &d.notes {
+            m.entry(cle_note(n)).or_insert((0, n)).0 += 1;
+        }
+        m
+    }
+    let (r, o) = (compter(recu), compter(origine));
+    let mut ecarts = Vec::new();
+    let mut ajouter = |nature, plus: &Compte, moins: &Compte| {
+        for (k, (n, note)) in plus {
+            let autre = moins.get(k).map_or(0, |x| x.0);
+            for _ in autre..*n {
+                ecarts.push(Ecart {
+                    nature,
+                    matiere: note.matiere_libelle.clone(),
+                    date: note.date,
+                    valeur: note.valeur,
+                });
+            }
+        }
+    };
+    ajouter(NatureEcart::AbsenteALOrigine, &r, &o);
+    ajouter(NatureEcart::AjouteeALOrigine, &o, &r);
+    ecarts
+}
+
+/// Au cloud, à chaque passe : pour chaque dossier reçu pas encore contrôlé, dont l'exeat est
+/// arrivé de l'origine, compare le dossier à la copie de l'origine, écrit le contrôle (pour
+/// l'accueil) et l'accusé (pour l'origine). Une fois par dossier ; rejouable.
+pub async fn controler_transferts(pool: &PgPool) -> Result<RapportControle, Erreur> {
+    let a_faire = sqlx::query!(
+        "SELECT r.id, r.ecole_id, r.annee_scolaire_id, r.dossier, r.created_at,
+                t.id AS transfert_id, t.ecole_id AS origine, t.annee_scolaire_id AS annee_origine,
+                t.statut
+           FROM transfert_recu r
+           JOIN transfert t ON t.id = r.transfert_id AND t.deleted_at IS NULL
+          WHERE r.deleted_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM controle_transfert c
+                             WHERE c.transfert_recu_id = r.id AND c.deleted_at IS NULL)
+          ORDER BY r.created_at"
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut rapport = RapportControle::default();
+    for l in a_faire {
+        let mut tx = pool.begin().await?;
+        let recu: DossierTransfert =
+            serde_json::from_value(l.dossier).map_err(Erreur::technique)?;
+        let origine = dossier_dans(
+            &mut tx,
+            EcoleId(l.origine),
+            TransfertId(l.transfert_id),
+            true,
+        )
+        .await?;
+        let mut ecarts = comparer(&recu, &origine);
+        if recu.eleve.id != origine.eleve.id || recu.code != origine.code {
+            ecarts.push(Ecart {
+                nature: NatureEcart::AbsenteALOrigine,
+                matiere: "Fiche de l'élève".into(),
+                date: recu.date_emission,
+                valeur: None,
+            });
+        }
+        let conforme = !ecarts
+            .iter()
+            .any(|e| e.nature == NatureEcart::AbsenteALOrigine);
+        let annule = l.statut == StatutTransfert::Annule.as_str();
+        let ecrit = sqlx::query!(
+            "INSERT INTO controle_transfert (id, ecole_id, annee_scolaire_id, transfert_recu_id,
+                                             conforme, ecarts, annule_a_l_origine)
+             VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING",
+            Uuid::now_v7(),
+            l.ecole_id,
+            l.annee_scolaire_id,
+            l.id,
+            conforme,
+            serde_json::to_value(&ecarts).map_err(Erreur::technique)?,
+            annule
+        )
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+        sqlx::query!(
+            "INSERT INTO accuse_transfert (id, ecole_id, annee_scolaire_id, transfert_id, recu_le,
+                                           malgre_annulation)
+             VALUES ($1, $2, $3, $4, $5::timestamptz::date, $6) ON CONFLICT DO NOTHING",
+            Uuid::now_v7(),
+            l.origine,
+            l.annee_origine,
+            l.transfert_id,
+            l.created_at,
+            annule
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        if ecrit > 0 {
+            rapport.controles += 1;
+            rapport.non_conformes += u32::from(!conforme);
+            rapport.malgre_annulation += u32::from(annule);
+        }
+    }
+    Ok(rapport)
 }

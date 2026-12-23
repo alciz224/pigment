@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.id, t.version, t.code, t.inscription_id, e.nom, e.prenom, t.date_emission,\n                t.motif, t.destination, t.statut, t.motif_annulation\n           FROM transfert t\n           JOIN inscription i ON i.id = t.inscription_id\n           JOIN eleve e ON e.id = i.eleve_id\n          WHERE t.ecole_id = $1 AND t.annee_scolaire_id = $2 AND t.deleted_at IS NULL\n          ORDER BY t.date_emission DESC, t.code DESC",
+  "query": "SELECT t.id, t.version, t.code, t.inscription_id, e.nom, e.prenom, t.date_emission,\n                t.motif, t.destination, t.statut, t.motif_annulation,\n                a.recu_le AS \"recu_le?\", a.malgre_annulation AS \"malgre_annulation?\"\n           FROM transfert t\n           JOIN inscription i ON i.id = t.inscription_id\n           JOIN eleve e ON e.id = i.eleve_id\n           LEFT JOIN accuse_transfert a ON a.transfert_id = t.id AND a.deleted_at IS NULL\n          WHERE t.ecole_id = $1 AND t.annee_scolaire_id = $2 AND t.deleted_at IS NULL\n          ORDER BY t.date_emission DESC, t.code DESC",
   "describe": {
     "columns": [
       {
@@ -123,6 +123,28 @@
             "name": "motif_annulation"
           }
         }
+      },
+      {
+        "ordinal": 11,
+        "name": "recu_le?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "accuse_transfert",
+            "name": "recu_le"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "malgre_annulation?",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "accuse_transfert",
+            "name": "malgre_annulation"
+          }
+        }
       }
     ],
     "parameters": {
@@ -142,8 +164,10 @@
       true,
       true,
       false,
-      true
+      true,
+      false,
+      false
     ]
   },
-  "hash": "fb9ec0233241ba622467dca959f061b4f202b72e6b75d5000e874674c443f511"
+  "hash": "e7460898d9986f0b280573bf6fe50d4a04d285b5aebaf489e74bd230b0eb2b0e"
 }

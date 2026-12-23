@@ -134,6 +134,7 @@ pub fn routeur_cloud(pool: PgPool) -> Router {
         .route("/sync/modifications", get(modifications))
         .route("/sync/restauration", get(restauration))
         .route("/sync/fichier", post(depot_fichier))
+        .route("/sync/dossier_transfert", post(dossier_transfert))
         // Un lot de 2 000 lignes entières dépasse le plafond par défaut d'Axum (2 Mio).
         .layer(DefaultBodyLimit::max(64 * 1024 * 1024))
         .with_state(pool)
@@ -344,4 +345,31 @@ async fn gestes(
         reponse: Accuses { accuses },
         horloge,
     }))
+}
+
+/// Ce qu'une école d'accueil demande au cloud : le dossier d'un exeat par son code (TR2a).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DemandeDossier {
+    pub code: String,
+    /// Le nom de l'élève, comme sur l'exeat : un code seul se devine.
+    pub nom: String,
+}
+
+async fn dossier_transfert(
+    State(pool): State<PgPool>,
+    en_tetes: HeaderMap,
+    Json(d): Json<DemandeDossier>,
+) -> Resultat<coeur::scolarite::transferts::DossierTransfert> {
+    let l = liaison_de(&pool, &en_tetes).await?;
+    // Une clé qui n'a encore rien déposé n'a pas d'école : elle ne lit aucun dossier.
+    let ecole = l.ecole.ok_or_else(|| {
+        Erreur::metier(
+            "ECOLE_PAS_ENCORE_SYNCHRONISEE",
+            "Synchroniser l'école une première fois avant de recevoir un élève par son code.",
+        )
+    })?;
+    Ok(Json(
+        coeur::scolarite::transferts::dossier_par_code(&pool, ecole, &d.code, &d.nom).await?,
+    ))
 }

@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO controle_transfert (id, ecole_id, annee_scolaire_id, transfert_recu_id,\n                                             conforme, ecarts, annule_a_l_origine)\n             VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Jsonb",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9f379fd764b7daea9e9186b4595d08d423534c6db170900fe0edfdd1aee1144c"
+}

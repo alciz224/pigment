@@ -142,6 +142,8 @@ pub const TABLES: &[Table] = &[
     t("transfert_recu", EcoleAnnee, Partout),
     t("note_recue", EcoleAnnee, Partout),
     t("absence_recue", EcoleAnnee, Partout),
+    t("accuse_transfert", EcoleAnnee, Partout),
+    t("controle_transfert", EcoleAnnee, Partout),
     t("absence_enseignant", EcoleAnnee, Partout),
     // Finances (T5) : jamais vers une autre école ; le cloud n'en garde qu'une sauvegarde (D39).
     t("mode_paiement", Nationale, Partout),
@@ -188,6 +190,8 @@ pub const ECRITES_AU_CLOUD: &[&str] = &[
     "lecture_message",
     "envoi_message",
     "mouvement_credit",
+    "accuse_transfert",
+    "controle_transfert",
 ];
 
 /// Vrai si la table est écrite au cloud.

@@ -1613,3 +1613,16 @@ parcours ; `transfert.gerer` ou `eleve.gerer`). Moyennes (D33) : les notes reçu
 avec celles de la chaîne. Compteurs d'absences du bulletin : les absences reçues aussi.
 Routes du bureau : `/bureau/scolarite/{emettre_transfert, annuler_transfert, transferts,
 dossier_de_transfert, recevoir_transfert, transfert_recu}`.
+
+## Tranche T7 — transferts entre écoles, TR2a (D-044 points 5 à 7, D-046)
+
+| Service | Où | Règles et refus |
+|---|---|---|
+| `synchro::transferts::recevoir_par_code({annee, code, nom, niveau?, serie?, date_entree?})` → `Recu` | école | `transfert.gerer` vérifiée avant d'appeler le cloud ; puis le dossier du cloud, reçu comme en TR1 (mêmes refus) |
+| `transferts::dossier_par_code(ecole, code, nom)` (route `POST /sync/dossier_transfert`, clé de liaison) | cloud | `ECOLE_PAS_ENCORE_SYNCHRONISEE` ; code (casse ignorée) et nom (accents et casse ignorés) : `EXEAT_INCONNU` ; `TRANSFERT_MEME_ECOLE`, `TRANSFERT_ANNULE`, `TRANSFERT_DEJA_RECU` (reçu dans une autre école) |
+| `transferts::controler_transferts()` → `{controles, non_conformes, malgre_annulation}` | cloud, chaque minute | une fois par dossier reçu dont l'exeat est connu ; écrit `controle_transfert` (descend à l'accueil) et `accuse_transfert` (descend à l'origine), dans une transaction ; rejouable |
+| `annuler_transfert` | école d'origine | en plus : `TRANSFERT_DEJA_RECU` après l'accusé (et la base) |
+
+Lectures : `transferts(annee)` montre `recu_le` et `recu_malgre_annulation` ; `recu_de` montre
+le `controle` (conforme, écarts, annulé à l'origine). Route du bureau :
+`/bureau/scolarite/recevoir_par_code`.

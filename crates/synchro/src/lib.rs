@@ -24,6 +24,7 @@ pub mod portail;
 mod reception;
 pub mod restauration;
 pub mod tirage;
+pub mod transferts;
 
 use domaine::id::EcoleId;
 use uuid::Uuid;

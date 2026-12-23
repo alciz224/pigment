@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO accuse_transfert (id, ecole_id, annee_scolaire_id, transfert_id, recu_le,\n                                           malgre_annulation)\n             VALUES ($1, $2, $3, $4, $5::timestamptz::date, $6) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e416e1621af3035ad531a4e0c9269f2f0299a7b590c4fdeb6792f5caab4cf847"
+}

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM accuse_transfert\n                               WHERE transfert_id = $1 AND deleted_at IS NULL) AS \"recu!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "recu!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "128e5245cab84d95d3b46dac3d3514dc5c1912704fa9731ea53c10cafc0c4207"
+}

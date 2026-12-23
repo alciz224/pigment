@@ -838,7 +838,7 @@ nouvelle fiche : un doublon, que le cloud devra fusionner. Le modèle proposé :
 Découpage : **TR1** exeat, dossier, réception avec dossier, notes reçues dans les moyennes ;
 **TR2** code seul par le cloud, accusé, contrôle, entre deux années, partis sans exeat.
 
-## D-045 · 2026-12-22 · À VALIDER — transferts, première partie (TR1, mise en œuvre de D-044)
+## D-045 · 2026-12-22 · VALIDÉE (porteur du projet, 2026-12-23) — transferts, première partie (TR1, mise en œuvre de D-044)
 1. **Code de l'exeat** : `TR-<8 derniers caractères de l'identifiant de l'école>-<année>-<numéro>`
    (ex. `TR-3FA2C1D9-2026-0001`), unique sur la plateforme, jamais rendu même annulé
    **[HYPOTHÈSE]** ; la fin de l'identifiant, car son début est l'heure de création de
@@ -860,6 +860,27 @@ Découpage : **TR1** exeat, dossier, réception avec dossier, notes reçues dans
    pas placé dans une classe : il lui faut d'abord son contact principal, saisi ici (D25).
 7. **Ce qui est reçu ne se modifie pas** (base) ; il compte dans les moyennes (avec les
    coefficients et pondérations d'ici) et dans les compteurs d'absences du bulletin.
+
+## D-046 · 2026-12-23 · À VALIDER — transferts, deuxième partie (TR2, D-044 points 5 à 9)
+**TR2a — par le cloud**
+1. **Recevoir par le code** : l'accueil saisit le code de l'exeat **et le nom de l'élève** ; le
+   cloud rend le dossier, lu dans sa copie de l'origine **[AMÉLIORATION]** (un code seul se
+   devine : il est numéroté). Code inconnu ou nom faux : la même réponse (`EXEAT_INCONNU`), on
+   n'apprend pas qu'un code existe. Il faut que l'origine se soit synchronisée depuis l'exeat,
+   et l'accueil au moins une fois. Sans Internet : le dossier remis en main (TR1) reste la voie.
+2. **Accusé et contrôle** : à chaque passe (chaque minute), le cloud compare chaque dossier
+   reçu à la copie de l'origine **ce jour-là**. Il écrit un accusé pour l'origine (le jour de
+   la réception, rien d'autre de l'accueil) et un contrôle pour l'accueil : **conforme** si
+   chaque note du dossier est à l'origine ; une note de l'origine qui manque au dossier est
+   signalée sans rendre le dossier non conforme. Seules les notes et la fiche sont comparées
+   **[HYPOTHÈSE]** (les absences et bulletins ne changent pas une moyenne d'ici).
+3. **Un exeat reçu ailleurs ne s'annule plus** (service et base). Une annulation faite hors
+   ligne pendant que l'élève était reçu : l'origine voit « reçu malgré l'annulation »,
+   l'accueil « annulé à l'origine » ; rien n'est défait, les deux directions s'entendent
+   **[HYPOTHÈSE]**.
+4. **Fiche reprise** : la copie d'une fiche par l'accueil n'est pas une nouvelle version au
+   cloud (pas de conflit, E-089). Le compte du portail de l'élève se rattache de nouveau à
+   l'accueil, comme ses tuteurs (D25) **[HYPOTHÈSE]**.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

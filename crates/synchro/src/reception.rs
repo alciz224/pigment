@@ -446,10 +446,14 @@ async fn recopier(
     .await?;
     // Même contenu : mêmes valeurs sur les colonnes connues des deux côtés, dates de tenue
     // mises à part (deux chargements d'un même référentiel ne sont pas deux versions).
+    // Une fiche d'élève reprise par l'école d'accueil d'un transfert (D-044, D-046) : même
+    // identité, autre auteur et pas encore de compte rattaché ici ; ce n'est pas une version.
+    let reprise =
+        |k: &str| table == "eleve" && matches!(k, "modifie_par" | "appareil_id" | "utilisateur_id");
     let meme_contenu = existante.as_ref().is_some_and(|(_, locale)| {
         objet
             .iter()
-            .filter(|(k, _)| !matches!(k.as_str(), "created_at" | "updated_at"))
+            .filter(|(k, _)| !matches!(k.as_str(), "created_at" | "updated_at") && !reprise(k))
             .all(|(k, v)| locale.get(k).is_none_or(|lv| lv == v))
     });
     let issue = decider(

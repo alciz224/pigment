@@ -1282,3 +1282,10 @@ unique jamais rendu ; un seul émis par inscription ; déclencheurs `transfert_c
 pas sur ce serveur), `note_recue` et `absence_recue` (figées, déclencheur `recu_fige`).
 `compteurs_absences` compte aussi les absences reçues. Synchronisation : exeats et dossiers
 reçus avec la scolarité, notes reçues avec les résultats, absences reçues avec l'assiduité.
+
+### Mise en œuvre de T7 TR2a (2026-12-23, D-046)
+Migration `commun/20261231090000_transferts_suite.sql` : `accuse_transfert` (à l'école
+d'origine) et `controle_transfert` (à l'école d'accueil), toutes deux **écrites au cloud** (D39),
+une par exeat et par dossier reçu ; déclencheur `transfert_recu_ailleurs` : un exeat accusé ne
+s'annule plus. Réception de la synchronisation : une fiche d'élève reprise (autre auteur, même
+identité) n'est pas une nouvelle version.

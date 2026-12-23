@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, code, ecole_origine_nom, date_emission, dossier FROM transfert_recu\n          WHERE inscription_id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+  "query": "SELECT r.id, r.code, r.ecole_origine_nom, r.date_emission, r.dossier,\n                  c.conforme AS \"conforme?\", c.ecarts AS \"ecarts?\",\n                  c.annule_a_l_origine AS \"annule_a_l_origine?\"\n             FROM transfert_recu r\n             LEFT JOIN controle_transfert c ON c.transfert_recu_id = r.id AND c.deleted_at IS NULL\n            WHERE r.inscription_id = $1 AND r.ecole_id = $2 AND r.deleted_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -57,6 +57,39 @@
             "name": "dossier"
           }
         }
+      },
+      {
+        "ordinal": 5,
+        "name": "conforme?",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "controle_transfert",
+            "name": "conforme"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "ecarts?",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "controle_transfert",
+            "name": "ecarts"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "annule_a_l_origine?",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "controle_transfert",
+            "name": "annule_a_l_origine"
+          }
+        }
       }
     ],
     "parameters": {
@@ -70,8 +103,11 @@
       false,
       false,
       false,
-      false
+      false,
+      true,
+      true,
+      true
     ]
   },
-  "hash": "70b800753cf7734c22a2b6a77bef7d7640c4355371af4f047f898b9953b2fc9e"
+  "hash": "a4269f608e9a8f8a0974d428cce4d47200d8a62403b02c6949f07829f7efbc08"
 }

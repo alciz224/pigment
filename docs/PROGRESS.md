@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2), transferts TR1 faits ; transferts TR2, emploi du temps (M9) et examens (M11) restent  |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2), transferts TR1 et TR2a faits ; transferts TR2b, emploi du temps (M9) et examens (M11) restent  |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -480,7 +480,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Migration `commun/20261230090000_transferts.sql` ; `coeur::scolarite::transferts`.
 - 3 tests PostgreSQL à deux bases (origine et accueil), concurrence comprise.
 
+## Fait (T7 TR2a, transferts par le cloud) — compilé et testé le 2026-12-23
+- D-045 validée ; D-046 **à valider** : réception par le code et le nom (route du cloud),
+  accusé de réception pour l'origine, contrôle des dossiers reçus, exeat reçu non annulable,
+  annulation croisée signalée ; fiche reprise sans conflit au cloud (E-089).
+- Migration `commun/20261231090000_transferts_suite.sql` ; `synchro::transferts` ; passe du
+  cloud chaque minute.
+
 ## Prochaine tâche
-**T7 TR2** (réception par code via le cloud, accusé de réception, contrôle du dossier, entre
-deux années, élèves partis sans exeat) après validation de D-045 ; puis examens (M11),
+**T7 TR2b** (entre deux années, partis sans exeat), puis examens (M11),
 emploi du temps (M9), phase 8.

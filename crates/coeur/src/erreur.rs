@@ -1657,6 +1657,25 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CODE_LIAISON_EN_DOUBLE",
         "Ce code de liaison existe déjà ; en produire un autre.",
     ),
+    // --- Transferts entre écoles, T7 TR2a (D-046)
+    exact(
+        "TRANSFERT_DEJA_RECU",
+        Metier,
+        "TRANSFERT_DEJA_RECU",
+        "L'élève a été reçu dans une autre école : l'exeat ne s'annule plus.",
+    ),
+    exact(
+        "accuse_transfert_unique",
+        Integrite,
+        "INTEGRITE",
+        "Un exeat n'a qu'un accusé de réception.",
+    ),
+    exact(
+        "controle_transfert_unique",
+        Integrite,
+        "INTEGRITE",
+        "Un dossier reçu n'est contrôlé qu'une fois.",
+    ),
     // --- Transferts entre écoles, T7 TR1 (D26, D33, D-044)
     exact(
         "transfert_motif_court",

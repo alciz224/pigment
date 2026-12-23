@@ -97,6 +97,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 60. Avant un `CREATE OR REPLACE FUNCTION`, chercher **sa dernière définition dans toutes les
     migrations** (`grep -l "FUNCTION nom"`) et partir d'elle : la première version a pu être
     complétée depuis. (E-088)
+61. Une ligne **globale** (élève) peut être écrite par deux écoles : toute copie d'une ligne
+    venue d'ailleurs (transfert, import) se teste **jusqu'au cloud**, à trois bases, en
+    vérifiant `conflit_sync` vide. (E-089)
 
 ## Journal
 
@@ -698,3 +701,13 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : la nouvelle version reprend la dernière liste et y ajoute conduite, jours
   d'exclusion et sanctions (migration pas encore commitée, donc corrigée sur place).
 - Parade : règle 60.
+
+### E-089 · 2026-12-23 · Synchronisation · Fiche reprise par l'accueil comptée comme conflit (T7 TR2a)
+- Symptôme : au cloud, trois `conflit_sync` (`eleve`, version 1 contre 1) après les réceptions ;
+  la fiche de l'origine était remplacée par la copie de l'accueil (autre auteur, sans compte
+  rattaché).
+- Cause : l'accueil insère la fiche reçue (même identifiant) avec sa propre version 1 et son
+  auteur ; le cloud y voyait un contenu différent d'une version égale.
+- Correction : à la réception d'une ligne `eleve`, l'auteur, l'appareil et le compte rattaché
+  ne comptent pas dans « même contenu » ; la copie est ignorée.
+- Parade : règle 61 ; le test des transferts à trois bases vérifie `conflit_sync` vide.
