@@ -1,0 +1,97 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.libelle, p.libelle AS periode, (r.moyenne * 100)::int8 AS moyenne,\n                  (r.base_notation * 100)::int8 AS \"base!\", r.rang, m.libelle AS \"mention?\",\n                  r.date_generation,\n                  (SELECT count(*) FROM resultat_examen_blanc x\n                    WHERE x.session_id = s.id AND x.statut = 'valide'\n                      AND x.deleted_at IS NULL) AS \"candidats!\"\n             FROM resultat_examen_blanc r\n             JOIN session_examen_blanc s ON s.id = r.session_id\n             JOIN calendrier_periode cp ON cp.id = s.calendrier_periode_id\n             JOIN periode p ON p.id = cp.periode_id\n             LEFT JOIN mention m ON m.id = r.mention_id\n            WHERE r.inscription_id = ANY($1) AND r.statut = 'valide' AND r.deleted_at IS NULL\n              AND s.statut = 'publiee' AND s.deleted_at IS NULL\n            ORDER BY s.date_debut, s.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "periode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "moyenne",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "base!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "rang",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "resultat_examen_blanc",
+            "name": "rang"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "mention?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mention",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "date_generation",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "resultat_examen_blanc",
+            "name": "date_generation"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "candidats!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "f2f3595292078589665f62bbaf1ec763227e22c60014c5bc5c009a81faa1072d"
+}

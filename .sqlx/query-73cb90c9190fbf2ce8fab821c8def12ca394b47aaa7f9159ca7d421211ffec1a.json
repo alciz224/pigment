@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO epreuve_examen_blanc (id, ecole_id, annee_scolaire_id, session_id,\n                                               matiere_id, coefficient, date, heure_debut,\n                                               heure_fin, note_sur, correcteur_id, modifie_par,\n                                               appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6::int8 / 100.0, $7, $8, $9, $10::int8 / 100.0, $11,\n                     $12, $13)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Date",
+        "Time",
+        "Time",
+        "Int8",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "73cb90c9190fbf2ce8fab821c8def12ca394b47aaa7f9159ca7d421211ffec1a"
+}

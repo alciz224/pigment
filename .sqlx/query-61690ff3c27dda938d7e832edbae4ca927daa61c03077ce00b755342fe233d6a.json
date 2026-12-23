@@ -1,0 +1,128 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.inscription_id, e.nom, e.prenom, c.nom AS \"classe?\",\n                  (r.moyenne * 100)::int8 AS moyenne, (r.base_notation * 100)::int8 AS \"base!\",\n                  r.rang, m.libelle AS \"mention?\", r.statut, r.date_generation\n             FROM resultat_examen_blanc r\n             JOIN inscription i ON i.id = r.inscription_id\n             JOIN eleve e ON e.id = i.eleve_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN mention m ON m.id = r.mention_id\n            WHERE r.session_id = $1 AND r.ecole_id = $2 AND r.deleted_at IS NULL\n              AND ($3 OR r.statut = 'valide')\n            ORDER BY r.statut DESC, r.date_generation DESC, r.rang NULLS LAST, e.nom_recherche,\n                     e.prenom",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "resultat_examen_blanc",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "moyenne",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "base!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "rang",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "resultat_examen_blanc",
+            "name": "rang"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "mention?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mention",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "resultat_examen_blanc",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "date_generation",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "resultat_examen_blanc",
+            "name": "date_generation"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "61690ff3c27dda938d7e832edbae4ca927daa61c03077ce00b755342fe233d6a"
+}

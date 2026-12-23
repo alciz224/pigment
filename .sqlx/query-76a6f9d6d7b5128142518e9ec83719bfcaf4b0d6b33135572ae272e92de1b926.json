@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id FROM serie s JOIN niveau_serie ns ON ns.serie_id = s.id\n                      WHERE s.code = $1 AND ns.niveau_id = $2 AND ns.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "76a6f9d6d7b5128142518e9ec83719bfcaf4b0d6b33135572ae272e92de1b926"
+}

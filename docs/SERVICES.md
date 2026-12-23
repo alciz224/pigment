@@ -1637,3 +1637,23 @@ le `controle` (conforme, écarts, annulé à l'origine). Route du bureau :
 
 Routes du bureau : `/bureau/scolarite/{dossier_de_fin_d_annee, recevoir_fin_d_annee,
 partis_sans_exeat}`.
+
+## Tranche M11a — examens blancs (`coeur::examens::blancs`, D109, D110, D-047)
+
+| Service | Règles et refus |
+|---|---|
+| `creer_session({annee, libelle, niveau, serie?, date_debut, date_fin, compte_dans_moyennes})` → `SessionExamenBlancId` | `examen_blanc.gerer` ; période déduite des dates ; `NIVEAU_INCONNU`, `SERIE_INCONNUE`, `SERIE_REQUISE`, `DATES_INCOHERENTES`, `SESSION_HORS_PERIODE`, `PERIODE_CLOTUREE`, `EXAMEN_BLANC_NON_PONDERE`, `LIBELLE_DEJA_UTILISE` |
+| `retirer_session(session, version)` | en préparation seulement ; épreuves retirées avec (suppression logique) |
+| `ajouter_epreuve(session, {matiere, coefficient?, date, heure_debut?, heure_fin?, note_sur?, correcteur?})` → `EpreuveExamenBlancId` | `EPREUVE_HORS_PROGRAMME`, `EPREUVE_HORS_SESSION`, `EPREUVE_EXISTANTE`, `HEURES_INCOHERENTES`, `SESSION_LANCEE` |
+| `retirer_epreuve(epreuve)` | `SESSION_LANCEE` |
+| `lancer_session(session, version)` → `Lancement{version, classes, evaluations}` | `MODIFIEE_ENTRE_TEMPS`, `SESSION_SANS_EPREUVE`, `SESSION_SANS_CLASSE`, `ATTRIBUTIONS_MANQUANTES` (liste), `PERIODE_CLOTUREE`, `EXAMEN_BLANC_NON_PONDERE` ; une évaluation `EXAMEN_BLANC` par classe et par épreuve |
+| `saisir_notes` (inchangé pour l'appelant) | sur une épreuve : correcteur (`examen_blanc.noter_siennes`) ou gestionnaire ; `SESSION_PUBLIEE` hors réouverture de la période |
+| `publier_session(session, version)` → `Publication{version, resultats, sans_moyenne}` | statut `en_cours` ; résultats figés (moyenne, base, rang sur la session, mention) ; verrou de la session : deux publications simultanées → une seule série |
+| `rouvrir_session(session, version)` → version | publiée → en cours ; résultats annulés (gardés) |
+| `fermer_reouverture` (D43) | refait les sessions publiées de la période dont un résultat a changé |
+| `sessions(annee)` → `[SessionVue]` ; `resultats(session, historique)` → `[ResultatVue]` (lectures) | `examen_blanc.gerer` ou `examen_blanc.noter_siennes` |
+| portail `examens(utilisateur, inscription)` → `ExamensPortail` | `portail.examens_consulter` ; sessions publiées seulement |
+
+Routes du bureau : `/bureau/examens/{creer_session, retirer_session, ajouter_epreuve,
+retirer_epreuve, lancer_session, publier_session, rouvrir_session, sessions, resultats}` ;
+portail : `GET /portail/inscriptions/{id}/examens`.

@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM ponderation p JOIN type_evaluation t ON t.id = p.type_evaluation_id\n                           WHERE p.calendrier_id = $1 AND t.code = $2 AND p.poids > 0\n                             AND p.deleted_at IS NULL) AS \"oui!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oui!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "0bb92fe78b13127091e471a2bae57f2fe7a8c9d07016a38d280e8cf1b5e5069a"
+}

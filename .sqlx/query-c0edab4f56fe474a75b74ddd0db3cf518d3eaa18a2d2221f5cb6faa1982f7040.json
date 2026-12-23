@@ -1,0 +1,137 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.version, s.libelle, n.code AS niveau, r.code AS \"serie?\",\n                  p.libelle AS periode, s.date_debut, s.date_fin, s.compte_dans_moyennes, s.statut\n             FROM session_examen_blanc s\n             JOIN niveau n ON n.id = s.niveau_id\n             LEFT JOIN serie r ON r.id = s.serie_id\n             JOIN calendrier_periode cp ON cp.id = s.calendrier_periode_id\n             JOIN periode p ON p.id = cp.periode_id\n            WHERE s.annee_scolaire_id = $1 AND s.ecole_id = $2 AND s.deleted_at IS NULL\n            ORDER BY s.date_debut, s.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "niveau",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "serie?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "periode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "compte_dans_moyennes",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "compte_dans_moyennes"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "statut"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "c0edab4f56fe474a75b74ddd0db3cf518d3eaa18a2d2221f5cb6faa1982f7040"
+}

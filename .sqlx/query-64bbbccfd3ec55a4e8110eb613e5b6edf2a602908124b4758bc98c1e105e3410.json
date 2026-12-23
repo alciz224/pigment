@@ -1,0 +1,83 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id, e.matiere_id, m.libelle AS matiere, e.date,\n                      (e.note_sur * 100)::int8 AS \"note_sur!\", e.correcteur_id\n                 FROM epreuve_examen_blanc e JOIN matiere m ON m.id = e.matiere_id\n                WHERE e.session_id = $1 AND e.deleted_at IS NULL ORDER BY e.date, m.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "epreuve_examen_blanc",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "matiere_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "epreuve_examen_blanc",
+            "name": "matiere_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "epreuve_examen_blanc",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "note_sur!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "correcteur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "epreuve_examen_blanc",
+            "name": "correcteur_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      true
+    ]
+  },
+  "hash": "64bbbccfd3ec55a4e8110eb613e5b6edf2a602908124b4758bc98c1e105e3410"
+}

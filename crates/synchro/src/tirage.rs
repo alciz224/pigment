@@ -159,7 +159,13 @@ fn filtre(table: &str) -> Option<Filtre> {
         "transfert" | "transfert_recu" | "accuse_transfert" | "controle_transfert"
         | "admission_recue" => Scolarite,
         "absence_recue" => Assiduite,
-        "bulletin" | "bulletin_ligne" | "distinction" | "decision_fin_annee" => Resultats,
+        "bulletin"
+        | "bulletin_ligne"
+        | "distinction"
+        | "decision_fin_annee"
+        | "resultat_examen_blanc" => Resultats,
+        // Le calendrier des épreuves : chacun le voit, comme l'année et ses classes.
+        "session_examen_blanc" | "epreuve_examen_blanc" => Tous,
         "appel" | "absence" => Assiduite,
         "dispense" => Dispense,
         "absence_enseignant" => AbsenceEnseignant,

@@ -861,7 +861,7 @@ Découpage : **TR1** exeat, dossier, réception avec dossier, notes reçues dans
 7. **Ce qui est reçu ne se modifie pas** (base) ; il compte dans les moyennes (avec les
    coefficients et pondérations d'ici) et dans les compteurs d'absences du bulletin.
 
-## D-046 · 2026-12-23 · À VALIDER — transferts, deuxième partie (TR2, D-044 points 5 à 9)
+## D-046 · 2026-12-23 · VALIDÉE (porteur du projet, 2026-12-23) — transferts, deuxième partie (TR2, D-044 points 5 à 9)
 **TR2a — par le cloud**
 1. **Recevoir par le code** : l'accueil saisit le code de l'exeat **et le nom de l'élève** ; le
    cloud rend le dossier, lu dans sa copie de l'origine **[AMÉLIORATION]** (un code seul se
@@ -898,6 +898,49 @@ Découpage : **TR1** exeat, dossier, réception avec dossier, notes reçues dans
    compte pas : on ne sait pas **[HYPOTHÈSE]**. Une seule demi-journée de présence remet le
    compte à zéro. Permission `eleve.gerer` ; la direction statue par un départ « abandon »,
    jamais seul.
+
+## D-047 · 2026-12-23 · À VALIDER — examens blancs (M11a, D109, D110)
+Reprise de D110 telle quelle : une session par niveau (et série), liée à une période ; des
+épreuves avec coefficient et correcteur ; au lancement, **une évaluation par classe et par
+épreuve** (pas de double saisie, les règles des notes restent celles des évaluations) ; option
+« ne pas compter dans les moyennes » ; à la publication, un résultat figé par élève (moyenne
+avec les coefficients des épreuves, rang sur toute la session, mention) ; permissions
+`examen_blanc.gerer` et `examen_blanc.noter_siennes`.
+
+Précisions de mise en œuvre :
+1. **Période déduite des dates** **[AMÉLIORATION]** : l'école donne le niveau et les dates ; la
+   période est celle du calendrier du cycle qui les contient. Refus `SESSION_HORS_PERIODE`
+   (dates à cheval sur deux périodes ou hors du calendrier), `PERIODE_CLOTUREE`.
+2. **Poids exigé** : une session qui compte dans les moyennes exige un poids pour le type
+   `EXAMEN_BLANC` dans le calendrier du cycle (`EXAMEN_BLANC_NON_PONDERE`, vérifié à la
+   création et au lancement) **[HYPOTHÈSE]** — sinon les notes ne pèseraient rien sans le dire.
+3. **Épreuve** : une par matière, matière au programme du niveau (`EPREUVE_HORS_PROGRAMME`),
+   date dans la session (`EPREUVE_HORS_SESSION`) ; coefficient du programme et note sur la base
+   du calendrier par défaut **[AMÉLIORATION]**.
+4. **Lancement** : refusé tant qu'une classe n'a pas d'enseignant pour une matière d'épreuve ;
+   le refus `ATTRIBUTIONS_MANQUANTES` liste « classe : matière » **[AMÉLIORATION]**. Lancée,
+   la session ne change plus (épreuves, niveau, dates, option) et ses évaluations ne se
+   modifient pas à la main (`SESSION_LANCEE`, `EVALUATION_D_EXAMEN_BLANC`, en base).
+5. **Qui note** : `examen_blanc.gerer` ou `evaluation.gerer_toutes` ; le correcteur désigné
+   avec `examen_blanc.noter_siennes` ; sans correcteur, l'enseignant de la classe comme pour une
+   évaluation ordinaire **[HYPOTHÈSE]**.
+6. **Calcul** : absent = 0, dispensé et non noté hors calcul (règles des notes) ; une épreuve
+   compte dans le résultat de l'examen même si la session ne compte pas dans les moyennes ;
+   élève sans aucune note : ni moyenne ni rang ; ex aequo au même rang (D44). Candidats : les
+   élèves inscrits à la publication dans les classes du niveau (et de la série)
+   **[HYPOTHÈSE]**.
+7. **Correction** **[AMÉLIORATION]** : une session publiée ne se note plus (`SESSION_PUBLIEE`) ;
+   la **rouvrir** annule ses résultats (gardés, statut `annule`) et la republication en écrit
+   de nouveaux. Pendant une réouverture de la période (D43) pour une classe, ses notes se
+   corrigent et, à la fermeture, les sessions publiées de la période dont un résultat a changé
+   sont refaites (`Fermeture.examens_blancs_refaits`).
+8. **Portail** : nouvelle lecture `portail.examens_consulter` (parent, élève) ; seules les
+   sessions publiées y paraissent, avec le rang sur le nombre de candidats.
+9. **Synchro** : sessions et épreuves suivent tout le monde (le calendrier des épreuves est
+   public dans l'école) ; résultats avec les bulletins.
+
+Hypothèses à valider : 2, 5, 6 (candidats). Pas encore fait : message automatique aux familles
+à la publication (`ResultatExamenBlanc`), qui viendra avec les examens nationaux.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

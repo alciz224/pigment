@@ -10,7 +10,7 @@ use domaine::id::{EvaluationId, InscriptionId};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{exiger_droit_sur, periode_ouverte};
+use super::{exiger_droit_sur, periode_ouverte, reouverture_en_cours};
 use crate::Erreur;
 use crate::annee::annee_ouverte;
 use crate::contexte::Contexte;
@@ -109,7 +109,8 @@ pub async fn saisir_notes(
         let mut tx = pool.begin().await?;
         let e = sqlx::query!(
             r#"SELECT e.annee_scolaire_id, e.classe_id, e.calendrier_periode_id, e.date,
-                      (e.note_sur * 100)::int8 AS "note_sur!", a.enseignant_id
+                      (e.note_sur * 100)::int8 AS "note_sur!", a.enseignant_id,
+                      e.epreuve_examen_blanc_id
                  FROM evaluation e JOIN attribution a ON a.id = e.attribution_id
                 WHERE e.id = $1 AND e.ecole_id = $2 AND e.deleted_at IS NULL FOR SHARE OF e"#,
             evaluation.0,
@@ -120,7 +121,22 @@ pub async fn saisir_notes(
         .ok_or(Erreur::Introuvable {
             entite: "evaluation",
         })?;
-        exiger_droit_sur(&mut tx, ctx, e.enseignant_id).await?;
+        match e.epreuve_examen_blanc_id {
+            // Une épreuve d'examen blanc : correcteur, et session pas encore publiée (D110).
+            Some(epreuve) => {
+                let reouverte =
+                    reouverture_en_cours(&mut tx, e.calendrier_periode_id, e.classe_id).await?;
+                crate::examens::blancs::exiger_droit_de_noter(
+                    &mut tx,
+                    ctx,
+                    epreuve,
+                    e.enseignant_id,
+                    reouverte,
+                )
+                .await?;
+            }
+            None => exiger_droit_sur(&mut tx, ctx, e.enseignant_id).await?,
+        }
         annee_ouverte(&mut tx, ctx, e.annee_scolaire_id).await?;
         periode_ouverte(&mut tx, e.calendrier_periode_id, e.classe_id).await?;
         let note_sur = Centiemes::depuis_centiemes(e.note_sur);

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE session_examen_blanc SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n              WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "931cc831da8c0f4c11136b64b82450b0a75d4a266bb62b0e2d529294716ec550"
+}

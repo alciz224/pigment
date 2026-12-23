@@ -1294,3 +1294,16 @@ identité) n'est pas une nouvelle version.
 Migration `commun/20270101090000_transferts_fin_annee.sql` : `admission_recue` (à l'école
 d'accueil : l'école, l'année et l'inscription d'origine sans clé, la décision, le dossier en
 jsonb), une par dossier et par inscription, figée (`recu_fige`), protégée par l'année.
+
+### Mise en œuvre de M11a (2026-12-23, D-047)
+Migration `commun/20270102090000_examens_blancs.sql` :
+- `session_examen_blanc` (niveau, série, période du calendrier, dates, option
+  `compte_dans_moyennes`, statut `preparation | en_cours | publiee`) ; déclencheur : série
+  requise, période de l'année et du cycle, dates dans la période, transitions de statut, session
+  figée une fois lancée ; libellé unique dans l'année.
+- `epreuve_examen_blanc` (matière au programme, coefficient, date et heures dans la session,
+  note sur, correcteur) ; une par matière ; figée une fois la session lancée.
+- `evaluation.epreuve_examen_blanc_id` (une évaluation par épreuve et par classe) ; une
+  évaluation d'épreuve ne se modifie pas à la main (`EVALUATION_D_EXAMEN_BLANC`).
+- `resultat_examen_blanc` (moyenne nullable, base, rang, mention, statut `valide | annule`) ;
+  un valide par élève et par session ; figé sauf l'annulation.

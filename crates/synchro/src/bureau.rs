@@ -20,6 +20,7 @@ use axum::routing::post;
 use axum::{Json, Router};
 use coeur::contexte::Contexte;
 use coeur::discipline as di;
+use coeur::examens::blancs as ex;
 use coeur::{Erreur, acces as ac, annee as an, assiduite as asd, etablissement as et};
 use coeur::{evaluation as ev, finances as fi, messages as me, portail as po, scolarite as sc};
 use domaine::enums::{StatutAbsence, StatutIncident, StatutInscription};
@@ -612,6 +613,31 @@ bureau! {
     "/bureau/scolarite/partis_sans_exeat" => partis_sans_exeat {
         annee: AnneeScolaireId, au: time::Date,
     } |p, c, d| sc::transferts::partis_sans_exeat(&p, &c, d.annee, d.au);
+    "/bureau/examens/creer_session" => creer_session_examen {
+        demande: ex::DemandeSession,
+    } |p, c, d| ex::creer_session(&p, &c, &d.demande);
+    "/bureau/examens/retirer_session" => retirer_session_examen {
+        session: SessionExamenBlancId, version: i64,
+    } |p, c, d| ex::retirer_session(&p, &c, d.session, d.version);
+    "/bureau/examens/ajouter_epreuve" => ajouter_epreuve {
+        session: SessionExamenBlancId, demande: ex::DemandeEpreuve,
+    } |p, c, d| ex::ajouter_epreuve(&p, &c, d.session, &d.demande);
+    "/bureau/examens/retirer_epreuve" => retirer_epreuve { epreuve: EpreuveExamenBlancId }
+        |p, c, d| ex::retirer_epreuve(&p, &c, d.epreuve);
+    "/bureau/examens/lancer_session" => lancer_session_examen {
+        session: SessionExamenBlancId, version: i64,
+    } |p, c, d| ex::lancer_session(&p, &c, d.session, d.version);
+    "/bureau/examens/publier_session" => publier_session_examen {
+        session: SessionExamenBlancId, version: i64,
+    } |p, c, d| ex::publier_session(&p, &c, d.session, d.version);
+    "/bureau/examens/rouvrir_session" => rouvrir_session_examen {
+        session: SessionExamenBlancId, version: i64,
+    } |p, c, d| ex::rouvrir_session(&p, &c, d.session, d.version);
+    "/bureau/examens/sessions" => sessions_examen { annee: AnneeScolaireId }
+        |p, c, d| ex::sessions(&p, &c, d.annee);
+    "/bureau/examens/resultats" => resultats_examen {
+        session: SessionExamenBlancId, historique: bool,
+    } |p, c, d| ex::resultats(&p, &c, d.session, d.historique);
     "/bureau/scolarite/changer_de_classe" => changer_de_classe {
         inscription: InscriptionId, classe: ClasseId, date: Option<Date>,
     } |p, c, d| sc::changement::changer_de_classe(

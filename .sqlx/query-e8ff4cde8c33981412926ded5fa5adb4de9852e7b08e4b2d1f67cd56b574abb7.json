@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id FROM inscription i\n           JOIN session_examen_blanc s ON s.id = $1\n           JOIN classe c ON c.id = i.classe_id AND c.annee_scolaire_id = s.annee_scolaire_id\n                        AND c.niveau_id = s.niveau_id AND c.serie_id IS NOT DISTINCT FROM s.serie_id\n          WHERE i.statut = 'inscrit' AND i.deleted_at IS NULL\n          ORDER BY i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e8ff4cde8c33981412926ded5fa5adb4de9852e7b08e4b2d1f67cd56b574abb7"
+}

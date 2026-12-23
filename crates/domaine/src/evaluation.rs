@@ -134,6 +134,16 @@ pub fn moyenne_generale(matieres: &[MoyenneDeMatiere]) -> Option<f64> {
     moyenne_ponderee(matieres.iter().map(|m| (m.coefficient, m.moyenne)))
 }
 
+/// D110 : la moyenne d'un examen blanc, `Σ (coefficient × note ramenée sur la base) / Σ
+/// coefficients` sur les épreuves qui comptent (absent : 0 ; dispensé, absent justifié ou non
+/// saisi : hors du calcul, D32). `None` : aucune épreuve comptée.
+pub fn moyenne_d_examen(epreuves: &[(Centiemes, NoteACompter)], base: Centiemes) -> Option<f64> {
+    moyenne_ponderee(epreuves.iter().map(|(coefficient, n)| {
+        let n = NoteACompter { compte: true, ..*n };
+        (*coefficient, n.ramenee_sur(base))
+    }))
+}
+
 /// Étape 5 : `(poids de la période, moyenne générale)`.
 pub fn moyenne_annuelle(periodes: &[(Centiemes, Option<f64>)]) -> Option<f64> {
     moyenne_ponderee(periodes.iter().copied())
@@ -528,5 +538,32 @@ mod tests {
             ),
             None
         );
+    }
+
+    /// D110 : la moyenne d'un examen blanc pondère par le coefficient de chaque épreuve ;
+    /// absent compte 0, une note non comptée dans la période compte quand même ; dispensé et
+    /// non noté sont hors calcul.
+    #[test]
+    fn moyenne_d_examen_blanc() {
+        let base = Centiemes::entier(20);
+        let epreuves = [
+            (Centiemes::entier(4), note(DEVOIR, 16, 20)),
+            (Centiemes::entier(1), note(DEVOIR, 9, 10)),
+            (Centiemes::entier(2), statut(DEVOIR, StatutNote::Absent)),
+            (Centiemes::entier(3), statut(DEVOIR, StatutNote::Dispense)),
+        ];
+        // (64 + 18 + 0) / 7
+        let m = moyenne_d_examen(&epreuves, base).expect("moyenne");
+        assert!((m - 82.0 / 7.0).abs() < 1e-9, "{m}");
+        let hors = [(
+            Centiemes::entier(1),
+            NoteACompter {
+                compte: false,
+                ..note(DEVOIR, 12, 20)
+            },
+        )];
+        assert_eq!(moyenne_d_examen(&hors, base), Some(12.0));
+        assert_eq!(moyenne_d_examen(&epreuves[3..], base), None);
+        assert_eq!(moyenne_d_examen(&[], base), None);
     }
 }

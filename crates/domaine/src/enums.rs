@@ -502,6 +502,21 @@ enumeration!(
 );
 
 enumeration!(
+    /// D110 : une session d'examen blanc se prépare, se passe, puis se publie (et se rouvre
+    /// pour une correction).
+    StatutSessionExamen, "statut de session d'examen blanc", "session_examen_blanc.statut" {
+        Preparation => "preparation", EnCours => "en_cours", Publiee => "publiee",
+    }
+);
+
+enumeration!(
+    /// D110 : un résultat figé, annulé (et gardé) quand la session est corrigée.
+    StatutResultatExamen, "statut de résultat d'examen blanc", "resultat_examen_blanc.statut" {
+        Valide => "valide", Annule => "annule",
+    }
+);
+
+enumeration!(
     /// D119 : un seuil compte les incidents de la période en cours, ou de toute l'année.
     PorteeSeuil, "portée du seuil", "seuil_alerte_discipline.portee" {
         Periode => "periode", Annee => "annee",

@@ -603,6 +603,8 @@ pub struct DecisionARevoir {
 pub struct Fermeture {
     pub bulletins: i64,
     pub decisions_a_revoir: Vec<DecisionARevoir>,
+    /// Sessions d'examen blanc publiées dont les résultats ont changé, refaites (D110).
+    pub examens_blancs_refaits: u32,
 }
 
 /// Ferme la réouverture et refait les bulletins annulés : la classe rouverte et, pour un
@@ -708,10 +710,13 @@ pub async fn fermer_reouverture(
             classe: d.classe.into(),
         })
         .collect();
+        let examens_blancs_refaits =
+            crate::examens::blancs::refaire_apres_reouverture(&mut tx, ctx, p.id).await?;
         tx.commit().await?;
         Ok(Fermeture {
             bulletins,
             decisions_a_revoir,
+            examens_blancs_refaits,
         })
     })
     .await

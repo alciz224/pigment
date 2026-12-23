@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT cloturee FROM calendrier_periode WHERE id = $1 FOR SHARE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cloturee",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "cloturee"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "18914c6af7d7d3dc5d6e4cc4d58f7103f9c86967a9f87afcc0c4636a57388902"
+}

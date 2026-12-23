@@ -1657,6 +1657,91 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CODE_LIAISON_EN_DOUBLE",
         "Ce code de liaison existe déjà ; en produire un autre.",
     ),
+    // --- Examens blancs, M11a (D110, D-047)
+    exact(
+        "session_examen_blanc_dates_ordre",
+        Validation,
+        "DATES_INCOHERENTES",
+        "La session finit le jour où elle commence ou après.",
+    ),
+    exact(
+        "SESSION_AUTRE_CYCLE",
+        Validation,
+        "SESSION_AUTRE_CYCLE",
+        "La période choisie n'est pas celle du cycle de ce niveau cette année.",
+    ),
+    exact(
+        "SESSION_HORS_PERIODE",
+        Validation,
+        "SESSION_HORS_PERIODE",
+        "Les dates de la session doivent tenir dans une période du calendrier du niveau.",
+    ),
+    exact(
+        "SESSION_LANCEE",
+        Metier,
+        "SESSION_LANCEE",
+        "La session est lancée : ses épreuves, son niveau et ses dates ne changent plus.",
+    ),
+    exact(
+        "SESSION_STATUT_INVALIDE",
+        Metier,
+        "SESSION_STATUT_INVALIDE",
+        "Une session se prépare, se lance, se publie, puis se rouvre seulement pour corriger.",
+    ),
+    exact(
+        "epreuve_examen_blanc_heures_ordre",
+        Validation,
+        "HEURES_INCOHERENTES",
+        "L'épreuve finit après l'heure où elle commence.",
+    ),
+    exact(
+        "epreuve_examen_blanc_matiere_unique",
+        Conflit,
+        "EPREUVE_EXISTANTE",
+        "Cette matière a déjà son épreuve dans la session.",
+    ),
+    exact(
+        "EPREUVE_HORS_SESSION",
+        Validation,
+        "EPREUVE_HORS_SESSION",
+        "L'épreuve a lieu pendant la session.",
+    ),
+    exact(
+        "EPREUVE_HORS_PROGRAMME",
+        Validation,
+        "EPREUVE_HORS_PROGRAMME",
+        "Cette matière n'est pas au programme de ce niveau.",
+    ),
+    exact(
+        "evaluation_epreuve_classe_unique",
+        Integrite,
+        "INTEGRITE",
+        "Une épreuve n'a qu'une évaluation par classe.",
+    ),
+    exact(
+        "EVALUATION_D_EXAMEN_BLANC",
+        Metier,
+        "EVALUATION_D_EXAMEN_BLANC",
+        "Cette évaluation est une épreuve d'examen blanc : elle suit sa session et ne se change pas à la main.",
+    ),
+    exact(
+        "resultat_examen_blanc_rang_sans_moyenne",
+        Integrite,
+        "INTEGRITE",
+        "Un élève sans moyenne n'a pas de rang.",
+    ),
+    exact(
+        "resultat_examen_blanc_unique",
+        Integrite,
+        "INTEGRITE",
+        "Un élève n'a qu'un résultat valide par session.",
+    ),
+    exact(
+        "RESULTAT_FIGE",
+        Metier,
+        "RESULTAT_FIGE",
+        "Un résultat publié ne se modifie pas : rouvrir la session et la republier.",
+    ),
     // --- Transferts entre écoles, T7 TR2b (D-046)
     exact(
         "admission_recue_autre_ecole",

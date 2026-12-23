@@ -1,0 +1,73 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.inscription_id, n.statut, (n.valeur * 100)::int8 AS valeur,\n                  (v.note_sur * 100)::int8 AS \"note_sur!\", v.type_evaluation_id,\n                  (e.coefficient * 100)::int8 AS \"coefficient!\"\n             FROM note n\n             JOIN evaluation v ON v.id = n.evaluation_id AND v.deleted_at IS NULL\n             JOIN epreuve_examen_blanc e ON e.id = v.epreuve_examen_blanc_id\n            WHERE e.session_id = $1 AND e.deleted_at IS NULL AND n.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "note",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "note",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "valeur",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "note_sur!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "type_evaluation_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "type_evaluation_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "coefficient!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      false,
+      null
+    ]
+  },
+  "hash": "6ca0dac3a00a885f46ff109b8fcf0f6ca643596ce300cc823bbba9ed78b6116b"
+}

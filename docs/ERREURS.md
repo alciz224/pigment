@@ -100,6 +100,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 61. Une ligne **globale** (élève) peut être écrite par deux écoles : toute copie d'une ligne
     venue d'ailleurs (transfert, import) se teste **jusqu'au cloud**, à trois bases, en
     vérifiant `conflit_sync` vide. (E-089)
+62. Un type de retour en tuple de quatre champs ou plus (`Vec<(…)>`) passe par un alias
+    `type` : clippy `type_complexity` le refuse, tests compris. Dans un test, une note
+    « dispensé » exige une dispense accordée ; calculer la mention attendue en pourcentage de la
+    base avant de l'écrire. (E-090)
 
 ## Journal
 
@@ -711,3 +715,13 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : à la réception d'une ligne `eleve`, l'auteur, l'appareil et le compte rattaché
   ne comptent pas dans « même contenu » ; la copie est ignorée.
 - Parade : règle 61 ; le test des transferts à trois bases vérifie `conflit_sync` vide.
+
+### E-090 · 2026-12-23 · Rust / tests · `type_complexity` et attendus faux (M11a)
+- Symptôme : `./scripts/test.sh` arrêté par clippy (« very complex type used ») sur
+  `fn rangs(…) -> Vec<(String, Option<String>, Option<u32>, Option<String>)>` du test ; en
+  rédigeant le test, `DISPENSE_INCONNUE` (dispense sans dispense accordée) et mention
+  « Bien » attendue pour 17,6/20 (88 % : « Très bien »).
+- Cause : test compilé seulement avec `cargo test`, sans clippy ; attendus écrits sans calcul.
+- Correction : alias `type Ligne` ; note de Diallo retirée (non noté, même effet) ; attendu
+  corrigé.
+- Parade : règle 62 ; `cargo clippy --all-targets` avant la suite complète.

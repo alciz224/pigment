@@ -34,8 +34,10 @@ pub const DEMANDER: &str = "portail.demande_envoyer";
 pub const MESSAGES: &str = "portail.messages_consulter";
 /// Les sanctions visibles (T7, D120).
 pub const DISCIPLINE: &str = domaine::discipline::PORTAIL;
-const PORTAIL: [&str; 7] = [
-    NOTES, BULLETINS, ABSENCES, FINANCES, DEMANDER, MESSAGES, DISCIPLINE,
+/// Les résultats des examens blancs publiés (M11, D110) et des examens nationaux (D111).
+pub const EXAMENS: &str = "portail.examens_consulter";
+const PORTAIL: [&str; 8] = [
+    NOTES, BULLETINS, ABSENCES, FINANCES, DEMANDER, MESSAGES, DISCIPLINE, EXAMENS,
 ];
 
 /// Comment la personne voit cette inscription.
@@ -379,6 +381,75 @@ pub async fn bulletins(
         a_jour_au: a.a_jour_au,
         bulletins,
         blocage: None,
+    })
+}
+
+// --- Examens ------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ExamenBlancPortail {
+    pub session: String,
+    pub periode: String,
+    pub moyenne: Option<Centiemes>,
+    pub base_notation: Centiemes,
+    pub rang: Option<u32>,
+    pub candidats: i64,
+    pub mention: Option<String>,
+    pub publie_le: OffsetDateTime,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ExamensPortail {
+    pub lien: Lien,
+    pub a_jour_au: Option<OffsetDateTime>,
+    /// Les sessions publiées seulement (D110) ; une session rouverte disparaît jusqu'à sa
+    /// republication.
+    pub examens_blancs: Vec<ExamenBlancPortail>,
+}
+
+pub async fn examens(
+    pool: &PgPool,
+    utilisateur: UtilisateurId,
+    inscription: InscriptionId,
+) -> Result<ExamensPortail, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let a = acces(&mut cx, utilisateur, inscription, EXAMENS).await?;
+    let ids = chaine(&mut cx, &a).await?;
+    let examens_blancs = sqlx::query!(
+        r#"SELECT s.libelle, p.libelle AS periode, (r.moyenne * 100)::int8 AS moyenne,
+                  (r.base_notation * 100)::int8 AS "base!", r.rang, m.libelle AS "mention?",
+                  r.date_generation,
+                  (SELECT count(*) FROM resultat_examen_blanc x
+                    WHERE x.session_id = s.id AND x.statut = 'valide'
+                      AND x.deleted_at IS NULL) AS "candidats!"
+             FROM resultat_examen_blanc r
+             JOIN session_examen_blanc s ON s.id = r.session_id
+             JOIN calendrier_periode cp ON cp.id = s.calendrier_periode_id
+             JOIN periode p ON p.id = cp.periode_id
+             LEFT JOIN mention m ON m.id = r.mention_id
+            WHERE r.inscription_id = ANY($1) AND r.statut = 'valide' AND r.deleted_at IS NULL
+              AND s.statut = 'publiee' AND s.deleted_at IS NULL
+            ORDER BY s.date_debut, s.libelle"#,
+        &ids
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|r| ExamenBlancPortail {
+        session: r.libelle,
+        periode: r.periode,
+        moyenne: r.moyenne.map(Centiemes::depuis_centiemes),
+        base_notation: Centiemes::depuis_centiemes(r.base),
+        rang: r.rang.map(|r| r as u32),
+        candidats: r.candidats,
+        mention: r.mention,
+        publie_le: r.date_generation,
+    })
+    .collect();
+    Ok(ExamensPortail {
+        lien: a.lien,
+        a_jour_au: a.a_jour_au,
+        examens_blancs,
     })
 }
 
