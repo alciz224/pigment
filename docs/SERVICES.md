@@ -1745,3 +1745,10 @@ Commandes du cloud : `conflits [école]`, `trancher-conflit <id> recue|ici`.
 Scripts : école sous Windows, `scripts/windows/` (`construire.sh`, `installer.ps1`, `lancer.ps1`,
 `sauvegarder.ps1`, `restaurer.ps1`, `essai-windows.sh`) ; cloud sous Linux, `installer.sh`,
 `sauvegarder.sh`, `restaurer.sh`, `essai-exploitation.sh`. Guide `docs/EXPLOITATION.md`.
+
+### Refus de lecture des demandes HTTP (D-053, point 8)
+`synchro::extraction::{Json, Path, Query, Corps}` remplacent ceux d'Axum dans les
+gestionnaires ; `completer(routes)` ajoute les réponses `ROUTE_INCONNUE` et
+`METHODE_NON_PERMISE` (appelé par les deux serveurs). `en_francais(message)` dit en français
+un message de Serde (champ manquant, inconnu, en double ; valeur non permise avec les valeurs
+possibles ; mauvais type ; JSON incomplet ou mal formé), position comprise.

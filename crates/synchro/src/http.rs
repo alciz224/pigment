@@ -7,11 +7,13 @@
 //! [`routeur_ecole`] : les routes des appareils au serveur d'école (Y3, D-026), avec le
 //! jeton de session de la personne et l'heure de l'appareil (`X-Heure-Appareil`, RFC 3339).
 
-use axum::extract::{DefaultBodyLimit, Query, State};
+use axum::extract::{DefaultBodyLimit, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+
+use crate::extraction::{Json as Lu, Query};
 use coeur::{Erreur, Famille};
 use domaine::id::EcoleId;
 use sqlx::PgPool;
@@ -140,7 +142,7 @@ pub fn routeur_cloud(pool: PgPool) -> Router {
         .with_state(pool)
 }
 
-async fn jeton(State(pool): State<PgPool>, Json(d): Json<DemandeJeton>) -> Resultat<Jeton> {
+async fn jeton(State(pool): State<PgPool>, Lu(d): Lu<DemandeJeton>) -> Resultat<Jeton> {
     Ok(Json(liaison::ouvrir_jeton(&pool, &d.cle).await?))
 }
 
@@ -159,7 +161,7 @@ async fn etat(State(pool): State<PgPool>, en_tetes: HeaderMap) -> Resultat<Etat>
 async fn versement(
     State(pool): State<PgPool>,
     en_tetes: HeaderMap,
-    Json(paquet): Json<Paquet>,
+    Lu(paquet): Lu<Paquet>,
 ) -> Resultat<Depot> {
     let l = liaison_de(&pool, &en_tetes).await?;
     let mut tx = pool.begin().await.map_err(Erreur::from)?;
@@ -216,7 +218,7 @@ async fn restauration(
     ))
 }
 
-async fn depot_fichier(State(pool): State<PgPool>, Json(f): Json<Fichier>) -> Resultat<Depot> {
+async fn depot_fichier(State(pool): State<PgPool>, Lu(f): Lu<Fichier>) -> Resultat<Depot> {
     Ok(Json(fichier::deposer_fichier(&pool, &f).await?))
 }
 
@@ -304,7 +306,7 @@ pub fn routeur_ecole(pool: PgPool) -> Router {
 async fn ouvrir_session(
     State(pool): State<PgPool>,
     en_tetes: HeaderMap,
-    Json(d): Json<DemandeSession>,
+    Lu(d): Lu<DemandeSession>,
 ) -> Resultat<appareil::Session> {
     let heure = heure_appareil(&en_tetes)?;
     Ok(Json(
@@ -337,7 +339,7 @@ async fn tirage(
 async fn gestes(
     State(pool): State<PgPool>,
     en_tetes: HeaderMap,
-    Json(gestes): Json<Vec<geste::Geste>>,
+    Lu(gestes): Lu<Vec<geste::Geste>>,
 ) -> Resultat<AvecHorloge<Accuses>> {
     let (ctx, horloge) = session_de(&pool, &en_tetes).await?;
     let accuses = geste::recevoir_gestes(&pool, &ctx, horloge, &gestes).await?;
@@ -359,7 +361,7 @@ pub struct DemandeDossier {
 async fn dossier_transfert(
     State(pool): State<PgPool>,
     en_tetes: HeaderMap,
-    Json(d): Json<DemandeDossier>,
+    Lu(d): Lu<DemandeDossier>,
 ) -> Resultat<coeur::scolarite::transferts::DossierTransfert> {
     let l = liaison_de(&pool, &en_tetes).await?;
     // Une clé qui n'a encore rien déposé n'a pas d'école : elle ne lit aucun dossier.

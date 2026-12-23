@@ -1167,3 +1167,11 @@ jour, M9c la génération automatique.
    ce dernier avec PowerShell 7 sous Linux, dans la vérification complète) :
    installation dans un dossier vide, refus sans le droit, démarrage, sauvegarde et rotation,
    restauration comparée table par table, redémarrage sur la base restaurée.
+8. **Refus de lecture en français** (demande du porteur, 2026-12-23 : « Le texte en
+   français ») : un corps illisible, un champ manquant ou de mauvais type, un identifiant
+   d'adresse ou un paramètre invalide, une route inconnue, une méthode non permise répondent
+   `{code, message}` en français, comme tout refus du moteur, au lieu du texte anglais d'Axum.
+   Codes : `CORPS_INVALIDE`, `CORPS_TROP_GRAND`, `ADRESSE_INVALIDE`, `PARAMETRES_INVALIDES`,
+   `ROUTE_INCONNUE` (404), `METHODE_NON_PERMISE` (405). Module `synchro::extraction` ; aucune
+   dépendance nouvelle. **[AMÉLIORATION]** l'en-tête `Content-Type` n'est plus exigé (un
+   client mal réglé est servi au lieu d'être refusé).

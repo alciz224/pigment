@@ -111,6 +111,8 @@ async fn demarrer(config: &Configuration, arguments: Vec<String>) -> Result<(), 
         .route("/sante", get(|| async { "ok" }))
         .merge(synchro::http::routeur_ecole(pool.clone()))
         .merge(synchro::bureau::routeur_bureau(pool.clone()));
+    // Route inconnue, méthode non permise : refus en français, comme les autres.
+    let routes = synchro::extraction::completer(routes);
     let ecoute = tokio::net::TcpListener::bind(&adresse)
         .await
         .map_err(|e| format!("Impossible d'écouter sur {adresse} : {e}"))?;

@@ -31,6 +31,7 @@ use domaine::id::*;
 use sqlx::PgPool;
 use time::{Date, OffsetDateTime};
 
+use crate::extraction::Corps;
 use crate::http::{ErreurHttp, session_de};
 
 fn lire_corps<T: serde::de::DeserializeOwned>(corps: &Bytes) -> Result<T, ErreurHttp> {
@@ -42,7 +43,10 @@ fn lire_corps<T: serde::de::DeserializeOwned>(corps: &Bytes) -> Result<T, Erreur
     let invalide = |detail: String| {
         ErreurHttp(Erreur::validation(
             "CORPS_INVALIDE",
-            format!("Le corps de la demande ne convient pas : {detail}."),
+            format!(
+                "Le corps de la demande ne convient pas : {}.",
+                crate::extraction::en_francais(&detail)
+            ),
         ))
     };
     // Tout champ inconnu, à n'importe quelle profondeur, est noté puis refusé.
@@ -54,7 +58,8 @@ fn lire_corps<T: serde::de::DeserializeOwned>(corps: &Bytes) -> Result<T, Erreur
     .map_err(|e| invalide(e.to_string()))?;
     lecteur.end().map_err(|e| invalide(e.to_string()))?;
     if !inconnus.is_empty() {
-        return Err(invalide(format!("champ inconnu {}", inconnus.join(", "))));
+        let noms: Vec<String> = inconnus.iter().map(|c| format!("« {c} »")).collect();
+        return Err(invalide(format!("champ inconnu : {}", noms.join(", "))));
     }
     Ok(valeur)
 }
@@ -74,7 +79,7 @@ macro_rules! bureau {
             async fn $nom(
                 State($p): State<PgPool>,
                 en_tetes: HeaderMap,
-                corps: Bytes,
+                Corps(corps): Corps,
             ) -> Result<Response, ErreurHttp> {
                 #[derive(serde::Deserialize)]
                 struct Corps { $($champ: $ty),* }
@@ -102,7 +107,10 @@ macro_rules! bureau {
 
 /// Première connexion d'un compte créé par l'école : le code d'activation devient un mot de
 /// passe. Sans session (la personne n'en a pas encore).
-async fn activer_compte(State(pool): State<PgPool>, corps: Bytes) -> Result<Response, ErreurHttp> {
+async fn activer_compte(
+    State(pool): State<PgPool>,
+    Corps(corps): Corps,
+) -> Result<Response, ErreurHttp> {
     #[derive(serde::Deserialize)]
     struct Corps {
         identifiant: String,

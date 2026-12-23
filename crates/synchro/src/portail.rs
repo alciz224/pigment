@@ -9,10 +9,12 @@
 
 use std::sync::Arc;
 
-use axum::extract::{Path, Query, State};
+use axum::extract::State;
 use axum::http::{HeaderMap, header};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
+
+use crate::extraction::{Json as Lu, Path, Query};
 use coeur::Erreur;
 use coeur::messages::boites::{self, BoiteDeReception};
 use coeur::portail::comptes::{self, CanalCode, CodeEmis, CodeLiaison, DemandeInscription};
@@ -174,7 +176,7 @@ fn envoye(e: &Etat, c: &CodeEmis) -> CodeEnvoye {
 
 async fn demander_compte(
     State(e): State<Etat>,
-    Json(d): Json<DemandeInscription>,
+    Lu(d): Lu<DemandeInscription>,
 ) -> Resultat<CodeEnvoye> {
     let c = comptes::demander_compte(&e.pool, &d).await?;
     Ok(Json(envoye(&e, &c)))
@@ -184,7 +186,7 @@ async fn demander_compte(
 /// écran de moins sur un téléphone modeste.
 async fn confirmer_compte(
     State(e): State<Etat>,
-    Json(d): Json<DemandeConfirmation>,
+    Lu(d): Lu<DemandeConfirmation>,
 ) -> Resultat<SessionPortail> {
     comptes::confirmer_compte(&e.pool, DemandeCodeId(d.demande), &d.code).await?;
     Ok(Json(
@@ -210,7 +212,7 @@ pub struct DemandeActivation {
 /// Le compte créé en secours par l'école s'active avec le code remis en main propre.
 async fn activer_compte(
     State(e): State<Etat>,
-    Json(d): Json<DemandeActivation>,
+    Lu(d): Lu<DemandeActivation>,
 ) -> Resultat<SessionPortail> {
     comptes::activer_compte_portail(&e.pool, &d.identifiant, &d.code, &d.mot_de_passe).await?;
     Ok(Json(
@@ -226,10 +228,7 @@ pub struct DemandeOubli {
 }
 
 /// La réponse est la même que l'identifiant existe ou non (D79) : rien n'est trahi.
-async fn code_mot_de_passe(
-    State(e): State<Etat>,
-    Json(d): Json<DemandeOubli>,
-) -> Resultat<CodeEnvoye> {
+async fn code_mot_de_passe(State(e): State<Etat>, Lu(d): Lu<DemandeOubli>) -> Resultat<CodeEnvoye> {
     match comptes::demander_code_mot_de_passe(&e.pool, &d.identifiant, d.canal).await? {
         Some(c) => {
             (e.expediteur)(&c);
@@ -256,7 +255,7 @@ pub struct DemandeNouveauMotDePasse {
 
 async fn changer_mot_de_passe(
     State(e): State<Etat>,
-    Json(d): Json<DemandeNouveauMotDePasse>,
+    Lu(d): Lu<DemandeNouveauMotDePasse>,
 ) -> Resultat<()> {
     comptes::changer_mot_de_passe_par_code(
         &e.pool,
@@ -278,7 +277,7 @@ pub struct DemandeConnexion {
 
 async fn ouvrir_session(
     State(e): State<Etat>,
-    Json(d): Json<DemandeConnexion>,
+    Lu(d): Lu<DemandeConnexion>,
 ) -> Resultat<SessionPortail> {
     Ok(Json(
         session::ouvrir_session(&e.pool, &d.identifiant, &d.mot_de_passe).await?,
@@ -402,7 +401,7 @@ async fn demandes_envoyees(
 async fn envoyer_demande(
     State(e): State<Etat>,
     en_tetes: HeaderMap,
-    Json(d): Json<NouvelleDemande>,
+    Lu(d): Lu<NouvelleDemande>,
 ) -> Resultat<DemandeEnvoyee> {
     let u = qui(&e, &en_tetes).await?;
     Ok(Json(demandes::envoyer_demande(&e.pool, u, &d).await?))

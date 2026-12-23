@@ -90,9 +90,10 @@ async fn ouvrir(pool: &PgPool) -> Banc {
         .await
         .expect("port");
     let adresse = format!("http://{}", ecoute.local_addr().expect("adresse"));
-    let routes = synchro::http::routeur_cloud(cloud.pool.clone()).merge(
-        synchro::portail::routeur_portail(cloud.pool.clone(), expediteur),
-    );
+    let routes =
+        synchro::extraction::completer(synchro::http::routeur_cloud(cloud.pool.clone()).merge(
+            synchro::portail::routeur_portail(cloud.pool.clone(), expediteur),
+        ));
     tokio::spawn(async move { axum::serve(ecoute, routes).await.expect("serveur") });
     let cle = liaison::declarer_ecole(&cloud.pool, "Groupe scolaire Kaloum")
         .await
@@ -534,4 +535,120 @@ async fn la_boite_de_reception_du_parent(pool: PgPool) {
     assert_eq!(boite["messages"].as_array().map(Vec::len), Some(1));
     assert_eq!(boite["non_lus"], 1);
     b.cloud.fermer().await;
+}
+
+/// Méthode, chemin, corps, statut, code, extrait du message.
+type Cas = (
+    &'static str,
+    &'static str,
+    Option<&'static str>,
+    u16,
+    &'static str,
+    &'static str,
+);
+
+/// Tout refus de lecture d'une demande est en français, avec un code stable (D-053).
+#[sqlx::test(migrations = false)]
+async fn les_refus_de_lecture_sont_en_francais(pool: PgPool) {
+    let b = ouvrir(&pool).await;
+    let cas: [Cas; 8] = [
+        (
+            "POST",
+            "/portail/compte",
+            Some(r#"{"identifiant":"620123456"}"#),
+            422,
+            "CORPS_INVALIDE",
+            "le champ « nom » manque",
+        ),
+        (
+            "POST",
+            "/portail/compte",
+            Some(r#"{"nom":"Camara""#),
+            422,
+            "CORPS_INVALIDE",
+            "le texte JSON est incomplet",
+        ),
+        (
+            "POST",
+            "/portail/compte",
+            Some("bonjour"),
+            422,
+            "CORPS_INVALIDE",
+            "pas du JSON bien formé",
+        ),
+        (
+            "POST",
+            "/portail/session",
+            Some(r#"{"identifiant":5,"mot_de_passe":"x"}"#),
+            422,
+            "CORPS_INVALIDE",
+            "nombre entier reçu, texte attendu",
+        ),
+        (
+            "GET",
+            "/portail/inscriptions/pas-un-uuid/notes",
+            None,
+            422,
+            "ADRESSE_INVALIDE",
+            "identifiant qui n'est pas valable",
+        ),
+        (
+            "GET",
+            "/sync/modifications?depuis=hier",
+            None,
+            422,
+            "PARAMETRES_INVALIDES",
+            "Les paramètres de l'adresse",
+        ),
+        (
+            "GET",
+            "/portail/nulle-part",
+            None,
+            404,
+            "ROUTE_INCONNUE",
+            "n'existe pas",
+        ),
+        (
+            "GET",
+            "/portail/compte",
+            None,
+            405,
+            "METHODE_NON_PERMISE",
+            "ne prend pas cette méthode",
+        ),
+    ];
+    for (methode, chemin, corps, statut, code, extrait) in cas {
+        let mut r = b
+            .http
+            .request(methode.parse().expect("méthode"), b.url(chemin));
+        if let Some(c) = corps {
+            r = r
+                .header("content-type", "application/json")
+                .body(c.to_owned());
+        }
+        let r = r.send().await.expect("requête");
+        let s = r.status().as_u16();
+        let v: Value = r.json().await.expect("réponse JSON");
+        assert_eq!(
+            (s, v["code"].as_str()),
+            (statut, Some(code)),
+            "{chemin} : {v}"
+        );
+        let message = v["message"].as_str().expect("message");
+        assert!(message.contains(extrait), "{chemin} : {message}");
+        assert!(
+            !message.contains("missing") && !message.contains("Failed"),
+            "{message}"
+        );
+    }
+    // Sans en-tête Content-Type, le corps se lit quand même (plus souple qu'Axum).
+    let r = b
+        .http
+        .post(b.url("/portail/session"))
+        .body(r#"{"identifiant":"620000001","mot_de_passe":"x"}"#)
+        .send()
+        .await
+        .expect("requête");
+    let v: Value = r.json().await.expect("réponse");
+    assert_eq!(v["code"], "IDENTIFIANTS_INCORRECTS");
 }

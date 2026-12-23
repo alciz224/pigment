@@ -17,6 +17,7 @@ mod catalogue;
 pub mod client;
 pub mod conflits;
 mod emission;
+pub mod extraction;
 pub mod fichier;
 pub mod geste;
 pub mod http;

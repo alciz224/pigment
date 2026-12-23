@@ -136,6 +136,8 @@ async fn demarrer(config: &Configuration, arguments: Vec<String>) -> Result<(), 
             synchro::portail::expediteur_simule(),
         ))
         .merge(synchro::http::routeur_cloud(pool));
+    // Route inconnue, méthode non permise : refus en français, comme les autres.
+    let routes = synchro::extraction::completer(routes);
     let ecoute = tokio::net::TcpListener::bind(&adresse)
         .await
         .map_err(|e| format!("Impossible d'écouter sur {adresse} : {e}"))?;

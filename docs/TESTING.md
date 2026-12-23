@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à 8 F2) — 425 tests et les essais d'exploitation (Linux, Windows), tous réussis le 2026-12-23
+## Tests en place (phases 4 à 8 F2) — 427 tests et les essais d'exploitation (Linux, Windows), tous réussis le 2026-12-23
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -505,3 +505,9 @@ sauvegarde, rotation, restauration comparée table par table. Les parties propre
 syntaxe des quatre scripts est vérifiée par l'analyseur de PowerShell. `construire.sh` produit
 `serveur-ecole.exe` (cible `x86_64-pc-windows-gnu`) ; il n'importe que des bibliothèques de
 Windows (vérifié avec `objdump -p`).
+
+**Refus en français (D-053, point 8).** `les_refus_de_lecture_sont_en_francais`
+(`portail_http`) : huit refus (champ manquant, JSON incomplet, texte non JSON, mauvais type,
+identifiant d'adresse, paramètre, route inconnue, méthode) ont leur code et un message
+français ; un corps sans `Content-Type` est lu. Test unitaire des traductions de Serde.
+**Contre-épreuve :** messages anglais rendus tels quels → le test échoue.
