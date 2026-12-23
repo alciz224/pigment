@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, grille_id, jour, heure_debut, heure_fin FROM creneau\n              WHERE annee_scolaire_id = $1 AND deleted_at IS NULL AND type = 'cours'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "grille_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "grille_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "jour",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "jour"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "heure_debut",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "heure_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "heure_fin",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "heure_fin"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "3c90c92b9f1a530c4e60d02ac1910975301bd23aba8ce3039841b51d8907b012"
+}

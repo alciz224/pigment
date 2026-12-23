@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT classe_id FROM attribution WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "classe_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d2898c1b5bfd11b9fd776d75c3045bf4528b3a80005dd42f92ab75676915c466"
+}

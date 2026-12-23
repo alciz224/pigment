@@ -3,6 +3,7 @@
 //! change jamais), les séances, les conflits, les indisponibilités et les avis des enseignants.
 
 pub mod enseignants;
+pub mod generation;
 pub mod jour;
 pub mod lecture;
 pub mod seances;

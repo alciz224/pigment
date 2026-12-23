@@ -1708,3 +1708,11 @@ retirer_indisponibilite, indisponibilites, donner_avis, traiter_avis, avis}`.
 
 Routes du bureau : `/bureau/emploi_du_temps/{modifier_seance, retirer_modification, jour,
 a_decider, seances_faites}` ; portail : `GET /portail/inscriptions/{id}/emploi_du_temps?le=`.
+
+## Tranche M9c — génération de la semaine type (`coeur::emploi_du_temps::generation`, D106, D-051)
+
+| Service | Règles et refus |
+|---|---|
+| `generer_version(id, version)` → `Generation{version, retirees, gardees, placees, non_placees: [{attribution, classe, matiere, enseignant, minutes_manquantes, libelle}]}` | `emploi_du_temps.gerer` ; `INTROUVABLE`, `MODIFIEE_ENTRE_TEMPS`, `VERSION_FIGEE`, année close ; version verrouillée ; règle pure `domaine::emploi_du_temps::generer` |
+
+Route du bureau : `/bureau/emploi_du_temps/generer`.

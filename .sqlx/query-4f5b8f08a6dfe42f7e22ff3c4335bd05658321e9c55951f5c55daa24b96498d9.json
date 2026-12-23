@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE seance SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n              WHERE version_id = $1 AND deleted_at IS NULL AND NOT verrouillee",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4f5b8f08a6dfe42f7e22ff3c4335bd05658321e9c55951f5c55daa24b96498d9"
+}

@@ -1028,7 +1028,7 @@ jour, M9c la génération automatique.
    M9c : génération automatique. Le conflit d'horaires d'un enseignant **entre deux écoles**
    (D106) demande le cloud : plus tard **[HYPOTHÈSE]**.
 
-## D-050 · 2026-12-23 · À VALIDER — emploi du temps au jour le jour (M9b, D105, D106)
+## D-050 · 2026-12-23 · VALIDÉE (porteur du projet, 2026-12-23) — emploi du temps au jour le jour (M9b, D105, D106)
 1. **Changement d'une date (D105).** Une séance d'une version publiée est annulée, remplacée
    (par un autre enseignant, avec une activité facultative, ex. étude surveillée), déplacée
    (vers une autre date et d'autres créneaux de la grille de la classe, salle facultative) ou
@@ -1064,3 +1064,28 @@ jour, M9c la génération automatique.
 9. **[ADAPTATION]** Pas de `seance_id` sur l'absence d'un élève (annoncé avec M9) : l'appel par
    cours porte l'attribution et la date, ce qui désigne la séance ; rien à recopier.
 10. **Reste (M9c)** : la génération automatique de la semaine type.
+
+## D-051 · 2026-12-23 · À VALIDER — génération automatique de la semaine type (M9c, D106)
+1. **Ce qui est généré.** Pour une version en préparation (brouillon ou en consultation), la
+   direction lance la génération : les séances **non verrouillées** sont retirées, puis les heures
+   du programme de chaque attribution sont placées dans les créneaux de cours de la grille de sa
+   classe. Les séances **verrouillées** (posées ou fixées à la main) restent et comptent : leurs
+   heures sont déduites et leurs moments sont pris. On peut donc fixer à la main ce qui importe
+   (ex. l'EPS le jeudi), puis générer le reste, et regénérer autant qu'on veut.
+2. **Contraintes respectées** : une classe, un enseignant, une salle non partageable (la salle
+   de la classe) à un seul endroit à la fois ; les indisponibilités déclarées des enseignants
+   (sur la période de la version) ; une séance par créneau, sans dépasser les heures du programme
+   (une demi-heure restante dans des créneaux d'une heure n'est pas placée).
+3. **Méthode [HYPOTHÈSE]** : gloutonne et déterministe (même entrée, même résultat), règle pure
+   dans `domaine` : les enseignants les plus chargés d'abord ; une matière est **étalée** sur
+   la semaine (le jour où elle a le moins de séances d'abord), puis les jours les moins chargés
+   pour la classe, puis le plus tôt. Pas de recherche exhaustive : rapide sur un téléphone ou un
+   petit serveur, résultat explicable. Une méthode plus fine pourra venir sans changer le service.
+4. **Ce qui ne se place pas** est dit en clair, par attribution : « CM2 B — Mathématiques
+   (Sylla Fanta) : 3 h sans créneau libre ». La version reste un brouillon : on corrige à la main
+   (placer, déplacer, verrouiller), on regénère, puis on publie comme avant (D-049).
+5. La génération change le numéro de la version : deux générations parties du même numéro, la
+   seconde est refusée (`MODIFIEE_ENTRE_TEMPS`). Une version publiée ne se génère pas
+   (`VERSION_FIGEE`).
+6. **Reporté [HYPOTHÈSE]** : préférences fines (matières lourdes le matin, pas deux heures de
+   suite, blocs de deux heures) ; elles se règlent aujourd'hui en verrouillant à la main.

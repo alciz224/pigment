@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO seance (id, ecole_id, annee_scolaire_id, version_id, attribution_id,\n                                     classe_id, enseignant_id, jour, creneau_debut_id,\n                                     creneau_fin_id, heure_debut, heure_fin, verrouillee,\n                                     modifie_par, appareil_id)\n                 SELECT $1, $2, $3, $4, a.id, $5, a.enseignant_id, $6, $7, $7, '00:00', '00:01',\n                        false, $8, $9\n                   FROM attribution a WHERE a.id = $10",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int2",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0e9ce603f362ef9d46f445158bd487002341d1e701499b197b6f5725c9e0724e"
+}

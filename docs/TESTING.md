@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à M9b) — 411 tests, tous réussis le 2026-12-23
+## Tests en place (phases 4 à M9c) — 417 tests, tous réussis le 2026-12-23
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -472,3 +472,10 @@ autre classe ; l. message pour un cours passé ; m. message non retiré avec le 
 **g. verrou de la séance retiré** : le test de concurrence passe encore — l'index unique
 `modification_seance_unique` refuse le second, traduit par le même code. **n. filtre « prévue »
 retiré de la requête des séances à décider** : passe encore — le filtre Rust le double.
+
+**Contre-épreuves de M9c (faites le 2026-12-23) :** a à e, g et h échouent comme attendu —
+a. séances verrouillées retirées par la génération ; b. heures verrouillées non déduites ;
+c. indisponibilités ignorées ; d. enseignant à deux endroits ; e. matière non étalée ;
+g. numéro de version inchangé (deux générations se suivent) ; h. durée au-delà du reste
+(test du domaine, la demi-heure). **f. `exiger_preparation` retiré** : passe encore — la base
+refuse toute séance d'une version publiée (`VERSION_FIGEE`, même code).

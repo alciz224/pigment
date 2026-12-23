@@ -9,6 +9,7 @@ pub mod connexion;
 pub mod discipline;
 pub mod doublons;
 pub mod droits;
+pub mod emploi_du_temps;
 pub mod enums;
 pub mod evaluation;
 pub mod finances;

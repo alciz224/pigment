@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2), transferts faits (TR1, TR2) ; **M11 examens faite** (blancs et nationaux) ; **M9a et M9b emploi du temps faites** ; reste M9c (génération)  |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2), transferts faits (TR1, TR2) ; **M11 examens faite** (blancs et nationaux) ; **M9 emploi du temps faite** (M9a, M9b, M9c)  |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -521,5 +521,12 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Migration `commun/20270105090000_modifications_seance.sql` ; `coeur::emploi_du_temps::jour` ;
   5 routes du bureau, 1 route du portail.
 
+## Fait (M9c, génération de la semaine type) — compilé et testé le 2026-12-23
+- D-050 validée ; D-051 **à valider** : génération gloutonne et déterministe, séances
+  verrouillées gardées, contraintes de classe, d'enseignant, de salle et d'indisponibilité,
+  ce qui ne se place pas dit en clair.
+- `domaine::emploi_du_temps` (règle pure, 3 tests) ; `coeur::emploi_du_temps::generation` ;
+  1 route du bureau. Pas de migration.
+
 ## Prochaine tâche
-Après validation de D-050 : M9c (génération automatique de la semaine type), puis phase 8.
+Après validation de D-051 : phase 8 (finalisation du moteur).

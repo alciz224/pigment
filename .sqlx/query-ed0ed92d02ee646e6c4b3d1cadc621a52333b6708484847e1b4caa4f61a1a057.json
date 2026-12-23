@@ -1,0 +1,95 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.attribution_id, s.classe_id, s.enseignant_id, s.jour, s.heure_debut,\n                      s.heure_fin, CASE WHEN NOT x.partageable THEN x.id END AS \"salle?\"\n                 FROM seance s JOIN classe c ON c.id = s.classe_id\n                 LEFT JOIN salle x ON x.id = coalesce(s.salle_id, c.salle_id)\n                WHERE s.version_id = $1 AND s.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "attribution_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "attribution_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "classe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "enseignant_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "enseignant_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "jour",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "jour"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "heure_debut",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "heure_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "heure_fin",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "heure_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "salle?",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "ed0ed92d02ee646e6c4b3d1cadc621a52333b6708484847e1b4caa4f61a1a057"
+}

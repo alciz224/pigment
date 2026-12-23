@@ -711,6 +711,9 @@ bureau! {
     } |p, c, d| edt::enseignants::traiter_avis(&p, &c, d.avis, d.retenu, d.reponse.as_deref());
     "/bureau/emploi_du_temps/avis" => avis_edt { version: VersionEmploiDuTempsId }
         |p, c, d| edt::enseignants::avis(&p, &c, d.version);
+    "/bureau/emploi_du_temps/generer" => generer_edt {
+        id: VersionEmploiDuTempsId, version: i64,
+    } |p, c, d| edt::generation::generer_version(&p, &c, d.id, d.version);
     "/bureau/emploi_du_temps/modifier_seance" => modifier_seance {
         demande: edt::jour::DemandeModification,
     } |p, c, d| edt::jour::modifier_seance(&p, &c, &d.demande);
