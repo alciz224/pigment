@@ -110,6 +110,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 64. Dans une fonction SQL (`LANGUAGE sql`), un paramètre qui porte le nom d'une colonne d'une
     table de la requête est caché par la colonne, sans erreur : nommer les paramètres `p_…`.
     Une nouvelle lecture du portail change la liste attendue des tests du portail. (E-092)
+65. Une colonne générée (`GENERATED ALWAYS … STORED`) ne s'écrit pas : toute copie de ligne
+    (`INSERT … SELECT *`, `jsonb_populate_record`) nomme ses colonnes écrivables. Une unicité
+    qui sert de cible de clé étrangère ne peut pas être partielle : vérifier, avant de rendre
+    une ligne supprimable, qu'elle ne bloque pas sa recréation. (E-093)
 
 ## Journal
 
@@ -748,3 +752,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : paramètres `p_annee`, `p_jour`. Aussi : `CHAMP_OBLIGATOIRE` (et non
   `VALEUR_VIDE`) pour un texte vide ; listes des lectures du portail mises à jour.
 - Parade : règle 64.
+
+### E-093 · 2026-12-23 · SQL · colonne générée et unicité non partielle (phase 8, F1)
+- Symptômes : un outil de test qui copie des lignes par `SELECT *` refusait la colonne
+  générée `tuteur.nom_recherche` ; un calendrier supprimé empêchait d'en rouvrir un
+  (`CALENDRIER_DEJA_OUVERT`), son unicité sans condition servant de cible à la clé des classes.
+- Corrections : colonnes écrivables nommées ; unicité partielle et déclencheur
+  `CALENDRIER_MANQUANT` à la place de la clé (migration de F1).
+- Parade : règle 65.

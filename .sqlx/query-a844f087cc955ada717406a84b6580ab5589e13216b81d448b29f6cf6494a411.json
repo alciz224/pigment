@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT partenaire_id FROM conflit_sync WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "partenaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "partenaire_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a844f087cc955ada717406a84b6580ab5589e13216b81d448b29f6cf6494a411"
+}

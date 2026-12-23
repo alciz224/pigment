@@ -222,3 +222,56 @@ pub(crate) async fn calendrier_du_cycle(
     .fetch_one(&mut *cx)
     .await?)
 }
+
+/// Supprime un calendrier ouvert par erreur, avec ses périodes et ses pondérations (D-052).
+/// Refusé s'il porte des classes, des évaluations ou des bulletins (`CALENDRIER_UTILISE`,
+/// gardé par la base) ; année ouverte ; verrou optimiste.
+pub async fn supprimer_calendrier(
+    pool: &PgPool,
+    ctx: &Contexte,
+    id: CalendrierId,
+    version: i64,
+) -> Result<(), Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("calendrier.gerer")?;
+        let c = sqlx::query!(
+            "SELECT annee_scolaire_id, version FROM calendrier
+              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
+            id.0,
+            ctx.ecole_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(Erreur::Introuvable {
+            entite: "calendrier",
+        })?;
+        if c.version != version {
+            return Err(Erreur::modifiee_entre_temps());
+        }
+        annee_ouverte(&mut tx, ctx, c.annee_scolaire_id).await?;
+        sqlx::query!(
+            "UPDATE calendrier SET deleted_at = now(), modifie_par = $2, appareil_id = $3
+              WHERE id = $1",
+            id.0,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?;
+        for table in ["calendrier_periode", "ponderation"] {
+            sqlx::query(sqlx::AssertSqlSafe(format!(
+                "UPDATE {table} SET deleted_at = now(), modifie_par = $2, appareil_id = $3
+                  WHERE calendrier_id = $1 AND deleted_at IS NULL"
+            )))
+            .bind(id.0)
+            .bind(ctx.utilisateur_id.0)
+            .bind(ctx.appareil_id.0)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(())
+    })
+    .await
+}

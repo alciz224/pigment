@@ -1716,3 +1716,18 @@ a_decider, seances_faites}` ; portail : `GET /portail/inscriptions/{id}/emploi_d
 | `generer_version(id, version)` → `Generation{version, retirees, gardees, placees, non_placees: [{attribution, classe, matiere, enseignant, minutes_manquantes, libelle}]}` | `emploi_du_temps.gerer` ; `INTROUVABLE`, `MODIFIEE_ENTRE_TEMPS`, `VERSION_FIGEE`, année close ; version verrouillée ; règle pure `domaine::emploi_du_temps::generer` |
 
 Route du bureau : `/bureau/emploi_du_temps/generer`.
+
+## Phase 8, F1 — ce qui restait ouvert (D-052)
+
+| Service | Règles et refus |
+|---|---|
+| `synchro::conflits::conflits_en_attente(partenaire?)` → `[ConflitSync{table, ligne, motif, versions, message, recu_le, differences: [{colonne, ici, recue}]}]` | au cloud (commande) |
+| `synchro::conflits::trancher(id, prendre_recue / garder_ici, auteur?)` | `CONFLIT_DEJA_TRANCHE`, `CONFLIT_D_UNICITE` (prendre une unicité), `MODIFIEE_ENTRE_TEMPS` (ligne changée depuis) ; conflit verrouillé |
+| `conflits_de_l_ecole`, `trancher_a_l_ecole` | `conflit.resoudre` ; seulement ceux venus du cloud |
+| `etablissement::structure::retirer_cycle(code)` → retiré ? | `ecole.situer` ; `CYCLE_INCONNU`, `CYCLE_UTILISE` (base) |
+| `annee::calendrier::supprimer_calendrier(id, version)` | `calendrier.gerer` ; année ouverte ; `MODIFIEE_ENTRE_TEMPS`, `CALENDRIER_UTILISE` (base) |
+| `scolarite::lecture::tuteurs(texte)` | sans accents ni majuscules |
+
+Routes du bureau : `/bureau/synchro/{conflits, trancher_conflit}`,
+`/bureau/etablissement/retirer_cycle`, `/bureau/annee/supprimer_calendrier`.
+Commandes du cloud : `conflits [école]`, `trancher-conflit <id> recue|ici`.

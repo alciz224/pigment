@@ -457,3 +457,138 @@ async fn ecrire_pendant_la_synchro_ne_perd_rien(pool: PgPool) {
     identiques(&pool, &cloud.pool).await;
     cloud.fermer().await;
 }
+
+async fn diverger(pool: &PgPool, cloud: &PgPool, m: &Monde, ici_cloud: &str, ici_ecole: &str) {
+    synchroniser(pool, de(m), cloud, 100)
+        .await
+        .expect("synchro");
+    executer(
+        cloud,
+        &format!("UPDATE note SET valeur = {ici_cloud} WHERE statut = 'notee'"),
+    )
+    .await;
+    executer(
+        pool,
+        &format!("UPDATE note SET valeur = {ici_ecole} WHERE statut = 'notee'"),
+    )
+    .await;
+    synchroniser(pool, de(m), cloud, 100)
+        .await
+        .expect("synchro");
+}
+
+async fn vaut(p: &PgPool, v: &str) -> i64 {
+    compter(p, &format!("SELECT count(*) FROM note WHERE valeur = {v}")).await
+}
+
+/// D-052 : un conflit en attente se lit (colonne par colonne) et se tranche ; une copie plus
+/// récente de l'école le lève seule ; deux décisions simultanées ne passent pas toutes les deux.
+#[sqlx::test(migrations = false)]
+async fn trancher_les_conflits_au_cloud(pool: PgPool) {
+    use synchro::conflits::{ChoixSync, conflits_de_l_ecole, conflits_en_attente, trancher};
+    let m = notes::preparer(&pool).await;
+    let e = notes::evaluation(&pool, &m.prof, m.maths, "DEVOIR", date!(2026 - 10 - 12)).await;
+    notes::noter(&pool, &m.prof, e, &[notes::notee(m.eleves[0], "12")]).await;
+    let cloud = Cloud::ouvrir(&pool).await;
+    // 1. Prendre la copie de l'école : les deux bouts ont la même ligne.
+    diverger(&pool, &cloud.pool, &m, "5", "15").await;
+    let liste = conflits_en_attente(&cloud.pool, Some(m.ctx.ecole_id.0))
+        .await
+        .expect("liste");
+    assert_eq!(liste.len(), 1);
+    let c = &liste[0];
+    assert_eq!((c.table.as_str(), c.motif.as_str()), ("note", "version"));
+    let valeur = c
+        .differences
+        .iter()
+        .find(|d| d.colonne == "valeur")
+        .expect("valeur");
+    assert_eq!(
+        (valeur.ici.to_string(), valeur.recue.to_string()),
+        ("5.0".into(), "15.0".into())
+    );
+    let journal = "SELECT count(*) FROM journal_modification WHERE table_nom = 'note'";
+    let avant = compter(&cloud.pool, journal).await;
+    trancher(&cloud.pool, c.id, ChoixSync::PrendreRecue, None)
+        .await
+        .expect("prendre");
+    // Recopiée sans journal, comme à la réception : rien ne redescend à l'école.
+    assert_eq!(compter(&cloud.pool, journal).await, avant);
+    assert_eq!(vaut(&cloud.pool, "15").await, 1);
+    identiques(&pool, &cloud.pool).await;
+    let e = trancher(&cloud.pool, c.id, ChoixSync::GarderIci, None)
+        .await
+        .expect_err("déjà");
+    assert_eq!(e.code(), "CONFLIT_DEJA_TRANCHE");
+    // 2. Garder la copie d'ici : la ligne du cloud ne bouge pas ; la prochaine note de
+    // l'école passe et lève le conflit suivant seule.
+    diverger(&pool, &cloud.pool, &m, "6", "16").await;
+    let c = conflits_en_attente(&cloud.pool, None).await.expect("liste")[0].id;
+    trancher(&cloud.pool, c, ChoixSync::GarderIci, None)
+        .await
+        .expect("garder");
+    assert_eq!(vaut(&cloud.pool, "6").await, 1);
+    diverger(&pool, &cloud.pool, &m, "7", "17").await;
+    assert_eq!(
+        conflits_en_attente(&cloud.pool, None)
+            .await
+            .expect("liste")
+            .len(),
+        1
+    );
+    executer(&pool, "UPDATE note SET valeur = 18 WHERE statut = 'notee'").await;
+    synchroniser(&pool, de(&m), &cloud.pool, 100)
+        .await
+        .expect("synchro");
+    assert!(
+        conflits_en_attente(&cloud.pool, None)
+            .await
+            .expect("liste")
+            .is_empty()
+    );
+    assert_eq!(vaut(&cloud.pool, "18").await, 1);
+    assert_eq!(
+        compter(
+            &cloud.pool,
+            "SELECT count(*) FROM conflit_sync WHERE statut = 'levee' AND motif = 'version'"
+        )
+        .await,
+        1
+    );
+
+    // 3. Deux décisions en même temps : une seule passe.
+    for k in 0..3 {
+        diverger(
+            &pool,
+            &cloud.pool,
+            &m,
+            ["8", "9", "10"][k],
+            ["13", "14", "11"][k],
+        )
+        .await;
+        let c = conflits_en_attente(&cloud.pool, None).await.expect("liste")[0].id;
+        let (a, b) = tokio::join!(
+            trancher(&cloud.pool, c, ChoixSync::PrendreRecue, None),
+            trancher(&cloud.pool, c, ChoixSync::GarderIci, None)
+        );
+        assert!(a.is_ok() != b.is_ok(), "{a:?} {b:?}");
+        let perdant = if a.is_ok() { b } else { a };
+        assert_eq!(perdant.expect_err("perdant").code(), "CONFLIT_DEJA_TRANCHE");
+    }
+
+    // À l'école : la direction lit les conflits venus du cloud ; un enseignant non.
+    assert!(
+        conflits_de_l_ecole(&pool, &m.ctx)
+            .await
+            .expect("école")
+            .is_empty()
+    );
+    assert_eq!(
+        conflits_de_l_ecole(&pool, &m.prof)
+            .await
+            .expect_err("prof")
+            .code(),
+        "INTERDIT"
+    );
+    cloud.fermer().await;
+}

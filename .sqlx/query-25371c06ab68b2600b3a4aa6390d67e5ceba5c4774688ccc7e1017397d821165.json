@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT table_nom, ligne_id, motif, statut, version_locale, donnees_envoyees\n           FROM conflit_sync WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "table_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "table_nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ligne_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "ligne_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "motif",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "motif"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "version_locale",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "version_locale"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "donnees_envoyees",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "donnees_envoyees"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "25371c06ab68b2600b3a4aa6390d67e5ceba5c4774688ccc7e1017397d821165"
+}

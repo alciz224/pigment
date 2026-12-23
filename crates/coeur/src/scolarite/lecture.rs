@@ -209,7 +209,7 @@ pub struct TuteurVue {
 }
 
 /// Les tuteurs de l'école dont le nom, le prénom ou le téléphone contient le texte (vide :
-/// tous). Jamais ceux d'une autre école (D24).
+/// tous), sans tenir compte des accents ni des majuscules (D-052). Jamais ceux d'une autre école (D24).
 pub async fn tuteurs(pool: &PgPool, ctx: &Contexte, texte: &str) -> Result<Vec<TuteurVue>, Erreur> {
     let mut cx = pool.acquire().await?;
     exiger_lecteur(&mut cx, ctx).await?;
@@ -224,10 +224,10 @@ pub async fn tuteurs(pool: &PgPool, ctx: &Contexte, texte: &str) -> Result<Vec<T
         TuteurVue,
         r#"SELECT id, nom, prenom, telephone, profession, version FROM tuteur
             WHERE ecole_id = $1 AND deleted_at IS NULL
-              AND ($2 = '' OR lower(nom || ' ' || prenom) LIKE '%' || $2 || '%'
-                   OR lower(prenom || ' ' || nom) LIKE '%' || $2 || '%'
+              AND ($2 = '' OR nom_recherche LIKE '%' || $2 || '%'
+                   OR outil_cle_recherche(prenom || ' ' || nom) LIKE '%' || $2 || '%'
                    OR ($3 <> '' AND telephone LIKE '%' || $3 || '%'))
-            ORDER BY lower(nom), lower(prenom), id
+            ORDER BY nom_recherche, id
             LIMIT 100"#,
         ctx.ecole_id.0,
         echapper(&cle),

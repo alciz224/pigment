@@ -233,13 +233,13 @@ pub async fn appliquer(
         }
         let sort = recopier(&mut tx, &catalogue, regle, l).await?;
         if !matches!(sort, Sort::Refusee { .. }) {
-            // Une copie plus récente est passée : l'ancienne, bloquée par une unicité, ne doit
-            // plus être rejouée par-dessus.
+            // Une copie plus récente est passée : l'ancienne, bloquée par une unicité ou en
+            // retard sur une table sensible, ne doit plus être rejouée ni tranchée (D-052).
             sqlx::query!(
                 "UPDATE conflit_sync SET statut = 'levee', resolu_le = now(), updated_at = now(),
                         message = 'Dépassé : une copie plus récente de la ligne est passée.'
                   WHERE partenaire_id = $1 AND table_nom = $2 AND ligne_id = $3
-                    AND motif = 'unicite' AND statut = 'en_attente'",
+                    AND motif IN ('unicite', 'version') AND statut = 'en_attente'",
                 partenaire.id(),
                 l.table,
                 l.id

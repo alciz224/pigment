@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE conflit_sync SET statut = $2, resolu_par = $3, resolu_le = now(), updated_at = now()\n          WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0c9f5cfa62a73efc40949038b0b303230204e764b63cdad508664be7db827285"
+}

@@ -10,6 +10,8 @@
 //!                                                 → achat (avec montant) ou ajustement
 //!   serveur-cloud deposer-fichier <chemin>        → fichier apporté d'une école (clé USB)
 //!   serveur-cloud exporter-fichier <école> <chemin> → fichier à rapporter à l'école
+//!   serveur-cloud conflits [école]                → conflits de synchronisation en attente
+//!   serveur-cloud trancher-conflit <id> <recue|ici> → prendre la copie de l'école, ou garder
 //! Une route ou une commande ne contient jamais de règle ni de SQL.
 
 use axum::{Router, routing::get};
@@ -191,6 +193,37 @@ async fn commande(pool: &sqlx::PgPool, arguments: &[String]) -> Result<(), Strin
             std::fs::write(chemin, f.en_json().map_err(message)?)
                 .map_err(|e| format!("{chemin} : {e}"))?;
             println!("Fichier écrit : {chemin}");
+        }
+        ["conflits", reste @ ..] => {
+            let ecole = reste.first().map(|e| identifiant(e)).transpose()?;
+            let liste = synchro::conflits::conflits_en_attente(pool, ecole)
+                .await
+                .map_err(message)?;
+            for c in &liste {
+                println!(
+                    "{} · {} {} · {} · {}",
+                    c.id,
+                    c.table,
+                    c.ligne,
+                    c.motif,
+                    c.message.as_deref().unwrap_or("")
+                );
+                for d in &c.differences {
+                    println!("    {} : ici {} / reçue {}", d.colonne, d.ici, d.recue);
+                }
+            }
+            println!("{} conflit(s) en attente.", liste.len());
+        }
+        ["trancher-conflit", id, choix] => {
+            let choix = match *choix {
+                "recue" => synchro::conflits::ChoixSync::PrendreRecue,
+                "ici" => synchro::conflits::ChoixSync::GarderIci,
+                _ => return Err("Choix : recue ou ici.".to_owned()),
+            };
+            synchro::conflits::trancher(pool, identifiant(id)?, choix, None)
+                .await
+                .map_err(message)?;
+            println!("Conflit tranché.");
         }
         _ => {
             return Err(

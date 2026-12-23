@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ecole_cycle SET deleted_at = now(), modifie_par = $3, appareil_id = $4\n              WHERE ecole_id = $1 AND cycle_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7bc9618cbc67014a98fcdeb6448034dd722d87e96ec79cfa23ff4ebf451a6b0e"
+}

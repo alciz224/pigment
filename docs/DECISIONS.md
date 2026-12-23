@@ -1065,7 +1065,7 @@ jour, M9c la génération automatique.
    cours porte l'attribution et la date, ce qui désigne la séance ; rien à recopier.
 10. **Reste (M9c)** : la génération automatique de la semaine type.
 
-## D-051 · 2026-12-23 · À VALIDER — génération automatique de la semaine type (M9c, D106)
+## D-051 · 2026-12-23 · VALIDÉE (porteur du projet, 2026-12-23) — génération automatique de la semaine type (M9c, D106)
 1. **Ce qui est généré.** Pour une version en préparation (brouillon ou en consultation), la
    direction lance la génération : les séances **non verrouillées** sont retirées, puis les heures
    du programme de chaque attribution sont placées dans les créneaux de cours de la grille de sa
@@ -1089,3 +1089,38 @@ jour, M9c la génération automatique.
    (`VERSION_FIGEE`).
 6. **Reporté [HYPOTHÈSE]** : préférences fines (matières lourdes le matin, pas deux heures de
    suite, blocs de deux heures) ; elles se règlent aujourd'hui en verrouillant à la main.
+
+## D-052 · 2026-12-23 · À VALIDER — phase 8 : plan, et F1 (ce qui restait ouvert)
+**Plan de la phase 8 (finalisation du moteur).**
+- **F1 — ce qui restait ouvert** (fait ici) : conflits école ↔ cloud, recherche des tuteurs,
+  retrait d'un cycle, suppression d'un calendrier.
+- **F2 — exploitation** : script d'installation d'un serveur d'école et du cloud (base, rôle et
+  son droit de mode réplique, migrations, service), sauvegardes et restauration vérifiée,
+  ménage des jetons expirés, tirage plus rapide d'un téléphone après remise à zéro.
+- **F3 — vérification d'ensemble** : une grosse école simulée (milliers d'élèves, une année
+  de notes, d'appels et de paiements) pour mesurer les lectures lourdes et poser les index
+  qui manquent ; relecture de sécurité (droits recalculés, `ecole_id` jamais reçu) ; bilan.
+
+**F1.**
+1. **Conflits école ↔ cloud (D38).** Un conflit en attente se lit colonne par colonne (ici /
+   reçue) et se tranche : **prendre la copie reçue** (recopiée telle quelle, même version,
+   comme à la réception : les deux bouts ont la même ligne) ou **garder celle d'ici**. Un
+   conflit d'unicité ne se force pas (il passe seul quand la place se libère). Une décision
+   par conflit (verrou). Au cloud : commandes `serveur-cloud conflits [école]` et
+   `trancher-conflit <id> recue|ici` (l'opérateur ; l'école reste la référence de ses
+   lignes). À l'école : routes du bureau, `conflit.resoudre`.
+   **[AMÉLIORATION]** Une copie plus récente de la ligne, envoyée ensuite par l'école, lève
+   le conflit seule (jusqu'ici seulement pour les unicités) : la prochaine modification faite
+   à l'école règle le conflit sans personne. Cela précise D-024 point 5 sans le contredire
+   (la copie en retard reste refusée).
+2. **Tuteurs.** La recherche ignore accents et majuscules (« aissatou » trouve « Aïssatou »)
+   : clé calculée par la base (colonne générée, rien ne voyage).
+3. **Retrait d'un cycle** (`ecole.situer`) : refusé tant qu'une année non clôturée
+   l'organise (calendrier ou programme) ; repris, il est réactivé ; l'histoire des années
+   clôturées reste.
+4. **Suppression d'un calendrier** ouvert par erreur (`calendrier.gerer`, année ouverte,
+   verrou optimiste) : avec ses périodes et ses pondérations ; refusée s'il porte des classes,
+   des évaluations ou des bulletins. Un nouveau calendrier peut alors être ouvert pour le cycle.
+   **[ADAPTATION technique]** L'unicité « un calendrier par cycle et par année » devient
+   partielle (calendriers vivants) ; « pas de classe sans calendrier » passe d'une clé
+   étrangère à un déclencheur, même règle et même message.

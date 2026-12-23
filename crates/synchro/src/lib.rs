@@ -15,6 +15,7 @@ pub mod appareil;
 pub mod bureau;
 mod catalogue;
 pub mod client;
+pub mod conflits;
 mod emission;
 pub mod fichier;
 pub mod geste;

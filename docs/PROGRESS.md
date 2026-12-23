@@ -11,7 +11,7 @@
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
 | 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2), transferts faits (TR1, TR2) ; **M11 examens faite** (blancs et nationaux) ; **M9 emploi du temps faite** (M9a, M9b, M9c)  |
 | 7 | Tests et validation | Continu |
-| 8 | Finalisation du moteur | À faire |
+| 8 | Finalisation du moteur | **F1 faite** (2026-12-23) ; F2 exploitation, F3 vérification d'ensemble à faire |
 | 9 | Préparation de l'interface | À faire |
 
 ## Bilan de la phase 6 pour les tranches T0 à T3 (2026-12-21)
@@ -37,10 +37,9 @@ synchronisation est rejouable et tracée ; depuis E-060, tout service peut être
 
 **Ce qui reste ouvert dans T0 à T3 :**
 1. ~~Import Excel/CSV des élèves (Q5)~~ : fait (S4).
-2. Conflits école ↔ cloud (`conflit_sync`) : pas encore de service pour les consulter et les
-   trancher (ceux des téléphones le sont).
-3. Recherche de tuteurs insensible aux accents (clé de recherche, comme pour les élèves).
-4. Retrait d'un cycle, suppression d'un calendrier : pas de service.
+2. ~~Conflits école ↔ cloud (`conflit_sync`)~~ : faits (phase 8, F1).
+3. ~~Recherche de tuteurs insensible aux accents~~ : faite (F1).
+4. ~~Retrait d'un cycle, suppression d'un calendrier~~ : faits (F1).
 5. Exploitation (phase 8) : droit de mode réplique au rôle de la base, ménage des jetons
    expirés, tirage des téléphones plus rapide après une remise à zéro.
 6. Pas de route HTTP ni de commande pour `lier_au_cloud` et `inscrire_appareil` (il faut une
@@ -261,7 +260,6 @@ c'est le premier module fait pour le téléphone, qui s'appuie sur les gestes de
 - Le conteneur peut arrêter PostgreSQL : relancer `./scripts/dev-db.sh` (vu le 2026-12-20).
 - Recherche de tuteurs : sans accents côté saisie, mais les noms en base gardent les leurs
   (« aissatou » ne trouve pas « Aïssatou ») ; clé de recherche des tuteurs à ajouter.
-- Retrait d'un cycle et suppression d'un calendrier : pas encore de service.
 - Synchronisation : deux lignes qui échangent leurs noms (unicité croisée) restent en attente
   toutes les deux ; Y3 tranche les conflits de **gestes** d'appareils (D38) ; les conflits
   école ↔ cloud de `conflit_sync` n'ont pas encore de service de résolution.
@@ -528,5 +526,12 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - `domaine::emploi_du_temps` (règle pure, 3 tests) ; `coeur::emploi_du_temps::generation` ;
   1 route du bureau. Pas de migration.
 
+## Fait (phase 8, F1 : ce qui restait ouvert) — compilé et testé le 2026-12-23
+- D-051 validée ; D-052 **à valider** (plan de la phase 8 et F1).
+- Conflits école ↔ cloud consultés et tranchés (module `synchro::conflits`, commandes du
+  cloud, routes du bureau) ; levée seule par une copie plus récente.
+- Tuteurs cherchés sans accents ; retrait d'un cycle ; suppression d'un calendrier.
+- Points 2, 3 et 4 de « Ce qui reste ouvert dans T0 à T3 » fermés.
+
 ## Prochaine tâche
-Après validation de D-051 : phase 8 (finalisation du moteur).
+Après validation de D-052 : F2 (exploitation : installation, sauvegardes, ménage, tirage).

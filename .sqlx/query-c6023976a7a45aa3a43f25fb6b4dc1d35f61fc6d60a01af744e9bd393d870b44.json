@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, nom, prenom, telephone, profession, version FROM tuteur\n            WHERE ecole_id = $1 AND deleted_at IS NULL\n              AND ($2 = '' OR lower(nom || ' ' || prenom) LIKE '%' || $2 || '%'\n                   OR lower(prenom || ' ' || nom) LIKE '%' || $2 || '%'\n                   OR ($3 <> '' AND telephone LIKE '%' || $3 || '%'))\n            ORDER BY lower(nom), lower(prenom), id\n            LIMIT 100",
+  "query": "SELECT id, nom, prenom, telephone, profession, version FROM tuteur\n            WHERE ecole_id = $1 AND deleted_at IS NULL\n              AND ($2 = '' OR nom_recherche LIKE '%' || $2 || '%'\n                   OR outil_cle_recherche(prenom || ' ' || nom) LIKE '%' || $2 || '%'\n                   OR ($3 <> '' AND telephone LIKE '%' || $3 || '%'))\n            ORDER BY nom_recherche, id\n            LIMIT 100",
   "describe": {
     "columns": [
       {
@@ -86,5 +86,5 @@
       false
     ]
   },
-  "hash": "03c45c7d1acc93491ea2c38620e69d2b886b0c8ec789146302f00850d9ee5acb"
+  "hash": "c6023976a7a45aa3a43f25fb6b4dc1d35f61fc6d60a01af744e9bd393d870b44"
 }

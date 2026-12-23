@@ -95,6 +95,38 @@ pub async fn ajouter_cycles(
     .await
 }
 
+/// Retire un cycle de ceux que l'école propose (D-052). Refusé tant qu'une année non
+/// clôturée l'organise (`CYCLE_UTILISE`, gardé par la base) ; repris plus tard, il est
+/// réactivé (`ajouter_cycles`). Sans effet s'il n'était pas proposé.
+pub async fn retirer_cycle(pool: &PgPool, ctx: &Contexte, code: &str) -> Result<bool, Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("ecole.situer")?;
+        let cycle = sqlx::query_scalar!(
+            "SELECT id FROM cycle WHERE code = $1 AND deleted_at IS NULL",
+            code
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(|| Erreur::validation("CYCLE_INCONNU", format!("Cycle inconnu : {code}.")))?;
+        let retire = sqlx::query!(
+            "UPDATE ecole_cycle SET deleted_at = now(), modifie_par = $3, appareil_id = $4
+              WHERE ecole_id = $1 AND cycle_id = $2 AND deleted_at IS NULL",
+            ctx.ecole_id.0,
+            cycle,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?
+        .rows_affected()
+            > 0;
+        tx.commit().await?;
+        Ok(retire)
+    })
+    .await
+}
+
 // --- Salles -------------------------------------------------------------------------
 
 #[derive(Debug, Clone, serde::Deserialize)]

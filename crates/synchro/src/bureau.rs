@@ -123,6 +123,15 @@ bureau! {
     "/bureau/moi" => moi {} |p, c, d| ac::lecture::moi(&p, &c);
     "/bureau/acces/personnel" => personnel {} |p, c, d| ac::lecture::personnel(&p, &c);
     "/bureau/acces/appareils" => appareils {} |p, c, d| ac::lecture::appareils(&p, &c);
+    "/bureau/etablissement/retirer_cycle" => retirer_cycle { code: String }
+        |p, c, d| et::structure::retirer_cycle(&p, &c, &d.code);
+    "/bureau/annee/supprimer_calendrier" => supprimer_calendrier {
+        id: CalendrierId, version: i64,
+    } |p, c, d| an::calendrier::supprimer_calendrier(&p, &c, d.id, d.version);
+    "/bureau/synchro/conflits" => conflits_sync {} |p, c, d| crate::conflits::conflits_de_l_ecole(&p, &c);
+    "/bureau/synchro/trancher_conflit" => trancher_conflit_sync {
+        id: uuid::Uuid, choix: crate::conflits::ChoixSync,
+    } |p, c, d| crate::conflits::trancher_a_l_ecole(&p, &c, d.id, d.choix);
     "/bureau/acces/affecter" => affecter {
         utilisateur: UtilisateurId, cible: ac::affectations::CibleAffectation,
     } |p, c, d| ac::affectations::affecter(&p, &c, d.utilisateur, &d.cible);

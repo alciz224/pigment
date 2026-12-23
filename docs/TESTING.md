@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à M9c) — 417 tests, tous réussis le 2026-12-23
+## Tests en place (phases 4 à 8 F1) — 421 tests, tous réussis le 2026-12-23
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -479,3 +479,11 @@ c. indisponibilités ignorées ; d. enseignant à deux endroits ; e. matière no
 g. numéro de version inchangé (deux générations se suivent) ; h. durée au-delà du reste
 (test du domaine, la demi-heure). **f. `exiger_preparation` retiré** : passe encore — la base
 refuse toute séance d'une version publiée (`VERSION_FIGEE`, même code).
+
+**Contre-épreuves de la phase 8, F1 (faites le 2026-12-23) :** a à d et f à h échouent comme
+attendu — a. conflit non verrouillé (deux décisions passent) ; b. conflit déjà tranché
+retranché ; c. copie reçue écrite hors mode réplique (journalisée, version changée) ;
+d. pas de levée seule d'un conflit de version ; f. calendrier qui porte des classes supprimé ;
+g. recherche des tuteurs avec accents ; h. classe sans calendrier vivant acceptée.
+**e. condition « programme » retirée du retrait d'un cycle** : passe encore — un programme
+n'existe pas sans le calendrier de son cycle, que la condition voisine vérifie.

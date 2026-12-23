@@ -1,0 +1,148 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, partenaire_id, table_nom, ligne_id, motif, version_envoyee, version_locale,\n                donnees_envoyees, donnees_locales, message, created_at\n           FROM conflit_sync\n          WHERE statut = 'en_attente' AND deleted_at IS NULL\n            AND ($1::uuid IS NULL OR partenaire_id = $1)\n          ORDER BY created_at, id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "partenaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "partenaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "table_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "table_nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "ligne_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "ligne_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "motif",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "motif"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "version_envoyee",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "version_envoyee"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "version_locale",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "version_locale"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "donnees_envoyees",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "donnees_envoyees"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "donnees_locales",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "donnees_locales"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "message"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "conflit_sync",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "3ce4399bfdb69959b5006265f83b162fe57c9c1f0e6bdb4c1dbe38a56f079bcf"
+}

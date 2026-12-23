@@ -1345,3 +1345,9 @@ Migration `commun/20270105090000_modifications_seance.sql` :
 - Fonctions `edt_demi(heure)`, `edt_du_jour(annee, date)` (l'emploi du temps d'une date),
   `edt_conflit_de_modification(id)` (le premier conflit en clair).
 - `absence_enseignant_id_ecole_unique` (cible de la clé composite).
+
+### Phase 8, F1 (2026-12-23, D-052)
+Migration `commun/20270106090000_finalisation.sql` : `outil_cle_recherche(texte)` (immuable) ;
+`tuteur.nom_recherche` (générée, indexée) ; déclencheurs `CYCLE_UTILISE` (retrait d'un cycle)
+et `CALENDRIER_UTILISE` (suppression d'un calendrier) ; `calendrier_cycle_unique` devient un
+index partiel ; `classe_calendrier_fk` remplacée par le déclencheur `CALENDRIER_MANQUANT`.

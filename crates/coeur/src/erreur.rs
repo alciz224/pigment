@@ -2534,6 +2534,24 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CONFLIT_CE_JOUR",
         "Ce changement crée un conflit ce jour-là (classe, enseignant ou salle déjà pris).",
     ),
+    exact(
+        "CALENDRIER_MANQUANT",
+        Metier,
+        "CALENDRIER_MANQUANT",
+        "Le découpage de l'année manque pour ce cycle : sans périodes, il n'y aurait ni notes ni bulletins pour cette classe.",
+    ),
+    exact(
+        "CYCLE_UTILISE",
+        Metier,
+        "CYCLE_UTILISE",
+        "Ce cycle est organisé dans une année en cours ou en préparation (calendrier ou programme) : le retirer d'abord de cette année.",
+    ),
+    exact(
+        "CALENDRIER_UTILISE",
+        Metier,
+        "CALENDRIER_UTILISE",
+        "Ce calendrier porte des classes, des évaluations ou des bulletins : il ne se supprime pas.",
+    ),
     suffixe(
         "_version_positive",
         Integrite,

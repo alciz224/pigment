@@ -759,8 +759,18 @@ async fn poser(base: &PgPool, paquet: &synchro::Paquet, _ecole: Option<EcoleId>)
         .await
         .expect("réplique");
     for l in &paquet.lignes {
+        // Les colonnes écrivables seulement (une colonne générée se calcule).
+        let cs: String = sqlx::query_scalar(
+            "SELECT string_agg(quote_ident(column_name), ', ' ORDER BY ordinal_position)
+               FROM information_schema.columns
+              WHERE table_schema = 'public' AND table_name = $1 AND is_generated = 'NEVER'",
+        )
+        .bind(&l.table)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("colonnes");
         let sql = format!(
-            "INSERT INTO \"{t}\" SELECT * FROM jsonb_populate_record(NULL::\"{t}\", $1)
+            "INSERT INTO \"{t}\" ({cs}) SELECT {cs} FROM jsonb_populate_record(NULL::\"{t}\", $1)
              ON CONFLICT (id) DO NOTHING",
             t = l.table
         );
