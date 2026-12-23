@@ -133,6 +133,16 @@ async fn chaque_ecriture_est_journalisee_avec_sa_version(pool: PgPool) {
     )
     .await;
 
+    // Chaque écriture a son entrée…
+    let ecrites: Vec<i64> = sqlx::query_scalar(
+        "SELECT version FROM journal_modification WHERE ligne_id = $1 ORDER BY seq",
+    )
+    .bind(id)
+    .fetch_all(&pool)
+    .await
+    .expect("journal");
+    assert_eq!(ecrites, vec![1, 2]);
+    // … et la lecture ne rend que la dernière : l'état actuel part une fois (D-053).
     let versions: Vec<i64> = journal::depuis(&pool, 0, 10)
         .await
         .expect("journal")
@@ -140,7 +150,7 @@ async fn chaque_ecriture_est_journalisee_avec_sa_version(pool: PgPool) {
         .filter(|m| m.ligne_id == id)
         .map(|m| m.version)
         .collect();
-    assert_eq!(versions, vec![1, 2]);
+    assert_eq!(versions, vec![2]);
     assert!(journal::dernier_numero(&pool).await.expect("max") >= 2);
 }
 

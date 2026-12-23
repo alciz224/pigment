@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE jeton_liaison SET deleted_at = $1\n                  WHERE expire_le < $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ececf52300f418c9fd685dec6ba7da816f8f486cfe3d4e9387ae4b7c66d2d63c"
+}

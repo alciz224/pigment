@@ -40,6 +40,9 @@ async fn demarrer() -> Result<(), String> {
         .await
         .map_err(|e| format!("Base de données : {}", e.message_utilisateur()))?;
     tracing::info!("base à jour");
+    coeur::exploitation::verifier_droit_replique(&pool)
+        .await
+        .map_err(|e| e.message_utilisateur())?;
     // Première installation seulement ; ensuite la synchronisation apporte les versions du cloud.
     let mut cx = pool
         .acquire()
@@ -59,6 +62,20 @@ async fn demarrer() -> Result<(), String> {
 
     // Les appareils de l'école : session, tirage selon le rôle, gestes (Y3, D-026) ; les
     // postes du bureau : les services du cœur (D-041).
+    // D-053 : le ménage de ce qui a expiré, chaque heure.
+    let menage = pool.clone();
+    tokio::spawn(async move {
+        let mut heure = tokio::time::interval(std::time::Duration::from_secs(3600));
+        loop {
+            heure.tick().await;
+            let maintenant = sqlx::types::time::OffsetDateTime::now_utc();
+            match coeur::exploitation::menage(&menage, Serveur::Ecole, maintenant).await {
+                Ok(m) if m.total() > 0 => tracing::info!(?m, "ménage"),
+                Ok(_) => {}
+                Err(e) => tracing::warn!(erreur = %e, "ménage"),
+            }
+        }
+    });
     let routes = Router::new()
         .route("/sante", get(|| async { "ok" }))
         .merge(synchro::http::routeur_ecole(pool.clone()))

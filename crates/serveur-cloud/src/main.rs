@@ -42,6 +42,9 @@ async fn demarrer() -> Result<(), String> {
         .await
         .map_err(|e| format!("Base de données : {}", e.message_utilisateur()))?;
     tracing::info!("base à jour");
+    coeur::exploitation::verifier_droit_replique(&pool)
+        .await
+        .map_err(|e| e.message_utilisateur())?;
     // Le cloud écrit les référentiels : il les remet à la version de l'exécutable.
     let mut cx = pool
         .acquire()
@@ -78,6 +81,20 @@ async fn demarrer() -> Result<(), String> {
                 Ok(r) if r.controles > 0 => tracing::info!(?r, "contrôle des transferts"),
                 Ok(_) => {}
                 Err(e) => tracing::warn!(erreur = %e, "contrôle des transferts"),
+            }
+        }
+    });
+    // D-053 : le ménage de ce qui a expiré, chaque heure.
+    let menage = pool.clone();
+    tokio::spawn(async move {
+        let mut heure = tokio::time::interval(std::time::Duration::from_secs(3600));
+        loop {
+            heure.tick().await;
+            let maintenant = sqlx::types::time::OffsetDateTime::now_utc();
+            match coeur::exploitation::menage(&menage, Serveur::Cloud, maintenant).await {
+                Ok(m) if m.total() > 0 => tracing::info!(?m, "ménage"),
+                Ok(_) => {}
+                Err(e) => tracing::warn!(erreur = %e, "ménage"),
             }
         }
     });

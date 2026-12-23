@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à 8 F1) — 421 tests, tous réussis le 2026-12-23
+## Tests en place (phases 4 à 8 F2) — 423 tests et l'essai d'exploitation, tous réussis le 2026-12-23
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -487,3 +487,12 @@ d. pas de levée seule d'un conflit de version ; e. cycle retiré alors qu'un pr
 l'organise (cas ajouté au test : un programme sans calendrier ; la première fois, la
 contre-épreuve passait, faute de ce cas) ; f. calendrier qui porte des classes supprimé ;
 g. recherche des tuteurs avec accents ; h. classe sans calendrier vivant acceptée.
+
+**Phase 8, F2 (2026-12-23).** `scripts/essai-exploitation.sh` (dans `test.sh`) : installation
+dans un dossier vide, configuration non lisible par tous et gardée à la relance, refus clair
+sans le droit de mode réplique, démarrage, sauvegarde et rotation, restauration comparée
+table par table, redémarrage sur la base restaurée. **Contre-épreuves :** a. ménage des jetons
+sans condition d'expiration ; b. des tentatives récentes ; c. des sessions d'appareil
+valables ; d. journal sans le saut des entrées dépassées — toutes échouent comme attendu.
+Pour d, la première version du test passait encore (le paquet dédoublonnait déjà au sein d'un
+lot) : le test compte maintenant les envois d'une ligne modifiée cinquante fois, par petits lots.

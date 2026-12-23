@@ -11,7 +11,7 @@
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
 | 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2), transferts faits (TR1, TR2) ; **M11 examens faite** (blancs et nationaux) ; **M9 emploi du temps faite** (M9a, M9b, M9c)  |
 | 7 | Tests et validation | Continu |
-| 8 | Finalisation du moteur | **F1 faite** (2026-12-23) ; F2 exploitation, F3 vérification d'ensemble à faire |
+| 8 | Finalisation du moteur | **F1 et F2 faites** (2026-12-23) ; F3 vérification d'ensemble à faire |
 | 9 | Préparation de l'interface | À faire |
 
 ## Bilan de la phase 6 pour les tranches T0 à T3 (2026-12-21)
@@ -40,8 +40,7 @@ synchronisation est rejouable et tracée ; depuis E-060, tout service peut être
 2. ~~Conflits école ↔ cloud (`conflit_sync`)~~ : faits (phase 8, F1).
 3. ~~Recherche de tuteurs insensible aux accents~~ : faite (F1).
 4. ~~Retrait d'un cycle, suppression d'un calendrier~~ : faits (F1).
-5. Exploitation (phase 8) : droit de mode réplique au rôle de la base, ménage des jetons
-   expirés, tirage des téléphones plus rapide après une remise à zéro.
+5. ~~Exploitation~~ : faite (phase 8, F2, D-053).
 6. Pas de route HTTP ni de commande pour `lier_au_cloud` et `inscrire_appareil` (il faut une
    session de direction : viendront avec l'interface, phase 9) ; les services sont testés.
 
@@ -262,18 +261,13 @@ c'est le premier module fait pour le téléphone, qui s'appuie sur les gestes de
   (« aissatou » ne trouve pas « Aïssatou ») ; clé de recherche des tuteurs à ajouter.
 - Synchronisation : deux lignes qui échangent leurs noms (unicité croisée) restent en attente
   toutes les deux ; Y3 tranche les conflits de **gestes** d'appareils (D38) ; les conflits
-  école ↔ cloud de `conflit_sync` n'ont pas encore de service de résolution.
+  école ↔ cloud se tranchent depuis la phase 8, F1 (D-052).
 - Appareils : deux gestes seulement pour commencer (créer une évaluation, saisir des notes) ;
   les autres saisies du téléphone (absences, paiements…) viendront avec leurs modules. Pas
   encore de commande pour inscrire un appareil (il faut une session de direction : viendra
   avec l'interface) ; le service existe et est testé.
-- Tirage d'un appareil : une remise à zéro relit tout le journal de l'école (correct, mais lent
-  sur une grosse école) ; à optimiser si besoin, en phase 8.
-- L'installation réelle d'un serveur devra donner au rôle de la base le droit
-  `SET ON PARAMETER session_replication_role` (fait par `dev-db.sh` en développement ; script
-  d'installation en phase 8).
-- Les jetons de liaison expirés restent en base (pas de suppression physique) : un ménage
-  périodique (marquage `deleted_at`) viendra avec l'exploitation du cloud.
+- ~~Tirage après remise à zéro, droit de mode réplique à l'installation, ménage des jetons~~ :
+  faits en phase 8, F2 (D-053).
 - Pas encore de route HTTP côté école pour `lier_au_cloud` (les routes d'école viendront avec
   l'interface) ; le service existe et est testé.
 - Le conteneur est éphémère : relancer `./scripts/dev-db.sh` à chaque session
@@ -533,5 +527,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Tuteurs cherchés sans accents ; retrait d'un cycle ; suppression d'un calendrier.
 - Points 2, 3 et 4 de « Ce qui reste ouvert dans T0 à T3 » fermés.
 
+## Fait (phase 8, F2 : exploitation) — compilé et testé le 2026-12-23
+- D-052 validée ; D-053 **à valider**.
+- Scripts `installer.sh`, `sauvegarder.sh`, `restaurer.sh`, `essai-exploitation.sh` (dans
+  `test.sh`) ; guide `docs/EXPLOITATION.md`.
+- `coeur::exploitation` : droit de mode réplique vérifié au démarrage, ménage chaque heure.
+- Journal sans entrées dépassées (synchronisation, tirage, restauration plus légers).
+
 ## Prochaine tâche
-Après validation de D-052 : F2 (exploitation : installation, sauvegardes, ménage, tirage).
+Après validation de D-053 : F3 (grosse école simulée, mesures et index, relecture de
+sécurité, bilan), puis phase 9.

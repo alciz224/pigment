@@ -14,6 +14,7 @@ pub mod erreur;
 pub mod etablissement;
 pub mod evaluation;
 pub mod examens;
+pub mod exploitation;
 pub mod finances;
 pub mod journal;
 pub mod messages;

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE session_portail SET deleted_at = $1, fermee_le = coalesce(fermee_le, expire_le)\n                  WHERE expire_le < $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a957fe1ae5844c260818a0d514282f7b8d62dbf278e6395f7c4ed5e3bdf00fa6"
+}

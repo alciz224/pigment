@@ -1351,3 +1351,7 @@ Migration `commun/20270106090000_finalisation.sql` : `outil_cle_recherche(texte)
 `tuteur.nom_recherche` (générée, indexée) ; déclencheurs `CYCLE_UTILISE` (retrait d'un cycle)
 et `CALENDRIER_UTILISE` (suppression d'un calendrier) ; `calendrier_cycle_unique` devient un
 index partiel ; `classe_calendrier_fk` remplacée par le déclencheur `CALENDRIER_MANQUANT`.
+
+### Phase 8, F2 (2026-12-23, D-053)
+Migration `commun/20270107090000_exploitation.sql` : index `journal_modification_ligne`
+(table, ligne, numéro), pour sauter les entrées dépassées.

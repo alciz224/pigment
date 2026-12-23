@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE code_verification SET deleted_at = $1\n                  WHERE expire_le < $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0e4ea9bd2e91ad2c852a77c1179913accbd5b3c3692cbf4d0ef7ca343ada499a"
+}

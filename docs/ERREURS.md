@@ -114,6 +114,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     (`INSERT … SELECT *`, `jsonb_populate_record`) nomme ses colonnes écrivables. Une unicité
     qui sert de cible de clé étrangère ne peut pas être partielle : vérifier, avant de rendre
     une ligne supprimable, qu'elle ne bloque pas sa recréation. (E-093)
+66. Shell : pas d'apostrophe dans le message de `${VAR:?message}` (bash la prend pour un
+    guillemet ouvert) ; une requête SQL sur plusieurs lignes se lit par `read -r -d '' v <<'SQL'`.
+    Un script d'exploitation s'essaie de bout en bout (`bash -n` ne suffit pas). (E-094)
 
 ## Journal
 
@@ -760,3 +763,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Corrections : colonnes écrivables nommées ; unicité partielle et déclencheur
   `CALENDRIER_MANQUANT` à la place de la clé (migration de F1).
 - Parade : règle 65.
+
+### E-094 · 2026-12-23 · Shell et journal (phase 8, F2)
+- Symptômes : `restaurer.sh` refusé par bash (« unexpected EOF ») ; un test du journal
+  attendait toutes les versions d'une ligne dans la lecture du journal.
+- Causes : l'apostrophe de « d'administration » dans `${ADMIN_URL:?…}` ; la lecture saute
+  désormais les entrées dépassées (D-053), le test lit maintenant la table et vérifie la règle.
+- Aussi : une base restaurée par l'administrateur aurait appartenu à l'administrateur ; elle
+  est créée au nom du rôle de l'application et restaurée sous son nom (vu par l'essai).
+- Parade : règle 66.

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT seq AS \"seq!\", table_nom, ligne_id, version\n             FROM journal_modification\n            WHERE seq > $1\n            ORDER BY seq\n            LIMIT $2",
+  "query": "SELECT seq AS \"seq!\", table_nom, ligne_id, version\n             FROM journal_modification j\n            WHERE seq > $1\n              AND NOT EXISTS (SELECT 1 FROM journal_modification k\n                               WHERE k.table_nom = j.table_nom AND k.ligne_id = j.ligne_id\n                                 AND k.seq > j.seq)\n            ORDER BY seq\n            LIMIT $2",
   "describe": {
     "columns": [
       {
@@ -61,5 +61,5 @@
       false
     ]
   },
-  "hash": "88cf99cbd71636a4fecaebba496c444ed5dd00affc81c3ca823dbfda96a3c7a7"
+  "hash": "28f2726887036f1236ea6dca5f8d8c5a2f35ca454a45038570f8ca1b52f4fc83"
 }

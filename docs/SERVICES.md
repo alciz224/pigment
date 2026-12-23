@@ -1731,3 +1731,14 @@ Route du bureau : `/bureau/emploi_du_temps/generer`.
 Routes du bureau : `/bureau/synchro/{conflits, trancher_conflit}`,
 `/bureau/etablissement/retirer_cycle`, `/bureau/annee/supprimer_calendrier`.
 Commandes du cloud : `conflits [école]`, `trancher-conflit <id> recue|ici`.
+
+## Phase 8, F2 — exploitation (D-053)
+
+| Fonction | Rôle |
+|---|---|
+| `coeur::exploitation::verifier_droit_replique(pool)` | au démarrage des deux serveurs ; `DROIT_REPLIQUE_MANQUANT` avec la commande à lancer |
+| `coeur::exploitation::menage(pool, serveur, maintenant)` → `Menage{jetons, codes, sessions, tentatives}` | chaque heure ; idempotent ; marque, n'efface pas |
+| `coeur::journal::depuis` | saute les entrées dépassées par une plus récente de la même ligne |
+
+Scripts : `installer.sh`, `sauvegarder.sh`, `restaurer.sh`, `essai-exploitation.sh` ; guide
+`docs/EXPLOITATION.md`.

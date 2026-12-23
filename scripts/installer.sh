@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# Installe un serveur Pigment sur une machine Linux (Ubuntu 24.04 ou Debian 12) — D-053.
+#
+#   sudo ./scripts/installer.sh ecole <binaire serveur-ecole>
+#   sudo ./scripts/installer.sh cloud <binaire serveur-cloud>
+#
+# Fait, sans rien écraser de ce qui existe déjà (relançable) :
+#   1. PostgreSQL 16 (paquet de la distribution) s'il manque, démarré ;
+#   2. le rôle `pigment` avec un mot de passe tiré au hasard, et son droit de mode réplique
+#      (réception d'une synchronisation, D-024 point 4) ; la base `pigment_<serveur>` ;
+#   3. le binaire dans /usr/local/bin, la configuration dans /etc/pigment/<serveur>.env
+#      (lisible par root et le service seulement) ;
+#   4. le service systemd `pigment-<serveur>` (migrations appliquées au démarrage, ménage
+#      chaque heure) et la sauvegarde quotidienne (`pigment-sauvegarde-<serveur>.timer`).
+#
+# Variables facultatives :
+#   PIGMENT_RACINE   préfixe des fichiers écrits (essai : un dossier vide ; défaut /)
+#   PIGMENT_SANS_SYSTEMD=1   n'installe ni n'active les services (essai, conteneur)
+#   PIGMENT_PG_ADMIN commande pour parler à PostgreSQL en administrateur
+#                    (défaut : su postgres -c psql)
+#   ADRESSE_ECOUTE   défaut 0.0.0.0:8080 pour l'école (le réseau de l'école), 127.0.0.1:8080
+#                    pour le cloud (derrière un relais HTTPS)
+#   PIGMENT_BASE     nom de la base (défaut pigment_<serveur>)
+#   PIGMENT_SAUVEGARDES dossier des sauvegardes (défaut /var/lib/pigment/sauvegardes)
+set -euo pipefail
+
+serveur="${1:-}"
+binaire="${2:-}"
+case "$serveur" in
+  ecole|cloud) ;;
+  *) echo "Usage : $0 ecole|cloud <binaire>" >&2; exit 2 ;;
+esac
+[ -x "$binaire" ] || { echo "Binaire introuvable ou non exécutable : $binaire" >&2; exit 2; }
+
+racine="${PIGMENT_RACINE:-}"
+base="${PIGMENT_BASE:-pigment_${serveur}}"
+role="pigment"
+sauvegardes="${PIGMENT_SAUVEGARDES:-/var/lib/pigment/sauvegardes}"
+if [ "$serveur" = ecole ]; then
+  ecoute="${ADRESSE_ECOUTE:-0.0.0.0:8080}"
+else
+  ecoute="${ADRESSE_ECOUTE:-127.0.0.1:8080}"
+fi
+ici="$(cd "$(dirname "$0")" && pwd)"
+
+etape() { echo "==> $*"; }
+
+# 1. PostgreSQL --------------------------------------------------------------------------
+if ! command -v psql >/dev/null 2>&1; then
+  etape "Installation de PostgreSQL"
+  apt-get update -q
+  apt-get install -y -q postgresql
+fi
+if [ -z "${PIGMENT_SANS_SYSTEMD:-}" ] && command -v systemctl >/dev/null 2>&1; then
+  systemctl enable --now postgresql >/dev/null
+elif command -v pg_ctlcluster >/dev/null 2>&1; then
+  pg_ctlcluster 16 main start 2>/dev/null || true
+fi
+for _ in $(seq 1 30); do pg_isready -q -h localhost && break; sleep 1; done
+pg_isready -q -h localhost || { echo "PostgreSQL ne répond pas." >&2; exit 1; }
+version=$(psql --version | sed -E 's/[^0-9]*([0-9]+).*/\1/')
+[ "$version" -ge 16 ] || { echo "PostgreSQL $version : il faut la version 16 au moins." >&2; exit 1; }
+
+admin() {
+  if [ -n "${PIGMENT_PG_ADMIN:-}" ]; then
+    $PIGMENT_PG_ADMIN -v ON_ERROR_STOP=1 -tAc "$1"
+  else
+    su postgres -c "psql -v ON_ERROR_STOP=1 -tAc \"$1\""
+  fi
+}
+
+# 2. Rôle, droit, base ---------------------------------------------------------------------
+configuration="$racine/etc/pigment/$serveur.env"
+mkdir -p "$(dirname "$configuration")"
+if [ -f "$configuration" ]; then
+  etape "Configuration existante gardée : $configuration"
+  # shellcheck disable=SC1090
+  . "$configuration"
+else
+  mot_de_passe=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32)
+  DATABASE_URL="postgres://$role:$mot_de_passe@localhost:5432/$base"
+  if [ "$(admin "SELECT 1 FROM pg_roles WHERE rolname = '$role'")" = 1 ]; then
+    admin "ALTER ROLE $role WITH LOGIN PASSWORD '$mot_de_passe'" >/dev/null
+  else
+    admin "CREATE ROLE $role WITH LOGIN PASSWORD '$mot_de_passe'" >/dev/null
+  fi
+  umask 077
+  cat > "$configuration" <<EOF
+# Pigment — serveur $serveur. Écrit par scripts/installer.sh ; garder secret.
+DATABASE_URL=$DATABASE_URL
+ADRESSE_ECOUTE=$ecoute
+PIGMENT_SAUVEGARDES=$sauvegardes
+RUST_LOG=info
+EOF
+  umask 022
+  etape "Configuration écrite : $configuration"
+fi
+admin "GRANT SET ON PARAMETER session_replication_role TO $role" >/dev/null
+if [ "$(admin "SELECT 1 FROM pg_database WHERE datname = '$base'")" != 1 ]; then
+  admin "CREATE DATABASE $base OWNER $role" >/dev/null
+  etape "Base créée : $base"
+fi
+
+# 3. Binaire et scripts --------------------------------------------------------------------
+mkdir -p "$racine/usr/local/bin" "$racine/usr/local/lib/pigment" "$racine$sauvegardes"
+install -m 0755 "$binaire" "$racine/usr/local/bin/serveur-$serveur"
+install -m 0755 "$ici/sauvegarder.sh" "$ici/restaurer.sh" "$racine/usr/local/lib/pigment/"
+chmod 0700 "$racine$sauvegardes"
+
+# 4. Services ------------------------------------------------------------------------------
+unites="$racine/etc/systemd/system"
+mkdir -p "$unites"
+cat > "$unites/pigment-$serveur.service" <<EOF
+[Unit]
+Description=Pigment — serveur $serveur
+After=network-online.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+EnvironmentFile=/etc/pigment/$serveur.env
+ExecStart=/usr/local/bin/serveur-$serveur
+Restart=always
+RestartSec=5
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+cat > "$unites/pigment-sauvegarde-$serveur.service" <<EOF
+[Unit]
+Description=Pigment — sauvegarde de la base ($serveur)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/pigment/$serveur.env
+ExecStart=/usr/local/lib/pigment/sauvegarder.sh
+EOF
+cat > "$unites/pigment-sauvegarde-$serveur.timer" <<EOF
+[Unit]
+Description=Pigment — sauvegarde quotidienne ($serveur)
+
+[Timer]
+OnCalendar=*-*-* 13:30
+OnCalendar=*-*-* 19:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+if [ -z "${PIGMENT_SANS_SYSTEMD:-}" ] && command -v systemctl >/dev/null 2>&1; then
+  systemctl daemon-reload
+  systemctl enable --now "pigment-$serveur.service" "pigment-sauvegarde-$serveur.timer"
+  etape "Services actifs : pigment-$serveur, pigment-sauvegarde-$serveur.timer"
+else
+  etape "Services écrits sans être activés (PIGMENT_SANS_SYSTEMD)"
+fi
+etape "Fini. Suite pour une école : serveur-ecole installer <fichier.json> (D-041)."

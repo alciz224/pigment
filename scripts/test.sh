@@ -9,3 +9,6 @@ cargo clippy --all-targets -- -D warnings
 # Le cache .sqlx/ doit correspondre aux requêtes et aux migrations (D-016).
 ./scripts/sqlx-prepare.sh --check
 cargo test
+# D-053 : installation, refus sans droit, sauvegarde et restauration, de bout en bout.
+cargo build -q -p serveur-ecole
+./scripts/essai-exploitation.sh target/debug/serveur-ecole

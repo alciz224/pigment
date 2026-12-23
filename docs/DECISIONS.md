@@ -1090,7 +1090,7 @@ jour, M9c la génération automatique.
 6. **Reporté [HYPOTHÈSE]** : préférences fines (matières lourdes le matin, pas deux heures de
    suite, blocs de deux heures) ; elles se règlent aujourd'hui en verrouillant à la main.
 
-## D-052 · 2026-12-23 · À VALIDER — phase 8 : plan, et F1 (ce qui restait ouvert)
+## D-052 · 2026-12-23 · VALIDÉE (porteur du projet, 2026-12-23) — phase 8 : plan, et F1 (ce qui restait ouvert)
 **Plan de la phase 8 (finalisation du moteur).**
 - **F1 — ce qui restait ouvert** (fait ici) : conflits école ↔ cloud, recherche des tuteurs,
   retrait d'un cycle, suppression d'un calendrier.
@@ -1124,3 +1124,32 @@ jour, M9c la génération automatique.
    **[ADAPTATION technique]** L'unicité « un calendrier par cycle et par année » devient
    partielle (calendriers vivants) ; « pas de classe sans calendrier » passe d'une clé
    étrangère à un déclencheur, même règle et même message.
+
+## D-053 · 2026-12-23 · À VALIDER — phase 8, F2 : exploitation
+1. **Machine du serveur [HYPOTHÈSE]** : un PC sous Linux (Ubuntu 24.04 ou Debian 12), allumé
+   pendant les heures de cours, sur le réseau de l'école (Wi-Fi ou câble) ; PostgreSQL 16 de
+   la distribution. Un serveur sous Windows n'est pas prévu dans cette phase (à rouvrir si les
+   écoles n'ont que des PC Windows : PostgreSQL et le binaire Rust y tournent aussi).
+2. **Installation** : `scripts/installer.sh ecole|cloud <binaire>`, relançable sans rien
+   écraser : PostgreSQL, rôle `pigment` au mot de passe tiré au hasard et son droit de mode
+   réplique, base, configuration `/etc/pigment/<serveur>.env` (lisible par root seul), service
+   systemd (redémarre seul ; migrations appliquées au démarrage) et minuteur de sauvegarde.
+3. **Droit vérifié au démarrage** : sans le droit de mode réplique, le serveur refuse de
+   démarrer et dit la commande à lancer (`DROIT_REPLIQUE_MANQUANT`), au lieu d'échouer à la
+   première synchronisation.
+4. **Sauvegardes** : deux fois par jour **[HYPOTHÈSE]** (13 h 30, pause de midi ; 19 h, après
+   les cours), `pg_dump` compressé, relu avant d'être gardé, les 30 plus récentes gardées
+   (deux semaines) ; copie facultative sur une clé USB montée. Le cloud reste la sauvegarde hors
+   de l'école (restauration D-025). **Restauration** dans une base neuve, jamais par-dessus
+   celle en service ; elle est comptée table par table, puis on bascule.
+5. **Ménage chaque heure** : jetons de liaison, codes de vérification et de liaison, sessions
+   du portail expirés, tentatives de connexion de plus de 30 jours (cloud) ; sessions
+   d'appareil expirées (école). Marqués, jamais effacés.
+6. **Journal sans entrées dépassées** : un paquet (synchronisation, tirage d'un téléphone,
+   restauration) ne lit plus que la dernière entrée de chaque ligne ; une ligne modifiée
+   cinquante fois part une fois. La remise à zéro d'un téléphone et la première
+   synchronisation d'une école deviennent proportionnelles au nombre de lignes, plus au nombre
+   de modifications. Le contenu reçu est le même (l'état actuel de la ligne partait déjà).
+7. **Essai de bout en bout** (`scripts/essai-exploitation.sh`, dans la vérification complète) :
+   installation dans un dossier vide, refus sans le droit, démarrage, sauvegarde et rotation,
+   restauration comparée table par table, redémarrage sur la base restaurée.

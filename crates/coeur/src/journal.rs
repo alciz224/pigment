@@ -18,6 +18,9 @@ pub struct Modification {
 }
 
 /// Les modifications validées après le numéro `depuis`, dans l'ordre, au plus `limite`.
+/// Une entrée dépassée par une entrée plus récente de la même ligne est sautée : l'état actuel
+/// de la ligne part à son dernier numéro, une seule fois (D-053 ; une remise à zéro ne relit
+/// plus chaque modification passée).
 pub async fn depuis(
     executeur: impl PgExecutor<'_>,
     depuis: i64,
@@ -27,8 +30,11 @@ pub async fn depuis(
     let lignes = sqlx::query_as!(
         Modification,
         r#"SELECT seq AS "seq!", table_nom, ligne_id, version
-             FROM journal_modification
+             FROM journal_modification j
             WHERE seq > $1
+              AND NOT EXISTS (SELECT 1 FROM journal_modification k
+                               WHERE k.table_nom = j.table_nom AND k.ligne_id = j.ligne_id
+                                 AND k.seq > j.seq)
             ORDER BY seq
             LIMIT $2"#,
         depuis,

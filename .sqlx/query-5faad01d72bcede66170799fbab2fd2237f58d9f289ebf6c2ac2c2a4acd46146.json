@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE code_liaison SET deleted_at = $1\n                      WHERE expire_le < $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5faad01d72bcede66170799fbab2fd2237f58d9f289ebf6c2ac2c2a4acd46146"
+}

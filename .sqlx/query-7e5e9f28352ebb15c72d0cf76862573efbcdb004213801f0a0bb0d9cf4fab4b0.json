@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tentative_connexion SET deleted_at = $1\n                  WHERE le < $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7e5e9f28352ebb15c72d0cf76862573efbcdb004213801f0a0bb0d9cf4fab4b0"
+}
