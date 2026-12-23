@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO note_examen_national (id, ecole_id, annee_scolaire_id, releve_id, ordre,\n                                               libelle_epreuve, matiere_id, note, note_sur,\n                                               coefficient, modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8::int8 / 100.0, $9::int8 / 100.0,\n                     $10::int8 / 100.0, $11, $12)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int2",
+        "Text",
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "84932872dc6d0938ed08da0aaa2f30d24a49de0b3b7b703d9e996220d9d81ab1"
+}

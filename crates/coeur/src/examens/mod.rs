@@ -2,3 +2,4 @@
 //! par l'école, et les résultats des examens nationaux, recopiés des relevés officiels.
 
 pub mod blancs;
+pub mod nationaux;

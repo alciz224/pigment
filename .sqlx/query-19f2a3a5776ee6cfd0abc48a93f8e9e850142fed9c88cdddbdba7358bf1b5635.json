@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.id, x.inscription_id, s.libelle, x.date_generation\n           FROM resultat_examen_blanc x JOIN session_examen_blanc s ON s.id = x.session_id\n          WHERE x.annee_scolaire_id = $1 AND x.statut = 'valide' AND x.deleted_at IS NULL\n            AND s.statut = 'publiee' AND x.created_at >= $2\n          ORDER BY x.created_at, x.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "resultat_examen_blanc",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "resultat_examen_blanc",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date_generation",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "resultat_examen_blanc",
+            "name": "date_generation"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "19f2a3a5776ee6cfd0abc48a93f8e9e850142fed9c88cdddbdba7358bf1b5635"
+}

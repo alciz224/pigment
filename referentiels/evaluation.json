@@ -62,5 +62,10 @@
       "ordre": 6,
       "appreciation": "Résultats insuffisants. Un travail sérieux est nécessaire."
     }
+  ],
+  "examens_nationaux": [
+    { "code": "CEE", "libelle": "Certificat d'études élémentaires", "niveau": "CM2" },
+    { "code": "BEPC", "libelle": "Brevet d'études du premier cycle", "niveau": "10E" },
+    { "code": "BAC", "libelle": "Baccalauréat unique", "niveau": "TERMINALE" }
   ]
 }

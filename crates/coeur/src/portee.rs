@@ -116,6 +116,7 @@ pub const TABLES: &[Table] = &[
     // Évaluations (tranche T2)
     t("type_evaluation", Nationale, Partout),
     t("mention", Nationale, Partout),
+    t("examen_national", Nationale, Partout),
     t("ponderation", EcoleAnnee, Partout),
     t("evaluation", EcoleAnnee, Partout),
     t("note", EcoleAnnee, Partout),
@@ -148,6 +149,8 @@ pub const TABLES: &[Table] = &[
     t("session_examen_blanc", EcoleAnnee, Partout),
     t("epreuve_examen_blanc", EcoleAnnee, Partout),
     t("resultat_examen_blanc", EcoleAnnee, Partout),
+    t("releve_examen_national", EcoleAnnee, Partout),
+    t("note_examen_national", EcoleAnnee, Partout),
     t("absence_enseignant", EcoleAnnee, Partout),
     // Finances (T5) : jamais vers une autre école ; le cloud n'en garde qu'une sauvegarde (D39).
     t("mode_paiement", Nationale, Partout),

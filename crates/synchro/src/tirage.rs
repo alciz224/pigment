@@ -104,8 +104,8 @@ fn filtre(table: &str) -> Option<Filtre> {
     Some(match table {
         "region" | "prefecture" | "commune" | "localite" | "cycle" | "niveau" | "serie"
         | "niveau_serie" | "matiere" | "annee" | "type_periode" | "periode" | "role"
-        | "permission" | "role_permission" | "type_evaluation" | "mention" | "motif_absence"
-        | "mode_paiement" | "cle_plateforme" => Tous,
+        | "permission" | "role_permission" | "type_evaluation" | "mention" | "examen_national"
+        | "motif_absence" | "mode_paiement" | "cle_plateforme" => Tous,
         "ecole"
         | "appareil"
         | "ecole_cycle"
@@ -163,7 +163,9 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "bulletin_ligne"
         | "distinction"
         | "decision_fin_annee"
-        | "resultat_examen_blanc" => Resultats,
+        | "resultat_examen_blanc"
+        | "releve_examen_national"
+        | "note_examen_national" => Resultats,
         // Le calendrier des épreuves : chacun le voit, comme l'année et ses classes.
         "session_examen_blanc" | "epreuve_examen_blanc" => Tous,
         "appel" | "absence" => Assiduite,

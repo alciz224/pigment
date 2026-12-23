@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, niveau_id, outil_niveau_suivant(niveau_id) AS suivant\n                 FROM examen_national WHERE code = $1 AND actif AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "examen_national",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "niveau_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "examen_national",
+            "name": "niveau_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "suivant",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "5567be613e3fa609477557baba89a9519dd7e5cc49f37097c99ab9aba28d681e"
+}

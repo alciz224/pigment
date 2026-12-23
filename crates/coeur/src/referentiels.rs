@@ -138,6 +138,14 @@ pub struct ModePaiementFichier {
 pub struct Evaluation {
     pub types_evaluation: Vec<Simple>,
     pub mentions: Vec<MentionFichier>,
+    /// Un examen national par niveau de fin de cycle (D111).
+    pub examens_nationaux: Vec<ExamenNationalFichier>,
+}
+#[derive(Debug, Clone, Deserialize)]
+pub struct ExamenNationalFichier {
+    pub code: String,
+    pub libelle: String,
+    pub niveau: String,
 }
 #[derive(Debug, Clone, Deserialize)]
 pub struct MentionFichier {
@@ -632,6 +640,20 @@ async fn charger_dans(cx: &mut PgConnection, r: &Referentiels) -> Result<Bilan, 
             Colonne::Texte(
                 "appreciation_proposee",
                 col(&e.mentions, |x| x.appreciation.clone()),
+            ),
+        ]
+    );
+
+    table!(
+        "examen_national",
+        Genre::Code,
+        col(&e.examens_nationaux, |x| ref_id("examen_national", &x.code)),
+        [
+            Colonne::Texte("code", col(&e.examens_nationaux, |x| x.code.clone())),
+            Colonne::Texte("libelle", col(&e.examens_nationaux, |x| x.libelle.clone())),
+            Colonne::Uuid(
+                "niveau_id",
+                col(&e.examens_nationaux, |x| ref_id("niveau", &x.niveau))
             ),
         ]
     );

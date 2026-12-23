@@ -558,3 +558,123 @@ async fn hors_moyennes_et_publications_simultanees(pool: PgPool) {
         0
     );
 }
+
+/// Le message aux familles (D-047) : un résultat publié est dit une fois ; la session rouverte,
+/// le message se retire ; republiée, un nouveau message part.
+#[sqlx::test(migrations = false)]
+async fn message_des_resultats(pool: PgPool) {
+    use coeur::messages::automatiques::{RapportPasse, passe_des_messages};
+    use coeur::messages::reglages::{FicheModele, creer_modele};
+    use coeur::messages::regles::{ReglageNotification, regler_notification};
+    use domaine::enums::{Canal, DestinatairesRegle, Evenement, Regroupement};
+    use time::macros::datetime;
+
+    let m = preparer(&pool).await;
+    let ctx = &m.ctx;
+    executer(
+        &pool,
+        "UPDATE classe SET deleted_at = now() WHERE nom = 'CM2 B'",
+    )
+    .await;
+    let e = Evenement::ResultatExamenBlanc;
+    let (objet, texte) = e.texte_propose();
+    let modele = creer_modele(
+        &pool,
+        ctx,
+        &FicheModele {
+            nom: "Examen blanc".into(),
+            evenement: Some(e),
+            canal: Canal::Portail,
+            objet: Some(objet.to_owned()),
+            contenu: texte.into(),
+            actif: true,
+        },
+    )
+    .await
+    .expect("modèle");
+    regler_notification(
+        &pool,
+        ctx,
+        &ReglageNotification {
+            annee: m.annee,
+            evenement: e,
+            destinataires: DestinatairesRegle::ContactPrincipal,
+            canaux_externes: Vec::new(),
+            forme_externe: None,
+            regroupement: Regroupement::Immediat,
+            heure_envoi: None,
+            validite_heures: None,
+            actif: true,
+            modeles: vec![modele],
+        },
+    )
+    .await
+    .expect("règle");
+    let midi = datetime!(2026-11-20 12:00 UTC);
+    let passe = || async { passe_des_messages(&pool, midi).await.expect("passe") };
+
+    let du = date!(2026 - 11 - 16);
+    let s = creer_session(&pool, ctx, &session(&m, "Blanc", du, du, false))
+        .await
+        .expect("session");
+    ajouter_epreuve(&pool, ctx, s, &epreuve("MATH", du, None, None))
+        .await
+        .expect("maths");
+    lancer_session(&pool, ctx, s, version(&pool, s).await)
+        .await
+        .expect("lancer");
+    let ma = evaluation_de(&pool, s, "MATH", m.cm2a.0).await;
+    noter(&pool, &m.prof, ma, &[notee(m.eleves[0], "12")]).await;
+    assert_eq!(
+        passe().await,
+        RapportPasse {
+            crees: 0,
+            annules: 0
+        }
+    );
+    let p = publier_session(&pool, ctx, s, version(&pool, s).await)
+        .await
+        .expect("publier");
+    assert_eq!(
+        passe().await,
+        RapportPasse {
+            crees: 3,
+            annules: 0
+        }
+    );
+    assert_eq!(
+        passe().await,
+        RapportPasse {
+            crees: 0,
+            annules: 0
+        }
+    );
+    let v = rouvrir_session(&pool, ctx, s, p.version)
+        .await
+        .expect("rouvrir");
+    assert_eq!(
+        passe().await,
+        RapportPasse {
+            crees: 0,
+            annules: 3
+        }
+    );
+    publier_session(&pool, ctx, s, v).await.expect("republier");
+    assert_eq!(
+        passe().await,
+        RapportPasse {
+            crees: 3,
+            annules: 0
+        }
+    );
+    let texte: String = sqlx::query_scalar(
+        "SELECT contenu FROM message WHERE statut <> 'annule' ORDER BY created_at LIMIT 1",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("message");
+    assert!(
+        texte.starts_with("Les résultats de l'examen blanc de"),
+        "{texte}"
+    );
+}

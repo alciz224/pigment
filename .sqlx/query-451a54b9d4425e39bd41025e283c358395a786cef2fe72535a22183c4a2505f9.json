@@ -1,0 +1,150 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.version, x.code AS examen, x.libelle AS examen_libelle, a.code AS annee,\n                  o.nom AS ecole, (r.moyenne * 100)::int8 AS moyenne,\n                  (r.moyenne_sur * 100)::int8 AS moyenne_sur, r.mention, r.numero_candidat,\n                  r.centre, r.reference_releve\n             FROM releve_examen_national r\n             JOIN examen_national x ON x.id = r.examen_national_id\n             JOIN annee_scolaire y ON y.id = r.annee_scolaire_id\n             JOIN annee a ON a.id = y.annee_id\n             JOIN ecole o ON o.id = r.ecole_id\n            WHERE r.eleve_id = $1 AND r.deleted_at IS NULL\n            ORDER BY a.code, x.code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "examen",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "examen_national",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "examen_libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "examen_national",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "ecole",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "moyenne",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "moyenne_sur",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "mention",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "mention"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "numero_candidat",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "numero_candidat"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "centre",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "centre"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "reference_releve",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "reference_releve"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "451a54b9d4425e39bd41025e283c358395a786cef2fe72535a22183c4a2505f9"
+}

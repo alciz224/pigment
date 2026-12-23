@@ -1657,6 +1657,49 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "CODE_LIAISON_EN_DOUBLE",
         "Ce code de liaison existe déjà ; en produire un autre.",
     ),
+    // --- Examens nationaux, M11b (D111, D-048)
+    exact(
+        "examen_national_niveau_unique",
+        Conflit,
+        "EXAMEN_EXISTANT",
+        "Ce niveau a déjà son examen national.",
+    ),
+    exact(
+        "releve_examen_national_moyenne_bareme",
+        Validation,
+        "NOTE_HORS_BAREME",
+        "La moyenne du relevé dépasse sa note maximale.",
+    ),
+    exact(
+        "releve_examen_national_unique",
+        Conflit,
+        "RELEVE_EXISTANT",
+        "Le relevé de cet élève pour cet examen est déjà enregistré.",
+    ),
+    exact(
+        "RELEVE_IDENTITE_FIGEE",
+        Metier,
+        "RELEVE_IDENTITE_FIGEE",
+        "L'élève et l'examen d'un relevé ne changent pas : le retirer et le saisir de nouveau.",
+    ),
+    exact(
+        "RELEVE_AUTRE_ELEVE",
+        Integrite,
+        "INTEGRITE",
+        "Le relevé appartient à l'élève de l'inscription.",
+    ),
+    exact(
+        "RELEVE_AUTRE_NIVEAU",
+        Validation,
+        "RELEVE_AUTRE_NIVEAU",
+        "Cet élève n'est pas dans la classe de cet examen.",
+    ),
+    exact(
+        "note_examen_national_bareme",
+        Validation,
+        "NOTE_HORS_BAREME",
+        "Une note du relevé dépasse sa note maximale.",
+    ),
     // --- Examens blancs, M11a (D110, D-047)
     exact(
         "session_examen_blanc_dates_ordre",

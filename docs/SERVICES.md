@@ -1657,3 +1657,18 @@ partis_sans_exeat}`.
 Routes du bureau : `/bureau/examens/{creer_session, retirer_session, ajouter_epreuve,
 retirer_epreuve, lancer_session, publier_session, rouvrir_session, sessions, resultats}` ;
 portail : `GET /portail/inscriptions/{id}/examens`.
+
+## Tranche M11b — examens nationaux (`coeur::examens::nationaux`, D111, D-048)
+
+| Service | Règles et refus |
+|---|---|
+| `enregistrer_releves({annee, examen, date, lignes: [{inscription, serie_suivante?, moyenne?, moyenne_sur?, mention?, numero_candidat?, centre?, reference_releve?, notes: [{epreuve, matiere?, note?, note_sur?, coefficient?}]}]})` → `BilanReleves{enregistres, admis, a_completer, refus}` | `examen_national.saisir` ; `EXAMEN_INCONNU`, `DATE_INVALIDE` ; par ligne : `DEMANDE_EN_DOUBLE`, `INTROUVABLE`, `ELEVE_PARTI`, `RELEVE_AUTRE_NIVEAU`, `RELEVE_EXISTANT`, `SERIE_INCONNUE`, `NOTE_HORS_BAREME`, `MATIERE_INCONNUE`, `EPREUVE_SANS_INTITULE` ; à compléter : `SERIE_A_CHOISIR`, `DECISION_A_PRENDRE`, `DEJA_REINSCRIT` ; décision → admis au niveau suivant, même l'année close |
+| `corriger_releve(releve, version, contenu)` → version | `MODIFIEE_ENTRE_TEMPS`, `NOTE_HORS_BAREME` ; contenu et notes remplacés |
+| `retirer_releve(releve, version)` → `Retrait{decision_remise_en_attente}` | `DEJA_REINSCRIT` ; admis → en attente d'examen |
+| `candidats(annee)` → `[CandidatVue{…, etat: admis / en_attente / decide / sans_decision, releve}]` ; `releves(inscription)` → `[ReleveVue]` (lectures) | `examen_national.saisir` |
+| portail `examens` | ajoute `examens_nationaux` (les relevés de l'élève) |
+| `dossier_de_fin_d_annee` (TR2b) | emporte `examens_nationaux` |
+| passe des messages | `ResultatExamenBlanc` : un message par résultat publié, retiré à la réouverture |
+
+Routes du bureau : `/bureau/examens/{enregistrer_releves, corriger_releve, retirer_releve,
+candidats, releves}`.

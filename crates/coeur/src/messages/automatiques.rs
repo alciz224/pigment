@@ -199,7 +199,11 @@ async fn retirer(cx: &mut PgConnection, annee: Uuid) -> Result<u64, Erreur> {
                       OR (s LIKE 'sanction:%' AND NOT EXISTS (
                               SELECT 1 FROM sanction x
                                WHERE x.annee_scolaire_id = $1 AND x.deleted_at IS NULL
-                                 AND x.statut = 'prononcee' AND 'sanction:' || x.id = s)))"#,
+                                 AND x.statut = 'prononcee' AND 'sanction:' || x.id = s))
+                      OR (s LIKE 'examen_blanc:%' AND NOT EXISTS (
+                              SELECT 1 FROM resultat_examen_blanc x
+                               WHERE x.annee_scolaire_id = $1 AND x.deleted_at IS NULL
+                                 AND x.statut = 'valide' AND 'examen_blanc:' || x.id = s)))"#,
         annee
     )
     .execute(&mut *cx)
@@ -418,6 +422,39 @@ async fn faits_sanctions(
         v.insert("motif", l.libelle);
         Fait {
             cle: format!("sanction:{}", l.id),
+            inscription: l.inscription_id,
+            tuteur: None,
+            valeurs: v,
+        }
+    })
+    .collect())
+}
+
+/// M11a (D-047) : un résultat d'examen blanc publié. Une session rouverte annule ses
+/// résultats : le message se retire ; la republication en dit un nouveau.
+async fn faits_examens_blancs(
+    cx: &mut PgConnection,
+    annee: Uuid,
+    r: &Regle,
+) -> Result<Vec<Fait>, Erreur> {
+    Ok(sqlx::query!(
+        "SELECT x.id, x.inscription_id, s.libelle, x.date_generation
+           FROM resultat_examen_blanc x JOIN session_examen_blanc s ON s.id = x.session_id
+          WHERE x.annee_scolaire_id = $1 AND x.statut = 'valide' AND x.deleted_at IS NULL
+            AND s.statut = 'publiee' AND x.created_at >= $2
+          ORDER BY x.created_at, x.id",
+        annee,
+        r.actif_depuis
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|l| {
+        let mut v = BTreeMap::new();
+        v.insert("date", ecrire_la_date(l.date_generation.date()));
+        v.insert("motif", l.libelle);
+        Fait {
+            cle: format!("examen_blanc:{}", l.id),
             inscription: l.inscription_id,
             tuteur: None,
             valeurs: v,
@@ -714,6 +751,7 @@ async fn passe_de_l_annee(
             Evenement::RecuPaiement => faits_recus(cx, ecole, annee, r, aujourd_hui).await?,
             Evenement::DemandeTraitee => faits_demandes(cx, annee, r).await?,
             Evenement::Sanction => faits_sanctions(cx, annee, r).await?,
+            Evenement::ResultatExamenBlanc => faits_examens_blancs(cx, annee, r).await?,
             Evenement::BulletinDisponible => {
                 faits_bulletins(cx, ecole, annee, r, aujourd_hui, &dits).await?
             }

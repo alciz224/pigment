@@ -1,0 +1,125 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, e.nom, e.prenom, c.nom AS \"classe?\", x.code AS examen,\n                  d.decision AS \"decision?\", r.id AS \"releve?\", r.version AS \"version?\",\n                  r.created_at AS \"saisi_le?\"\n             FROM inscription i\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN examen_national x ON x.niveau_id = i.niveau_id AND x.actif AND x.deleted_at IS NULL\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN decision_fin_annee d ON d.inscription_id = i.id AND d.deleted_at IS NULL\n             LEFT JOIN releve_examen_national r ON r.inscription_id = i.id\n                                               AND r.examen_national_id = x.id\n                                               AND r.deleted_at IS NULL\n            WHERE i.annee_scolaire_id = $1 AND i.ecole_id = $2 AND i.statut = 'inscrit'\n              AND i.deleted_at IS NULL\n            ORDER BY c.nom NULLS LAST, e.nom_recherche, e.prenom, i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "examen",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "examen_national",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "decision?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "decision"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "releve?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "version?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "saisi_le?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "759489e8f55980b1b33acc8057813bc75ab3df7227334445aa0b8fb800ed6d3d"
+}

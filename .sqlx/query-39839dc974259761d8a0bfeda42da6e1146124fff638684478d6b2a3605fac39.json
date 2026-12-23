@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE releve_examen_national\n                SET moyenne = $2::int8 / 100.0, moyenne_sur = $3::int8 / 100.0, mention = $4,\n                    numero_candidat = $5, centre = $6, reference_releve = $7, modifie_par = $8,\n                    appareil_id = $9\n              WHERE id = $1 RETURNING version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "39839dc974259761d8a0bfeda42da6e1146124fff638684478d6b2a3605fac39"
+}

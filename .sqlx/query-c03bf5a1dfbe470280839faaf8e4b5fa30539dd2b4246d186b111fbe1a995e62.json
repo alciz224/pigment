@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO releve_examen_national (id, ecole_id, annee_scolaire_id, inscription_id,\n                                                     eleve_id, examen_national_id, moyenne,\n                                                     moyenne_sur, mention, numero_candidat, centre,\n                                                     reference_releve, modifie_par, appareil_id)\n                 VALUES ($1, $2, $3, $4, $5, $6, $7::int8 / 100.0, $8::int8 / 100.0, $9, $10, $11,\n                         $12, $13, $14)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c03bf5a1dfbe470280839faaf8e4b5fa30539dd2b4246d186b111fbe1a995e62"
+}

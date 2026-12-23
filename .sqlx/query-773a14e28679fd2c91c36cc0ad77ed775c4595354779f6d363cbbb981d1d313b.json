@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n               SELECT 1 FROM inscription i\n                 JOIN annee_scolaire y ON y.id = i.annee_scolaire_id JOIN annee a ON a.id = y.annee_id\n                 JOIN inscription j ON j.eleve_id = i.eleve_id AND j.ecole_id = i.ecole_id\n                                   AND j.deleted_at IS NULL\n                 JOIN annee_scolaire y2 ON y2.id = j.annee_scolaire_id\n                 JOIN annee a2 ON a2.id = y2.annee_id\n                WHERE i.id = $1 AND i.ecole_id = $2 AND a2.code > a.code) AS \"oui!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oui!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "773a14e28679fd2c91c36cc0ad77ed775c4595354779f6d363cbbb981d1d313b"
+}

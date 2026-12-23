@@ -685,6 +685,7 @@ impl Evenement {
                 | Evenement::BulletinDisponible
                 | Evenement::DemandeTraitee
                 | Evenement::Sanction
+                | Evenement::ResultatExamenBlanc
         )
     }
 

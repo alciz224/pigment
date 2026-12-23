@@ -1307,3 +1307,13 @@ Migration `commun/20270102090000_examens_blancs.sql` :
   évaluation d'épreuve ne se modifie pas à la main (`EVALUATION_D_EXAMEN_BLANC`).
 - `resultat_examen_blanc` (moyenne nullable, base, rang, mention, statut `valide | annule`) ;
   un valide par élève et par session ; figé sauf l'annulation.
+
+### Mise en œuvre de M11b (2026-12-23, D-048)
+Migration `commun/20270103090000_examens_nationaux.sql` :
+- `examen_national` (référentiel national : code, libellé, niveau ; un par niveau).
+- `releve_examen_national` (école et année de l'examen, inscription, élève, examen ; moyenne
+  et « sur », mention, numéro, centre, référence, tous facultatifs) ; un par élève et par
+  examen ; élève, inscription et examen figés ; pas de protection de la clôture.
+- `note_examen_national` (ordre, intitulé, matière facultative, note, sur, coefficient).
+- `outil_annee_ouverte` remplacée : deux passages de décision de plus, l'année close, depuis
+  le service des relevés seulement (`pigment.releve`).

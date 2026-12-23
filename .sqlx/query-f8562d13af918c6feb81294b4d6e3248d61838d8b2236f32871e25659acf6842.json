@@ -1,0 +1,61 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.libelle_epreuve, m.libelle AS \"matiere?\", (n.note * 100)::int8 AS note,\n                      (n.note_sur * 100)::int8 AS note_sur,\n                      (n.coefficient * 100)::int8 AS coefficient\n                 FROM note_examen_national n LEFT JOIN matiere m ON m.id = n.matiere_id\n                WHERE n.releve_id = $1 AND n.deleted_at IS NULL ORDER BY n.ordre",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "libelle_epreuve",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "note_examen_national",
+            "name": "libelle_epreuve"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "matiere?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "note",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "note_sur",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "coefficient",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "f8562d13af918c6feb81294b4d6e3248d61838d8b2236f32871e25659acf6842"
+}

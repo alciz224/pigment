@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE message m SET statut = 'annule', annule_le = now()\n            WHERE m.annee_scolaire_id = $1 AND m.origine = 'automatique' AND m.statut <> 'annule'\n              AND m.deleted_at IS NULL\n              AND EXISTS (\n                  SELECT 1 FROM unnest(m.sources) s\n                   WHERE (s LIKE 'absence:%' AND NOT EXISTS (\n                              SELECT 1 FROM absence a\n                               WHERE a.annee_scolaire_id = $1 AND a.deleted_at IS NULL\n                                 AND 'absence:' || a.id || ':' || a.type = s))\n                      OR (s LIKE 'paiement:%' AND NOT EXISTS (\n                              SELECT 1 FROM paiement p\n                               WHERE p.annee_scolaire_id = $1 AND p.deleted_at IS NULL\n                                 AND p.statut = 'valide' AND s LIKE 'paiement:' || p.id || ':%'))\n                      OR (s LIKE 'bulletin:%' AND NOT EXISTS (\n                              SELECT 1 FROM bulletin b\n                               WHERE b.annee_scolaire_id = $1 AND b.deleted_at IS NULL\n                                 AND b.statut = 'valide' AND 'bulletin:' || b.id = s))\n                      OR (s LIKE 'sanction:%' AND NOT EXISTS (\n                              SELECT 1 FROM sanction x\n                               WHERE x.annee_scolaire_id = $1 AND x.deleted_at IS NULL\n                                 AND x.statut = 'prononcee' AND 'sanction:' || x.id = s))\n                      OR (s LIKE 'examen_blanc:%' AND NOT EXISTS (\n                              SELECT 1 FROM resultat_examen_blanc x\n                               WHERE x.annee_scolaire_id = $1 AND x.deleted_at IS NULL\n                                 AND x.statut = 'valide' AND 'examen_blanc:' || x.id = s)))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "70fe0b6cb93b14f1b1ce69b17ae00697445cd164938ef5d0da3009058a426b62"
+}

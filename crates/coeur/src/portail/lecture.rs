@@ -405,6 +405,8 @@ pub struct ExamensPortail {
     /// Les sessions publiées seulement (D110) ; une session rouverte disparaît jusqu'à sa
     /// republication.
     pub examens_blancs: Vec<ExamenBlancPortail>,
+    /// Les relevés officiels de l'élève (son parcours, D111).
+    pub examens_nationaux: Vec<crate::examens::nationaux::ReleveVue>,
 }
 
 pub async fn examens(
@@ -446,10 +448,12 @@ pub async fn examens(
         publie_le: r.date_generation,
     })
     .collect();
+    let examens_nationaux = crate::examens::nationaux::releves_de(&mut cx, a.eleve).await?;
     Ok(ExamensPortail {
         lien: a.lien,
         a_jour_au: a.a_jour_au,
         examens_blancs,
+        examens_nationaux,
     })
 }
 

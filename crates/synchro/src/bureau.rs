@@ -21,6 +21,7 @@ use axum::{Json, Router};
 use coeur::contexte::Contexte;
 use coeur::discipline as di;
 use coeur::examens::blancs as ex;
+use coeur::examens::nationaux as en;
 use coeur::{Erreur, acces as ac, annee as an, assiduite as asd, etablissement as et};
 use coeur::{evaluation as ev, finances as fi, messages as me, portail as po, scolarite as sc};
 use domaine::enums::{StatutAbsence, StatutIncident, StatutInscription};
@@ -638,6 +639,18 @@ bureau! {
     "/bureau/examens/resultats" => resultats_examen {
         session: SessionExamenBlancId, historique: bool,
     } |p, c, d| ex::resultats(&p, &c, d.session, d.historique);
+    "/bureau/examens/enregistrer_releves" => enregistrer_releves { demande: en::DemandeReleves }
+        |p, c, d| en::enregistrer_releves(&p, &c, &d.demande);
+    "/bureau/examens/corriger_releve" => corriger_releve {
+        releve: ReleveExamenNationalId, version: i64, contenu: en::ContenuReleve,
+    } |p, c, d| en::corriger_releve(&p, &c, d.releve, d.version, &d.contenu);
+    "/bureau/examens/retirer_releve" => retirer_releve {
+        releve: ReleveExamenNationalId, version: i64,
+    } |p, c, d| en::retirer_releve(&p, &c, d.releve, d.version);
+    "/bureau/examens/candidats" => candidats_examen { annee: AnneeScolaireId }
+        |p, c, d| en::candidats(&p, &c, d.annee);
+    "/bureau/examens/releves" => releves_examen { inscription: InscriptionId }
+        |p, c, d| en::releves(&p, &c, d.inscription);
     "/bureau/scolarite/changer_de_classe" => changer_de_classe {
         inscription: InscriptionId, classe: ClasseId, date: Option<Date>,
     } |p, c, d| sc::changement::changer_de_classe(

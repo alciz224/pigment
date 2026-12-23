@@ -899,7 +899,7 @@ Découpage : **TR1** exeat, dossier, réception avec dossier, notes reçues dans
    compte à zéro. Permission `eleve.gerer` ; la direction statue par un départ « abandon »,
    jamais seul.
 
-## D-047 · 2026-12-23 · À VALIDER — examens blancs (M11a, D109, D110)
+## D-047 · 2026-12-23 · VALIDÉE (porteur du projet, 2026-12-23) — examens blancs (M11a, D109, D110)
 Reprise de D110 telle quelle : une session par niveau (et série), liée à une période ; des
 épreuves avec coefficient et correcteur ; au lancement, **une évaluation par classe et par
 épreuve** (pas de double saisie, les règles des notes restent celles des évaluations) ; option
@@ -941,6 +941,47 @@ Précisions de mise en œuvre :
 
 Hypothèses à valider : 2, 5, 6 (candidats). Pas encore fait : message automatique aux familles
 à la publication (`ResultatExamenBlanc`), qui viendra avec les examens nationaux.
+
+## D-048 · 2026-12-23 · À VALIDER — examens nationaux (M11b, D107, D108, D111)
+Rappel du porteur du projet (2026-12-23) : « les examens nationaux ne relèvent pas de notre
+système ; on attend les résultats régionaux ou nationaux pour faire l'admission des élèves des
+classes d'examen ». Reprise de D111 dans cet esprit : **pas de candidatures, pas d'épreuves à
+organiser** ; l'école recopie le relevé des **admis** (l'État ne donne que ceux-là) et le
+relevé fait l'admission.
+
+1. **Référentiel** `examen_national` : CEE (CM2), BEPC (10e), BAC (Terminale), un par niveau de
+   fin de cycle (`referentiels/evaluation.json`, à confirmer). Les épreuves de référence de la
+   référence ne sont pas reprises **[ADAPTATION]** : un relevé porte ses intitulés tels quels.
+2. **Saisie en lot** **[AMÉLIORATION]** : l'école recopie la liste officielle ; chaque ligne est
+   jugée seule (une ligne refusée n'arrête pas les autres) : élève de l'école cette année-là,
+   resté inscrit, dans la classe de l'examen, pas déjà enregistré. Tout le contenu du relevé est
+   facultatif (moyenne et « sur combien », mention, numéro, centre, référence, notes par
+   épreuve) : un nom sur la liste suffit. Rien n'est recalculé.
+3. **L'admission** : le relevé fait passer la décision « en attente d'examen » à **admis**, au
+   niveau suivant (7e après le CEE, 11e après le BEPC, aucun après le BAC), même l'année close.
+   **[HYPOTHÈSE]** Une décision « redouble » prise trop tôt passe aussi à admis (le relevé
+   prouve l'admission), sauf si l'élève est déjà réinscrit comme redoublant : relevé gardé,
+   l'école est prévenue (`DEJA_REINSCRIT`). Après le BEPC, la série d'orientation se donne avec
+   la ligne ; sans elle, le relevé est gardé et la décision attend la série
+   (`SERIE_A_CHOISIR`). Sans décision prise : relevé gardé, `DECISION_A_PRENDRE`.
+4. **Sans relevé** : l'élève reste « en attente d'examen » ; la liste des candidats le montre,
+   et l'école tranche elle-même par les décisions de fin d'année (déjà permis l'année close).
+5. **Correction** : seule l'école qui a saisi corrige (contenu remplacé, version et auteur
+   tracés). **Retrait** d'un relevé saisi par erreur : la décision « admis » revient en attente ;
+   refusé si l'élève est déjà réinscrit au niveau suivant (`DEJA_REINSCRIT`).
+6. **Visibilité** : l'élève et ses parents au portail (lecture `portail.examens_consulter`) ;
+   les écoles suivantes par le **dossier de fin d'année** (TR2b), qui emporte les relevés.
+   **[ADAPTATION]** La saisie par l'école d'accueil d'un élève venu d'une école hors de la
+   plateforme n'est pas faite : le relevé papier suffit à l'inscrire.
+7. **Base** : relevé unique par élève et par examen ; élève, inscription et examen figés ;
+   relevés **non protégés par la clôture de l'année** (les résultats tombent après) ; le
+   déclencheur de l'année close n'accepte les deux nouveaux passages de décision (redouble →
+   admis, admis → en attente) que depuis le service des relevés.
+8. **Message aux familles** du résultat d'examen blanc publié (D-047) : fait ; retiré si la
+   session est rouverte. Pas de message automatique pour les relevés nationaux : l'année est
+   souvent close et les familles connaissent déjà le résultat **[HYPOTHÈSE]**.
+
+Hypothèses à valider : 3 (redouble → admis), 8 ; codes et niveaux du point 1.
 
 ## En attente
 - **Opérateur du cloud** : réseau d'écoles d'un même promoteur, ou service ouvert à

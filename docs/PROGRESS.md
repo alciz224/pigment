@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2), transferts faits (TR1, TR2) ; **M11a examens blancs faite** ; examens nationaux (M11b) et emploi du temps (M9) restent  |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2), transferts faits (TR1, TR2) ; **M11 examens faite** (blancs et nationaux) ; reste l'emploi du temps (M9)  |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -499,5 +499,12 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Migration `commun/20270102090000_examens_blancs.sql` ; `coeur::examens::blancs` ; 9 routes
   du bureau, 1 route du portail.
 
+## Fait (M11b, examens nationaux) — compilé et testé le 2026-12-23
+- D-047 validée ; D-048 **à valider** : relevés des admis recopiés en lot, admission au
+  niveau suivant par le relevé (même l'année close), sans relevé en attente, correction,
+  retrait, portail, dossier de fin d'année ; message des résultats d'examen blanc.
+- Migration `commun/20270103090000_examens_nationaux.sql` ; `coeur::examens::nationaux` ;
+  5 routes du bureau.
+
 ## Prochaine tâche
-Après validation de D-047 : examens nationaux (M11b), emploi du temps (M9), phase 8.
+Après validation de D-048 : emploi du temps (M9), puis phase 8.

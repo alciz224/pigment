@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE note_examen_national SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n              WHERE releve_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "11341c2d5cc2224b27a55083bb6dc5c316f42465cc3bc34d8f4e3dac4d61fd2d"
+}

@@ -1140,6 +1140,10 @@ pub struct DossierFinAnnee {
     pub serie_suivante: Option<String>,
     pub moyenne_annuelle: Option<String>,
     pub eleve: FicheTransferee,
+    /// Les relevés officiels que l'école d'origine connaît (D111 : visibles des écoles où
+    /// l'élève est inscrit ensuite).
+    #[serde(default)]
+    pub examens_nationaux: Vec<crate::examens::nationaux::ReleveVue>,
 }
 
 /// À l'origine : le dossier de fin d'année d'une inscription dont la décision est prise.
@@ -1203,7 +1207,9 @@ pub async fn dossier_de_fin_d_annee(
             "L'élève est déjà réinscrit dans cette école pour l'année suivante.",
         ));
     }
+    let examens_nationaux = crate::examens::nationaux::releves_de(&mut cx, r.eleve_id).await?;
     Ok(DossierFinAnnee {
+        examens_nationaux,
         format: FORMAT_FIN_ANNEE,
         ecole_origine: ctx.ecole_id.0,
         ecole_origine_nom: r.ecole_nom,
