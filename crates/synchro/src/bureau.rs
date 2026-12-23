@@ -711,6 +711,21 @@ bureau! {
     } |p, c, d| edt::enseignants::traiter_avis(&p, &c, d.avis, d.retenu, d.reponse.as_deref());
     "/bureau/emploi_du_temps/avis" => avis_edt { version: VersionEmploiDuTempsId }
         |p, c, d| edt::enseignants::avis(&p, &c, d.version);
+    "/bureau/emploi_du_temps/modifier_seance" => modifier_seance {
+        demande: edt::jour::DemandeModification,
+    } |p, c, d| edt::jour::modifier_seance(&p, &c, &d.demande);
+    "/bureau/emploi_du_temps/retirer_modification" => retirer_modification_seance {
+        id: ModificationSeanceId,
+    } |p, c, d| edt::jour::retirer_modification(&p, &c, d.id);
+    "/bureau/emploi_du_temps/jour" => emploi_du_temps_du_jour {
+        annee: AnneeScolaireId, date: Date, vue: edt::lecture::Vue,
+    } |p, c, d| edt::jour::emploi_du_temps_du_jour(&p, &c, d.annee, d.date, d.vue);
+    "/bureau/emploi_du_temps/a_decider" => seances_a_decider {
+        annee: AnneeScolaireId, date: Date,
+    } |p, c, d| edt::jour::a_decider(&p, &c, d.annee, d.date);
+    "/bureau/emploi_du_temps/seances_faites" => seances_faites {
+        annee: AnneeScolaireId, du: Date, au: Date,
+    } |p, c, d| edt::jour::seances_faites(&p, &c, d.annee, d.du, d.au);
     "/bureau/scolarite/changer_de_classe" => changer_de_classe {
         inscription: InscriptionId, classe: ClasseId, date: Option<Date>,
     } |p, c, d| sc::changement::changer_de_classe(

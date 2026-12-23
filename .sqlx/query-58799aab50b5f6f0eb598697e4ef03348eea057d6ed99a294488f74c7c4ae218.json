@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n               SELECT 1 FROM modification_seance m\n                 JOIN seance s ON s.id = m.seance_id\n                 JOIN enseignant e ON e.id = m.enseignant_remplacant_id\n                WHERE m.type = 'remplacement' AND m.date = $1 AND m.deleted_at IS NULL\n                  AND m.ecole_id = $2 AND e.utilisateur_id = $3 AND e.deleted_at IS NULL\n                  AND s.classe_id = $4 AND ($5::uuid IS NULL OR s.attribution_id = $5)) AS \"oui!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oui!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "58799aab50b5f6f0eb598697e4ef03348eea057d6ed99a294488f74c7c4ae218"
+}

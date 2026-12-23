@@ -9,7 +9,7 @@
 | 3 | Architecture technique | **Validée** (2026-12-20) |
 | 4 | Infrastructure code (workspace, SQLx, migrations) | **Terminée** (2026-12-20), compilée et testée |
 | 5 | Domaine | **T0 terminée** (2026-12-20), compilée et testée |
-| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2), transferts faits (TR1, TR2) ; **M11 examens faite** (blancs et nationaux) ; **M9a emploi du temps faite** ; reste M9b (changements au jour le jour) et M9c (génération)  |
+| 6 | Services et selectors | **T0 à T3 faites** (bilan du 2026-12-21 ci-dessous, import des élèves compris), compilées et testées ; **T4 faite** (A1, assouplissements D-030, A2) ; **T5 faite** (F1 à F4) ; **T6 faite** ; **T7 : discipline faite** (D1, D2), transferts faits (TR1, TR2) ; **M11 examens faite** (blancs et nationaux) ; **M9a et M9b emploi du temps faites** ; reste M9c (génération)  |
 | 7 | Tests et validation | Continu |
 | 8 | Finalisation du moteur | À faire |
 | 9 | Préparation de l'interface | À faire |
@@ -513,6 +513,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Migration `commun/20270104090000_emploi_du_temps.sql` ; `coeur::emploi_du_temps` ;
   23 routes du bureau.
 
+## Fait (M9b, emploi du temps au jour le jour) — compilé et testé le 2026-12-23
+- D-049 validée ; D-050 **à valider** : annulation, remplacement, déplacement, changement de
+  salle pour une date ; conflits du jour ; emploi du temps d'une date ; séances à décider
+  après une absence d'enseignant ; séances faites ; appel par le remplaçant ; portail ;
+  message `SeanceModifiee`.
+- Migration `commun/20270105090000_modifications_seance.sql` ; `coeur::emploi_du_temps::jour` ;
+  5 routes du bureau, 1 route du portail.
+
 ## Prochaine tâche
-Après validation de D-049 : M9b (modifications de séance datées, emploi du temps d'une date,
-remplaçant, portail, message), puis M9c (génération automatique), puis phase 8.
+Après validation de D-050 : M9c (génération automatique de la semaine type), puis phase 8.

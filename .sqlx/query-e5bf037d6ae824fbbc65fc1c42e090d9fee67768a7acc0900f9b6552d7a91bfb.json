@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT edt_conflit_de_modification($1) AS conflit",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "conflit",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e5bf037d6ae824fbbc65fc1c42e090d9fee67768a7acc0900f9b6552d7a91bfb"
+}

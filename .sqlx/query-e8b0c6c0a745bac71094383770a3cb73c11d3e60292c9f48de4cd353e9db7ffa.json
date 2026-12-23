@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT nouvelle_date AS \"d!\", nouvelle_heure_debut AS \"h!\",\n                                  nouvelle_heure_fin AS \"f!\"\n                             FROM modification_seance WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "d!",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "modification_seance",
+            "name": "nouvelle_date"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "h!",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "modification_seance",
+            "name": "nouvelle_heure_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "f!",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "modification_seance",
+            "name": "nouvelle_heure_fin"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "e8b0c6c0a745bac71094383770a3cb73c11d3e60292c9f48de4cd353e9db7ffa"
+}

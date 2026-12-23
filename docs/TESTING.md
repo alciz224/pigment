@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à M9a) — 407 tests, tous réussis le 2026-12-23
+## Tests en place (phases 4 à M9b) — 411 tests, tous réussis le 2026-12-23
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -461,3 +461,14 @@ verrou de l'année (la seconde échoue en chevauchement au lieu d'un refus propr
 indisponibilité hors des dates de la version comptée ; i. enseignant qui déclare pour un autre ;
 j. brouillon visible d'un enseignant ; k. créneau occupé modifiable ; l. copie sans motif ; m.
 avis modifiable ; n. créneau un jour de repos.
+
+**Contre-épreuves de M9b (faites le 2026-12-23) :** a à f et h à m échouent comme attendu —
+a. changement d'une séance non publiée ; b. remplaçant = titulaire ; c. absence d'un autre
+enseignant ; d. changement un jour sans cours ; e. contrainte différée retirée (la base laisse
+passer un remplaçant indisponible) ; f. conflit non rendu en clair par le service (la base
+refuse, message générique) ; h. remplaçant indisponible accepté ; i. jours sans cours dans
+l'emploi du temps d'une date ; j. le remplaçant ne fait plus l'appel ; k. il le fait dans une
+autre classe ; l. message pour un cours passé ; m. message non retiré avec le changement.
+**g. verrou de la séance retiré** : le test de concurrence passe encore — l'index unique
+`modification_seance_unique` refuse le second, traduit par le même code. **n. filtre « prévue »
+retiré de la requête des séances à décider** : passe encore — le filtre Rust le double.

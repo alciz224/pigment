@@ -19,12 +19,12 @@ use crate::contexte::Contexte;
 
 /// Ce que le compte voit : tout (gestion, consultation), ou ses séances et ses classes, dans
 /// les versions soumises ou publiées seulement.
-enum Regard {
+pub(crate) enum Regard {
     Tout,
     Enseignant(Uuid),
 }
 
-async fn regard(cx: &mut PgConnection, ctx: &Contexte) -> Result<Regard, Erreur> {
+pub(crate) async fn regard(cx: &mut PgConnection, ctx: &Contexte) -> Result<Regard, Erreur> {
     let d = droits::de(&mut *cx, ctx).await?;
     if d.exiger(GERER).is_ok() || d.exiger(CONSULTER).is_ok() {
         return Ok(Regard::Tout);

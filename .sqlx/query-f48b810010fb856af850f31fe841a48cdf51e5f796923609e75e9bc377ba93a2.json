@@ -1,0 +1,81 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH e AS (\n               SELECT x.* FROM generate_series($2::date, $3::date, interval '1 day') d,\n                      LATERAL edt_du_jour($1, d::date) x)\n           SELECT t.id, t.nom || ' ' || t.prenom AS \"nom!\",\n                  count(*) FILTER (WHERE e.enseignant_prevu_id = t.id AND e.etat <> 'deplacee_ici') AS \"prevues!\",\n                  count(*) FILTER (WHERE e.enseignant_prevu_id = t.id AND e.etat = 'annulation') AS \"annulees!\",\n                  count(*) FILTER (WHERE e.enseignant_prevu_id = t.id AND e.etat = 'remplacement') AS \"remplacees!\",\n                  count(*) FILTER (WHERE e.enseignant_id = t.id AND e.enseignant_prevu_id <> t.id) AS \"remplacements!\",\n                  count(*) FILTER (WHERE e.enseignant_id = t.id\n                                     AND e.etat NOT IN ('annulation', 'deplacement')) AS \"faites!\",\n                  coalesce(sum(extract(epoch FROM e.heure_fin - e.heure_debut) / 60)\n                           FILTER (WHERE e.enseignant_id = t.id\n                                     AND e.etat NOT IN ('annulation', 'deplacement')), 0)::int8 AS \"minutes!\"\n             FROM enseignant t JOIN e ON t.id IN (e.enseignant_id, e.enseignant_prevu_id)\n            WHERE t.ecole_id = $4 AND ($5::uuid IS NULL OR t.id = $5)\n            GROUP BY t.id, t.nom, t.prenom\n            ORDER BY t.nom, t.prenom",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "prevues!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "annulees!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "remplacees!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "remplacements!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "faites!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "minutes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Date",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "f48b810010fb856af850f31fe841a48cdf51e5f796923609e75e9bc377ba93a2"
+}

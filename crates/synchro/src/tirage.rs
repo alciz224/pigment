@@ -171,7 +171,8 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "version_emploi_du_temps"
         | "seance"
         | "indisponibilite_enseignant"
-        | "avis_enseignant" => Tous,
+        | "avis_enseignant"
+        | "modification_seance" => Tous,
         // Le calendrier des épreuves : chacun le voit, comme l'année et ses classes.
         "session_examen_blanc" | "epreuve_examen_blanc" => Tous,
         "appel" | "absence" => Assiduite,

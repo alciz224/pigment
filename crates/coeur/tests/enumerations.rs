@@ -52,6 +52,7 @@ async fn enumerations_alignees_sur_la_base(pool: PgPool) {
         StatutVersionEdt,
         TypeCreneau,
         StatutAvis,
+        TypeModificationSeance,
         PorteeSeuil,
         EvaluationPendantExclusion,
         StatutJuridique,

@@ -1,0 +1,191 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.seance_id AS \"seance!\", e.modification_id AS \"modification?\", e.etat AS \"etat!\",\n                  e.attribution_id AS \"attribution!\", e.heure_debut AS \"debut!\",\n                  e.heure_fin AS \"fin!\", e.date_prevue AS \"date_prevue!\", s.heure_debut AS heure_prevue,\n                  c.nom AS classe, mt.libelle AS matiere,\n                  t.nom || ' ' || t.prenom AS \"enseignant!\", p.nom || ' ' || p.prenom AS \"prevu!\",\n                  x.nom AS \"salle?\", m.activite AS \"activite?\", m.motif AS \"motif?\",\n                  m.nouvelle_date AS \"nouvelle_date?\", m.nouvelle_heure_debut AS \"nd?\",\n                  m.nouvelle_heure_fin AS \"nf?\"\n             FROM edt_du_jour($1, $2) e\n             JOIN seance s ON s.id = e.seance_id\n             JOIN classe c ON c.id = e.classe_id\n             JOIN attribution a ON a.id = e.attribution_id\n             JOIN programme g ON g.id = a.programme_id\n             JOIN matiere mt ON mt.id = g.matiere_id\n             JOIN enseignant t ON t.id = e.enseignant_id\n             JOIN enseignant p ON p.id = e.enseignant_prevu_id\n             LEFT JOIN salle x ON x.id = e.salle_id\n             LEFT JOIN modification_seance m ON m.id = e.modification_id\n            WHERE ($3::uuid IS NULL OR e.classe_id = $3)\n              AND ($4::uuid IS NULL OR e.enseignant_id = $4 OR e.enseignant_prevu_id = $4)\n              AND ($5::uuid IS NULL OR e.salle_id = $5)\n            ORDER BY e.heure_debut, c.nom, e.seance_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seance!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "modification?",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "etat!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "attribution!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "debut!",
+        "type_info": "Time",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "fin!",
+        "type_info": "Time",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "date_prevue!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "heure_prevue",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "heure_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "classe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "enseignant!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "prevu!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "salle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "activite?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "modification_seance",
+            "name": "activite"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "motif?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "modification_seance",
+            "name": "motif"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "nouvelle_date?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "modification_seance",
+            "name": "nouvelle_date"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "nd?",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "modification_seance",
+            "name": "nouvelle_heure_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "nf?",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "modification_seance",
+            "name": "nouvelle_heure_fin"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      false,
+      false,
+      false,
+      null,
+      null,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "579a03ea7286d27eff138fcc3a37f4a15577444e8c7fbf778fc10d0c017e0be5"
+}

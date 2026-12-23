@@ -107,6 +107,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 63. Dans un test : `expect_err("…")`, jamais `unwrap_err()` (clippy `unwrap_used`) ; un refus
     de droit a le code `INTERDIT` ; un garde-fou de déclencheur à deux conditions se contre-éprouve
     condition par condition, avec un test pour chacune. (E-091)
+64. Dans une fonction SQL (`LANGUAGE sql`), un paramètre qui porte le nom d'une colonne d'une
+    table de la requête est caché par la colonne, sans erreur : nommer les paramètres `p_…`.
+    Une nouvelle lecture du portail change la liste attendue des tests du portail. (E-092)
 
 ## Journal
 
@@ -737,3 +740,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : codes écrits de mémoire ; test du déclencheur sur une seule de ses deux conditions.
 - Correction : `expect_err`, codes réels ; test ajouté (remplacée + libellé changé → refus).
 - Parade : règle 63.
+
+### E-092 · 2026-12-23 · SQL · paramètre caché par une colonne (M9b)
+- Symptôme : `edt_du_jour(annee_id, …)` ne rendait aucune séance ; aucune erreur.
+- Cause : `annee_scolaire` a une colonne `annee_id` (l'année du référentiel) : dans une
+  fonction SQL, la colonne l'emporte sur le paramètre du même nom.
+- Correction : paramètres `p_annee`, `p_jour`. Aussi : `CHAMP_OBLIGATOIRE` (et non
+  `VALEUR_VIDE`) pour un texte vide ; listes des lectures du portail mises à jour.
+- Parade : règle 64.

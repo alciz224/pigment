@@ -1692,3 +1692,19 @@ reconduire_grilles, grilles, creer_version, consulter_enseignants, publier_versi
 retirer_version, versions, version_a_la_date, semaine, conflits, placer_seance,
 deplacer_seance, retirer_seance, verrouiller_seance, declarer_indisponibilite,
 retirer_indisponibilite, indisponibilites, donner_avis, traiter_avis, avis}`.
+
+## Tranche M9b — emploi du temps au jour le jour (`coeur::emploi_du_temps::jour`, D105, D-050)
+
+| Service | Règles et refus |
+|---|---|
+| `modifier_seance({seance, date, changement: annulation / remplacement{enseignant, activite?} / deplacement{nouvelle_date, creneau_debut, creneau_fin?, salle?} / changement_salle{salle}, motif, absence?})` → id | `seance.modifier` ; `CHAMP_OBLIGATOIRE`, `MODIFICATION_EXISTANTE`, `VERSION_NON_PUBLIEE`, `SEANCE_PAS_CE_JOUR`, `JOUR_SANS_COURS`, `REMPLACANT_TITULAIRE`, `ABSENCE_AUTRE`, `CRENEAU_HORS_GRILLE`, `CRENEAUX_INCOHERENTS`, `SEANCE_SUR_PAUSE`, `HORS_ANNEE`, `DEPLACEMENT_SUR_PLACE`, `CONFLIT_CE_JOUR` (en clair) ; séance verrouillée |
+| `retirer_modification(id)` | `seance.modifier` |
+| `emploi_du_temps_du_jour(annee, date, vue)` → `[SeanceDuJour{etat, heures, classe, matiere, enseignant, enseignant_remplace, salle, activite, motif}]` | gestion, consultation ; enseignant : ses séances et ses classes |
+| `a_decider(annee, date)` → `[{absence, séance}]` | `seance.modifier` ou gestion |
+| `seances_faites(annee, du, au)` → `[{prevues, annulees, remplacees, remplacements, faites, minutes_faites}]` | `DATES_INCOHERENTES` (un an au plus) ; enseignant : les siennes |
+| appel et départ anticipé | le remplaçant du jour a le droit de l'enseignant de la classe |
+| portail `emploi_du_temps(inscription, le)` → `SemainePortail{du, au, jours: [{date, sans_cours, seances}]}` | `portail.emploi_du_temps_consulter` |
+| passe des messages | `SeanceModifiee` : cours annulé ou déplacé à venir, un message par élève de la classe ; retiré avec le changement |
+
+Routes du bureau : `/bureau/emploi_du_temps/{modifier_seance, retirer_modification, jour,
+a_decider, seances_faites}` ; portail : `GET /portail/inscriptions/{id}/emploi_du_temps?le=`.

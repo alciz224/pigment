@@ -990,7 +990,7 @@ Hypothèses à valider : 3 (redouble → admis), 8 ; codes et niveaux du point 1
 - Règles guinéennes : cycles, notation (/10, /20), trimestres/semestres, compositions, examens.
 - Comptes élèves : existent-ils ? Parents/tuteurs : comptes ou simples contacts ?
 
-## D-049 · 2026-12-23 · À VALIDER — emploi du temps, première partie (M9a, D98 à D104, D106)
+## D-049 · 2026-12-23 · VALIDÉE (porteur du projet, 2026-12-23) — emploi du temps, première partie (M9a, D98 à D104, D106)
 Reprise de la section 14 de la référence ; M9a pose le socle, M9b les changements au jour le
 jour, M9c la génération automatique.
 1. **Horaires (D98, D99, D100).** Une grille par année pour l'école, et au besoin une par cycle
@@ -1027,3 +1027,40 @@ jour, M9c la génération automatique.
    remplaçant, portail des parents et élèves, message `SeanceModifiee`, lien absence ↔ séance.
    M9c : génération automatique. Le conflit d'horaires d'un enseignant **entre deux écoles**
    (D106) demande le cloud : plus tard **[HYPOTHÈSE]**.
+
+## D-050 · 2026-12-23 · À VALIDER — emploi du temps au jour le jour (M9b, D105, D106)
+1. **Changement d'une date (D105).** Une séance d'une version publiée est annulée, remplacée
+   (par un autre enseignant, avec une activité facultative, ex. étude surveillée), déplacée
+   (vers une autre date et d'autres créneaux de la grille de la classe, salle facultative) ou
+   changée de salle, **pour une date précise** ; la version publiée ne bouge pas. Un changement
+   par séance et par date ; motif exigé ; l'absence d'enseignant à l'origine peut être notée
+   (elle doit être la sienne, ce jour-là). Retirer un changement rend la séance de la semaine
+   type. Pas de changement un jour sans cours, ni vers un jour sans cours.
+2. **Conflits du jour.** Un remplacement, un déplacement ou un changement de salle qui crée un
+   conflit **ce jour-là** est refusé, le conflit dit en clair (classe, enseignant ou salle non
+   partageable déjà pris ; pour un remplacement ou un déplacement : enseignant indisponible ou
+   absent). La base le vérifie aussi, à la validation de la transaction (contrainte différée).
+   Le calcul tient compte des autres changements du jour : un enseignant remplacé à 8 h est
+   libre à 8 h **[AMÉLIORATION]**.
+3. **Emploi du temps d'une date** = séances de la version qui vaut ce jour-là, moins les jours
+   sans cours (et les jours de repos), avec les changements du jour, plus les séances déplacées
+   vers ce jour. Chaque séance dit son état (prévue, annulée, remplacée, salle changée, partie
+   ailleurs, venue d'ailleurs). Vue par classe, enseignant, salle, soi ou tout ; un enseignant
+   voit ses séances (dont ses remplacements) et ses classes.
+4. **Absences d'enseignant.** Les séances d'un enseignant absent ce jour-là (la demi-journée de
+   l'absence), sans changement décidé, sont listées pour la direction (« à décider »). La
+   demi-journée d'une séance : le matin si elle commence avant midi **[HYPOTHÈSE]**.
+5. **Le remplaçant fait l'appel** de la classe ce jour-là (sans enseigner dans la classe), et
+   l'enseignant de la classe le garde. Une évaluation reste à l'attribution (inchangé).
+6. **Séances faites** par enseignant sur une période : prévues, annulées, remplacées,
+   remplacements faits, faites (et minutes) ; un déplacement compte une fois, au nouveau
+   moment. Un enseignant voit les siennes **[AMÉLIORATION]**.
+7. **Portail.** Parents et élèves voient la semaine (lundi à dimanche) de la classe avec les
+   changements et les jours sans cours (`portail.emploi_du_temps_consulter`).
+8. **Message `SeanceModifiee`.** Un cours **annulé ou déplacé**, à venir, est dit aux familles
+   des élèves de la classe (selon la règle de notification de l'école) ; un remplacement ou un
+   changement de salle se lit au portail sans message **[HYPOTHÈSE]**. Le changement retiré, le
+   message se retire.
+9. **[ADAPTATION]** Pas de `seance_id` sur l'absence d'un élève (annoncé avec M9) : l'appel par
+   cours porte l'attribution et la date, ce qui désigne la séance ; rien à recopier.
+10. **Reste (M9c)** : la génération automatique de la semaine type.

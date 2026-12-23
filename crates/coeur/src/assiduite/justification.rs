@@ -17,7 +17,7 @@ use sqlx::{PgConnection, PgPool};
 use time::{Date, OffsetDateTime, Time, UtcOffset};
 use uuid::Uuid;
 
-use super::appel::{Quand, dater, exiger_droit, verrouiller_le_moment};
+use super::appel::{Quand, dater, exiger_droit_du_jour, verrouiller_le_moment};
 use super::{date_fr, mode_appel_du};
 use crate::Erreur;
 use crate::acces::droits;
@@ -318,7 +318,7 @@ pub async fn signaler_depart(
             ));
         };
         let attribution = d.attribution.map(|a| a.0);
-        let partout = exiger_droit(&mut tx, ctx, classe, attribution).await?;
+        let partout = exiger_droit_du_jour(&mut tx, ctx, classe, attribution, quand).await?;
         let annee = annee_ouverte(&mut tx, ctx, i.annee_scolaire_id).await?;
         let (date, _, _) = dater(quand, partout)?;
         if date < annee.debut || date > annee.fin {

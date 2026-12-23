@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO modification_seance (id, ecole_id, annee_scolaire_id, seance_id, date, type,\n                    enseignant_remplacant_id, activite, nouvelle_date, nouveau_creneau_debut_id,\n                    nouveau_creneau_fin_id, salle_id, absence_enseignant_id, motif, decidee_par,\n                    modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15, $16)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Text",
+        "Uuid",
+        "Text",
+        "Date",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "feecde80ff01433614bb7c158d32013cc3ae50acbf5dbacefcd24ff5b0f2026d"
+}

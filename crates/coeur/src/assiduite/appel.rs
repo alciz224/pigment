@@ -159,6 +159,36 @@ pub(super) async fn exiger_droit(
     })
 }
 
+/// Comme `exiger_droit`, et le remplaçant d'une séance de la classe ce jour-là fait l'appel
+/// (D105, M9b).
+pub(super) async fn exiger_droit_du_jour(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    classe: Uuid,
+    attribution: Option<Uuid>,
+    quand: Quand,
+) -> Result<bool, Erreur> {
+    match exiger_droit(cx, ctx, classe, attribution).await {
+        Err(e) if matches!(e.code(), "PAS_SON_COURS" | "PAS_SA_CLASSE") => {
+            let (date, _, _) = dater(quand, false)?;
+            if crate::emploi_du_temps::jour::remplace_ce_jour(
+                cx,
+                ctx,
+                ClasseId(classe),
+                attribution.map(AttributionId),
+                date,
+            )
+            .await?
+            {
+                Ok(false)
+            } else {
+                Err(e)
+            }
+        }
+        r => r,
+    }
+}
+
 /// La date de l'appel, l'heure retenue et l'écart d'horloge (D174, D-028 point 4).
 pub(super) fn dater(
     quand: Quand,
@@ -225,7 +255,7 @@ pub async fn faire_l_appel(
         .await?
         .ok_or(Erreur::Introuvable { entite: "classe" })?;
         let attribution = d.attribution.map(|a| a.0);
-        let partout = exiger_droit(&mut tx, ctx, d.classe.0, attribution).await?;
+        let partout = exiger_droit_du_jour(&mut tx, ctx, d.classe.0, attribution, quand).await?;
         // L'année en partage : son mode ne change pas pendant l'appel.
         let annee = annee_ouverte(&mut tx, ctx, c.annee_scolaire_id).await?;
         let (date, fait_le, ecart) = dater(quand, partout)?;

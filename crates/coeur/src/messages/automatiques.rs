@@ -203,7 +203,11 @@ async fn retirer(cx: &mut PgConnection, annee: Uuid) -> Result<u64, Erreur> {
                       OR (s LIKE 'examen_blanc:%' AND NOT EXISTS (
                               SELECT 1 FROM resultat_examen_blanc x
                                WHERE x.annee_scolaire_id = $1 AND x.deleted_at IS NULL
-                                 AND x.statut = 'valide' AND 'examen_blanc:' || x.id = s)))"#,
+                                 AND x.statut = 'valide' AND 'examen_blanc:' || x.id = s))
+                      OR (s LIKE 'seance_modifiee:%' AND NOT EXISTS (
+                              SELECT 1 FROM modification_seance x
+                               WHERE x.annee_scolaire_id = $1 AND x.deleted_at IS NULL
+                                 AND s LIKE 'seance_modifiee:' || x.id || ':%')))"#,
         annee
     )
     .execute(&mut *cx)
@@ -456,6 +460,60 @@ async fn faits_examens_blancs(
         Fait {
             cle: format!("examen_blanc:{}", l.id),
             inscription: l.inscription_id,
+            tuteur: None,
+            valeurs: v,
+        }
+    })
+    .collect())
+}
+
+/// M9b (D105, D-050) : un cours annulé ou déplacé, dit aux familles des élèves de la classe,
+/// s'il n'est pas déjà passé ; un remplacement ou un changement de salle se lit sur le
+/// portail sans message **[HYPOTHÈSE]**. Le changement retiré, le message se retire.
+async fn faits_seances_modifiees(
+    cx: &mut PgConnection,
+    annee: Uuid,
+    r: &Regle,
+    aujourd_hui: time::Date,
+) -> Result<Vec<Fait>, Erreur> {
+    Ok(sqlx::query!(
+        "SELECT m.id, m.type, m.date, m.nouvelle_date, m.nouvelle_heure_debut, s.heure_debut,
+                mt.libelle AS matiere, i.id AS inscription
+           FROM modification_seance m
+           JOIN seance s ON s.id = m.seance_id
+           JOIN attribution a ON a.id = s.attribution_id
+           JOIN programme g ON g.id = a.programme_id
+           JOIN matiere mt ON mt.id = g.matiere_id
+           JOIN inscription i ON i.classe_id = s.classe_id AND i.statut = 'inscrit'
+                             AND i.deleted_at IS NULL
+          WHERE m.annee_scolaire_id = $1 AND m.deleted_at IS NULL
+            AND m.type IN ('annulation', 'deplacement') AND m.created_at >= $2
+            AND m.date >= $3
+          ORDER BY m.created_at, m.id, i.id",
+        annee,
+        r.actif_depuis,
+        aujourd_hui
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|l| {
+        let mut v = BTreeMap::new();
+        v.insert("date", ecrire_la_date(l.date));
+        v.insert("heure", heure(l.heure_debut));
+        let motif = match (l.nouvelle_date, l.nouvelle_heure_debut) {
+            (Some(d), Some(h)) => format!(
+                "{} déplacé au {} à {}",
+                l.matiere,
+                ecrire_la_date(d),
+                heure(h)
+            ),
+            _ => format!("{} annulé", l.matiere),
+        };
+        v.insert("motif", motif);
+        Fait {
+            cle: format!("seance_modifiee:{}:{}", l.id, l.inscription),
+            inscription: l.inscription,
             tuteur: None,
             valeurs: v,
         }
@@ -752,6 +810,7 @@ async fn passe_de_l_annee(
             Evenement::DemandeTraitee => faits_demandes(cx, annee, r).await?,
             Evenement::Sanction => faits_sanctions(cx, annee, r).await?,
             Evenement::ResultatExamenBlanc => faits_examens_blancs(cx, annee, r).await?,
+            Evenement::SeanceModifiee => faits_seances_modifiees(cx, annee, r, aujourd_hui).await?,
             Evenement::BulletinDisponible => {
                 faits_bulletins(cx, ecole, annee, r, aujourd_hui, &dits).await?
             }

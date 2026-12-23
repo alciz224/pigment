@@ -523,6 +523,14 @@ enumeration!(
 );
 
 enumeration!(
+    /// D105 : le changement d'une séance pour une date précise.
+    TypeModificationSeance, "type de modification de séance", "modification_seance.type" {
+        Annulation => "annulation", Remplacement => "remplacement", Deplacement => "deplacement",
+        ChangementSalle => "changement_salle",
+    }
+);
+
+enumeration!(
     StatutAvis, "statut d'avis", "avis_enseignant.statut" {
         Envoye => "envoye", PrisEnCompte => "pris_en_compte", NonRetenu => "non_retenu",
     }

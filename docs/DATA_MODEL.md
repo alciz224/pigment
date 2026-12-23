@@ -1334,3 +1334,14 @@ Migration `commun/20270104090000_emploi_du_temps.sql` (portée école-année, ti
   déclarée par).
 - `avis_enseignant` (version, enseignant, texte, statut, réponse, traité par et le) ;
   déclencheur : version en consultation, texte figé.
+
+### Mise en œuvre de M9b (2026-12-23, D-050)
+Migration `commun/20270105090000_modifications_seance.sql` :
+- `modification_seance` (séance, date, type, remplaçant, activité, nouvelle date, nouveaux
+  créneaux et heures recopiées, salle, absence d'enseignant, motif, décidée par) ; un par
+  séance et par date ; cohérence par type (CHECK) ; déclencheur : version publiée, jour de la
+  séance dans sa validité, pas de jour sans cours, remplaçant autre, absence du titulaire ce
+  jour, créneaux de la grille de la classe ; contrainte différée `CONFLIT_CE_JOUR`.
+- Fonctions `edt_demi(heure)`, `edt_du_jour(annee, date)` (l'emploi du temps d'une date),
+  `edt_conflit_de_modification(id)` (le premier conflit en clair).
+- `absence_enseignant_id_ecole_unique` (cible de la clé composite).

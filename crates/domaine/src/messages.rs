@@ -686,6 +686,7 @@ impl Evenement {
                 | Evenement::DemandeTraitee
                 | Evenement::Sanction
                 | Evenement::ResultatExamenBlanc
+                | Evenement::SeanceModifiee
         )
     }
 
@@ -703,6 +704,7 @@ impl Evenement {
             Evenement::BulletinDisponible => &["date", "periode", "moyenne"],
             Evenement::DemandeTraitee => &["date", "motif"],
             Evenement::Sanction => &["date", "motif"],
+            Evenement::SeanceModifiee => &["date", "heure", "motif"],
             _ => &["date"],
         };
         DE_L_ELEVE.iter().chain(propres).copied().collect()
@@ -754,7 +756,7 @@ impl Evenement {
             ),
             Evenement::SeanceModifiee => (
                 "Cours déplacé ou annulé",
-                "Un cours de la classe de {prenom_eleve} ({classe}) a été déplacé ou annulé.",
+                "Le cours du {date} à {heure} de la classe de {prenom_eleve} ({classe}) change : {motif}.",
             ),
             Evenement::Sanction => (
                 "Sanction",

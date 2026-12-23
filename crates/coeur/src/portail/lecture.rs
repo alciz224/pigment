@@ -36,8 +36,18 @@ pub const MESSAGES: &str = "portail.messages_consulter";
 pub const DISCIPLINE: &str = domaine::discipline::PORTAIL;
 /// Les résultats des examens blancs publiés (M11, D110) et des examens nationaux (D111).
 pub const EXAMENS: &str = "portail.examens_consulter";
-const PORTAIL: [&str; 8] = [
-    NOTES, BULLETINS, ABSENCES, FINANCES, DEMANDER, MESSAGES, DISCIPLINE, EXAMENS,
+/// L'emploi du temps de la semaine, avec ses changements (M9b, D105).
+pub const EMPLOI_DU_TEMPS: &str = "portail.emploi_du_temps_consulter";
+const PORTAIL: [&str; 9] = [
+    NOTES,
+    BULLETINS,
+    ABSENCES,
+    FINANCES,
+    DEMANDER,
+    MESSAGES,
+    DISCIPLINE,
+    EXAMENS,
+    EMPLOI_DU_TEMPS,
 ];
 
 /// Comment la personne voit cette inscription.
@@ -680,5 +690,80 @@ pub async fn finances(
         a_jour_au: a.a_jour_au,
         compte,
         recus,
+    })
+}
+
+// --- Emploi du temps (M9b) ------------------------------------------------------------------------
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct JourPortail {
+    pub date: Date,
+    /// La classe n'a pas cours (jour de repos, férié, vacances…) : le libellé.
+    pub sans_cours: Option<String>,
+    pub seances: Vec<crate::emploi_du_temps::jour::SeanceDuJour>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct SemainePortail {
+    pub du: Date,
+    pub au: Date,
+    pub a_jour_au: Option<OffsetDateTime>,
+    pub jours: Vec<JourPortail>,
+}
+
+/// La semaine (du lundi au dimanche) qui contient cette date, pour la classe de l'élève : les
+/// séances annulées, remplacées ou déplacées y sont marquées (D105).
+pub async fn emploi_du_temps(
+    pool: &PgPool,
+    utilisateur: UtilisateurId,
+    inscription: InscriptionId,
+    le: Date,
+) -> Result<SemainePortail, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let a = acces(&mut cx, utilisateur, inscription, EMPLOI_DU_TEMPS).await?;
+    let classe = sqlx::query_scalar!(
+        "SELECT classe_id FROM inscription WHERE id = $1",
+        a.inscription
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    let du = le - time::Duration::days(i64::from(le.weekday().number_days_from_monday()));
+    let au = du + time::Duration::days(6);
+    let mut jours = Vec::with_capacity(7);
+    for n in 0..7 {
+        let date = du + time::Duration::days(n);
+        let (sans_cours, seances) = match classe {
+            None => (None, Vec::new()),
+            Some(c) => {
+                let ferme = sqlx::query_scalar!(
+                    r#"SELECT CASE WHEN pas_de_cours($1, $2, 'apres_midi') IS NOT NULL
+                                   THEN pas_de_cours($1, $2, 'matin') END AS libelle"#,
+                    c,
+                    date
+                )
+                .fetch_one(&mut *cx)
+                .await?;
+                let filtre = crate::emploi_du_temps::jour::Filtre {
+                    classe: Some(c),
+                    enseignant: None,
+                    salle: None,
+                };
+                (
+                    ferme,
+                    crate::emploi_du_temps::jour::jour_de(&mut cx, a.annee, date, &filtre).await?,
+                )
+            }
+        };
+        jours.push(JourPortail {
+            date,
+            sans_cours,
+            seances,
+        });
+    }
+    Ok(SemainePortail {
+        du,
+        au,
+        a_jour_au: a.a_jour_au,
+        jours,
     })
 }

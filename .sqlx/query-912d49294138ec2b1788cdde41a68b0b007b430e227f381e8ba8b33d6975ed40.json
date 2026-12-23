@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.seance_id AS \"seance!\", ab.id\n             FROM absence_enseignant ab\n             JOIN LATERAL edt_du_jour(ab.annee_scolaire_id, ab.date) e\n                  ON e.enseignant_prevu_id = ab.enseignant_id\n                 AND edt_demi(e.heure_debut) = ab.demi_journee AND e.etat = 'prevue'\n            WHERE ab.annee_scolaire_id = $1 AND ab.date = $2 AND ab.type = 'absence'\n              AND ab.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seance!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "absence_enseignant",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      false
+    ]
+  },
+  "hash": "912d49294138ec2b1788cdde41a68b0b007b430e227f381e8ba8b33d6975ed40"
+}

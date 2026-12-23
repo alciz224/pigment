@@ -1,6 +1,7 @@
 //! Outils partagés par les tests d'intégration : base migrée et données minimales.
 #![allow(dead_code)]
 
+pub mod edt;
 pub mod notes;
 
 use coeur::base::{Serveur, migrateur};

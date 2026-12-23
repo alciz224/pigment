@@ -105,6 +105,10 @@ pub fn routeur_portail(pool: PgPool, expediteur: Expediteur) -> Router {
         .route("/portail/inscriptions/{id}/notes", get(notes))
         .route("/portail/inscriptions/{id}/bulletins", get(bulletins))
         .route("/portail/inscriptions/{id}/examens", get(examens))
+        .route(
+            "/portail/inscriptions/{id}/emploi_du_temps",
+            get(emploi_du_temps),
+        )
         .route("/portail/inscriptions/{id}/assiduite", get(assiduite))
         .route("/portail/inscriptions/{id}/finances", get(finances))
         .route("/portail/inscriptions/{id}/discipline", get(discipline))
@@ -332,6 +336,19 @@ async fn examens(
 ) -> Resultat<lecture::ExamensPortail> {
     let u = qui(&e, &en_tetes).await?;
     Ok(Json(lecture::examens(&e.pool, u, InscriptionId(id)).await?))
+}
+
+async fn emploi_du_temps(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Path(id): Path<Uuid>,
+    Query(q): Query<ALaDate>,
+) -> Resultat<lecture::SemainePortail> {
+    let u = qui(&e, &en_tetes).await?;
+    let le = date(q.le.as_deref())?;
+    Ok(Json(
+        lecture::emploi_du_temps(&e.pool, u, InscriptionId(id), le).await?,
+    ))
 }
 
 async fn assiduite(
