@@ -480,10 +480,10 @@ g. numéro de version inchangé (deux générations se suivent) ; h. durée au-d
 (test du domaine, la demi-heure). **f. `exiger_preparation` retiré** : passe encore — la base
 refuse toute séance d'une version publiée (`VERSION_FIGEE`, même code).
 
-**Contre-épreuves de la phase 8, F1 (faites le 2026-12-23) :** a à d et f à h échouent comme
+**Contre-épreuves de la phase 8, F1 (faites le 2026-12-23) :** a à h échouent comme
 attendu — a. conflit non verrouillé (deux décisions passent) ; b. conflit déjà tranché
 retranché ; c. copie reçue écrite hors mode réplique (journalisée, version changée) ;
-d. pas de levée seule d'un conflit de version ; f. calendrier qui porte des classes supprimé ;
+d. pas de levée seule d'un conflit de version ; e. cycle retiré alors qu'un programme
+l'organise (cas ajouté au test : un programme sans calendrier ; la première fois, la
+contre-épreuve passait, faute de ce cas) ; f. calendrier qui porte des classes supprimé ;
 g. recherche des tuteurs avec accents ; h. classe sans calendrier vivant acceptée.
-**e. condition « programme » retirée du retrait d'un cycle** : passe encore — un programme
-n'existe pas sans le calendrier de son cycle, que la condition voisine vérifie.

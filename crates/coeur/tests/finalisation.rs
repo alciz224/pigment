@@ -6,6 +6,7 @@ mod commun;
 use coeur::annee::calendrier::{
     DemandeCalendrier, DemandePeriode, ouvrir_calendrier, poser_periode, supprimer_calendrier,
 };
+use coeur::annee::programme::{DemandeProgramme, poser_programme};
 use coeur::etablissement::structure::{ajouter_cycles, retirer_cycle};
 use coeur::scolarite::lecture::tuteurs;
 use commun::notes::{code, preparer};
@@ -84,6 +85,27 @@ async fn retirer_un_cycle(pool: PgPool) {
         code(retirer_cycle(&pool, &m.ctx, "UNIVERSITE").await),
         "CYCLE_INCONNU"
     );
+    // Un programme suffit à retenir le cycle, même sans calendrier.
+    let p = poser_programme(
+        &pool,
+        &m.ctx,
+        m.annee,
+        &DemandeProgramme {
+            niveau: "TERMINALE".into(),
+            serie: None,
+            matiere: "MATH".into(),
+            coefficient: "4".into(),
+            heures_semaine: "5".into(),
+            type_salle: None,
+        },
+    )
+    .await
+    .expect("programme du lycée");
+    assert_eq!(
+        code(retirer_cycle(&pool, &m.ctx, "LYCEE").await),
+        "CYCLE_UTILISE"
+    );
+    let _ = p;
     // Une année clôturée garde son histoire sans retenir le cycle.
     let c = ouvrir_calendrier(
         &pool,
