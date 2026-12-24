@@ -518,3 +518,34 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .pages .secondaire { padding: 0.35rem 0.55rem; }
 .vide-liste { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; padding: 3rem 1.5rem; color: #a3afc2; }
 .vide-liste p { margin: 0; color: var(--doux); font-size: 1.05rem; }
+
+/* --- Inscrire un élève (B7, D-065) -------------------------------------------------------- */
+.inscription { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.colonne { display: flex; flex-direction: column; gap: 1.4rem; }
+.collante { position: sticky; top: 1.5rem; }
+.envoi-inscription { display: flex; flex-direction: column; gap: 0.8rem; }
+.envoi-inscription .principal { width: 100%; }
+.deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+.facultatif { font-weight: 450; font-size: 0.78rem; color: var(--doux); margin-left: 0.3rem; }
+.saisie select { flex: 1; border: 0; outline: 0; background: none; font: inherit; color: var(--texte); padding: 0.6rem 0; min-width: 0; cursor: pointer; }
+.bascule { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.bascule button {
+  min-height: 46px; border-radius: 10px; border: 1.5px solid var(--trait); background: #fbfcff;
+  font: inherit; font-weight: 600; color: var(--doux); cursor: pointer;
+}
+.bascule button.actif { border-color: var(--educatif); background: var(--educatif-clair); color: var(--educatif); box-shadow: 0 0 0 3px rgb(37 99 235 / 0.12); }
+.case { display: flex; align-items: center; gap: 0.55rem; min-height: 32px; font-weight: 550; color: var(--academique); cursor: pointer; }
+.case input { width: 18px; height: 18px; accent-color: var(--educatif); }
+.case span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.semblables { border: 1.5px solid #fde3b4; background: var(--attention-clair); border-radius: 12px; padding: 0.7rem 0.9rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.semblables-titre { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-weight: 650; color: var(--attention); font-size: 0.92rem; }
+.semblable { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.semblable .secondaire { padding: 0.35rem 0.85rem; }
+.reinscription { display: flex; align-items: center; gap: 0.8rem; padding: 0.85rem 1rem; border-radius: 12px; background: var(--educatif-clair); color: var(--educatif); }
+.reinscription .ev-texte { flex: 1; color: var(--texte); }
+.inscrit { padding: 1.4rem 1.6rem; display: flex; flex-direction: column; gap: 1.1rem; }
+.details-inscrit, .avertissements { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.details-inscrit li { display: flex; align-items: center; gap: 0.55rem; font-weight: 550; }
+.details-inscrit li > svg { color: var(--succes); }
+.avertissements li { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.85rem; border-radius: 10px; background: var(--attention-clair); color: var(--attention); }
+.actions-inscrit { display: flex; justify-content: flex-end; align-items: stretch; gap: 0.8rem; }

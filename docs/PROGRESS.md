@@ -608,8 +608,14 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   l'écran « Liste des élèves », la fiche s'ouvre d'une ligne.
 - Mesure : 251 ms pour 3 000 élèves ; essai et deux contre-épreuves.
 
+## Fait (phase 10, B7 : « Inscrire un élève ») — compilé et testé le 2026-12-24
+- D-064 validée.
+- D-065 proposée : `scolarite/guichet.rs` (formulaire, semblables, inscription en une
+  transaction) ; `tuteurs::trouver_ou_creer_tuteur_dans` partagé avec l'import.
+- L'écran « Inscrire un élève » ; essai (dates à la française) et deux contre-épreuves.
+
 ## Prochaine tâche
-D-064 à valider ; puis le prochain écran fréquent (ECRANS.md).
+D-065 à valider ; puis le prochain écran (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

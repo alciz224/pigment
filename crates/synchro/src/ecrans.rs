@@ -122,9 +122,12 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "eleves.inscrire",
                 "Inscrire un élève",
-                "Nom, prénom, date de naissance, classe, un tuteur : le reste est proposé.",
+                "Nom, prénom, date de naissance, classe, un tuteur : en une fois, le reste est proposé.",
                 &["eleve.gerer"],
                 &[
+                    "/bureau/inscription/formulaire",
+                    "/bureau/inscription/semblables",
+                    "/bureau/inscription/inscrire",
                     "/bureau/scolarite/inscrire",
                     "/bureau/scolarite/rechercher_doublons",
                 ],

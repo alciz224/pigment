@@ -351,3 +351,40 @@ export interface ListeEleves {
   vide: string | null;
   filtre: boolean;
 }
+
+// --- Inscrire un élève (B7, D-065) ------------------------------------------------------
+export interface Choix {
+  code: string;
+  libelle: string;
+}
+export interface NiveauAChoisir {
+  code: string;
+  libelle: string;
+  cycle: string;
+  series: Choix[];
+  classes: { classe: string; serie: string | null; libelle: string }[];
+}
+export interface FormulaireInscription {
+  titre: string;
+  niveaux: NiveauAChoisir[];
+  liens: Choix[];
+  date_entree: string;
+  debut: string;
+  fin: string;
+  peut_placer: boolean;
+  bloque: string | null;
+}
+export interface EleveSemblable {
+  eleve: string;
+  nom_affiche: string;
+  detail: string;
+  deja_inscrit: boolean;
+  deja: string | null;
+}
+export interface InscriptionFaite {
+  eleve: string;
+  inscription: string;
+  titre: string;
+  details: string[];
+  avertissements: string[];
+}

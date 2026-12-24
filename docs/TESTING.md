@@ -676,3 +676,17 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Contre-épreuves (fichier restauré, `cmp`) : le filtre de classe ignoré → le test échoue (après
   l'ajout d'une classe vide au test : la première tentative ne le voyait pas) ; la carte qui ne
   transmet pas son groupe → le parcours échoue.
+
+### Phase 10, B7 (2026-12-24, D-065) — « Inscrire un élève »
+- `guichet.rs` (4 tests) : formulaire (niveaux, « CM2 A · 3 élèves », « CM2 B · 0 élève »,
+  « Mère » d'abord, date ramenée au début de l'année, refus du professeur) ; inscription complète
+  (titre, matricule, contact, classe ; une fiche élève, un tuteur, une tutelle de plus ; le frère
+  avec le même téléphone reprend la fiche du tuteur ; semblables « déjà inscrit ») ; refus sans
+  rien laisser (classe d'un autre niveau refusée au placement, téléphone mal tapé,
+  `ELEVE_A_PRECISER`, professeur) ; élève déjà inscrit refusé.
+- Parcours : « Bah Aïssatou » signalée déjà inscrite ; SOW Mamadou inscrit en CM2 A avec sa mère ;
+  étiquettes lisibles ; pas d'identifiant visible. Le navigateur de l'essai est en français
+  (champs de date « 24/12/2026 »).
+- Contre-épreuves (fichier restauré, `cmp`) : la transaction validée après l'inscription → le
+  test « rien à moitié » échoue ; l'écran qui cherche les semblables avec les champs inversés →
+  le parcours échoue.

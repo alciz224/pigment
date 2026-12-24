@@ -1815,3 +1815,24 @@ possibles ; mauvais type ; JSON incomplet ou mal formé), position comprise.
 ### `rechercher_eleves` — changement (D-058)
 - Ouverte à `CHERCHEURS` (au lieu de `eleve.gerer` ou `repartition.gerer`) ; chaque résultat
   porte aussi `inscription` (la dernière dans l'école) et `classe`.
+
+## Phase 10, B7 — le guichet d'inscription (`coeur::scolarite::guichet`, D-065)
+
+### `formulaire(ctx, le)` — `/bureau/inscription/formulaire`
+- Permission `eleve.gerer` ; `peut_placer` = `repartition.gerer`. Lecture seule.
+- Niveaux des cycles de `ecole_cycle`, séries de `niveau_serie`, classes de l'année de travail.
+
+### `semblables(ctx, nom, prenom)` — `/bureau/inscription/semblables`
+- Permission `eleve.gerer`. Moins de deux lettres : rien. `rechercher_eleves(nom)` filtré sur le
+  prénom (clé sans accents, l'un contient l'autre) ; `deja_inscrit` dans l'année de travail.
+
+### `inscrire_au_guichet(ctx, demande)` — `/bureau/inscription/inscrire`
+- Entrée : `nouveau` (état civil) **ou** `connu` (élève), `niveau`, `serie?`, `classe?`,
+  `date_entree?`, `redoublant`, `tuteur? {nom, prenom, telephone?, lien}`.
+- Permissions : `eleve.gerer` ; `repartition.gerer` si une classe est choisie.
+- Valeurs vérifiées avant la transaction (état civil, fiche du tuteur, téléphone).
+- Une transaction : `inscrire_dans`, `trouver_ou_creer_tuteur_dans` (même nom et même téléphone),
+  `rattacher_tuteur_dans` (contact principal s'il n'y en a pas ; rien si déjà rattaché),
+  `placer_plusieurs_dans` ; un refus de placement devient l'erreur (code et message du refus).
+- Erreurs : `ELEVE_A_PRECISER`, `ANNEE_A_OUVRIR`, celles d'`inscrire` et du placement.
+- [HYPOTHÈSE] sans téléphone, deux tuteurs homonymes ne sont jamais confondus (comme l'import).

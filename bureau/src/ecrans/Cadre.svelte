@@ -9,6 +9,7 @@
   import NotesSaisir from "./NotesSaisir.svelte";
   import Encaisser from "./Encaisser.svelte";
   import Eleve from "./Eleve.svelte";
+  import Inscrire from "./Inscrire.svelte";
   import Refus from "../composants/Refus.svelte";
   import { iconeEspace } from "../lib/icones";
   import LogOut from "@lucide/svelte/icons/log-out";
@@ -114,6 +115,8 @@
       {#key pour}<Encaisser {lire} {sessionFinie} {pour} />{/key}
     {:else if courant === "eleves.trouver" || courant === "eleves.fiche"}
       <Eleve {lire} {ouvrir} {visibles} />
+    {:else if courant === "eleves.inscrire"}
+      <Inscrire {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if ecran}
       <AVenir {ecran} retour={() => ouvrir("aujourdhui")} />
     {/if}

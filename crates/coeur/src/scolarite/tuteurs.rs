@@ -20,6 +20,7 @@ use crate::annee::annee_ouverte;
 use crate::contexte::Contexte;
 use crate::rejouer;
 use crate::transaction::controler_version;
+use domaine::texte::cle_de_comparaison;
 
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct FicheTuteur {
@@ -85,6 +86,33 @@ pub(crate) async fn creer_tuteur_dans(
     .execute(&mut *tx)
     .await?;
     Ok(id)
+}
+
+/// Le tuteur de l'école qui a le même nom **et** le même téléphone, sinon une nouvelle fiche
+/// (import D-027, guichet d'inscription D-065). Sans téléphone, deux homonymes ne sont jamais
+/// confondus : nouvelle fiche **[HYPOTHÈSE]**.
+pub(crate) async fn trouver_ou_creer_tuteur_dans(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    v: &FicheVerifiee,
+) -> Result<TuteurId, Erreur> {
+    if let Some(t) = &v.telephone {
+        let cle = cle_de_comparaison(&format!("{} {}", v.prenom.as_str(), v.nom.as_str()));
+        let existant = sqlx::query!(
+            "SELECT id, nom, prenom FROM tuteur
+              WHERE ecole_id = $1 AND telephone = $2 AND deleted_at IS NULL ORDER BY id",
+            ctx.ecole_id.0,
+            t.as_str()
+        )
+        .fetch_all(&mut *tx)
+        .await?
+        .into_iter()
+        .find(|r| cle_de_comparaison(&format!("{} {}", r.prenom, r.nom)) == cle);
+        if let Some(r) = existant {
+            return Ok(TuteurId(r.id));
+        }
+    }
+    creer_tuteur_dans(tx, ctx, v).await
 }
 
 /// Renvoie la nouvelle version.

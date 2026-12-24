@@ -24,7 +24,7 @@ use super::eleves::{
 };
 use super::repartition::placer_plusieurs_dans;
 use super::tuteurs::{
-    DemandeTutelle, FicheTuteur, creer_tuteur_dans, rattacher_tuteur_dans,
+    DemandeTutelle, FicheTuteur, rattacher_tuteur_dans, trouver_ou_creer_tuteur_dans,
     verifier as verifier_tuteur,
 };
 use crate::acces::droits;
@@ -350,22 +350,6 @@ async fn tuteur_de(
         .as_deref()
         .and_then(|t| Telephone::nouveau(t).ok())
         .map(|t| t.as_str().to_owned());
-    if let Some(t) = &telephone {
-        let cle = cle_de_comparaison(complet);
-        let existant = sqlx::query!(
-            "SELECT id, nom, prenom FROM tuteur
-              WHERE ecole_id = $1 AND telephone = $2 AND deleted_at IS NULL ORDER BY id",
-            ctx.ecole_id.0,
-            t
-        )
-        .fetch_all(&mut *cx)
-        .await?
-        .into_iter()
-        .find(|r| cle_de_comparaison(&format!("{} {}", r.prenom, r.nom)) == cle);
-        if let Some(r) = existant {
-            return Ok(Some(TuteurId(r.id)));
-        }
-    }
     let (nom, prenom) = couper_nom(complet);
     let v = verifier_tuteur(&FicheTuteur {
         nom,
@@ -373,7 +357,7 @@ async fn tuteur_de(
         telephone,
         profession: None,
     })?;
-    Ok(Some(creer_tuteur_dans(cx, ctx, &v).await?))
+    Ok(Some(trouver_ou_creer_tuteur_dans(cx, ctx, &v).await?))
 }
 
 /// Une ligne : l'élève, son inscription, son tuteur. Rend l'inscription et ce qu'il y a à dire.

@@ -165,6 +165,13 @@ bureau! {
     );
     "/bureau/caisse/recu" => caisse_recu { paiement: PaiementId, imprimer: Option<bool> }
         |p, c, d| coeur::vues::caisse::recu(&p, &c, d.paiement, d.imprimer.unwrap_or(false));
+    "/bureau/inscription/formulaire" => formulaire_inscription { le: Option<Date> }
+        |p, c, d| coeur::scolarite::guichet::formulaire(&p, &c, aujourd_hui(d.le));
+    "/bureau/inscription/semblables" => eleves_semblables { nom: String, prenom: String }
+        |p, c, d| coeur::scolarite::guichet::semblables(&p, &c, &d.nom, &d.prenom);
+    "/bureau/inscription/inscrire" => inscrire_au_guichet {
+        demande: coeur::scolarite::guichet::DemandeGuichet,
+    } |p, c, d| coeur::scolarite::guichet::inscrire_au_guichet(&p, &c, &d.demande);
     "/bureau/liste_eleves" => liste_eleves {
         texte: Option<String>, groupe: Option<coeur::vues::liste::Groupe>,
         classe: Option<ClasseId>, page: Option<usize>, le: Option<Date>,

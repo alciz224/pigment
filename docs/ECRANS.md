@@ -402,6 +402,11 @@ zéro, chacune ouvre son écran), `contact` (le contact principal, son lien, son
 - B5 (D-063) : `/bureau/trouver_eleves` puis la fiche complétée (naissance, parents, tous les
   tuteurs, années dans l'école) ; « Encaisser pour cet élève » ouvre la caisse sur son compte.
 
+### 5.5 Inscrire un élève (`eleves.inscrire`, B7, D-065)
+Trois cartes à en-tête en dégradé : l'élève (nom, prénom, « Déjà connu de l'école ? », sexe,
+naissance), la classe (niveau, série, classe, date d'entrée, redoublant), le tuteur (lien, nom,
+prénom, téléphone) ; un bouton « Inscrire » ; le compte rendu.
+
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les
 maquettes dessinées (couleurs, polices, icônes) se feront avec l'application elle-même.

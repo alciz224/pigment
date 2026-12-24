@@ -23,7 +23,8 @@ const captures = process.env.PIGMENT_CAPTURES;
 assert.ok(cle && identifiant && motDePasse, "PIGMENT_CLE, PIGMENT_IDENTIFIANT, PIGMENT_MOT_DE_PASSE");
 if (captures) mkdirSync(captures, { recursive: true });
 
-const navigateur = await chromium.launch();
+// Le champ de date suit la langue du navigateur : celle d'un poste guinéen, le français.
+const navigateur = await chromium.launch({ args: ["--lang=fr-FR"], env: { ...process.env, LANG: "fr_FR.UTF-8" } });
 const page = await navigateur.newPage({
   viewport: { width: 1280, height: 800 },
   deviceScaleFactor: captures ? 2 : 1,
@@ -263,7 +264,42 @@ try {
   assert.match(await page.locator(".bandeau h1").innerText(), new RegExp(`^${nomFiche}`));
   etape("« Encaisser pour cet élève » ouvre son compte à la caisse");
 
-  // 9. Se déconnecter ramène à la connexion.
+  // 9. « Inscrire un élève » (D-065) : un nom déjà connu est signalé, puis un nouvel élève
+  //    inscrit, placé et rattaché à son tuteur en une fois.
+  await menu.getByRole("button", { name: "Élèves" }).click();
+  await menu.getByRole("button", { name: "Inscrire un élève" }).click();
+  await page.getByRole("heading", { name: /^Inscrire un élève · / }).waitFor();
+  await page.locator("#nom").fill("Bah");
+  await page.locator("#prenom").fill("Aïssatou");
+  await page.locator(".semblable", { hasText: "Déjà inscrite cette année" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("17-inscrire-deja-connue");
+  etape("« Bah Aïssatou » : déjà connue, déjà inscrite cette année");
+  await page.locator("#nom").fill("Sow");
+  await page.locator("#prenom").fill("Mamadou");
+  await page.getByRole("radio", { name: "Garçon" }).click();
+  await page.getByLabel("Date de naissance").fill("2015-06-10");
+  await page.locator("#niveau").selectOption("CM2");
+  const cm2a = await page.locator("#classe option", { hasText: /^CM2 A/ }).getAttribute("value");
+  await page.locator("#classe").selectOption(cm2a ?? "");
+  await page.locator("#tuteur-nom").fill("Sow");
+  await page.locator("#tuteur-prenom").fill("Kadiatou");
+  await page.locator("#telephone").fill("622 11 22 33");
+  const couleurs = await page.locator(".inscription .etiquette").evaluateAll((l) => l.map((e) => getComputedStyle(e).color));
+  assert.ok(couleurs.length >= 8 && couleurs.every((c) => c !== "rgb(255, 255, 255)"), "les étiquettes se lisent");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("17-inscrire");
+  await page.getByRole("button", { name: "Inscrire", exact: true }).click();
+  await page.getByRole("heading", { name: "SOW Mamadou est inscrit." }).waitFor();
+  const details = (await page.locator(".details-inscrit").innerText()).replace(/\s+/g, " ");
+  assert.match(details, /Matricule .*Contact : SOW Kadiatou, mère.*En CM2 A/, details);
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape(`inscrit : ${details.trim()}`);
+  await capture("18-inscrit");
+  await page.getByRole("button", { name: "Inscrire un autre élève" }).click();
+  await page.locator("#nom").waitFor();
+
+  // 10. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");
