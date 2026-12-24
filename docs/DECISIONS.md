@@ -1285,7 +1285,7 @@ cards, et autres sont pensées ». Réponse : oui désormais, dans `docs/ECRANS.
 4. **Ce que P9b ne fait pas** : aucun écran n'est dessiné ; les contrats détaillés des écrans
    fréquents viennent en P9c.
 
-## D-058 · 2026-12-24 · PROPOSÉE — phase 9, P9c : les quatre écrans de tous les jours
+## D-058 · 2026-12-24 · VALIDÉE (porteur du projet, 2026-12-24) — phase 9, P9c : les quatre écrans de tous les jours
 1. **Contrats et maquettes en texte** (`docs/ECRANS.md` § 5) de Faire l'appel, Saisir des
    notes, Encaisser et la fiche de l'élève : entrée, lecture, ce qui est montré et où, clavier,
    refus courants **[AMÉLIORATION]**.

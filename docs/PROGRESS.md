@@ -563,12 +563,12 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   étapes cochées seules (`/bureau/rentree`).
 
 ## Fait (phase 9, P9c : les quatre écrans de tous les jours) — compilé et testé le 2026-12-24
-- D-058 proposée : contrats et maquettes en texte de l'appel, des notes, de l'encaissement et
+- D-058 validée (porteur du projet, 2026-12-24) : contrats et maquettes en texte de l'appel, des notes, de l'encaissement et
   de la fiche (`docs/ECRANS.md` § 5) ; lectures `feuille_d_appel`, `mes_cours`, `fiche_eleve`.
 - Corrigé (E-099) : le comptable et le surveillant voyaient « Trouver un élève » sans pouvoir
   chercher ; la recherche rend désormais la classe et l'inscription.
-- **Phase 9 terminée** (sous réserve de D-058).
+- **Phase 9 terminée.**
 
 ## Prochaine tâche
-D-058 à valider. Les neuf phases du cahier des charges sont alors faites : la suite est
-l'application desktop elle-même, qui suit `docs/ECRANS.md`.
+Les neuf phases du cahier des charges sont faites. La suite est l'application desktop
+elle-même, qui suit `docs/ECRANS.md` sans contenir aucune règle métier.
