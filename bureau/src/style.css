@@ -460,3 +460,61 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .parcours-annee { font-weight: 650; color: var(--academique); }
 .actions-fiche { display: flex; justify-content: flex-end; margin-top: 1.5rem; }
 .actions-fiche .principal { width: auto; padding-inline: 1.6rem; }
+
+/* --- Liste des élèves (B6, D-064) -------------------------------------------------------- */
+.pastille.alerte { background: var(--alerte-clair); color: var(--alerte); }
+.cartes-filtre {
+  list-style: none; margin: 0 0 1.5rem; padding: 0;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.75rem;
+}
+@media (max-width: 1250px) { .cartes-filtre { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.carte-filtre {
+  width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem;
+  padding: 0.85rem 0.95rem; border-radius: 16px; border: 1.5px solid transparent; cursor: pointer;
+  background: var(--surface); box-shadow: var(--ombre); text-align: left; color: var(--texte);
+  transition: border-color 0.12s, transform 0.12s, box-shadow 0.12s;
+}
+.carte-filtre:hover { transform: translateY(-1px); border-color: rgb(37 99 235 / 0.35); }
+.carte-filtre-tete { display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; font-size: 0.88rem; font-weight: 600; color: var(--doux); }
+.carte-filtre-nombre { font-size: 1.85rem; font-weight: 750; line-height: 1.15; color: var(--academique); }
+.carte-filtre-detail { font-size: 0.78rem; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.carte-filtre.attention .carte-filtre-tete, .carte-filtre.attention .carte-filtre-nombre { color: var(--attention); }
+.carte-filtre.bon .carte-filtre-tete { color: var(--succes); }
+.carte-filtre.actif {
+  background: var(--degrade); border-color: transparent; box-shadow: 0 10px 24px rgb(20 48 107 / 0.25);
+}
+.carte-filtre.actif * { color: #fff !important; }
+.liste-eleves { transition: opacity 0.15s; }
+.liste-eleves.charge { opacity: 0.6; }
+.outils {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; padding: 1rem 1.4rem;
+  border-bottom: 1px solid var(--trait); background: #f8faff;
+}
+.outil-recherche { flex: 1 1 280px; }
+.outil-classe { flex: 0 1 240px; }
+.outil-classe select { flex: 1; border: 0; outline: 0; background: none; font: inherit; color: var(--texte); padding: 0.6rem 0; cursor: pointer; }
+.effacer { display: inline-flex; align-items: center; gap: 0.35rem; }
+.tableau { display: flex; flex-direction: column; }
+.rang {
+  display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.7fr) minmax(0, 1.3fr);
+  align-items: center; gap: 0.9rem; padding: 0.7rem 1.4rem; border-bottom: 1px solid var(--trait);
+}
+.rang.tete { font-size: 0.8rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--doux); padding-block: 0.6rem; }
+.ligne-eleve {
+  width: 100%; border: 0; border-bottom: 1px solid var(--trait); background: none; font: inherit;
+  color: var(--texte); text-align: left; cursor: pointer;
+}
+.ligne-eleve:hover { background: #f5f8ff; }
+.ligne-eleve:hover .cellule-etat > svg { color: var(--educatif); }
+.cellule-eleve { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+.cellule-eleve .ev-titre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.avatar-eleve.fille { background: #fce7f3; color: #9d174d; }
+.avatar-eleve.garcon { background: var(--educatif-clair); color: var(--academique); }
+.contact-cellule { display: flex; align-items: center; gap: 0.35rem; font-size: 0.92rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cellule-etat { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; color: #a3afc2; }
+.cellule-etat .pastille { margin-top: 0; white-space: nowrap; }
+.pied-liste { display: flex; justify-content: space-between; align-items: center; padding: 0.85rem 1.4rem; }
+.pages { display: flex; align-items: center; gap: 0.7rem; font-weight: 550; }
+.pages .secondaire { padding: 0.35rem 0.55rem; }
+.vide-liste { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; padding: 3rem 1.5rem; color: #a3afc2; }
+.vide-liste p { margin: 0; color: var(--doux); font-size: 1.05rem; }

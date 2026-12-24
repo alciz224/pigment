@@ -87,10 +87,11 @@ pub const ESPACES: &[Espace] = &[
         ecrans: &[
             e(
                 "eleves.trouver",
-                "Trouver un élève",
-                "Une seule case de recherche (nom ou matricule), puis la fiche.",
+                "Liste des élèves",
+                "Les élèves de l'année : cartes de filtre, recherche, classe, puis la fiche.",
                 coeur::scolarite::lecture::CHERCHEURS,
                 &[
+                    "/bureau/liste_eleves",
                     "/bureau/trouver_eleves",
                     "/bureau/fiche_eleve",
                     "/bureau/scolarite/rechercher_eleves",

@@ -662,3 +662,17 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   pour cet élève » ouvre son compte.
 - Contre-épreuves (fichier restauré, `cmp`) : tuteurs dans le mauvais ordre → le test échoue ;
   le bouton qui n'emporte pas l'élève → le parcours échoue.
+
+### Phase 10, B6 (2026-12-24, D-064) — « Liste des élèves »
+- `vues.rs` : `la_liste_des_eleves_se_filtre` (cartes et leurs nombres, « 100 % des inscrits »,
+  « tous placés », lignes triées, contact, « 1 à 3 sur 3 élèves » ; caisse ouverte : 3 en retard
+  le 15/11, 0 le 15/10 ; une élève partie dans « Partis » avec « A quitté l'école le 10/11/2026 » ;
+  recherche « Camára », page hors limites ramenée à 1, classe vide, état vide ; refus du
+  professeur).
+- `grosse_ecole.rs` : « liste des élèves, en retard de paiement » 251 ms (seuil 1 500 ms) ; 1 116 ms
+  avant de lire les comptes sur une seule connexion.
+- Parcours : 6 cartes, « Inscrits » active, la carte « En retard » filtre (chaque ligne le dit),
+  recherche sans résultat puis « Effacer les filtres », recherche « bah », la fiche.
+- Contre-épreuves (fichier restauré, `cmp`) : le filtre de classe ignoré → le test échoue (après
+  l'ajout d'une classe vide au test : la première tentative ne le voyait pas) ; la carte qui ne
+  transmet pas son groupe → le parcours échoue.

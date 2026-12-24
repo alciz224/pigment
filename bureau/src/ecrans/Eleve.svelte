@@ -1,9 +1,10 @@
 <script lang="ts">
-  // « Trouver un élève » puis « Fiche de l'élève » (ECRANS.md § 5.4, B5 D-063) : une case de
-  // recherche, puis la fiche — identité, ce qui demande attention, tuteurs, années dans l'école.
-  // Tout le texte vient du moteur ; une pastille ouvre son écran s'il est dans le menu.
+  // « Élèves » (B6, D-064) puis « Fiche de l'élève » (B5, D-063) : la liste de l'année (cartes
+  // de filtre, recherche, classe, pages), puis la fiche — identité, ce qui demande attention,
+  // tuteurs, années dans l'école. Tout le texte vient du moteur ; une pastille ouvre son écran
+  // s'il est dans le menu.
   import { onMount, tick } from "svelte";
-  import type { EleveATrouver, FicheEleve } from "../lib/types";
+  import type { FicheEleve, Groupe, ListeEleves } from "../lib/types";
   import Search from "@lucide/svelte/icons/search";
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import Phone from "@lucide/svelte/icons/phone";
@@ -17,6 +18,14 @@
   import Globe from "@lucide/svelte/icons/globe";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
+  import ChevronLeft from "@lucide/svelte/icons/chevron-left";
+  import GraduationCap from "@lucide/svelte/icons/graduation-cap";
+  import FilterX from "@lucide/svelte/icons/filter-x";
+  import SearchX from "@lucide/svelte/icons/search-x";
+  import School from "@lucide/svelte/icons/school";
+  import UserRound from "@lucide/svelte/icons/user-round";
+  import UserRoundX from "@lucide/svelte/icons/user-round-x";
+  import UsersRound from "@lucide/svelte/icons/users-round";
 
   let {
     lire,
@@ -31,39 +40,81 @@
   } = $props();
 
   let texte = $state("");
-  let trouves = $state<EleveATrouver[] | null>(null);
+  let groupe = $state<Groupe>("inscrits");
+  let classe = $state("");
+  let page = $state(1);
+  let liste = $state<ListeEleves | null>(null);
+  let charge = $state(false);
   let fiche = $state<FicheEleve | null>(null);
-  let recherche = 0;
+  let lecture = 0;
   let minuterie: ReturnType<typeof setTimeout> | undefined;
 
-  onMount(() => document.querySelector<HTMLInputElement>("#chercher")?.focus());
+  onMount(async () => {
+    await relire();
+    document.querySelector<HTMLInputElement>("#chercher")?.focus();
+  });
+
+  async function relire() {
+    const n = ++lecture;
+    charge = true;
+    const l = await lire<ListeEleves>("/bureau/liste_eleves", {
+      texte: texte.trim() || null,
+      groupe,
+      classe: classe || null,
+      page,
+    });
+    if (n !== lecture) return;
+    charge = false;
+    if (l) {
+      liste = l;
+      page = l.page;
+    }
+  }
 
   function chercher() {
     clearTimeout(minuterie);
-    const t = texte.trim();
-    if (t.length < 2) {
-      trouves = null;
-      return;
-    }
-    minuterie = setTimeout(async () => {
-      const n = ++recherche;
-      const r = await lire<EleveATrouver[]>("/bureau/trouver_eleves", { texte: t });
-      if (n === recherche) trouves = r;
-    }, 250);
+    page = 1;
+    minuterie = setTimeout(relire, 250);
   }
 
-  async function choisir(e: EleveATrouver) {
-    const f = await lire<FicheEleve>("/bureau/fiche_eleve", { eleve: e.eleve });
+  function filtrer(g: Groupe) {
+    groupe = g;
+    page = 1;
+    relire();
+  }
+
+  function effacer() {
+    texte = "";
+    groupe = "inscrits";
+    classe = "";
+    page = 1;
+    relire();
+  }
+
+  function aller(p: number) {
+    page = p;
+    relire();
+  }
+
+  async function choisir(eleve: string) {
+    const f = await lire<FicheEleve>("/bureau/fiche_eleve", { eleve });
     if (f) fiche = f;
   }
 
+  // Retour à la liste : les filtres restent posés.
   async function autre() {
     fiche = null;
-    texte = "";
-    trouves = null;
-    await tick();
-    document.querySelector<HTMLInputElement>("#chercher")?.focus();
+    await relire();
   }
+
+  const iconesCartes: Record<Groupe, typeof Wallet> = {
+    inscrits: UsersRound,
+    filles: UserRound,
+    garcons: UserRound,
+    sans_classe: School,
+    en_retard: Wallet,
+    partis: UserRoundX,
+  };
 
   const icones: Record<string, typeof Wallet> = {
     argent: Wallet,
@@ -87,7 +138,7 @@
         </p>
       </div>
     </div>
-    <button class="retour" onclick={autre}><ArrowLeft size={17} /><span>Autre élève</span></button>
+    <button class="retour" onclick={autre}><ArrowLeft size={17} /><span>Retour à la liste</span></button>
   </header>
 
   {#if fiche.pastilles.length}
@@ -164,45 +215,97 @@
       </button>
     </div>
   {/if}
-{:else}
+{:else if liste}
   <header class="bandeau">
     <div>
-      <h1>Trouver un élève</h1>
-      <p><Globe size={17} /> Nom ou matricule : la fiche s'ouvre d'un clic.</p>
+      <h1>{liste.titre}</h1>
+      <p><GraduationCap size={17} /> {liste.resume}</p>
     </div>
   </header>
-  <div class="feuille ajout">
-    <label class="champ recherche">
-      <span class="etiquette">Élève</span>
-      <span class="saisie">
+
+  <ul class="cartes-filtre" aria-label="Filtres">
+    {#each liste.cartes.map((x) => ({ ...x, Icone: iconesCartes[x.groupe] })) as c (c.groupe)}
+      <li>
+        <button class={["carte-filtre", c.ton, c.actif && "actif"]} aria-pressed={c.actif} onclick={() => filtrer(c.groupe)}>
+          <span class="carte-filtre-tete"><c.Icone size={17} /> {c.titre}</span>
+          <span class="carte-filtre-nombre">{c.nombre}</span>
+          <span class="carte-filtre-detail">{c.detail ?? "\u00a0"}</span>
+        </button>
+      </li>
+    {/each}
+  </ul>
+
+  <section class={["feuille liste-eleves", charge && "charge"]}>
+    <div class="outils">
+      <label class="saisie outil-recherche">
         <Search size={18} />
         <input
           id="chercher"
           bind:value={texte}
           oninput={chercher}
-          placeholder="Nom de l'élève ou matricule"
+          placeholder="Chercher un nom ou un matricule"
           autocomplete="off"
+          aria-label="Chercher un élève"
         />
-      </span>
-    </label>
-    {#if trouves}
-      {#if trouves.length === 0}
-        <p class="doux">Aucun élève trouvé.</p>
-      {:else}
-        <ul class="trouves">
-          {#each trouves as e (e.inscription)}
-            <li>
-              <button class="trouve" onclick={() => choisir(e)} data-eleve={e.nom_affiche}>
-                <span class="avatar-eleve">{e.nom_affiche.charAt(0)}</span>
-                <span class="ev-texte">
-                  <span class="ev-titre">{e.nom_affiche}</span>
-                  <span class="doux">{e.detail}{e.matricule ? ` · ${e.matricule}` : ""}</span>
-                </span>
-              </button>
-            </li>
+      </label>
+      <label class="saisie outil-classe">
+        <School size={18} />
+        <select bind:value={classe} onchange={() => filtrer(groupe)} aria-label="Classe">
+          <option value="">Toutes les classes</option>
+          {#each liste.classes as k (k.classe)}
+            <option value={k.classe}>{k.libelle}</option>
           {/each}
-        </ul>
+        </select>
+      </label>
+      {#if liste.filtre}
+        <button class="lien effacer" onclick={effacer}><FilterX size={16} /> Effacer les filtres</button>
       {/if}
+    </div>
+
+    {#if liste.vide}
+      <div class="vide-liste">
+        <SearchX size={34} />
+        <p>{liste.vide}</p>
+        {#if liste.filtre}<button class="secondaire" onclick={effacer}>Effacer les filtres</button>{/if}
+      </div>
+    {:else}
+      <div class="tableau" role="table" aria-label="Élèves">
+        <div class="rang tete" role="row">
+          <span role="columnheader">Élève</span>
+          <span role="columnheader">Classe</span>
+          <span role="columnheader">Sexe · âge</span>
+          <span role="columnheader">Contact</span>
+          <span role="columnheader"><span class="cache">État</span></span>
+        </div>
+        {#each liste.lignes as l (l.inscription)}
+          <button class="rang ligne-eleve" role="row" data-eleve={l.nom_affiche} onclick={() => choisir(l.eleve)}>
+            <span class="cellule-eleve" role="cell">
+              <span class={["avatar-eleve", l.sexe === "F" ? "fille" : "garcon"]}>{l.nom_affiche.charAt(0)}</span>
+              <span class="ev-texte">
+                <span class="ev-titre">{l.nom_affiche}</span>
+                <span class="doux">{l.matricule ?? "Sans matricule"}</span>
+              </span>
+            </span>
+            <span role="cell">{l.classe ?? "—"}</span>
+            <span role="cell" class="doux">{l.sexe}{l.age ? ` · ${l.age}` : ""}</span>
+            <span role="cell" class="contact-cellule">{#if l.contact}<Phone size={14} /> {l.contact}{:else}<span class="doux">—</span>{/if}</span>
+            <span role="cell" class="cellule-etat">
+              {#if l.etat}<span class={["pastille", l.etat.ton]}>{l.etat.texte}</span>{/if}
+              <ChevronRight size={17} />
+            </span>
+          </button>
+        {/each}
+      </div>
+      <footer class="pied-liste">
+        <span class="doux">{liste.compte}</span>
+        {#if liste.pages > 1}
+          <span class="pages">
+            <button class="secondaire" disabled={liste.page <= 1} onclick={() => aller(liste!.page - 1)} aria-label="Page précédente"><ChevronLeft size={17} /></button>
+            <span>Page {liste.page} sur {liste.pages}</span>
+            <button class="secondaire" disabled={liste.page >= liste.pages} onclick={() => aller(liste!.page + 1)} aria-label="Page suivante"><ChevronRight size={17} /></button>
+          </span>
+        {/if}
+      </footer>
     {/if}
-  </div>
+  </section>
 {/if}

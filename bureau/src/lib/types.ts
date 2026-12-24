@@ -313,3 +313,41 @@ export interface FicheEleve {
   parcours: AnneeDeParcours[];
   peut_modifier: boolean;
 }
+
+// --- Liste des élèves (B6, D-064) ---------------------------------------------------------
+export type Groupe = "inscrits" | "filles" | "garcons" | "sans_classe" | "en_retard" | "partis";
+export interface CarteFiltre {
+  groupe: Groupe;
+  titre: string;
+  nombre: string;
+  detail: string | null;
+  ton: "bon" | "attention" | "alerte" | "neutre";
+  actif: boolean;
+}
+export interface ClasseFiltre {
+  classe: string;
+  libelle: string;
+}
+export interface LigneEleve {
+  eleve: string;
+  inscription: string;
+  nom_affiche: string;
+  matricule: string | null;
+  sexe: string;
+  age: string | null;
+  classe: string | null;
+  contact: string | null;
+  etat: { texte: string; ton: "bon" | "attention" | "alerte" | "neutre" } | null;
+}
+export interface ListeEleves {
+  titre: string;
+  resume: string;
+  cartes: CarteFiltre[];
+  classes: ClasseFiltre[];
+  lignes: LigneEleve[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+}

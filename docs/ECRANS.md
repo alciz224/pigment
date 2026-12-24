@@ -397,6 +397,8 @@ zéro, chacune ouvre son écran), `contact` (le contact principal, son lien, son
   comptable voit l'argent, pas les absences ; le surveillant l'inverse.
 - `peut_modifier` faux : pas de bouton « Modifier », pas de gestion des tuteurs.
 - Un onglet n'est montré que si son écran est dans le menu de la personne (D-056).
+- B6 (D-064) : « Liste des élèves » (`/bureau/liste_eleves`) : cartes de filtre, recherche,
+  classe, pages, états ; une ligne ouvre la fiche.
 - B5 (D-063) : `/bureau/trouver_eleves` puis la fiche complétée (naissance, parents, tous les
   tuteurs, années dans l'école) ; « Encaisser pour cet élève » ouvre la caisse sur son compte.
 

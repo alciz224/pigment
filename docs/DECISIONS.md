@@ -1441,7 +1441,7 @@ des finances (D63, D66, D143, D161) ; trois lectures les montrent toutes prêtes
    reste que 50 000 GNF à payer sur les frais cochés. » ; rien de coché : « Cocher au moins un
    frais à régler. ». Les frais décochés restent visibles, barrés.
 
-## D-063 · 2026-12-24 · PROPOSÉE — « Fiche de l'élève » dans le bureau (B5)
+## D-063 · 2026-12-24 · VALIDÉE (le porteur du projet) — « Fiche de l'élève » dans le bureau (B5)
 Suite de D-059 à D-062 ; écrans `eleves.trouver` et `eleves.fiche` (ECRANS.md § 5.4), un seul
 écran : la case, puis la fiche. Ouverts à qui peut chercher un élève (`CHERCHEURS`).
 1. **Trouver** : `/bureau/trouver_eleves {texte}` — nom affiché, « CM2 A · 2026-2027 »,
@@ -1458,3 +1458,24 @@ Suite de D-059 à D-062 ; écrans `eleves.trouver` et `eleves.fiche` (ECRANS.md 
 4. **[ADAPTATION]** lecture seule : modifier l'identité et gérer les tuteurs (routes déjà
    prêtes) viendront avec un écran à eux ; les onglets Notes / Argent / Conduite de la maquette
    attendent leurs écrans.
+
+## D-064 · 2026-12-24 · PROPOSÉE — « Liste des élèves » dans le bureau (B6)
+Remarque du porteur du projet à la validation de D-063 : il manquait la liste des élèves, ses
+cartes de filtre et les composants d'une liste. L'écran `eleves.trouver` devient « Liste des
+élèves » ; un clic sur une ligne ouvre la fiche (D-063), « Retour à la liste » garde les filtres.
+1. **Lecture** `/bureau/liste_eleves {texte?, groupe?, classe?, page?}` (`vues/liste.rs`),
+   ouverte à qui peut chercher un élève : l'année de travail, toute prête.
+2. **Cartes de filtre** : Inscrits, Filles, Garçons (« 52 % des inscrits »), Sans classe (« à
+   placer » / « tous placés »), En retard de paiement (seulement à qui voit l'argent), Partis
+   (transferts, départs). Elles comptent dans la classe et la recherche choisies ; un clic filtre
+   la liste, la carte active est en dégradé bleu.
+3. **Outils** : recherche sans accents ni majuscules (nom, ou matricule exact), filtre par classe
+   (« CM2 A · 32 », classes rangées par cycle et niveau), « Effacer les filtres ».
+4. **Lignes** : nom affiché, matricule, classe, « F · 11 ans », contact principal et téléphone,
+   état en pastille (« Paiement en retard », « Sans classe », « Redouble », « Transférée le … »).
+   25 par page, « 1 à 25 sur 120 élèves », pages précédente et suivante.
+5. **États** : liste vide (« Aucun élève ne correspond à ces filtres. » avec « Effacer les
+   filtres », ou « Aucun élève inscrit cette année. »), chargement (la liste pâlit).
+6. **En retard de paiement** : le tri des impayés (D-054), puis le compte exact des seuls
+   candidats sur une connexion ; 251 ms pour 3 000 élèves (grosse école simulée).
+**[AMÉLIORATION]** l'écran de référence n'a pas de liste à cartes de filtre.

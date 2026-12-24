@@ -4,6 +4,7 @@
 //! `encaisser`…), qui gardent toutes leurs vérifications.
 
 pub mod caisse;
+pub mod liste;
 
 use domaine::annee::Centiemes;
 use domaine::enums::StatutNote;

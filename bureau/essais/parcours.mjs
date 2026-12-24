@@ -220,12 +220,34 @@ try {
   await page.getByRole("button", { name: "Élève suivant" }).click();
   await page.locator("#chercher").waitFor();
 
-  // 8. « Fiche de l'élève » (D-063) : trouver, la fiche (ce qui demande attention, tuteurs,
-  //    années dans l'école), puis « Encaisser pour cet élève » ouvre son compte.
+  // 8. « Liste des élèves » (D-064) puis « Fiche de l'élève » (D-063) : les cartes de filtre,
+  //    la classe, la recherche, la fiche, puis « Encaisser pour cet élève » ouvre son compte.
   await menu.getByRole("button", { name: "Élèves" }).click();
-  await page.getByRole("heading", { name: "Trouver un élève" }).waitFor();
+  await page.getByRole("heading", { name: /^Élèves · / }).waitFor();
+  await page.locator(".ligne-eleve").first().waitFor();
+  const nbCartes = await page.locator(".carte-filtre").count();
+  assert.ok(nbCartes >= 5, `cartes de filtre : ${nbCartes}`);
+  assert.equal(await page.locator(".carte-filtre.actif .carte-filtre-tete").innerText(), "Inscrits");
+  const inscrits = await page.locator(".ligne-eleve").count();
+  const compteListe = (await page.locator(".pied-liste").innerText()).replace(/\s+/g, " ").trim();
+  assert.match(compteListe, new RegExp(`^1 à ${inscrits} sur ${inscrits} élèves`), compteListe);
+  await capture("15-liste");
+  // La carte « Paiement en retard » filtre : chaque ligne le dit.
+  await page.locator(".carte-filtre", { hasText: "En retard" }).click();
+  await page.locator(".carte-filtre.actif", { hasText: "En retard" }).waitFor();
+  await page.waitForFunction(() => document.querySelector(".liste-eleves:not(.charge)"));
+  const retards = await page.locator(".ligne-eleve").count();
+  assert.ok(retards >= 1, "au moins un élève en retard");
+  assert.equal(await page.locator(".ligne-eleve .pastille", { hasText: "Paiement en retard" }).count(), retards);
+  // Une recherche qui ne trouve rien : l'état vide, puis « Effacer les filtres ».
+  await page.locator("#chercher").fill("zzz");
+  await page.locator(".vide-liste", { hasText: "Aucun élève ne correspond" }).waitFor();
+  await page.locator(".vide-liste").getByRole("button", { name: "Effacer les filtres" }).click();
+  await page.waitForFunction((n) => document.querySelectorAll(".ligne-eleve").length === n, inscrits);
+  etape(`liste : ${nbCartes} cartes, « ${compteListe} », ${retards} en retard, état vide puis filtres effacés`);
   await page.locator("#chercher").fill("bah");
-  await page.locator(".trouve").first().click();
+  await page.waitForFunction(() => document.querySelectorAll(".ligne-eleve").length === 1);
+  await page.locator(".ligne-eleve").first().click();
   await page.locator(".fiche-identite h1").waitFor();
   const nomFiche = (await page.locator(".fiche-identite h1").innerText()).trim();
   assert.equal(nomFiche, payeurEleve);
@@ -235,7 +257,7 @@ try {
   assert.match(await page.locator(".parcours").innerText(), /2026-2027/);
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape(`fiche de ${nomFiche} : « ${argent} », tuteurs, années dans l'école`);
-  await capture("15-fiche");
+  await capture("16-fiche");
   await page.getByRole("button", { name: "Encaisser pour cet élève" }).click();
   await page.locator(".frais").waitFor();
   assert.match(await page.locator(".bandeau h1").innerText(), new RegExp(`^${nomFiche}`));

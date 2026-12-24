@@ -21,7 +21,8 @@
 | Faire l'appel | Les classes du jour (`/bureau/classes_a_appeler`), puis la feuille : tous présents, toucher les absents et les retards, enregistrer (D-060). |
 | Saisir des notes | Les cours (`/bureau/cours_a_noter`), le cours et sa ligne de création, puis la feuille au clavier : Entrée descend, `a` absent, refus par ligne (D-061). |
 | Encaisser | Chercher l'élève, son compte (frais, reste, retard), le montant réparti par le moteur, une avance refusée, le reçu à imprimer (D-062) ; une case par frais, « Tout régler ». |
-| Trouver un élève / Fiche de l'élève | La case, puis la fiche : ce qui demande attention, tuteurs, état civil, années dans l'école, « Encaisser pour cet élève » (D-063). |
+| Liste des élèves | Cartes de filtre (inscrits, filles, garçons, sans classe, en retard, partis), recherche, classe, 25 par page, états vides (D-064). |
+| Fiche de l'élève | Depuis la liste : ce qui demande attention, tuteurs, état civil, années dans l'école, « Encaisser pour cet élève » (D-063). |
 | (les autres) | Leur titre, leur but, « Cet écran arrive bientôt ». |
 
 ## Lancer

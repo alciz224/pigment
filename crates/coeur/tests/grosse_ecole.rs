@@ -713,6 +713,11 @@ un!(
     coeur::scolarite::repartition::Effectifs,
     coeur::evaluation::decisions::DecisionsDeClasse
 );
+impl Compter for coeur::vues::liste::ListeEleves {
+    fn compter(&self) -> usize {
+        self.lignes.len()
+    }
+}
 impl Compter for coeur::accueil::Aujourdhui {
     fn compter(&self) -> usize {
         self.cartes.len()
@@ -930,6 +935,20 @@ async fn mesurer_tout(pool: &PgPool, e: &Ecole) {
         "fiche d'un élève (D-058)",
         300,
         coeur::vues::fiche_eleve(pool, &ctx, domaine::id::EleveId(eleve_une), jour)
+    );
+    mesurer!(
+        m,
+        "liste des élèves, en retard de paiement (D-064)",
+        1500,
+        coeur::vues::liste::liste_eleves(
+            pool,
+            &ctx,
+            &coeur::vues::liste::Filtres {
+                groupe: Some(coeur::vues::liste::Groupe::EnRetard),
+                ..Default::default()
+            },
+            jour
+        )
     );
     mesurer!(
         m,

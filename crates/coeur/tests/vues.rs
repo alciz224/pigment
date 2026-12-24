@@ -764,3 +764,182 @@ async fn la_caisse_se_lit_toute_prete(pool: PgPool) {
         .expect_err("refus");
     assert_eq!(refus.famille(), Famille::Interdit, "{refus:?}");
 }
+
+#[sqlx::test(migrations = false)]
+async fn la_liste_des_eleves_se_filtre(pool: PgPool) {
+    use coeur::vues::liste::{Filtres, Groupe, liste_eleves};
+    let m = preparer(&pool).await;
+    let le = date!(2026 - 11 - 15);
+    let tout = |l: &coeur::vues::liste::ListeEleves| {
+        l.cartes
+            .iter()
+            .map(|c| (c.titre, c.nombre.clone(), c.actif))
+            .collect::<Vec<_>>()
+    };
+    let l = liste_eleves(&pool, &m.ctx, &Filtres::default(), le)
+        .await
+        .expect("liste");
+    assert_eq!(l.titre, "Élèves · 2026-2027");
+    assert_eq!(l.resume, "3 élèves inscrits");
+    assert_eq!(
+        tout(&l),
+        vec![
+            ("Inscrits", "3".into(), true),
+            ("Filles", "3".into(), false),
+            ("Garçons", "0".into(), false),
+            ("Sans classe", "0".into(), false),
+            ("En retard", "0".into(), false),
+            ("Partis", "0".into(), false),
+        ]
+    );
+    assert_eq!(l.cartes[1].detail.as_deref(), Some("100 % des inscrits"));
+    assert_eq!(l.cartes[3].detail.as_deref(), Some("tous placés"));
+    let noms: Vec<_> = l.lignes.iter().map(|x| x.nom_affiche.as_str()).collect();
+    assert_eq!(noms, ["BAH Aïssatou", "CAMARA Aïssatou", "DIALLO Aïssatou"]);
+    let bah = &l.lignes[0];
+    assert_eq!(
+        (bah.sexe, bah.age.as_deref(), bah.classe.as_deref()),
+        ("F", Some("11 ans"), Some("CM2 A"))
+    );
+    assert_eq!(bah.contact.as_deref(), Some("BAH Mariama"));
+    assert!(bah.etat.is_none());
+    assert_eq!(l.compte, "1 à 3 sur 3 élèves");
+    assert!(!l.filtre && l.vide.is_none());
+    assert!(
+        l.classes.iter().any(|c| c.libelle == "CM2 A · 3"),
+        "{:?}",
+        l.classes
+    );
+
+    // La caisse ouverte : l'échéance d'octobre passée, les trois sont en retard.
+    commun::notes::ouvrir_la_caisse(&pool, &m).await;
+    let r = liste_eleves(
+        &pool,
+        &m.ctx,
+        &Filtres {
+            groupe: Some(Groupe::EnRetard),
+            ..Default::default()
+        },
+        le,
+    )
+    .await
+    .expect("retard");
+    assert_eq!(r.cartes[4].nombre, "3");
+    assert_eq!(r.cartes[4].detail.as_deref(), Some("100 % des inscrits"));
+    assert!(r.cartes[4].actif && r.filtre);
+    assert_eq!(r.lignes.len(), 3);
+    assert_eq!(
+        r.lignes[0].etat.as_ref().map(|e| e.texte.as_str()),
+        Some("Paiement en retard")
+    );
+    // Le 15 octobre, rien n'est encore en retard.
+    let avant = liste_eleves(&pool, &m.ctx, &Filtres::default(), date!(2026 - 10 - 15))
+        .await
+        .expect("avant");
+    assert_eq!(avant.cartes[4].nombre, "0");
+
+    // Une élève partie : hors des inscrits, dans « Partis ».
+    sqlx::query(
+        "UPDATE inscription SET statut = 'abandon', date_sortie = '2026-11-10' WHERE id = $1",
+    )
+    .bind(m.eleves[2].0)
+    .execute(&pool)
+    .await
+    .expect("départ");
+    let l = liste_eleves(&pool, &m.ctx, &Filtres::default(), le)
+        .await
+        .expect("liste");
+    assert_eq!(l.resume, "2 élèves inscrits");
+    assert_eq!(l.cartes[5].nombre, "1");
+    let p = liste_eleves(
+        &pool,
+        &m.ctx,
+        &Filtres {
+            groupe: Some(Groupe::Partis),
+            ..Default::default()
+        },
+        le,
+    )
+    .await
+    .expect("partis");
+    assert_eq!(p.lignes.len(), 1);
+    assert_eq!(
+        p.lignes[0].etat.as_ref().map(|e| e.texte.as_str()),
+        Some("A quitté l'école le 10/11/2026")
+    );
+
+    // La recherche (sans accents ni majuscules), la classe, la page hors limites.
+    let c = liste_eleves(
+        &pool,
+        &m.ctx,
+        &Filtres {
+            texte: Some("Camára".into()),
+            page: Some(9),
+            ..Default::default()
+        },
+        le,
+    )
+    .await
+    .expect("cherche");
+    assert_eq!(c.lignes.len(), 1);
+    assert_eq!((c.page, c.pages), (1, 1));
+    assert_eq!(c.cartes[0].nombre, "1");
+    let k = liste_eleves(
+        &pool,
+        &m.ctx,
+        &Filtres {
+            classe: Some(m.cm2a),
+            ..Default::default()
+        },
+        le,
+    )
+    .await
+    .expect("classe");
+    assert_eq!(k.lignes.len(), 2);
+    // Une autre classe de l'année, vide : la liste l'est aussi, les cartes à zéro.
+    let autre = l
+        .classes
+        .iter()
+        .find(|c| !c.libelle.starts_with("CM2 A"))
+        .expect("autre classe")
+        .classe;
+    let v = liste_eleves(
+        &pool,
+        &m.ctx,
+        &Filtres {
+            classe: Some(autre),
+            ..Default::default()
+        },
+        le,
+    )
+    .await
+    .expect("autre");
+    assert!(v.lignes.is_empty() && v.vide.is_some());
+    assert_eq!(v.cartes[0].nombre, "0");
+    let rien = liste_eleves(
+        &pool,
+        &m.ctx,
+        &Filtres {
+            texte: Some("zzz".into()),
+            ..Default::default()
+        },
+        le,
+    )
+    .await
+    .expect("rien");
+    assert_eq!(
+        rien.vide.as_deref(),
+        Some("Aucun élève ne correspond à ces filtres.")
+    );
+    assert_eq!(rien.compte, "");
+
+    // Le professeur ne liste pas les élèves de l'école.
+    assert_eq!(
+        liste_eleves(&pool, &m.prof, &Filtres::default(), le)
+            .await
+            .map(|_| ())
+            .expect_err("prof")
+            .famille(),
+        Famille::Interdit
+    );
+}

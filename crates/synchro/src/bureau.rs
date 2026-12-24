@@ -165,6 +165,14 @@ bureau! {
     );
     "/bureau/caisse/recu" => caisse_recu { paiement: PaiementId, imprimer: Option<bool> }
         |p, c, d| coeur::vues::caisse::recu(&p, &c, d.paiement, d.imprimer.unwrap_or(false));
+    "/bureau/liste_eleves" => liste_eleves {
+        texte: Option<String>, groupe: Option<coeur::vues::liste::Groupe>,
+        classe: Option<ClasseId>, page: Option<usize>, le: Option<Date>,
+    } |p, c, d| coeur::vues::liste::liste_eleves(
+        &p, &c,
+        &coeur::vues::liste::Filtres { texte: d.texte, groupe: d.groupe, classe: d.classe, page: d.page },
+        aujourd_hui(d.le),
+    );
     "/bureau/trouver_eleves" => trouver_eleves { texte: String }
         |p, c, d| coeur::vues::trouver_eleves(&p, &c, &d.texte);
     "/bureau/fiche_eleve" => fiche_eleve { eleve: EleveId, le: Option<Date> }

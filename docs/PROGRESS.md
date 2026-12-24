@@ -602,8 +602,14 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - D-063 proposée : `/bureau/trouver_eleves`, la fiche complétée ; l'écran « Élève ».
 - Essai : trouver, la fiche, « Encaisser pour cet élève » ; deux contre-épreuves.
 
+## Fait (phase 10, B6 : « Liste des élèves ») — compilé et testé le 2026-12-24
+- D-063 validée.
+- D-064 proposée : `/bureau/liste_eleves` (cartes de filtre, recherche, classe, pages) ;
+  l'écran « Liste des élèves », la fiche s'ouvre d'une ligne.
+- Mesure : 251 ms pour 3 000 élèves ; essai et deux contre-épreuves.
+
 ## Prochaine tâche
-D-063 à valider ; puis le prochain écran fréquent (ECRANS.md).
+D-064 à valider ; puis le prochain écran fréquent (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions
