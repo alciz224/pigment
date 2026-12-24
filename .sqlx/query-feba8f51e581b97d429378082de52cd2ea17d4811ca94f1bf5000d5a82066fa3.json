@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT f.eleve_id\n             FROM frais_du f\n             JOIN annee_scolaire y ON y.id = f.annee_scolaire_id\n            WHERE f.ecole_id = $1 AND f.annee_scolaire_id = $2 AND f.statut = 'actif'\n              AND f.deleted_at IS NULL\n              AND CASE WHEN EXISTS (SELECT 1 FROM echeance_eleve x\n                                     WHERE x.frais_du_id = f.id AND x.deleted_at IS NULL)\n                       THEN (SELECT coalesce(sum(x.montant), 0) FROM echeance_eleve x\n                              WHERE x.frais_du_id = f.id AND x.deleted_at IS NULL\n                                AND x.date_limite < $3)\n                       WHEN y.date_fin < $3 THEN f.montant_initial\n                       ELSE 0 END\n                  > (SELECT coalesce(sum(l.montant), 0) FROM paiement_ligne l\n                       JOIN paiement p ON p.id = l.paiement_id\n                      WHERE l.frais_du_id = f.id AND p.statut = 'valide' AND l.deleted_at IS NULL)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "eleve_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "feba8f51e581b97d429378082de52cd2ea17d4811ca94f1bf5000d5a82066fa3"
+}

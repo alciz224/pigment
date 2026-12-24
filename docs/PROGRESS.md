@@ -539,6 +539,12 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - `coeur::exploitation` : droit de mode réplique vérifié au démarrage, ménage chaque heure.
 - Journal sans entrées dépassées (synchronisation, tirage, restauration plus légers).
 
+## Fait (phase 8, F3 : grosse école, sécurité, bilan) — compilé et testé le 2026-12-24
+- D-054 proposée. Grosse école simulée (3 000 élèves, 60 classes, un trimestre) :
+  `scripts/mesurer.sh`. Trois lenteurs corrigées (clôture 47 s → 5,8 s, impayés 3,4 s → 0,45 s,
+  seuil d'absences 2,5 s → 0,15 s) ; toutes les lectures mesurées sous leur seuil.
+- Faille de synchronisation corrigée (une école réécrivait une fiche globale d'une autre).
+- Bilan du moteur : `docs/BILAN.md`. **Phase 8 terminée.**
+
 ## Prochaine tâche
-F3 (grosse école simulée, mesures et index, relecture de
-sécurité, bilan), puis phase 9.
+Phase 9 : préparer l'interface (contrats des écrans, D-054 à valider d'abord).

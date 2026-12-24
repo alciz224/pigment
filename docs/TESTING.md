@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à 8 F2) — 427 tests et les essais d'exploitation (Linux, Windows), tous réussis le 2026-12-23
+## Tests en place (phases 4 à 8 F3) — 428 tests et les essais d'exploitation (Linux, Windows), tous réussis le 2026-12-24
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -511,3 +511,22 @@ Windows (vérifié avec `objdump -p`).
 identifiant d'adresse, paramètre, route inconnue, méthode) ont leur code et un message
 français ; un corps sans `Content-Type` est lu. Test unitaire des traductions de Serde.
 **Contre-épreuve :** messages anglais rendus tels quels → le test échoue.
+
+### Phase 8, F3 (2026-12-24, D-054)
+- `grosse_ecole.rs` (ignoré par `cargo test` ; `scripts/mesurer.sh`, `PIGMENT_REBATIR=1` pour
+  reconstruire) : une école de 3 000 élèves construite par les services, 20 lectures et la
+  clôture mesurées (meilleur de 3), chacune sous un seuil. Dernière mesure (conteneur de
+  développement) :
+
+  | Opération | Avant | Après | Seuil |
+  |---|---|---|---|
+  | clôturer le trimestre (3 000 bulletins) | 47 s | 5,8 s | 20 s |
+  | impayés de l'école | 3,4 s | 0,45 s | 1,5 s |
+  | élèves au-dessus du seuil d'absences | 2,5 s | 0,15 s | 3 s |
+  | journal entier (première synchronisation, 124 000 entrées) | 0,7 s | 0,8 s | 15 s |
+  | toute autre lecture d'écran | — | 4 à 35 ms | 0,3 à 1,5 s |
+- `synchro.rs` : `une_ecole_ne_reecrit_pas_les_lignes_globales_des_autres` (le compte d'un
+  parent et l'élève d'une autre école refusés, ses propres fiches acceptées).
+- Contre-épreuves : contrôle `a_l_ecole` retiré → le test de synchronisation échoue (4
+  remplacées au lieu de 2) ; lignes annoncées par le paquet ignorées → le transfert par le
+  cloud (`transferts.rs`) échoue. Les deux restaurées (`cmp`).

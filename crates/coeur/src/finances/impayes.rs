@@ -539,8 +539,40 @@ pub async fn impayes(
     )
     .fetch_all(&mut *cx)
     .await?;
+    // D-054 : seuls les élèves qui ont un retard passent au calcul complet (3 000 élèves :
+    // 3,4 s sinon). Le versé remplit les échéances les plus anciennes d'abord (`remplir`) :
+    // l'impayé d'un frais est donc ce que valent ses échéances passées moins le versé ; sans
+    // échéancier, le frais entier à la fin de l'année. Les réductions ne font que baisser ce
+    // montant : le filtre garde tous les élèves en retard, et peut-être quelques autres.
+    let en_retard: std::collections::BTreeSet<Uuid> = sqlx::query_scalar!(
+        r#"SELECT DISTINCT f.eleve_id
+             FROM frais_du f
+             JOIN annee_scolaire y ON y.id = f.annee_scolaire_id
+            WHERE f.ecole_id = $1 AND f.annee_scolaire_id = $2 AND f.statut = 'actif'
+              AND f.deleted_at IS NULL
+              AND CASE WHEN EXISTS (SELECT 1 FROM echeance_eleve x
+                                     WHERE x.frais_du_id = f.id AND x.deleted_at IS NULL)
+                       THEN (SELECT coalesce(sum(x.montant), 0) FROM echeance_eleve x
+                              WHERE x.frais_du_id = f.id AND x.deleted_at IS NULL
+                                AND x.date_limite < $3)
+                       WHEN y.date_fin < $3 THEN f.montant_initial
+                       ELSE 0 END
+                  > (SELECT coalesce(sum(l.montant), 0) FROM paiement_ligne l
+                       JOIN paiement p ON p.id = l.paiement_id
+                      WHERE l.frais_du_id = f.id AND p.statut = 'valide' AND l.deleted_at IS NULL)"#,
+        ctx.ecole_id.0,
+        annee.0,
+        le
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .collect();
     let mut v = Vec::new();
     for e in eleves {
+        if !en_retard.contains(&e.eleve_id) {
+            continue;
+        }
         let s = situation(&mut cx, ctx.ecole_id, e.id, e.eleve_id, annee.0, le).await?;
         if s.compte.impaye <= 0 || s.consequences.is_empty() {
             continue;

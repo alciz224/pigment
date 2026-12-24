@@ -1355,3 +1355,8 @@ index partiel ; `classe_calendrier_fk` remplacée par le déclencheur `CALENDRIE
 ### Phase 8, F2 (2026-12-23, D-053)
 Migration `commun/20270107090000_exploitation.sql` : index `journal_modification_ligne`
 (table, ligne, numéro), pour sauter les entrées dépassées.
+
+### Phase 8, F3 (2026-12-24, D-054)
+Migration `commun/20270108090000_performances.sql` : `inscriptions_de_la_chaine` estimée à
+2 lignes (`ROWS 2`) ; `outil_numeroter_journal` numérote sa propre ligne (par `numero`) au lieu
+de toutes celles de la transaction ; l'index `journal_modification_a_numeroter` disparaît.

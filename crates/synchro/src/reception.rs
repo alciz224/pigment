@@ -103,14 +103,16 @@ pub async fn dernier_accuse(pool: &PgPool, partenaire: Partenaire) -> Result<i64
 /// Ce qu'une ligne reçue doit respecter : le sens où sa table circule, et l'école à qui elle
 /// doit être (D39). Les conflits sont tracés au nom du partenaire.
 #[derive(Debug, Clone, Copy)]
-struct Regle {
+struct Regle<'a> {
     partenaire: Partenaire,
     sens: Sens,
     proprietaire: Option<EcoleId>,
+    /// Ce que le paquet rattache à l'école qui l'envoie (voir `Annonces`).
+    annonces: Option<&'a Annonces>,
 }
 
-impl Regle {
-    fn de(partenaire: Partenaire) -> Regle {
+impl Regle<'_> {
+    fn de(partenaire: Partenaire) -> Regle<'static> {
         Regle {
             partenaire,
             sens: partenaire.sens(),
@@ -118,8 +120,86 @@ impl Regle {
                 Partenaire::Ecole(e) => Some(e),
                 Partenaire::Cloud => None,
             },
+            annonces: None,
         }
     }
+}
+
+/// Les élèves et les comptes qu'un paquet d'école rattache à elle-même (une inscription, une
+/// affectation chez elle) : un élève transféré, inscrit puis corrigé dans le même lot, passe
+/// avant son inscription (les parents d'abord).
+#[derive(Debug, Default)]
+struct Annonces {
+    eleves: BTreeSet<Uuid>,
+    comptes: BTreeSet<Uuid>,
+}
+
+impl Annonces {
+    fn du_paquet(paquet: &Paquet, ecole: EcoleId) -> Annonces {
+        let mut a = Annonces::default();
+        let ecole = ecole.0.to_string();
+        for l in &paquet.lignes {
+            let chez_elle = l.colonnes.get("ecole_id").and_then(|v| v.as_str()) == Some(&ecole);
+            let cle = |c: &str| {
+                l.colonnes
+                    .get(c)
+                    .and_then(|v| v.as_str())
+                    .and_then(|v| v.parse::<Uuid>().ok())
+            };
+            match l.table.as_str() {
+                "inscription" if chez_elle => a.eleves.extend(cle("eleve_id")),
+                "affectation" if chez_elle => a.comptes.extend(cle("utilisateur_id")),
+                _ => {}
+            }
+        }
+        a
+    }
+}
+
+/// F3 (relecture de sécurité, D-054) : une fiche globale déjà connue ici — un élève, un
+/// compte — n'est réécrite par une école que si elle est à elle : l'élève y a une inscription,
+/// le compte une affectation (ici ou dans le même paquet). Sinon une école pourrait renommer
+/// l'élève d'une autre, ou changer le mot de passe du compte d'un parent créé au cloud.
+async fn a_l_ecole(
+    tx: &mut PgConnection,
+    regle: Regle<'_>,
+    table: &str,
+    id: Uuid,
+) -> Result<bool, coeur::Erreur> {
+    let Partenaire::Ecole(ecole) = regle.partenaire else {
+        return Ok(true);
+    };
+    let annonce = |a: &Annonces| match table {
+        "eleve" => a.eleves.contains(&id),
+        "utilisateur" => a.comptes.contains(&id),
+        _ => false,
+    };
+    if regle.annonces.is_some_and(annonce) {
+        return Ok(true);
+    }
+    Ok(match table {
+        "eleve" => {
+            sqlx::query_scalar!(
+                r#"SELECT EXISTS (SELECT 1 FROM inscription
+                               WHERE eleve_id = $1 AND ecole_id = $2) AS "a!""#,
+                id,
+                ecole.0
+            )
+            .fetch_one(&mut *tx)
+            .await?
+        }
+        "utilisateur" => {
+            sqlx::query_scalar!(
+                r#"SELECT EXISTS (SELECT 1 FROM affectation
+                               WHERE utilisateur_id = $1 AND ecole_id = $2) AS "a!""#,
+                id,
+                ecole.0
+            )
+            .fetch_one(&mut *tx)
+            .await?
+        }
+        _ => true,
+    })
 }
 
 /// Recopie, dans une base vierge, les lignes d'une école rendues par le cloud (Y2,
@@ -137,6 +217,7 @@ pub(crate) async fn recopier_restauration(
         partenaire: Partenaire::Cloud,
         sens: Sens::Montant,
         proprietaire: Some(ecole),
+        annonces: None,
     };
     let mut rapport = Rapport::default();
     for l in lignes {
@@ -217,7 +298,12 @@ pub async fn appliquer(
         ));
     }
     let catalogue = Catalogue::lire(&mut tx).await?;
+    let annonces = match partenaire {
+        Partenaire::Ecole(e) => Annonces::du_paquet(paquet, e),
+        Partenaire::Cloud => Annonces::default(),
+    };
     let mut regle = Regle::de(partenaire);
+    regle.annonces = Some(&annonces);
     if partenaire == Partenaire::Cloud {
         // À l'école : une ligne d'école écrite au cloud doit être la sienne (D-034).
         regle.proprietaire = ecole_installee(&mut tx).await?;
@@ -324,7 +410,7 @@ async fn ecole_installee(cx: &mut PgConnection) -> Result<Option<EcoleId>, coeur
 async fn reessayer_les_unicites(
     tx: &mut PgConnection,
     catalogue: &Catalogue,
-    regle: Regle,
+    regle: Regle<'_>,
 ) -> Result<u32, coeur::Erreur> {
     // Jusqu'à ce qu'un tour ne lève plus rien : une ligne levée peut libérer la suivante.
     let mut levees = 0;
@@ -340,7 +426,7 @@ async fn reessayer_les_unicites(
 async fn un_tour(
     tx: &mut PgConnection,
     catalogue: &Catalogue,
-    regle: Regle,
+    regle: Regle<'_>,
 ) -> Result<u32, coeur::Erreur> {
     let attente = sqlx::query!(
         "SELECT id, table_nom, ligne_id, version_envoyee, donnees_envoyees FROM conflit_sync
@@ -382,7 +468,7 @@ async fn un_tour(
 async fn recopier(
     tx: &mut PgConnection,
     catalogue: &Catalogue,
-    regle: Regle,
+    regle: Regle<'_>,
     l: &Ligne,
 ) -> Result<Sort, coeur::Erreur> {
     let refus = |motif, statut, message: &str| Sort::Refusee {
@@ -444,6 +530,16 @@ async fn recopier(
     .bind(l.id)
     .fetch_optional(&mut *tx)
     .await?;
+    if existante.is_some()
+        && matches!(table.as_str(), "eleve" | "utilisateur")
+        && !a_l_ecole(tx, regle, table, l.id).await?
+    {
+        return Ok(refus(
+            "sens",
+            "refusee",
+            "Cette fiche est connue d'autres écoles : seule une école où elle est inscrite (ou affectée) la modifie.",
+        ));
+    }
     // Même contenu : mêmes valeurs sur les colonnes connues des deux côtés, dates de tenue
     // mises à part (deux chargements d'un même référentiel ne sont pas deux versions).
     // Une fiche d'élève reprise par l'école d'accueil d'un transfert (D-044, D-046) : même
@@ -576,7 +672,7 @@ async fn recopier(
 /// renvoyé ne crée pas de conflit de plus).
 async fn tracer(
     tx: &mut PgConnection,
-    regle: Regle,
+    regle: Regle<'_>,
     l: &Ligne,
     motif: &str,
     statut: &str,

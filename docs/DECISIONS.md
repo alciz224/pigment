@@ -1179,3 +1179,32 @@ jour, M9c la génération automatique.
    `ROUTE_INCONNUE` (404), `METHODE_NON_PERMISE` (405). Module `synchro::extraction` ; aucune
    dépendance nouvelle. **[AMÉLIORATION]** l'en-tête `Content-Type` n'est plus exigé (un
    client mal réglé est servi au lieu d'être refusé).
+
+## D-054 · 2026-12-24 · PROPOSÉE — phase 8, F3 : grosse école, lenteurs, relecture de sécurité
+1. **Taille simulée** **[HYPOTHÈSE]** : une grosse école de primaire, 3 000 élèves, 60 classes
+   (6 niveaux × 10), 8 matières, un trimestre entier (2 évaluations par matière, appels de chaque
+   jour ouvré, paiements). Construite par les vrais services (`crates/coeur/tests/grosse_ecole.rs`,
+   ignoré par `cargo test`, lancé par `scripts/mesurer.sh` ; `PIGMENT_CLASSES`, `PIGMENT_ELEVES`
+   pour une autre taille). 127 000 entrées de journal, 48 000 notes.
+2. **Seuils** **[HYPOTHÈSE]** : environ trois fois ce qui est mesuré ici, pour un PC d'école plus
+   lent : une lecture d'écran sous 300 ms à 1,5 s, la clôture d'un trimestre sous 20 s, la
+   première synchronisation (journal entier) sous 15 s.
+3. **Trois lenteurs trouvées et corrigées** (migration `20270108090000_performances.sql`) :
+   - le numérotage du journal à la validation coûtait le carré des lignes écrites par la
+     transaction : la clôture du trimestre (27 000 lignes) prenait **47 s → 5,8 s**. Chaque appel
+     numérote maintenant sa propre ligne ; même verrou, même ordre ;
+   - la chaîne d'inscriptions (fonction SQL) était estimée à 1 000 lignes : seuil d'absences
+     **2,5 s → 0,15 s** (`ROWS 2`) ;
+   - les impayés appelaient le calcul complet du compte pour chaque élève : un tri préalable en
+     SQL ne garde que les élèves qui ont une échéance passée non couverte : **3,4 s → 0,45 s**,
+     mêmes élèves.
+4. **Faille corrigée (synchronisation)** : une école pouvait réécrire une fiche globale déjà
+   connue du cloud — renommer l'élève d'une autre école, changer le mot de passe du compte d'un
+   parent créé au portail. Désormais une école ne réécrit un élève que s'il a une inscription
+   chez elle, un compte que s'il a une affectation chez elle (au cloud, ou dans le même lot :
+   l'élève reçu par transfert arrive avec son inscription). Les fiches nouvelles passent. Refus
+   tracé (motif « sens »).
+5. **Relecture des routes** : bureau (la session est exigée avant de lire le corps, les droits
+   sont recalculés par chaque service), portail (sans lien, même réponse qu'une inscription
+   inconnue, D79 ; demandes et messages filtrés par leur auteur ou destinataire), synchronisation
+   (liaison exigée, école de la liaison et non du paquet). Rien d'autre trouvé.

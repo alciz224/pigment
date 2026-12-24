@@ -1752,3 +1752,12 @@ gestionnaires ; `completer(routes)` ajoute les réponses `ROUTE_INCONNUE` et
 `METHODE_NON_PERMISE` (appelé par les deux serveurs). `en_francais(message)` dit en français
 un message de Serde (champ manquant, inconnu, en double ; valeur non permise avec les valeurs
 possibles ; mauvais type ; JSON incomplet ou mal formé), position comprise.
+
+## Phase 8, F3 — grosse école et relecture de sécurité (D-054)
+- `impayes(ctx, annee, le)` : même résultat ; un tri préalable en SQL écarte les élèves dont
+  aucun frais n'a d'échéance passée au-delà du versé (le versé remplit les échéances les plus
+  anciennes, les réductions ne font que baisser le dû : le tri garde tous les élèves en retard).
+- Réception d'un paquet d'école (`synchro::reception`) : une fiche globale **déjà connue**
+  (élève, compte) n'est réécrite que si l'école y a un lien — inscription de l'élève, affectation
+  du compte — au cloud ou dans le même paquet. Sinon : refus tracé, motif « sens ». Les fiches
+  nouvelles passent comme avant.

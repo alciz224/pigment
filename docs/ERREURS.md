@@ -119,6 +119,15 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     Un script d'exploitation s'essaie de bout en bout (`bash -n` ne suffit pas). (E-094)
 67. Un test qui lit la configuration utilise des noms de variables propres au test : une
     vraie variable d'environnement (`DATABASE_URL` de la machine) l'emporte sur le fichier. (E-095)
+68. Une migration ajoutée seule n'est pas vue par `sqlx::migrate!` sans
+    `cargo:rerun-if-changed` sur le dossier des migrations (`crates/coeur/build.rs`) : après une
+    nouvelle migration, vérifier dans la base qu'elle est appliquée. (E-096)
+69. Une lenteur se mesure avant de se corriger (`pg_stat_user_functions`, `auto_explain`, un
+    essai isolé dans une base jetable) : une fonction SQL qui renvoie des lignes porte son
+    estimation (`ROWS`), et un déclencheur par ligne ne relit jamais « toutes les lignes de la
+    transaction ». (E-096)
+70. Une fiche globale (élève, compte) reçue d'une école se vérifie comme une ligne d'école :
+    l'école doit y avoir un lien (inscription, affectation). (E-096)
 
 ## Journal
 
@@ -782,3 +791,16 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Aussi : l'essai Windows prenait le dossier de `pg_dump` (un aiguillage de Debian) pour celui
   de PostgreSQL ; le disque plein après la construction pour Windows (dossier `target` à vider).
 - Parade : règle 67.
+
+### E-096 · 2026-12-24 · Performances et sécurité (phase 8, F3)
+- Symptômes : seuil d'absences à 2,5 s, impayés à 3,4 s, clôture du trimestre à 47 s pour
+  3 000 élèves ; un premier correctif sans effet ; une école pouvait réécrire l'élève d'une autre.
+- Causes : estimation de 1 000 lignes pour la chaîne d'inscriptions ; un calcul complet par élève ;
+  le numérotage du journal relisait à chaque ligne les lignes de la transaction par l'index
+  `seq IS NULL` (coût en carré) — le premier correctif (chercher par la clé en gardant
+  `seq IS NULL`) laissait PostgreSQL choisir le même index ; le binaire de test n'embarquait pas la
+  nouvelle migration (pas de `rerun-if-changed`) ; `None => true` pour les tables sans `ecole_id`.
+- Aussi : test qui envoyait deux commandes dans une requête préparée, `nom_recherche` oublié,
+  `% n == 0` refusé par clippy (`is_multiple_of`),
+  disque plein (dossier `target` à vider).
+- Parades : règles 68 à 70.

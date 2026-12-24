@@ -592,3 +592,108 @@ async fn trancher_les_conflits_au_cloud(pool: PgPool) {
     );
     cloud.fermer().await;
 }
+
+/// F3 (relecture de sécurité) : une école ne réécrit pas au cloud une ligne globale qui n'est
+/// pas à elle — le compte d'un parent créé au cloud (son mot de passe), un élève qu'elle n'a
+/// jamais inscrit. Ses propres comptes et élèves, si.
+#[sqlx::test(migrations = false)]
+async fn une_ecole_ne_reecrit_pas_les_lignes_globales_des_autres(pool: PgPool) {
+    let m = notes::preparer(&pool).await;
+    let cloud = Cloud::ouvrir(&pool).await;
+    synchroniser(&pool, de(&m), &cloud.pool, 500)
+        .await
+        .expect("synchro");
+
+    // Au cloud seulement : un compte de parent et un élève d'une autre école.
+    let parent = id();
+    let eleve = id();
+    executer(
+        &cloud.pool,
+        &format!(
+            "INSERT INTO utilisateur (id, nom, prenom, identifiant, mot_de_passe_hash)
+             VALUES ('{parent}', 'Condé', 'Hawa', '620999888', 'hash-du-parent')"
+        ),
+    )
+    .await;
+    executer(
+        &cloud.pool,
+        &format!(
+            "INSERT INTO eleve (id, nom, prenom, nom_recherche, sexe) VALUES ('{eleve}', 'Kaba', 'Oumar', 'kaba oumar', 'M')"
+        ),
+    )
+    .await;
+    let mut compte = ligne_de(&cloud.pool, "utilisateur", &format!("id = '{parent}'")).await;
+    compte.version += 1;
+    compte.colonnes["version"] = compte.version.into();
+    compte.colonnes["mot_de_passe_hash"] = "hash-de-l-intrus".into();
+    let mut etranger = ligne_de(&cloud.pool, "eleve", &format!("id = '{eleve}'")).await;
+    etranger.version += 1;
+    etranger.colonnes["version"] = etranger.version.into();
+    etranger.colonnes["nom"] = "Changé".into();
+    // Les siens : le directeur et un élève inscrit chez elle.
+    let mut directeur = ligne_de(
+        &pool,
+        "utilisateur",
+        &format!("id = '{}'", m.ctx.utilisateur_id.0),
+    )
+    .await;
+    directeur.version += 1;
+    directeur.colonnes["version"] = directeur.version.into();
+    directeur.colonnes["prenom"] = "Mamadou Saliou".into();
+    let mut sien = ligne_de(
+        &pool,
+        "eleve",
+        &format!(
+            "id = (SELECT eleve_id FROM inscription WHERE id = '{}')",
+            m.eleves[0].0
+        ),
+    )
+    .await;
+    sien.version += 1;
+    sien.colonnes["version"] = sien.version.into();
+    sien.colonnes["prenom"] = "Aïssatou Binta".into();
+
+    let jusqu_a = synchro::dernier_recu(&cloud.pool, de(&m))
+        .await
+        .expect("état");
+    let paquet = Paquet {
+        emetteur: de(&m).id(),
+        sens: Sens::Montant,
+        depuis: jusqu_a,
+        jusqu_a: jusqu_a + 4,
+        lignes: vec![compte, etranger, directeur, sien],
+    };
+    let r = appliquer(&cloud.pool, de(&m), &paquet)
+        .await
+        .expect("paquet");
+    assert_eq!(r.remplacees, 2, "{r:?}");
+    assert_eq!(
+        r.refus.iter().map(|x| x.motif.as_str()).collect::<Vec<_>>(),
+        ["sens", "sens"],
+        "{r:?}"
+    );
+    let hash: String =
+        sqlx::query_scalar("SELECT mot_de_passe_hash FROM utilisateur WHERE id = $1")
+            .bind(parent)
+            .fetch_one(&cloud.pool)
+            .await
+            .expect("compte");
+    assert_eq!(hash, "hash-du-parent");
+    assert_eq!(
+        compter(
+            &cloud.pool,
+            "SELECT count(*) FROM eleve WHERE nom = 'Changé'"
+        )
+        .await,
+        0
+    );
+    assert_eq!(
+        compter(
+            &cloud.pool,
+            "SELECT count(*) FROM utilisateur WHERE prenom = 'Mamadou Saliou'"
+        )
+        .await,
+        1
+    );
+    cloud.fermer().await;
+}
