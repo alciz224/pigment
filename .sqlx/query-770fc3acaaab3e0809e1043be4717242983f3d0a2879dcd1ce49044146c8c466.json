@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (\n              NOT EXISTS (SELECT 1 FROM utilisateur WHERE id = $1)\n           OR EXISTS (SELECT 1 FROM affectation WHERE utilisateur_id = $1 AND ecole_id = $2)\n           OR EXISTS (SELECT 1 FROM confirmation_rattachement\n                       WHERE utilisateur_id = $1 AND ecole_id = $2 AND resultat = 'confirme'\n                         AND deleted_at IS NULL)\n           OR EXISTS (SELECT 1 FROM origine_fiche\n                       WHERE table_nom = 'utilisateur' AND ligne_id = $1 AND ecole_id = $2\n                         AND deleted_at IS NULL)\n           ) AS \"connu!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "connu!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "770fc3acaaab3e0809e1043be4717242983f3d0a2879dcd1ce49044146c8c466"
+}

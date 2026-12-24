@@ -169,6 +169,7 @@ pub async fn reinscrire(
     precedentes: &[InscriptionId],
 ) -> Result<BilanReinscription, Erreur> {
     let mut tx = pool.begin().await?;
+    crate::base::operation_de_masse(&mut tx).await?;
     droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
     tx.commit().await?;
     let toutes = lignes(pool, ctx, annee).await?;

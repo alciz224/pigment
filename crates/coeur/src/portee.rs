@@ -64,6 +64,7 @@ pub const TABLES: &[Table] = &[
     t("jeton_liaison", Locale, CloudSeulement),
     t("cle_privee_plateforme", Locale, CloudSeulement),
     t("code_verification", Locale, CloudSeulement),
+    t("origine_fiche", Locale, CloudSeulement),
     t("code_liaison", Locale, CloudSeulement),
     t("session_portail", Locale, CloudSeulement),
     t("tentative_connexion", Locale, CloudSeulement),

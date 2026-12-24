@@ -1208,3 +1208,37 @@ jour, M9c la génération automatique.
    sont recalculés par chaque service), portail (sans lien, même réponse qu'une inscription
    inconnue, D79 ; demandes et messages filtrés par leur auteur ou destinataire), synchronisation
    (liaison exigée, école de la liaison et non du paquet). Rien d'autre trouvé.
+
+## D-055 · 2026-12-24 · PROPOSÉE — relance de F3 avec d'autres tailles et d'autres attaques
+1. **Autres tailles** : petite école (240 élèves, 12 classes) et très grande école (5 400 élèves,
+   90 classes), en plus des 3 000 de D-054. La petite est loin de tous les seuils (clôture 0,4 s).
+   La très grande a montré deux lenteurs qui croissaient plus vite que le nombre d'élèves.
+2. **Lenteurs corrigées** :
+   - **plans gardés** : un déclencheur PL/pgSQL, et le contrôle de clé étrangère de PostgreSQL,
+     gardent leur plan pour la session ; fait quand la table des bulletins était vide, ce plan la
+     parcourait pour chacune des 43 000 lignes de bulletin. Chaque déclencheur qui lit une table
+     refait son plan à chaque appel (migration `20270109090100`, vérifié par le test de schéma) ;
+     les opérations de masse (clôture de période et d'année, rattrapage des frais, réinscription)
+     aussi, pour leur transaction (`base::operation_de_masse`). L'import, une classe à la fois,
+     n'en a pas besoin (il ralentissait). Clôture à 5 400 élèves : **19,3 s → 10,6 s**,
+     désormais proportionnelle au nombre d'élèves ;
+   - **index des frais d'un élève** (frais annulés compris, que l'index partiel des frais actifs
+     ne couvre pas) : impayés à 5 400 élèves **1,3 s → 0,7 s**.
+3. **Faille corrigée (synchronisation)** : le contrôle de D-054 (point 4) croyait le lien envoyé
+   par l'école. Une école pouvait glisser dans son paquet une **affectation fabriquée** (vers le
+   compte d'un parent) ou une **inscription fabriquée** (de l'élève d'une autre école), puis
+   réécrire la fiche. Désormais :
+   - le cloud note quelle école fait naître chaque fiche d'élève et de compte (`origine_fiche`,
+     table locale du cloud) ; c'est un fait que l'école ne peut pas fabriquer ;
+   - une affectation (créée, ou passée à un autre compte) n'est acceptée que vers un compte
+     **connu** de l'école : né chez elle, déjà affecté chez elle, ou rattaché chez elle comme
+     parent (confirmé) ;
+   - un élève n'est réécrit que s'il est inscrit chez elle **et** lui est connu : né chez elle,
+     inscrit dans aucune autre école, ou arrivé chez elle par un exeat ou une admission dont
+     l'origine est bien une inscription de cet élève ;
+   - une fiche reçue sans changement (élève repris par transfert) est ignorée avant ce contrôle.
+   L'inscription fabriquée elle-même est reçue, mais elle ne donne aucun droit sur la fiche.
+4. **[HYPOTHÈSE] à valider** : une école où un parent est rattaché (confirmé) peut l'affecter
+   (le service le permet : un parent qui devient secrétaire), puis gérer ce compte. C'est
+   gardé, pour ne pas être trop strict ; l'autre choix serait de laisser au seul cloud le mot de
+   passe d'un compte de portail.

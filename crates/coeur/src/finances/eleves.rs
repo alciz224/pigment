@@ -259,6 +259,7 @@ pub async fn rattraper_frais(
 ) -> Result<u64, Erreur> {
     rejouer!(async {
         let mut tx = pool.begin().await?;
+        crate::base::operation_de_masse(&mut tx).await?;
         droits::de(&mut tx, ctx).await?.exiger("frais.gerer")?;
         annee_ouverte(&mut tx, ctx, annee.0).await?;
         let inscriptions = sqlx::query_scalar!(

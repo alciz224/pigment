@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (\n              EXISTS (SELECT 1 FROM origine_fiche\n                       WHERE table_nom = 'eleve' AND ligne_id = $1 AND ecole_id = $2\n                         AND deleted_at IS NULL)\n           OR NOT EXISTS (SELECT 1 FROM inscription WHERE eleve_id = $1 AND ecole_id <> $2)\n           OR EXISTS (SELECT 1 FROM transfert t JOIN inscription i ON i.id = t.inscription_id\n                       WHERE i.eleve_id = $1\n                         AND (t.id = ANY($3)\n                              OR t.id IN (SELECT transfert_id FROM transfert_recu\n                                           WHERE ecole_id = $2 AND deleted_at IS NULL)))\n           OR EXISTS (SELECT 1 FROM inscription i\n                       WHERE i.eleve_id = $1 AND i.ecole_id <> $2\n                         AND (i.id = ANY($4)\n                              OR i.id IN (SELECT inscription_origine_id FROM admission_recue\n                                           WHERE ecole_id = $2 AND deleted_at IS NULL)))\n           ) AS \"connu!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "connu!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "f757269670555a312a021b492a4622d0590cbbee9aa30c7ee1a920eb66f8c0e8"
+}

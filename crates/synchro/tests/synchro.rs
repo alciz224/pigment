@@ -15,7 +15,7 @@ use uuid::Uuid;
 use commun::notes::{self, Monde};
 use commun::{compter, executer, id};
 
-use bases::{Cloud, identiques};
+use bases::{Base, Cloud, identiques};
 
 fn de(m: &Monde) -> Partenaire {
     Partenaire::Ecole(m.ctx.ecole_id)
@@ -695,5 +695,133 @@ async fn une_ecole_ne_reecrit_pas_les_lignes_globales_des_autres(pool: PgPool) {
         .await,
         1
     );
+    cloud.fermer().await;
+}
+
+/// Relance de F3 (autres cas) : une école ne s'attribue pas une fiche globale en glissant dans
+/// son paquet une affectation (le compte d'un parent) ou une inscription (l'élève d'une autre
+/// école) fabriquées pour l'occasion.
+#[sqlx::test(migrations = false)]
+async fn une_ecole_ne_s_attribue_pas_une_fiche_par_une_ligne_fabriquee(pool: PgPool) {
+    let m = notes::preparer(&pool).await;
+    let cloud = Cloud::ouvrir(&pool).await;
+    synchroniser(&pool, de(&m), &cloud.pool, 500)
+        .await
+        .expect("synchro");
+    // Une école voisine, montée au cloud : ses élèves y sont inscrits.
+    let voisine = Base::vide(&pool).await;
+    let m2 = notes::preparer(&voisine.pool).await;
+    synchroniser(&voisine.pool, de(&m2), &cloud.pool, 500)
+        .await
+        .expect("synchro de la voisine");
+    let eleve: Uuid = sqlx::query_scalar("SELECT eleve_id FROM inscription WHERE id = $1")
+        .bind(m2.eleves[0].0)
+        .fetch_one(&voisine.pool)
+        .await
+        .expect("élève de la voisine");
+    let parent = id();
+    executer(
+        &cloud.pool,
+        &format!(
+            "INSERT INTO utilisateur (id, nom, prenom, identifiant, mot_de_passe_hash)
+             VALUES ('{parent}', 'Condé', 'Hawa', '620999888', 'hash-du-parent')"
+        ),
+    )
+    .await;
+    let fabriquee = |mut l: Ligne, cle: &str, cible: Uuid| {
+        l.id = id();
+        l.version = 1;
+        l.colonnes["id"] = l.id.to_string().into();
+        l.colonnes["version"] = 1.into();
+        l.colonnes[cle] = cible.to_string().into();
+        l
+    };
+    let affectation = fabriquee(
+        ligne_de(
+            &pool,
+            "affectation",
+            &format!("utilisateur_id = '{}'", m.ctx.utilisateur_id.0),
+        )
+        .await,
+        "utilisateur_id",
+        parent,
+    );
+    // Ou l'affectation du directeur, passée au compte du parent.
+    let mut detournee = ligne_de(
+        &pool,
+        "affectation",
+        &format!("utilisateur_id = '{}'", m.ctx.utilisateur_id.0),
+    )
+    .await;
+    detournee.version += 1;
+    detournee.colonnes["version"] = detournee.version.into();
+    detournee.colonnes["utilisateur_id"] = parent.to_string().into();
+    let inscription = fabriquee(
+        ligne_de(&pool, "inscription", &format!("id = '{}'", m.eleves[0].0)).await,
+        "eleve_id",
+        eleve,
+    );
+    let mut compte = ligne_de(&cloud.pool, "utilisateur", &format!("id = '{parent}'")).await;
+    compte.version += 1;
+    compte.colonnes["version"] = compte.version.into();
+    compte.colonnes["mot_de_passe_hash"] = "hash-de-l-intrus".into();
+    let mut etranger = ligne_de(&cloud.pool, "eleve", &format!("id = '{eleve}'")).await;
+    etranger.version += 1;
+    etranger.colonnes["version"] = etranger.version.into();
+    etranger.colonnes["nom"] = "Changé".into();
+
+    let jusqu_a = synchro::dernier_recu(&cloud.pool, de(&m))
+        .await
+        .expect("état");
+    let paquet = Paquet {
+        emetteur: de(&m).id(),
+        sens: Sens::Montant,
+        depuis: jusqu_a,
+        jusqu_a: jusqu_a + 5,
+        lignes: vec![affectation, detournee, inscription, compte, etranger],
+    };
+    let r = appliquer(&cloud.pool, de(&m), &paquet)
+        .await
+        .expect("paquet");
+    assert_eq!(r.creees, 1, "{r:?}"); // l'inscription, sans effet sur la fiche
+    assert_eq!(
+        r.refus
+            .iter()
+            .map(|x| (x.table.as_str(), x.motif.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            ("affectation", "sens"),
+            ("affectation", "sens"),
+            ("utilisateur", "sens"),
+            ("eleve", "sens")
+        ],
+        "{r:?}"
+    );
+    let hash: String =
+        sqlx::query_scalar("SELECT mot_de_passe_hash FROM utilisateur WHERE id = $1")
+            .bind(parent)
+            .fetch_one(&cloud.pool)
+            .await
+            .expect("compte");
+    assert_eq!(hash, "hash-du-parent", "{r:?}");
+    assert_eq!(
+        compter(
+            &cloud.pool,
+            "SELECT count(*) FROM eleve WHERE nom = 'Changé'"
+        )
+        .await,
+        0,
+        "{r:?}"
+    );
+    // L'affectation du directeur est restée la sienne.
+    assert_eq!(
+        compter(
+            &cloud.pool,
+            &format!("SELECT count(*) FROM affectation WHERE utilisateur_id = '{parent}'")
+        )
+        .await,
+        0
+    );
+    voisine.fermer().await;
     cloud.fermer().await;
 }

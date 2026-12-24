@@ -348,6 +348,7 @@ pub async fn cloturer_annee(
 ) -> Result<i64, Erreur> {
     rejouer!(async {
         let mut tx = pool.begin().await?;
+        crate::base::operation_de_masse(&mut tx).await?;
         droits::de(&mut tx, ctx).await?.exiger("annee.gerer")?;
         let statut = statut_verrouille(&mut tx, ctx, annee, version).await?;
         peut_passer(statut, StatutAnnee::Cloturee)?;

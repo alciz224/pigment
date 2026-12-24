@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT EXISTS (SELECT 1 FROM inscription\n                               WHERE eleve_id = $1 AND ecole_id = $2) AS \"a!\"",
+  "query": "SELECT EXISTS (SELECT 1 FROM inscription\n                                   WHERE eleve_id = $1 AND ecole_id = $2) AS \"a!\"",
   "describe": {
     "columns": [
       {
@@ -20,5 +20,5 @@
       null
     ]
   },
-  "hash": "7ef76295a1dc2380aabf778204493f67d6949697eeaec383622c69469787b8fc"
+  "hash": "51e2160d811d5fbfc2c9ba946cb261747b966b96b284695945677f7c2a0e1595"
 }

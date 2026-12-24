@@ -132,6 +132,11 @@ impl Regle<'_> {
 struct Annonces {
     eleves: BTreeSet<Uuid>,
     comptes: BTreeSet<Uuid>,
+    /// Les exeats reçus chez elle dans ce paquet (`transfert_recu.transfert_id`) et les
+    /// inscriptions d'origine des admissions reçues (`admission_recue.inscription_origine_id`) :
+    /// ce par quoi un élève d'une autre école est légitimement arrivé chez elle.
+    transferts: Vec<Uuid>,
+    origines: Vec<Uuid>,
 }
 
 impl Annonces {
@@ -149,6 +154,8 @@ impl Annonces {
             match l.table.as_str() {
                 "inscription" if chez_elle => a.eleves.extend(cle("eleve_id")),
                 "affectation" if chez_elle => a.comptes.extend(cle("utilisateur_id")),
+                "transfert_recu" if chez_elle => a.transferts.extend(cle("transfert_id")),
+                "admission_recue" if chez_elle => a.origines.extend(cle("inscription_origine_id")),
                 _ => {}
             }
         }
@@ -160,6 +167,10 @@ impl Annonces {
 /// compte — n'est réécrite par une école que si elle est à elle : l'élève y a une inscription,
 /// le compte une affectation (ici ou dans le même paquet). Sinon une école pourrait renommer
 /// l'élève d'une autre, ou changer le mot de passe du compte d'un parent créé au cloud.
+///
+/// Relance de F3 (D-055) : l'inscription ou l'affectation ne suffit pas, car l'école peut la
+/// fabriquer et la glisser dans son paquet. L'élève doit aussi lui être connu
+/// (`eleve_connu`) ; une affectation ne se crée que vers un compte connu (`compte_connu`).
 async fn a_l_ecole(
     tx: &mut PgConnection,
     regle: Regle<'_>,
@@ -174,32 +185,97 @@ async fn a_l_ecole(
         "utilisateur" => a.comptes.contains(&id),
         _ => false,
     };
-    if regle.annonces.is_some_and(annonce) {
-        return Ok(true);
-    }
+    let annoncee = regle.annonces.is_some_and(annonce);
     Ok(match table {
         "eleve" => {
-            sqlx::query_scalar!(
-                r#"SELECT EXISTS (SELECT 1 FROM inscription
-                               WHERE eleve_id = $1 AND ecole_id = $2) AS "a!""#,
-                id,
-                ecole.0
-            )
-            .fetch_one(&mut *tx)
-            .await?
+            let inscrit = annoncee
+                || sqlx::query_scalar!(
+                    r#"SELECT EXISTS (SELECT 1 FROM inscription
+                                   WHERE eleve_id = $1 AND ecole_id = $2) AS "a!""#,
+                    id,
+                    ecole.0
+                )
+                .fetch_one(&mut *tx)
+                .await?;
+            inscrit && eleve_connu(tx, regle, ecole, id).await?
         }
         "utilisateur" => {
-            sqlx::query_scalar!(
+            let affecte = sqlx::query_scalar!(
                 r#"SELECT EXISTS (SELECT 1 FROM affectation
                                WHERE utilisateur_id = $1 AND ecole_id = $2) AS "a!""#,
                 id,
                 ecole.0
             )
             .fetch_one(&mut *tx)
-            .await?
+            .await?;
+            affecte || (annoncee && compte_connu(tx, ecole, id).await?)
         }
         _ => true,
     })
+}
+
+/// Un élève que cette école connaît : elle a fait naître sa fiche, ou il n'est inscrit
+/// dans aucune autre école, ou il lui est arrivé par un exeat ou une admission (déjà reçus
+/// ou dans ce paquet) dont l'origine est bien une inscription de cet élève.
+async fn eleve_connu(
+    tx: &mut PgConnection,
+    regle: Regle<'_>,
+    ecole: EcoleId,
+    eleve: Uuid,
+) -> Result<bool, coeur::Erreur> {
+    let (transferts, origines) = regle.annonces.map_or((&[][..], &[][..]), |a| {
+        (a.transferts.as_slice(), a.origines.as_slice())
+    });
+    Ok(sqlx::query_scalar!(
+        r#"SELECT (
+              EXISTS (SELECT 1 FROM origine_fiche
+                       WHERE table_nom = 'eleve' AND ligne_id = $1 AND ecole_id = $2
+                         AND deleted_at IS NULL)
+           OR NOT EXISTS (SELECT 1 FROM inscription WHERE eleve_id = $1 AND ecole_id <> $2)
+           OR EXISTS (SELECT 1 FROM transfert t JOIN inscription i ON i.id = t.inscription_id
+                       WHERE i.eleve_id = $1
+                         AND (t.id = ANY($3)
+                              OR t.id IN (SELECT transfert_id FROM transfert_recu
+                                           WHERE ecole_id = $2 AND deleted_at IS NULL)))
+           OR EXISTS (SELECT 1 FROM inscription i
+                       WHERE i.eleve_id = $1 AND i.ecole_id <> $2
+                         AND (i.id = ANY($4)
+                              OR i.id IN (SELECT inscription_origine_id FROM admission_recue
+                                           WHERE ecole_id = $2 AND deleted_at IS NULL)))
+           ) AS "connu!""#,
+        eleve,
+        ecole.0,
+        transferts,
+        origines
+    )
+    .fetch_one(&mut *tx)
+    .await?)
+}
+
+/// Un compte que cette école connaît, vers qui elle peut créer une affectation : il y est
+/// déjà affecté, il y est rattaché comme parent (confirmé), elle a fait naître sa fiche,
+/// ou il n'existe pas ici.
+async fn compte_connu(
+    tx: &mut PgConnection,
+    ecole: EcoleId,
+    compte: Uuid,
+) -> Result<bool, coeur::Erreur> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT (
+              NOT EXISTS (SELECT 1 FROM utilisateur WHERE id = $1)
+           OR EXISTS (SELECT 1 FROM affectation WHERE utilisateur_id = $1 AND ecole_id = $2)
+           OR EXISTS (SELECT 1 FROM confirmation_rattachement
+                       WHERE utilisateur_id = $1 AND ecole_id = $2 AND resultat = 'confirme'
+                         AND deleted_at IS NULL)
+           OR EXISTS (SELECT 1 FROM origine_fiche
+                       WHERE table_nom = 'utilisateur' AND ligne_id = $1 AND ecole_id = $2
+                         AND deleted_at IS NULL)
+           ) AS "connu!""#,
+        compte,
+        ecole.0
+    )
+    .fetch_one(&mut *tx)
+    .await?)
 }
 
 /// Recopie, dans une base vierge, les lignes d'une école rendues par le cloud (Y2,
@@ -530,15 +606,28 @@ async fn recopier(
     .bind(l.id)
     .fetch_optional(&mut *tx)
     .await?;
-    if existante.is_some()
-        && matches!(table.as_str(), "eleve" | "utilisateur")
-        && !a_l_ecole(tx, regle, table, l.id).await?
+    // D-055 : une affectation ne se crée (ou ne change de compte) que vers un compte que
+    // l'école connaît.
+    if let Partenaire::Ecole(ecole) = regle.partenaire
+        && table == "affectation"
     {
-        return Ok(refus(
-            "sens",
-            "refusee",
-            "Cette fiche est connue d'autres écoles : seule une école où elle est inscrite (ou affectée) la modifie.",
-        ));
+        let compte = |o: &serde_json::Value| {
+            o.get("utilisateur_id")
+                .and_then(|v| v.as_str())
+                .and_then(|v| v.parse::<Uuid>().ok())
+        };
+        let recu = compte(&l.colonnes);
+        let avant = existante.as_ref().and_then(|(_, o)| compte(o));
+        if let Some(u) = recu
+            && avant != Some(u)
+            && !compte_connu(tx, ecole, u).await?
+        {
+            return Ok(refus(
+                "sens",
+                "refusee",
+                "Ce compte n'est pas connu de cette école : elle ne peut pas l'affecter.",
+            ));
+        }
     }
     // Même contenu : mêmes valeurs sur les colonnes connues des deux côtés, dates de tenue
     // mises à part (deux chargements d'un même référentiel ne sont pas deux versions).
@@ -560,6 +649,17 @@ async fn recopier(
     );
     if issue == Issue::Ignorer {
         return Ok(Sort::Ignoree);
+    }
+    // Après le « même contenu » : une fiche reprise telle quelle (transfert) ne compte pas.
+    if existante.is_some()
+        && matches!(table.as_str(), "eleve" | "utilisateur")
+        && !a_l_ecole(tx, regle, table, l.id).await?
+    {
+        return Ok(refus(
+            "sens",
+            "refusee",
+            "Cette fiche est connue d'autres écoles : seule une école où elle est inscrite (ou affectée) la modifie.",
+        ));
     }
     if issue == Issue::Refuser {
         return Ok(refus(
@@ -660,6 +760,22 @@ async fn recopier(
         .execute(&mut *tx)
         .await?;
         return Ok(Sort::Tracee);
+    }
+    if issue == Issue::Creer
+        && let Partenaire::Ecole(ecole) = regle.partenaire
+        && matches!(table.as_str(), "eleve" | "utilisateur")
+    {
+        // D-055 : le cloud note qui a fait naître la fiche.
+        sqlx::query!(
+            "INSERT INTO origine_fiche (id, table_nom, ligne_id, ecole_id) VALUES ($1, $2, $3, $4)
+             ON CONFLICT (table_nom, ligne_id) WHERE deleted_at IS NULL DO NOTHING",
+            Uuid::now_v7(),
+            table,
+            l.id,
+            ecole.0
+        )
+        .execute(&mut *tx)
+        .await?;
     }
     Ok(match issue {
         Issue::Creer => Sort::Creee,

@@ -41,3 +41,14 @@ pub async fn ouvrir(url: &str, serveur: Serveur) -> Result<PgPool, crate::Erreur
         .map_err(crate::Erreur::technique)?;
     Ok(pool)
 }
+
+/// D-055 : une opération de masse (clôture, import, rattrapage, fin d'année) refait le plan de
+/// chaque requête, y compris les contrôles de clés étrangères de PostgreSQL. Un plan gardé pour
+/// la transaction, fait quand la table venait d'être vide (le premier bulletin d'une clôture),
+/// la parcourrait entière à chaque ligne suivante.
+pub(crate) async fn operation_de_masse(cx: &mut sqlx::PgConnection) -> Result<(), crate::Erreur> {
+    sqlx::query("SET LOCAL plan_cache_mode = force_custom_plan")
+        .execute(cx)
+        .await?;
+    Ok(())
+}

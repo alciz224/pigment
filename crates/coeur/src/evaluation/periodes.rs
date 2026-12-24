@@ -437,6 +437,7 @@ pub async fn cloturer_periode(
 ) -> Result<BilanCloture, Erreur> {
     rejouer!(async {
         let mut tx = pool.begin().await?;
+        crate::base::operation_de_masse(&mut tx).await?;
         droits::de(&mut tx, ctx)
             .await?
             .exiger("periode.cloturer")?;

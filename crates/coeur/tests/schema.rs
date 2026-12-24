@@ -124,3 +124,34 @@ async fn toutes_les_contraintes_ecole_sont_traduites(pool: PgPool) {
 async fn toutes_les_contraintes_cloud_sont_traduites(pool: PgPool) {
     verifier_traductions(pool, Serveur::Cloud).await;
 }
+
+/// D-055 : un déclencheur qui lit une table refait son plan à chaque appel ; un plan gardé pour
+/// la session, fait quand la table était vide, la parcourt entière à chaque ligne.
+async fn verifier_plans_des_declencheurs(pool: PgPool, serveur: Serveur) {
+    commun::migrer(&pool, serveur).await;
+    let oubliees: Vec<String> = sqlx::query_scalar(
+        r"SELECT p.proname::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+           WHERE n.nspname = 'public' AND p.prorettype = 'trigger'::regtype
+             AND p.prolang = (SELECT oid FROM pg_language WHERE lanname = 'plpgsql')
+             AND p.prosrc ~* '\mFROM\M'
+             AND NOT coalesce('plan_cache_mode=force_custom_plan' = ANY (p.proconfig), false)
+           ORDER BY 1",
+    )
+    .fetch_all(&pool)
+    .await
+    .expect("fonctions");
+    assert!(
+        oubliees.is_empty(),
+        "{serveur:?} : déclencheurs sans plan_cache_mode = force_custom_plan : {oubliees:?}"
+    );
+}
+
+#[sqlx::test(migrations = false)]
+async fn les_declencheurs_de_l_ecole_refont_leur_plan(pool: PgPool) {
+    verifier_plans_des_declencheurs(pool, Serveur::Ecole).await;
+}
+
+#[sqlx::test(migrations = false)]
+async fn les_declencheurs_du_cloud_refont_leur_plan(pool: PgPool) {
+    verifier_plans_des_declencheurs(pool, Serveur::Cloud).await;
+}

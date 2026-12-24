@@ -128,6 +128,16 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     transaction ». (E-096)
 70. Une fiche globale (élève, compte) reçue d'une école se vérifie comme une ligne d'école :
     l'école doit y avoir un lien (inscription, affectation). (E-096)
+71. Un lien qu'une école envoie (inscription, affectation) ne prouve rien : elle peut le
+    fabriquer. Une vérification de sécurité s'appuie sur un fait noté par le cloud lui-même
+    (`origine_fiche`, rattachement confirmé, exeat), et s'essaie avec des lots coupés court
+    (`synchroniser(…, 7)`) : un parent et son enfant peuvent arriver dans deux lots. (E-097)
+72. Un déclencheur qui lit une table, et une opération de masse dans une seule transaction,
+    refont leurs plans (`plan_cache_mode = force_custom_plan` ; `base::operation_de_masse`) :
+    un plan gardé, fait quand la table était vide, la parcourt à chaque ligne. Le test de schéma
+    le vérifie pour les déclencheurs. Une requête filtrée sans le prédicat d'un index partiel
+    ne s'en sert pas : regarder les parcours par table (`pg_stat_user_tables`) après une
+    mesure à une autre taille. (E-098)
 
 ## Journal
 
@@ -804,3 +814,31 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   `% n == 0` refusé par clippy (`is_multiple_of`),
   disque plein (dossier `target` à vider).
 - Parades : règles 68 à 70.
+
+### E-097 · 2026-12-24 · Sécurité · lien fabriqué (relance de F3)
+- Symptôme : une école réécrivait encore le mot de passe d'un parent et le nom de l'élève d'une
+  autre école, en glissant dans son paquet une affectation ou une inscription fabriquées ; le
+  premier correctif refusait ensuite l'affectation légitime du directeur quand les lots étaient
+  coupés court (son compte et son affectation dans deux lots).
+- Causes : le contrôle de F3 croyait le lien envoyé par l'école ; « compte nouveau » se jugeait
+  sur le seul paquet en cours. Aussi : la nouvelle table locale était journalisée (vu par le test
+  `aucune_table_locale_n_est_journalisee`, règle E-057) et sa contrainte sans traduction (vu par
+  le test de schéma).
+- Correction : au cloud, `origine_fiche` note l'école qui fait naître une fiche ; une affectation
+  ne se crée que vers un compte connu de l'école, un élève ne se réécrit que s'il lui est connu
+  (né chez elle, inscrit nulle part ailleurs, ou arrivé par exeat ou admission).
+- Parade : règle 71.
+
+### E-098 · 2026-12-24 · Performances · plans gardés et index partiel (relance de F3)
+- Symptôme : à 5 400 élèves, la clôture prenait 19,3 s (6,8 s à 3 000) et les impayés 1,3 s ;
+  86 000 parcours de la table des bulletins.
+- Causes : le déclencheur de `bulletin_ligne` et le contrôle de clé étrangère de PostgreSQL
+  gardaient pour toute la transaction un plan fait quand la table des bulletins était vide ; le
+  compte d'un élève lit ses frais annulés compris, que l'index partiel des frais actifs ne couvre
+  pas. Aussi : refaire les plans dans l'import (une classe à la fois) le ralentissait (67 s →
+  87 s) : retiré.
+- Correction : migrations `20270109090100_plans_des_declencheurs.sql` et
+  `20270109090200_index_compte_eleve.sql`, `base::operation_de_masse` dans la clôture de
+  période et d'année, le rattrapage des frais et la réinscription : clôture 19,3 s → 10,6 s,
+  impayés 1,3 s → 0,7 s.
+- Parade : règle 72.

@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à 8 F3) — 428 tests et les essais d'exploitation (Linux, Windows), tous réussis le 2026-12-24
+## Tests en place (phases 4 à 8 F3, relance D-055) — 431 tests et les essais d'exploitation (Linux, Windows), tous réussis le 2026-12-24
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -536,3 +536,26 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   autres lectures 4 à 38 ms. Tests de sécurité relancés (`synchro`, `transferts`, `portail`,
   `portail_http`, `bureau`, `appareils`, `cloud` : 51 tests) tous réussis ; les deux
   contre-épreuves refaites échouent comme attendu, fichiers restaurés (`cmp`).
+
+### Relance de F3 avec d'autres tailles et d'autres attaques (2026-12-24, D-055)
+- Mesures (`PIGMENT_CLASSES`, `PIGMENT_ELEVES`, école reconstruite) :
+
+  | Opération | 240 élèves | 5 400 avant | 5 400 après | Seuil |
+  |---|---|---|---|---|
+  | clôturer le trimestre | 0,4 s | 19,3 s | 10,6 s | 20 s |
+  | impayés de l'école | 52 ms | 1,27 s | 0,71 s | 1,5 s |
+  | élèves au-dessus du seuil d'absences | 31 ms | 375 ms | 297 ms | 3 s |
+  | journal entier (219 000 entrées à 5 400) | 91 ms | 2,0 s | 2,2 s | 15 s |
+  | autres lectures d'écran | 5 à 19 ms | 4 à 82 ms | 4 à 72 ms | 0,3 à 1,5 s |
+- `synchro.rs` : `une_ecole_ne_s_attribue_pas_une_fiche_par_une_ligne_fabriquee` (une école
+  voisine montée au cloud ; affectation fabriquée vers le compte d'un parent, affectation du
+  directeur détournée vers lui, inscription fabriquée de l'élève de la voisine : les deux
+  affectations, le compte et l'élève refusés, motif « sens » ; mot de passe et nom inchangés).
+- `schema.rs` : `les_declencheurs_de_l_ecole_refont_leur_plan`, `les_declencheurs_du_cloud_refont_leur_plan`.
+- Contre-épreuves : contrôle « élève connu » retiré → le nouveau test échoue (l'élève réécrit) ;
+  contrôle « compte connu » retiré → il échoue (deux affectations créées) ; origine non notée →
+  `une_semaine_hors_ligne_arrive_entiere` (lots de 7) échoue (affectation du directeur refusée).
+  Les trois fichiers restaurés (`cmp`).
+- À 3 000 élèves après les correctifs : clôture 6,2 s (6,8 s avant), impayés 0,37 s (0,60 s),
+  seuil d'absences 0,15 s, journal entier 1,1 s.
+- Suite complète : 431 tests réussis, essais d'exploitation Linux et Windows réussis.

@@ -1015,6 +1015,12 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "Un élève admis passe dans un niveau : l'indiquer.",
     ),
     exact(
+        "origine_fiche_unique",
+        Integrite,
+        "ORIGINE_FICHE_EN_DOUBLE",
+        "Origine de fiche notée deux fois.",
+    ),
+    exact(
         "etat_synchro_partenaire_unique",
         Integrite,
         "ETAT_SYNCHRO_EN_DOUBLE",

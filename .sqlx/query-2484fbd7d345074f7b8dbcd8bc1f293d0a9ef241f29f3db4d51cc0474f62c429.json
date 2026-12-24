@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO origine_fiche (id, table_nom, ligne_id, ecole_id) VALUES ($1, $2, $3, $4)\n             ON CONFLICT (table_nom, ligne_id) WHERE deleted_at IS NULL DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2484fbd7d345074f7b8dbcd8bc1f293d0a9ef241f29f3db4d51cc0474f62c429"
+}

@@ -703,6 +703,11 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
   message, résolution (`conflit_sync_resolution_coherente` : pas d'auteur sans date). Index
   partiel des attentes par partenaire et motif.
 - Les deux tables existent dans chaque base et ne circulent jamais.
+- `origine_fiche` (cloud seulement, locale, hors journal ; D-055) : `table_nom` (`eleve`,
+  `utilisateur`), `ligne_id`, `ecole_id` (sans clé : le directeur arrive avant son école) ;
+  noté à la réception quand une école fait naître la fiche, une seule fois
+  (`origine_fiche_unique`). Sert à juger si une fiche globale est connue de l'école.
+- Index `frais_du_eleve_annee` (élève, année, hors supprimés ; D-055) : le compte d'un élève.
 
 ### Mise en œuvre de Y3 (D-026)
 - École seulement, locales, hors journal : `cle_appareil` (empreinte de la clé, une par
