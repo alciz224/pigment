@@ -1140,8 +1140,12 @@ jour, M9c la génération automatique.
    - L'installateur ouvre le pare-feu sur le **réseau privé** seulement (le Wi-Fi de l'école doit
      être déclaré « privé » dans Windows) et coupe la mise en veille sur secteur
      **[HYPOTHÈSE]** (un PC en veille laisse les téléphones sans serveur).
-   - Les scripts Linux (`scripts/installer.sh`…) restent pour le cloud et pour une école qui
-     aurait un PC Linux.
+   - **Les deux systèmes sont maintenus** (porteur du projet, 2026-12-24 : « Faut maintenir les
+     deux ») : le serveur de l'école s'installe sous Windows (`scripts/windows/`) **ou** sous
+     Linux (`scripts/installer.sh ecole`, Ubuntu 24.04 ou Debian 12) ; le cloud sous Linux.
+     Tout changement d'exploitation (configuration, sauvegarde, restauration, démarrage) se fait
+     des deux côtés, et les deux essais (`essai-exploitation.sh`, `essai-windows.sh`) sont dans
+     `test.sh`.
 2. **Installation** : à l'école, `scripts/windows/installer.ps1` (PowerShell administrateur) ;
    au cloud, `scripts/installer.sh cloud <binaire>`. Relançables sans rien écraser : rôle
    `pigment` au mot de passe tiré au hasard et son droit de mode réplique, base, configuration

@@ -15,6 +15,15 @@ if ! dpkg -s postgresql-16 >/dev/null 2>&1; then
   DEBIAN_FRONTEND=noninteractive apt-get install -y postgresql-16 postgresql-contrib-16
 fi
 
+# PowerShell 7, pour l'essai des scripts Windows (D-053 : les deux systèmes sont maintenus).
+if ! command -v pwsh >/dev/null 2>&1; then
+  deb=$(mktemp --suffix=.deb)
+  if curl -sSLf -o "$deb" https://github.com/PowerShell/PowerShell/releases/download/v7.4.6/powershell_7.4.6-1.deb_amd64.deb; then
+    dpkg -i "$deb" >/dev/null 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get install -f -y -q >/dev/null 2>&1 || true
+  fi
+  rm -f "$deb"
+fi
+
 # Compilation des dépendances et des tests, seulement si le verrou Cargo ou la chaîne a changé.
 hashes=target/.session-start.sha256
 if ! sha256sum --check --status "$hashes" 2>/dev/null; then

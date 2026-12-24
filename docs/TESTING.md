@@ -497,8 +497,8 @@ valables ; d. journal sans le saut des entrées dépassées — toutes échouent
 Pour d, la première version du test passait encore (le paquet dédoublonnait déjà au sein d'un
 lot) : le test compte maintenant les envois d'une ligne modifiée cinquante fois, par petits lots.
 
-**École sous Windows (D-053).** `scripts/windows/essai-windows.sh` (dans `test.sh`, sauté si
-`pwsh` manque) : les scripts PowerShell sous PowerShell 7, installation dans un dossier vide,
+**École sous Windows (D-053).** `scripts/windows/essai-windows.sh` (dans `test.sh` ; il échoue si
+`pwsh` manque, sauf `PIGMENT_SANS_ESSAI_WINDOWS=1`) : les scripts PowerShell sous PowerShell 7, installation dans un dossier vide,
 configuration gardée à la relance, serveur lancé avec `--config` et son journal dans un fichier,
 sauvegarde, rotation, restauration comparée table par table. Les parties propres à Windows
 (tâches planifiées, `icacls`, pare-feu, `powercfg`) ne s'essaient que sur un vrai Windows ; la

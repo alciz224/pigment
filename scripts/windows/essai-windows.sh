@@ -6,7 +6,13 @@
 # Windows (tâches, icacls, pare-feu, powercfg) ne s'essaient que sur un vrai Windows.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-command -v pwsh >/dev/null || { echo "pwsh absent : essai Windows sauté."; exit 0; }
+# Sans PowerShell, l'essai échoue : les deux systèmes sont maintenus (D-053). Pour le sauter
+# exprès sur une machine sans PowerShell : PIGMENT_SANS_ESSAI_WINDOWS=1.
+if ! command -v pwsh >/dev/null; then
+  [ "${PIGMENT_SANS_ESSAI_WINDOWS:-}" = 1 ] && { echo "essai Windows sauté (demandé)."; exit 0; }
+  echo "ÉCHEC : PowerShell (pwsh) absent ; l'installer (.claude/hooks/session-start.sh le fait)."
+  exit 1
+fi
 binaire="${1:-target/debug/serveur-ecole}"
 racine=$(mktemp -d)
 base=pigment_essai_win

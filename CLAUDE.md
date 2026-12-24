@@ -41,6 +41,11 @@ Pas d'abstraction (trait de repository, etc.) sans besoin réel.
 - `/fin-etape` : vérifications, documents, commit, push, compte rendu.
 - `/registre-erreurs` : inscrire chaque erreur corrigée dans `docs/ERREURS.md` ; relire ses « Règles tirées » avant de coder.
 
+## Exploitation : deux systèmes
+Le serveur d'école s'installe sous **Windows** (`scripts/windows/`) et sous **Linux**
+(`scripts/*.sh`) ; le cloud sous Linux (D-053). Tout changement d'exploitation se fait pour les
+deux, avec ses deux essais dans `scripts/test.sh`. Ne jamais retirer l'un des deux.
+
 ## Méthode
 - Travail par phases (voir `docs/PROGRESS.md`) et par tranches de modules.
 - Ne pas inventer de règle métier sans la marquer **[HYPOTHÈSE]**.
