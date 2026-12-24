@@ -528,7 +528,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Points 2, 3 et 4 de « Ce qui reste ouvert dans T0 à T3 » fermés.
 
 ## Fait (phase 8, F2 : exploitation) — compilé et testé le 2026-12-23
-- D-052 validée ; D-053 **à valider**.
+- D-052 validée ; D-053 validée (2026-12-24).
 - École sous **Windows** (réponse du porteur) : `serveur-ecole.exe` construit depuis Linux,
   `scripts/windows/` (installation, tâche planifiée avec relance, sauvegardes, restauration),
   configuration par fichier (`--config`), journal dans un fichier. Cloud sous Linux :
@@ -540,5 +540,5 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Journal sans entrées dépassées (synchronisation, tirage, restauration plus légers).
 
 ## Prochaine tâche
-Après validation de D-053 : F3 (grosse école simulée, mesures et index, relecture de
+F3 (grosse école simulée, mesures et index, relecture de
 sécurité, bilan), puis phase 9.

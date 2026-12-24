@@ -1125,7 +1125,7 @@ jour, M9c la génération automatique.
    partielle (calendriers vivants) ; « pas de classe sans calendrier » passe d'une clé
    étrangère à un déclencheur, même règle et même message.
 
-## D-053 · 2026-12-23 · À VALIDER — phase 8, F2 : exploitation
+## D-053 · 2026-12-23 · VALIDÉE (porteur du projet, 2026-12-24) — phase 8, F2 : exploitation
 1. **Machine du serveur** — révisée après la réponse du porteur (2026-12-23 : « C'est
    windows ») : le serveur de l'école est un **PC sous Windows 10 ou 11** (64 bits), avec
    PostgreSQL 16 (installateur officiel). Le cloud reste sous Linux.
