@@ -1310,7 +1310,7 @@ cards, et autres sont pensées ». Réponse : oui désormais, dans `docs/ECRANS.
 4. Une date se montre `12/10/2026`, comme dans les phrases du moteur (§ 4 corrigé).
 5. **Après P9c, la phase 9 est terminée** : l'application peut être branchée sur ce document.
 
-## D-059 · 2026-12-24 · PROPOSÉE — l'application du bureau : Tauri 2 et Svelte 5
+## D-059 · 2026-12-24 · VALIDÉE (le porteur du projet, design compris) — l'application du bureau : Tauri 2 et Svelte 5
 Les neuf phases faites, l'application du bureau commence (phase 10). D-035 laissait le bureau à
 trancher (Tauri recommandé) ; les téléphones restent en Flutter.
 1. **Options comparées.**
@@ -1349,6 +1349,7 @@ trancher (Tauri recommandé) ; les téléphones restent en Flutter.
    marche sans Internet) sur le menu, les cartes et les champs. Règles dans le skill
    `/design-ecran`. Les teintes exactes sont **[HYPOTHÈSE]** tant que le porteur n'a pas donné
    ses codes couleur.
-7. **Ce qui reste à faire pour Windows** : fabriquer l'installateur (`.exe`) sur une machine
-   Windows de GitHub, puis un essai sur un vrai poste de l'école (clavier, imprimante, réseau).
+7. **Windows** : l'installateur (`.exe` NSIS) est fabriqué par GitHub Actions sur une machine
+   Windows (`.github/workflows/bureau-windows.yml`, à chaque changement de `bureau/`) et
+   déposé en artefact ; reste un essai sur un vrai poste de l'école (clavier, imprimante, réseau).
 

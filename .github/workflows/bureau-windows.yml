@@ -1,0 +1,40 @@
+# L'installateur Windows de l'application du bureau (D-059) : fabriqué sur une machine Windows
+# de GitHub, puis déposé comme artefact (« Pigment-installateur-windows ») à télécharger.
+name: Bureau — installateur Windows
+on:
+  push:
+    paths: ["bureau/**", ".github/workflows/bureau-windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: bureau
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: bureau/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bureau/src-tauri
+      - run: npm ci
+      - run: npm run verifier
+      - name: Coquille (tests)
+        working-directory: bureau/src-tauri
+        run: cargo test
+      - name: Installateur NSIS
+        run: npm run tauri -- build --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pigment-installateur-windows
+          path: bureau/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 30

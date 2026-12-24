@@ -578,5 +578,5 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Le moteur groupe les milliers dans ses phrases (« 4 172 reçus »).
 
 ## Prochaine tâche
-D-059 à valider. Puis : l'installateur Windows fabriqué par GitHub, et les écrans de tous les
-jours (Faire l'appel, Saisir des notes, Encaisser, Fiche de l'élève, `ECRANS.md` § 5).
+D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions
+(`bureau-windows.yml`). Puis les écrans de tous les jours (Faire l'appel, Saisir des notes, Encaisser, Fiche de l'élève, `ECRANS.md` § 5).
