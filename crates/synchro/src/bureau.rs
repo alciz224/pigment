@@ -165,6 +165,8 @@ bureau! {
     );
     "/bureau/caisse/recu" => caisse_recu { paiement: PaiementId, imprimer: Option<bool> }
         |p, c, d| coeur::vues::caisse::recu(&p, &c, d.paiement, d.imprimer.unwrap_or(false));
+    "/bureau/trouver_eleves" => trouver_eleves { texte: String }
+        |p, c, d| coeur::vues::trouver_eleves(&p, &c, &d.texte);
     "/bureau/fiche_eleve" => fiche_eleve { eleve: EleveId, le: Option<Date> }
         |p, c, d| coeur::vues::fiche_eleve(&p, &c, d.eleve, aujourd_hui(d.le));
     "/bureau/acces/personnel" => personnel {} |p, c, d| ac::lecture::personnel(&p, &c);

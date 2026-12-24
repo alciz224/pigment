@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT e.nom, e.prenom, e.sexe, e.date_naissance, e.version AS version_eleve,\n                  m.matricule AS \"matricule?\", i.id AS inscription, i.annee_scolaire_id,\n                  i.suffixe_homonyme, i.statut, i.date_sortie, i.version, an.libelle AS annee,\n                  c.nom AS \"classe?\"\n             FROM inscription i\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN annee_scolaire s ON s.id = i.annee_scolaire_id\n             JOIN annee an ON an.id = s.annee_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id\n            WHERE i.eleve_id = $1 AND i.ecole_id = $2 AND i.deleted_at IS NULL\n              AND e.deleted_at IS NULL\n            ORDER BY (i.annee_scolaire_id = $3) DESC NULLS LAST, s.date_debut DESC,\n                     i.date_entree DESC, i.id DESC\n            LIMIT 1",
+  "query": "SELECT e.nom, e.prenom, e.sexe, e.date_naissance, e.version AS version_eleve,\n                  e.lieu_naissance, e.nom_pere, e.nom_mere,\n                  m.matricule AS \"matricule?\", i.id AS inscription, i.annee_scolaire_id,\n                  i.suffixe_homonyme, i.statut, i.date_sortie, i.version, an.libelle AS annee,\n                  c.nom AS \"classe?\"\n             FROM inscription i\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN annee_scolaire s ON s.id = i.annee_scolaire_id\n             JOIN annee an ON an.id = s.annee_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id\n            WHERE i.eleve_id = $1 AND i.ecole_id = $2 AND i.deleted_at IS NULL\n              AND e.deleted_at IS NULL\n            ORDER BY (i.annee_scolaire_id = $3) DESC NULLS LAST, s.date_debut DESC,\n                     i.date_entree DESC, i.id DESC\n            LIMIT 1",
   "describe": {
     "columns": [
       {
@@ -60,6 +60,39 @@
       },
       {
         "ordinal": 5,
+        "name": "lieu_naissance",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "lieu_naissance"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "nom_pere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_pere"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "nom_mere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_mere"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
         "name": "matricule?",
         "type_info": "Text",
         "origin": {
@@ -70,7 +103,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 9,
         "name": "inscription",
         "type_info": "Uuid",
         "origin": {
@@ -81,7 +114,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 10,
         "name": "annee_scolaire_id",
         "type_info": "Uuid",
         "origin": {
@@ -92,7 +125,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 11,
         "name": "suffixe_homonyme",
         "type_info": "Int2",
         "origin": {
@@ -103,7 +136,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 12,
         "name": "statut",
         "type_info": "Text",
         "origin": {
@@ -114,7 +147,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 13,
         "name": "date_sortie",
         "type_info": "Date",
         "origin": {
@@ -125,7 +158,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 14,
         "name": "version",
         "type_info": "Int8",
         "origin": {
@@ -136,7 +169,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 15,
         "name": "annee",
         "type_info": "Text",
         "origin": {
@@ -147,7 +180,7 @@
         }
       },
       {
-        "ordinal": 13,
+        "ordinal": 16,
         "name": "classe?",
         "type_info": "Text",
         "origin": {
@@ -171,6 +204,9 @@
       false,
       true,
       false,
+      true,
+      true,
+      true,
       false,
       false,
       false,
@@ -182,5 +218,5 @@
       false
     ]
   },
-  "hash": "2b89ec6b248a432fc73db8e29b3e485fc9d7e98448a058308994262017f868dd"
+  "hash": "7c123d6a348472ce5238fe3b6ad8e5e04f425c1fcfd78afae45f4193fc33e8ff"
 }

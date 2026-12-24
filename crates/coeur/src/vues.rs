@@ -283,6 +283,57 @@ pub struct ContactPrincipal {
     pub nom_affiche: String,
     pub lien: LienTutelle,
     pub telephone: Option<String>,
+    /// « mère », « oncle ».
+    pub lien_texte: &'static str,
+    /// « 622 00 00 00 ».
+    pub telephone_affiche: Option<String>,
+}
+
+/// Un tuteur de l'élève cette année, sur la fiche (B5, D-063).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct TuteurDeFiche {
+    pub nom_affiche: String,
+    /// « mère », « oncle ».
+    pub lien: &'static str,
+    /// « 622 00 00 00 ».
+    pub telephone: Option<String>,
+    pub principal: bool,
+    /// « accès au portail » si le tuteur suit l'élève en ligne.
+    pub portail: bool,
+}
+
+/// Une année de l'élève dans l'école, la plus récente en haut (B5, D-063).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct AnneeDeParcours {
+    /// « 2026-2027 ».
+    pub annee: String,
+    pub classe: Option<String>,
+    /// « Inscrit », « Transféré le 03/02/2027 », « Redouble ».
+    pub situation: String,
+}
+
+/// « mère », « oncle » : le lien d'un tuteur, en toutes lettres.
+pub fn lien_texte(lien: LienTutelle) -> &'static str {
+    match lien {
+        LienTutelle::Pere => "père",
+        LienTutelle::Mere => "mère",
+        LienTutelle::Oncle => "oncle",
+        LienTutelle::Tante => "tante",
+        LienTutelle::Frere => "frère",
+        LienTutelle::Soeur => "sœur",
+        LienTutelle::Tuteur => "tuteur",
+        LienTutelle::Autre => "autre",
+    }
+}
+
+/// « +224622000000 » → « 622 00 00 00 » (les numéros de l'école sont guinéens, D-017).
+pub fn telephone_affiche(t: &str) -> String {
+    let n = t.strip_prefix("+224").unwrap_or(t);
+    if n.len() == 9 && n.chars().all(|c| c.is_ascii_digit()) {
+        format!("{} {} {} {}", &n[0..3], &n[3..5], &n[5..7], &n[7..9])
+    } else {
+        t.to_owned()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -299,12 +350,57 @@ pub struct FicheEleve {
     pub situation: Option<String>,
     pub pastilles: Vec<Pastille>,
     pub contact: Option<ContactPrincipal>,
+    /// « née le 02/03/2015 à Conakry » ; vide si rien n'est connu.
+    pub naissance: Option<String>,
+    /// « Père : Alpha BAH · Mère : Mariama BAH ».
+    pub parents: Option<String>,
+    /// Les tuteurs de l'année montrée, le contact principal en premier.
+    pub tuteurs: Vec<TuteurDeFiche>,
+    /// Ses années dans l'école, la plus récente en haut.
+    pub parcours: Vec<AnneeDeParcours>,
     /// Vrai si la personne peut modifier l'identité et les tuteurs (`eleve.gerer`) : sinon
     /// l'écran ne montre pas les boutons de modification.
     pub peut_modifier: bool,
     /// Les versions, pour modifier la fiche sans écraser un autre (verrou optimiste).
     pub version_eleve: i64,
     pub version_inscription: i64,
+}
+
+/// Un élève trouvé par la case « Trouver un élève » (B5, D-063).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct EleveATrouver {
+    /// Pour ouvrir sa fiche (jamais montré).
+    pub eleve: EleveId,
+    pub inscription: InscriptionId,
+    pub nom_affiche: String,
+    /// « CM2 A · 2026-2027 ».
+    pub detail: String,
+    pub matricule: Option<String>,
+}
+
+/// La case « Trouver un élève » : la recherche des élèves de l'école (D-058), avec le nom
+/// affiché et la classe ; ouverte à qui peut chercher (`CHERCHEURS`).
+pub async fn trouver_eleves(
+    pool: &PgPool,
+    ctx: &Contexte,
+    texte: &str,
+) -> Result<Vec<EleveATrouver>, Erreur> {
+    Ok(
+        crate::scolarite::lecture::rechercher_eleves(pool, ctx, texte)
+            .await?
+            .into_iter()
+            .map(|e| EleveATrouver {
+                eleve: e.eleve,
+                inscription: e.inscription,
+                nom_affiche: nom_affiche(&e.nom, &e.prenom, None),
+                detail: match e.classe {
+                    Some(c) => format!("{c} · {}", e.derniere_annee),
+                    None => e.derniere_annee,
+                },
+                matricule: e.matricule,
+            })
+            .collect(),
+    )
 }
 
 /// L'en-tête de la fiche d'un élève de l'école (`ECRANS.md` § 4.3), lisible par qui peut le
@@ -325,6 +421,7 @@ pub async fn fiche_eleve(
         .map(|(id, _, _)| id.0);
     let r = sqlx::query!(
         r#"SELECT e.nom, e.prenom, e.sexe, e.date_naissance, e.version AS version_eleve,
+                  e.lieu_naissance, e.nom_pere, e.nom_mere,
                   m.matricule AS "matricule?", i.id AS inscription, i.annee_scolaire_id,
                   i.suffixe_homonyme, i.statut, i.date_sortie, i.version, an.libelle AS annee,
                   c.nom AS "classe?"
@@ -469,14 +566,100 @@ pub async fn fiche_eleve(
     .fetch_optional(&mut *cx)
     .await?
     .map(|t| -> Result<ContactPrincipal, Erreur> {
+        let lien: LienTutelle = t.lien.parse()?;
         Ok(ContactPrincipal {
             nom_affiche: nom_affiche(&t.nom, &t.prenom, None),
-            lien: t.lien.parse()?,
+            lien,
+            lien_texte: lien_texte(lien),
+            telephone_affiche: t.telephone.as_deref().map(telephone_affiche),
             telephone: t.telephone,
         })
     })
     .transpose()?;
+    let feminin = sexe == Sexe::Feminin;
+    let naissance = match (r.date_naissance, r.lieu_naissance.as_deref().map(str::trim)) {
+        (None, None | Some("")) => None,
+        (d, lieu) => {
+            let mut t = (if feminin { "née" } else { "né" }).to_owned();
+            if let Some(d) = d {
+                t.push_str(&format!(" le {}", date_fr(d)));
+            }
+            if let Some(l) = lieu.filter(|l| !l.is_empty()) {
+                t.push_str(&format!(" à {l}"));
+            }
+            Some(t)
+        }
+    };
+    let parents = [("Père", &r.nom_pere), ("Mère", &r.nom_mere)]
+        .iter()
+        .filter_map(|(q, n)| {
+            n.as_deref()
+                .map(str::trim)
+                .filter(|n| !n.is_empty())
+                .map(|n| format!("{q} : {n}"))
+        })
+        .collect::<Vec<_>>();
+    let parents = (!parents.is_empty()).then(|| parents.join(" · "));
+    let tuteurs = sqlx::query!(
+        r#"SELECT t.nom, t.prenom, t.telephone, u.lien, u.contact_principal, u.acces_portail
+             FROM tutelle u JOIN tuteur t ON t.id = u.tuteur_id
+            WHERE u.inscription_id = $1 AND u.deleted_at IS NULL AND t.deleted_at IS NULL
+            ORDER BY u.contact_principal DESC, t.nom, t.prenom, t.id"#,
+        r.inscription
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|t| -> Result<TuteurDeFiche, Erreur> {
+        Ok(TuteurDeFiche {
+            nom_affiche: nom_affiche(&t.nom, &t.prenom, None),
+            lien: lien_texte(t.lien.parse()?),
+            telephone: t.telephone.as_deref().map(telephone_affiche),
+            principal: t.contact_principal,
+            portail: t.acces_portail,
+        })
+    })
+    .collect::<Result<Vec<_>, _>>()?;
+    let parcours = sqlx::query!(
+        r#"SELECT an.libelle AS annee, c.nom AS "classe?", i.statut, i.date_sortie,
+                  i.redoublant
+             FROM inscription i
+             JOIN annee_scolaire s ON s.id = i.annee_scolaire_id
+             JOIN annee an ON an.id = s.annee_id
+             LEFT JOIN classe c ON c.id = i.classe_id
+            WHERE i.eleve_id = $1 AND i.ecole_id = $2 AND i.deleted_at IS NULL
+            ORDER BY s.date_debut DESC, i.date_entree DESC, i.id DESC"#,
+        eleve.0,
+        ctx.ecole_id.0
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|l| -> Result<AnneeDeParcours, Erreur> {
+        let quand = l
+            .date_sortie
+            .map(|d| format!(" le {}", date_fr(d)))
+            .unwrap_or_default();
+        let e = if feminin { "e" } else { "" };
+        let situation = match l.statut.parse::<StatutInscription>()? {
+            StatutInscription::Inscrit if l.redoublant => "Redouble".to_owned(),
+            StatutInscription::Inscrit => format!("Inscrit{e}"),
+            StatutInscription::Transfere => format!("Transféré{e}{quand}"),
+            StatutInscription::Abandon => format!("A quitté l'école{quand}"),
+            StatutInscription::Exclu => format!("Exclu{e}{quand}"),
+        };
+        Ok(AnneeDeParcours {
+            annee: l.annee,
+            classe: l.classe,
+            situation,
+        })
+    })
+    .collect::<Result<Vec<_>, _>>()?;
     Ok(FicheEleve {
+        naissance,
+        parents,
+        tuteurs,
+        parcours,
         eleve,
         inscription: InscriptionId(r.inscription),
         nom_affiche: nom_affiche(&r.nom, &r.prenom, r.suffixe_homonyme),

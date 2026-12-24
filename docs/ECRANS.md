@@ -397,6 +397,8 @@ zéro, chacune ouvre son écran), `contact` (le contact principal, son lien, son
   comptable voit l'argent, pas les absences ; le surveillant l'inverse.
 - `peut_modifier` faux : pas de bouton « Modifier », pas de gestion des tuteurs.
 - Un onglet n'est montré que si son écran est dans le menu de la personne (D-056).
+- B5 (D-063) : `/bureau/trouver_eleves` puis la fiche complétée (naissance, parents, tous les
+  tuteurs, années dans l'école) ; « Encaisser pour cet élève » ouvre la caisse sur son compte.
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

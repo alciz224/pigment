@@ -263,3 +263,53 @@ export interface RecuAEcran {
   duplicata: boolean;
   annule: string | null;
 }
+
+// --- Fiche de l'élève (B5, D-063) ---------------------------------------------------------
+export interface EleveATrouver {
+  eleve: string;
+  inscription: string;
+  nom_affiche: string;
+  detail: string;
+  matricule: string | null;
+}
+export interface PastilleFiche {
+  code: string;
+  phrase: string;
+  nombre: number;
+  montant: number | null;
+  ecran: string;
+}
+export interface ContactPrincipal {
+  nom_affiche: string;
+  lien_texte: string;
+  telephone_affiche: string | null;
+}
+export interface TuteurDeFiche {
+  nom_affiche: string;
+  lien: string;
+  telephone: string | null;
+  principal: boolean;
+  portail: boolean;
+}
+export interface AnneeDeParcours {
+  annee: string;
+  classe: string | null;
+  situation: string;
+}
+export interface FicheEleve {
+  eleve: string;
+  inscription: string;
+  nom_affiche: string;
+  identite: string;
+  matricule: string | null;
+  annee: string;
+  classe: string | null;
+  situation: string | null;
+  pastilles: PastilleFiche[];
+  contact: ContactPrincipal | null;
+  naissance: string | null;
+  parents: string | null;
+  tuteurs: TuteurDeFiche[];
+  parcours: AnneeDeParcours[];
+  peut_modifier: boolean;
+}

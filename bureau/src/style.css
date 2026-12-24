@@ -421,3 +421,42 @@ svg { flex-shrink: 0; }
 .frais tr.laisse td { color: var(--doux); }
 .frais tr.laisse td:not(.coche) { text-decoration: line-through; text-decoration-color: rgb(100 116 139 / 0.4); }
 .tout-regler { align-self: flex-start; margin-top: -0.6rem; font-size: 0.9rem; }
+
+/* --- Fiche de l'élève (B5, D-063) -------------------------------------------------------- */
+.fiche-identite { display: flex; align-items: center; gap: 1.1rem; position: relative; z-index: 1; }
+.avatar-fiche {
+  display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; flex: none;
+  background: rgb(255 255 255 / 0.18); border: 1px solid rgb(255 255 255 / 0.3);
+  font-size: 1.7rem; font-weight: 700;
+}
+.fiche-classe { font-weight: 600; color: #fff !important; }
+.alertes-fiche { list-style: none; margin: 0 0 1.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.7rem; }
+.alerte-fiche {
+  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1rem; border-radius: 14px;
+  border: 1px solid var(--trait); background: var(--surface); box-shadow: var(--ombre);
+  font-weight: 600; font-size: 0.95rem; color: var(--academique);
+}
+button.alerte-fiche { cursor: pointer; }
+button.alerte-fiche:hover { border-color: var(--educatif); }
+.alerte-fiche.argent { color: var(--attention); background: var(--attention-clair); border-color: transparent; }
+.alerte-fiche.absences, .alerte-fiche.incidents { color: var(--alerte); background: var(--alerte-clair); border-color: transparent; }
+.tout-va { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 1.5rem; color: var(--succes); font-weight: 550; }
+.fiche-grille { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.tuteurs { list-style: none; margin: 0; padding: 0; }
+.tuteur {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.9rem;
+  padding: 0.85rem 1.4rem; border-bottom: 1px solid var(--trait);
+}
+.tuteur:last-child { border-bottom: 0; }
+.tuteur .ev-titre { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.tuteur .pastille { font-size: 0.75rem; display: inline-flex; align-items: center; gap: 0.25rem; }
+.telephone { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; color: var(--educatif); white-space: nowrap; }
+.etat-civil { display: grid; grid-template-columns: auto 1fr; gap: 0.55rem 1.2rem; margin: 0; padding: 1rem 1.4rem; }
+.etat-civil dt { color: var(--doux); font-size: 0.9rem; }
+.etat-civil dd { margin: 0; font-weight: 550; }
+.feuille-tete.sous { border-top: 1px solid var(--trait); }
+.parcours { list-style: none; margin: 0; padding: 0.4rem 0; }
+.parcours li { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: 0.8rem; padding: 0.55rem 1.4rem; }
+.parcours-annee { font-weight: 650; color: var(--academique); }
+.actions-fiche { display: flex; justify-content: flex-end; margin-top: 1.5rem; }
+.actions-fiche .principal { width: auto; padding-inline: 1.6rem; }

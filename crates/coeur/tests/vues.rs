@@ -144,6 +144,101 @@ async fn la_fiche_et_la_recherche_suivent_les_droits(pool: PgPool) {
     assert!(f.pastilles.is_empty(), "{:?}", f.pastilles);
     let c = f.contact.as_ref().expect("contact");
     assert_eq!(c.nom_affiche, "BAH Mariama");
+    assert_eq!(
+        (c.lien_texte, c.telephone_affiche.as_deref()),
+        ("mère", None)
+    );
+    assert_eq!(f.naissance.as_deref(), Some("née le 02/03/2015"));
+    assert!(f.parents.is_none());
+    assert_eq!(f.parcours.len(), 1);
+    assert_eq!(
+        (
+            f.parcours[0].annee.as_str(),
+            f.parcours[0].classe.as_deref(),
+            f.parcours[0].situation.as_str()
+        ),
+        ("2026-2027", Some("CM2 A"), "Inscrite")
+    );
+
+    let t = coeur::vues::trouver_eleves(&pool, &m.ctx, "bah")
+        .await
+        .expect("trouver");
+    assert_eq!(t.len(), 1);
+    assert_eq!(
+        (t[0].nom_affiche.as_str(), t[0].detail.as_str(), t[0].eleve),
+        ("BAH Aïssatou", "CM2 A · 2026-2027", eleve)
+    );
+    assert_eq!(
+        coeur::vues::trouver_eleves(&pool, &m.prof, "bah")
+            .await
+            .map(|_| ())
+            .expect_err("prof")
+            .famille(),
+        Famille::Interdit
+    );
+
+    // Un deuxième tuteur, avec un téléphone ; le lieu et les parents connus (B5, D-063).
+    {
+        use coeur::scolarite::tuteurs::{
+            DemandeTutelle, FicheTuteur, creer_tuteur, rattacher_tuteur,
+        };
+        let t = creer_tuteur(
+            &pool,
+            &m.ctx,
+            &FicheTuteur {
+                nom: "Bah".into(),
+                prenom: "Ibrahima".into(),
+                telephone: Some("622 00 00 00".into()),
+                profession: None,
+            },
+        )
+        .await
+        .expect("tuteur");
+        rattacher_tuteur(
+            &pool,
+            &m.ctx,
+            &DemandeTutelle {
+                inscription: m.eleves[0],
+                tuteur: t,
+                lien: domaine::enums::LienTutelle::Oncle,
+                contact_principal: false,
+                acces_portail: None,
+            },
+        )
+        .await
+        .expect("tutelle");
+        sqlx::query(
+            "UPDATE eleve SET lieu_naissance = 'Conakry', nom_pere = 'Alpha BAH' WHERE id = $1",
+        )
+        .bind(eleve.0)
+        .execute(&pool)
+        .await
+        .expect("état civil");
+    }
+    let f = fiche_eleve(&pool, &m.ctx, eleve, lundi)
+        .await
+        .expect("fiche");
+    assert_eq!(f.naissance.as_deref(), Some("née le 02/03/2015 à Conakry"));
+    assert_eq!(f.parents.as_deref(), Some("Père : Alpha BAH"));
+    let t: Vec<_> = f
+        .tuteurs
+        .iter()
+        .map(|t| {
+            (
+                t.nom_affiche.as_str(),
+                t.lien,
+                t.telephone.as_deref(),
+                t.principal,
+            )
+        })
+        .collect();
+    assert_eq!(
+        t,
+        vec![
+            ("BAH Mariama", "mère", None, true),
+            ("BAH Ibrahima", "oncle", Some("622 00 00 00"), false)
+        ]
+    );
 
     // Une absence non justifiée : la pastille apparaît pour la direction.
     faire_l_appel(

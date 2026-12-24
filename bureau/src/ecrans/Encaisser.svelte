@@ -22,9 +22,12 @@
   let {
     lire,
     sessionFinie,
+    pour,
   }: {
     lire: <T>(chemin: string, corps?: object) => Promise<T | null>;
     sessionFinie: () => void;
+    // Ouvert depuis la fiche d'un élève : son inscription, le compte s'ouvre aussitôt.
+    pour?: string;
   } = $props();
 
   let texte = $state("");
@@ -46,7 +49,14 @@
   let lecture = 0;
   let minuterie: ReturnType<typeof setTimeout> | undefined;
 
-  onMount(() => document.querySelector<HTMLInputElement>("#chercher")?.focus());
+  onMount(async () => {
+    if (pour) {
+      inscriptions = [pour];
+      await relire(false);
+      await tick();
+      document.querySelector<HTMLInputElement>("#montant")?.focus();
+    } else document.querySelector<HTMLInputElement>("#chercher")?.focus();
+  });
 
   const modeChoisi = $derived(caisse?.modes.find((m) => m.code === mode));
 

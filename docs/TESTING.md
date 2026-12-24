@@ -652,3 +652,13 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   défaut ; la tenue seule : répartition « Tenue 50 000 GNF », envoi sur ce frais, scolarité
   décochée ; 60 000 refusés « sur les frais cochés » ; rien de coché refusé. Parcours :
   scolarité décochée, « Tout régler », « Total 50 000 GNF ».
+
+### Phase 10, B5 (2026-12-24, D-063) — « Fiche de l'élève »
+- `vues.rs` : `la_fiche_et_la_recherche_suivent_les_droits` complété (`trouver_eleves`, refus du
+  professeur ; « née le 02/03/2015 », puis « à Conakry », « Père : Alpha BAH » ; deux tuteurs, le
+  contact principal d'abord, « oncle », « 622 00 00 00 » ; parcours « 2026-2027 · CM2 A ·
+  Inscrite »).
+- Parcours : trouver « bah », la fiche (reste à payer, contact principal, années), « Encaisser
+  pour cet élève » ouvre son compte.
+- Contre-épreuves (fichier restauré, `cmp`) : tuteurs dans le mauvais ordre → le test échoue ;
+  le bouton qui n'emporte pas l'élève → le parcours échoue.

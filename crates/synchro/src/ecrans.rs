@@ -91,6 +91,8 @@ pub const ESPACES: &[Espace] = &[
                 "Une seule case de recherche (nom ou matricule), puis la fiche.",
                 coeur::scolarite::lecture::CHERCHEURS,
                 &[
+                    "/bureau/trouver_eleves",
+                    "/bureau/fiche_eleve",
                     "/bureau/scolarite/rechercher_eleves",
                     "/bureau/scolarite/inscriptions",
                     "/bureau/scolarite/effectifs",
@@ -103,6 +105,7 @@ pub const ESPACES: &[Espace] = &[
                 coeur::scolarite::lecture::CHERCHEURS,
                 &[
                     "/bureau/fiche_eleve",
+                    "/bureau/trouver_eleves",
                     "/bureau/scolarite/modifier_eleve",
                     "/bureau/scolarite/tuteurs",
                     "/bureau/scolarite/tutelles",

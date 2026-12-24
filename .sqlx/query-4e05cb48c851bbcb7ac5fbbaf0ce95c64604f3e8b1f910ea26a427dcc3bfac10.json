@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.nom, t.prenom, t.telephone, u.lien, u.contact_principal, u.acces_portail\n             FROM tutelle u JOIN tuteur t ON t.id = u.tuteur_id\n            WHERE u.inscription_id = $1 AND u.deleted_at IS NULL AND t.deleted_at IS NULL\n            ORDER BY u.contact_principal DESC, t.nom, t.prenom, t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "telephone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "lien",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tutelle",
+            "name": "lien"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "contact_principal",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tutelle",
+            "name": "contact_principal"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "acces_portail",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tutelle",
+            "name": "acces_portail"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "4e05cb48c851bbcb7ac5fbbaf0ce95c64604f3e8b1f910ea26a427dcc3bfac10"
+}

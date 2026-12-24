@@ -597,8 +597,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Essai : la petite école a sa caisse ; avance refusée, 100 000 GNF encaissés, reçu ; deux
   contre-épreuves.
 
+## Fait (phase 10, B5 : « Fiche de l'élève ») — compilé et testé le 2026-12-24
+- D-062 validée, avec son point 6 (choisir les frais à régler, « Tout régler »).
+- D-063 proposée : `/bureau/trouver_eleves`, la fiche complétée ; l'écran « Élève ».
+- Essai : trouver, la fiche, « Encaisser pour cet élève » ; deux contre-épreuves.
+
 ## Prochaine tâche
-D-062 à valider ; puis « Fiche de l'élève » (ECRANS.md § 5.4).
+D-063 à valider ; puis le prochain écran fréquent (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

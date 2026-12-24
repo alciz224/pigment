@@ -1440,3 +1440,21 @@ des finances (D63, D66, D143, D161) ; trois lectures les montrent toutes prêtes
    régler : 50 000 GNF » remplit le montant avec le reste des frais cochés ; au-delà, « Il ne
    reste que 50 000 GNF à payer sur les frais cochés. » ; rien de coché : « Cocher au moins un
    frais à régler. ». Les frais décochés restent visibles, barrés.
+
+## D-063 · 2026-12-24 · PROPOSÉE — « Fiche de l'élève » dans le bureau (B5)
+Suite de D-059 à D-062 ; écrans `eleves.trouver` et `eleves.fiche` (ECRANS.md § 5.4), un seul
+écran : la case, puis la fiche. Ouverts à qui peut chercher un élève (`CHERCHEURS`).
+1. **Trouver** : `/bureau/trouver_eleves {texte}` — nom affiché, « CM2 A · 2026-2027 »,
+   matricule ; l'identifiant de l'élève sert à ouvrir la fiche, jamais montré.
+2. **La fiche** (`/bureau/fiche_eleve`, P9c, complétée) : identité (« fille, 11 ans »,
+   matricule, classe et année, situation), ce qui demande attention (reste à payer, absences
+   non justifiées, incidents : chacun selon la permission, absent à zéro), puis
+   **[AMÉLIORATION]** : `naissance` (« née le 02/03/2015 à Conakry »), `parents` (« Père : … ·
+   Mère : … »), `tuteurs` (tous, le contact principal en premier, lien en toutes lettres,
+   téléphone lisible « 622 00 00 00 », accès au portail) et `parcours` (ses années dans l'école,
+   la plus récente en haut : classe, « Inscrite », « Redouble », « Transféré le … »).
+3. Une pastille ouvre son écran s'il est dans le menu de la personne (D-056) ; « Encaisser pour
+   cet élève » ouvre la caisse sur son compte (si la personne encaisse).
+4. **[ADAPTATION]** lecture seule : modifier l'identité et gérer les tuteurs (routes déjà
+   prêtes) viendront avec un écran à eux ; les onglets Notes / Argent / Conduite de la maquette
+   attendent leurs écrans.

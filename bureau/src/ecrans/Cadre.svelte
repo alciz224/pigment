@@ -8,6 +8,7 @@
   import AppelFaire from "./AppelFaire.svelte";
   import NotesSaisir from "./NotesSaisir.svelte";
   import Encaisser from "./Encaisser.svelte";
+  import Eleve from "./Eleve.svelte";
   import Refus from "../composants/Refus.svelte";
   import { iconeEspace } from "../lib/icones";
   import LogOut from "@lucide/svelte/icons/log-out";
@@ -42,9 +43,13 @@
     ]);
   });
 
-  function ouvrir(code: string) {
+  // L'élève passé d'un écran à l'autre (de la fiche à la caisse) ; jamais affiché.
+  let pour = $state<string | undefined>(undefined);
+  function ouvrir(code: string, inscription?: string) {
+    pour = inscription;
     courant = code;
   }
+  const visibles = $derived(espaces.flatMap((e) => e.ecrans.map((x) => x.code)));
 
   async function sortir() {
     await moteur.deconnecter();
@@ -106,7 +111,9 @@
     {:else if courant === "notes.saisir"}
       <NotesSaisir {lire} {sessionFinie} />
     {:else if courant === "argent.encaisser"}
-      <Encaisser {lire} {sessionFinie} />
+      {#key pour}<Encaisser {lire} {sessionFinie} {pour} />{/key}
+    {:else if courant === "eleves.trouver" || courant === "eleves.fiche"}
+      <Eleve {lire} {ouvrir} {visibles} />
     {:else if ecran}
       <AVenir {ecran} retour={() => ouvrir("aujourdhui")} />
     {/if}

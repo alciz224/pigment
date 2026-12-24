@@ -220,7 +220,28 @@ try {
   await page.getByRole("button", { name: "Élève suivant" }).click();
   await page.locator("#chercher").waitFor();
 
-  // 8. Se déconnecter ramène à la connexion.
+  // 8. « Fiche de l'élève » (D-063) : trouver, la fiche (ce qui demande attention, tuteurs,
+  //    années dans l'école), puis « Encaisser pour cet élève » ouvre son compte.
+  await menu.getByRole("button", { name: "Élèves" }).click();
+  await page.getByRole("heading", { name: "Trouver un élève" }).waitFor();
+  await page.locator("#chercher").fill("bah");
+  await page.locator(".trouve").first().click();
+  await page.locator(".fiche-identite h1").waitFor();
+  const nomFiche = (await page.locator(".fiche-identite h1").innerText()).trim();
+  assert.equal(nomFiche, payeurEleve);
+  const argent = (await page.locator(".alerte-fiche.argent").innerText()).replace(/\s+/g, " ").trim();
+  assert.match(argent, /à payer/, argent);
+  await page.locator(".tuteur", { hasText: "Contact principal" }).waitFor();
+  assert.match(await page.locator(".parcours").innerText(), /2026-2027/);
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape(`fiche de ${nomFiche} : « ${argent} », tuteurs, années dans l'école`);
+  await capture("15-fiche");
+  await page.getByRole("button", { name: "Encaisser pour cet élève" }).click();
+  await page.locator(".frais").waitFor();
+  assert.match(await page.locator(".bandeau h1").innerText(), new RegExp(`^${nomFiche}`));
+  etape("« Encaisser pour cet élève » ouvre son compte à la caisse");
+
+  // 9. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");
