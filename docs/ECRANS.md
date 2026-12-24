@@ -33,12 +33,12 @@ Ce que chaque rôle voit avec ses permissions par défaut (calculé depuis le ca
 | Rôle | Écrans | Espaces |
 |---|---|---|
 | Enseignant | 13 | Aujourd'hui, Appel, Notes, Conduite, Emploi du temps, Messages |
-| Comptable | 9 | Aujourd'hui, Élèves (trouver), Argent, Messages, Réglages (frais) |
+| Comptable | 10 | Aujourd'hui (et la rentrée), Élèves (trouver), Argent, Messages, Réglages (frais) |
 | Surveillant | 10 | Aujourd'hui, Élèves (trouver), Appel, Conduite, Emploi du temps, Messages |
-| Secrétaire | 20 | Aujourd'hui, Élèves, Notes, Argent, Emploi du temps, Messages |
+| Secrétaire | 21 | Aujourd'hui, Élèves, Notes, Argent, Emploi du temps, Messages |
 | Administrateur | 8 | Aujourd'hui, Élèves (trouver), Emploi du temps, Messages, Réglages |
-| Censeur | 34 | tout sauf Argent |
-| Directeur | 50 | tout |
+| Censeur | 35 | tout sauf Argent |
+| Directeur | 51 | tout |
 
 ## 2. Comment l'application parle au moteur
 - **Où** : au serveur de l'école, sur le réseau local (pas besoin d'Internet). Le poste est un
@@ -69,13 +69,14 @@ préfixe `/bureau/`). Le détail de chaque route (champs, refus, codes) est dans
 
 **Comment se lit un écran** : il s'ouvre sur sa lecture (la liste, la fiche), avec la valeur
 par défaut déjà choisie ; chaque action est un bouton qui appelle une route, puis l'écran se
-relit. 50 écrans en tout, au lieu de 257 routes.
+relit. 51 écrans en tout, au lieu de 260 routes.
 
 ### Aujourd'hui (`aujourdhui`)
 
 | Écran | Ce qu'on y fait | Pour qui (une permission suffit) | Routes |
 |---|---|---|---|
-| `aujourdhui` Aujourd'hui | Ce qui attend la personne connectée ce jour, un bouton par tâche. | tout le monde | moi |
+| `aujourdhui` Aujourd'hui | Ce qui attend la personne connectée ce jour, un bouton par tâche (§ 4.1). | tout le monde | moi, aujourdhui |
+| `aujourdhui.rentree` Préparer l'année | Les réglages de la rentrée dans l'ordre, cochés quand ils sont faits ; un bouton mène à chacun (§ 4.7). | annee.gerer, classe.gerer, finance.parametrer, eleve.gerer | rentree |
 
 ### Élèves (`eleves`)
 
@@ -166,9 +167,120 @@ relit. 50 écrans en tout, au lieu de 257 routes.
 | `reglages.messages` Messages automatiques | Les canaux (SMS…), les modèles, quand prévenir les parents, les heures de silence. | communication.parametrer | messages/canaux, messages/regler_canal, messages/creer_modele, messages/modifier_modele, messages/regles, messages/regler_notification, messages/reconduire_regles, messages/silence, messages/regler_silence |
 | `reglages.synchro` Synchronisation | Les désaccords avec le cloud, à trancher (rares). | conflit.consulter, conflit.resoudre | synchro/conflits, synchro/trancher_conflit |
 
-## 4. La suite de la phase 9
-- **P9b** : la lecture « Aujourd'hui » (les tâches du jour de chacun, d'après ses permissions)
-  et un **assistant de rentrée** (les réglages à faire dans l'ordre, cochés quand ils sont
-  faits), pour que personne n'ait à chercher dans Réglages.
+## 4. Les composants : ce que chacun montre (P9b, D-057) **[AMÉLIORATION]**
+
+Sept composants servent à tous les écrans. Pour chacun : ce qu'il montre, **dans cet ordre**,
+d'où vient chaque champ, et ses trois états (vide, erreur, hors ligne). Le moteur rédige les
+phrases et les montants : l'application les montre tels quels, sans rien calculer.
+
+**Règles communes.**
+- Jamais d'identifiant technique à l'écran (UUID, `ecole_id`, code d'écran, code d'erreur).
+  Les identifiants servent aux boutons, pas aux yeux.
+- Une date se montre « lundi 12 octobre » (l'année seulement si ce n'est pas l'année en cours).
+- Un montant se montre `900 000 GNF` (espaces insécables, jamais de virgule ni de décimales) :
+  `coeur::accueil::gnf` est la règle, testée.
+- Un nombre de 0 ne se montre pas : la carte, la ligne ou le badge disparaît.
+- **Vide** : une seule phrase calme, pas d'image ni de bouton inutile.
+- **Erreur** : le `message` du refus, tel quel (§ 4.6).
+- **Hors ligne** (le poste ne joint plus le serveur de l'école) : la dernière lecture reste
+  affichée, grisée, avec « Pas de liaison avec le serveur de l'école depuis 10 h 42. » ; les
+  boutons qui écrivent sont désactivés, sauf au téléphone où les gestes attendent (Y3, D-026).
+
+### 4.1 Carte de tâche (`aujourdhui`, route `/bureau/aujourdhui`)
+L'écran d'accueil : « Bonjour Fanta », la date, l'année, puis les cartes. **Une carte n'existe
+que s'il y a quelque chose à faire, et seulement pour qui a le droit de le faire.**
+
+| Ordre | Champ | Montré | Source |
+|---|---|---|---|
+| 1 | `titre` | en gras, une ligne | « Faire l'appel » |
+| 2 | `nombre` | gros chiffre à droite du titre | toujours ≥ 1 |
+| 3 | `phrase` | une ligne sous le titre, telle quelle | « Appel à faire : CM2 A. » |
+| 4 | `montant` | s'il existe, sous la phrase (déjà dans la phrase, en GNF) | entier GNF |
+| — | `importance` | `importante` : bord coloré, en haut ; `normale` : neutre | |
+| — | `ecran` | toute la carte est le bouton : ouvre cet écran | code du catalogue |
+| — | `code` | jamais montré (icône, tests) | |
+
+Les importantes passent d'abord ; sinon l'ordre du moteur. Aucune carte : la phrase `rien`
+(« Rien ne vous attend aujourd'hui. »). Au plus une dizaine de cartes : on ne fait pas défiler.
+
+| Carte (`code`) | Pour qui (permission) | Compte | Écran | Importance |
+|---|---|---|---|---|
+| `rentree` | `annee.gerer` | étapes de rentrée non faites (§ 4.7) | `aujourdhui.rentree` | importante |
+| `appel` | `absence.saisir_siennes` seul (enseignant) | ses classes sans appel aujourd'hui | `appel.faire` | importante |
+| `classes_sans_appel` | `absence.saisir` ou `absence.justifier` | classes sans appel (information, D-030) | `appel.suivi` | normale |
+| `notes` | `evaluation.gerer_siennes` | ses évaluations passées, période ouverte, où un élève présent n'a pas de note | `notes.saisir` | importante |
+| `periode` | `periode.cloturer` | périodes finies et pas clôturées | `notes.cloturer` | importante |
+| `caisse` | `caisse.arreter` | ses reçus valides pas encore arrêtés, avec leur total | `argent.caisse` | normale |
+| `arretes` | `caisse.valider` | arrêtés de caisse en brouillon | `argent.arretes` | importante |
+| `impayes` | `impaye.consulter` | élèves en retard (la liste des impayés, D-054), avec le total | `argent.impayes` | normale |
+| `demandes` | `demande_portail.traiter` | demandes des parents sans réponse définitive | `messages.demandes` | importante |
+| `incidents` | `discipline.consulter` | incidents encore « signalés » | `conduite.incidents` | normale |
+| `conflits` | `conflit.consulter` ou `conflit.resoudre` | désaccords de synchronisation à trancher | `reglages.synchro` | normale |
+| `messages` | tout le personnel | ses messages non lus | `messages.boite` | normale |
+
+### 4.2 Ligne d'élève (Trouver, listes de classe, impayés, appel)
+1. **Nom Prénom** (le nom en capitales), puis le matricule en petit et gris.
+2. La classe (« CM2 A ») ; « sans classe » en orange s'il n'est pas placé.
+3. À droite, **un seul** signe utile à l'écran courant : le montant restant (Impayés), le
+   statut d'appel (Appel), l'année de la dernière inscription (Trouver).
+- Toute la ligne ouvre la fiche (`eleves.fiche`). Deux homonymes : le suffixe (« Bah Aïssatou
+  (2) ») et la date de naissance départagent.
+- Vide : « Aucun élève ne correspond. » ; pour une recherche, « Essayez le nom seul. ».
+- Sources : `EleveTrouve` (`/bureau/scolarite/rechercher_eleves`), `Impaye`
+  (`/bureau/finances/impayes`), la feuille d'appel.
+
+### 4.3 En-tête de la fiche élève
+1. **Nom Prénom**, sexe et âge (« fille, 11 ans »), matricule.
+2. Classe et année ; statut s'il n'est pas « inscrit » (« parti le 3 février », « transféré »).
+3. Trois pastilles, chacune un bouton, montrées seulement si elles ne sont pas à zéro :
+   absences non justifiées, reste à payer (GNF), incidents de l'année.
+4. Le tuteur principal et son téléphone (bouton « Appeler » au téléphone).
+- Puis des onglets courts : Scolarité, Notes, Argent, Conduite, Documents. Un onglet sans
+  permission n'est pas montré (comme les écrans, D-056).
+
+### 4.4 Liste à saisir (appel, notes)
+Une ligne par élève, dans l'ordre de la classe ; **la valeur la plus fréquente est déjà mise**
+(présent, ou rien pour une note), on ne touche que les exceptions.
+- Appel : Présent (par défaut) / Absent / Retard, un seul toucher par élève.
+- Notes : un champ chiffré ; « Abs. » et « Disp. » à côté ; la note hors bornes est refusée
+  sur la ligne, pas pour toute la feuille.
+- En bas, un seul bouton : « Enregistrer (3 changements) ». Après l'envoi, les lignes refusées
+  restent en rouge avec leur phrase ; les autres sont enregistrées (le moteur rend les refus
+  ligne à ligne, `refus`).
+- Vide : « Aucun élève dans cette classe aujourd'hui. »
+- Modifiée entre-temps (409, verrou par version) : « Quelqu'un a changé cette feuille.
+  Rechargez-la : vos changements restent affichés. »
+
+### 4.5 Montant
+- Toujours `gnf(montant)` ; un montant dû en noir, un reste à payer en orange, un trop-perçu en
+  vert ; jamais de rouge pour de l'argent (pas d'alarme).
+- Une saisie de montant n'accepte que des chiffres et met les espaces seule ; « 0 » refusé.
+
+### 4.6 Message de refus
+- Le moteur répond `{code, message}` ; **on montre `message` seul**, sous le bouton qui l'a
+  provoqué, en phrase française (« Cette période est clôturée. »).
+- 401 : retour à l'écran de connexion (« Votre session a pris fin. »). 403 : « Vous n'avez pas
+  ce droit. » (le menu ne devrait pas l'avoir proposé). 409/422 : le `message`.
+- Pas de fenêtre surgissante pour un refus : la phrase reste visible jusqu'au changement suivant.
+
+### 4.7 Étape d'assistant (`aujourdhui.rentree`, route `/bureau/rentree`)
+Une liste de 14 étapes, dans l'ordre ; la page dit « 9 sur 14 » et propose **un seul** bouton,
+« Continuer », qui ouvre l'écran de l'étape `suivante`.
+
+| Ordre | Champ | Montré |
+|---|---|---|
+| 1 | `fait` | une coche verte, ou un cercle vide |
+| 2 | `titre` | « Créer les classes » |
+| 3 | `detail` | une ligne grise : ce qui est déjà là ou ce qui manque (« 1 classe encore sans enseignant. ») |
+| — | `ecran` | toucher l'étape ouvre cet écran |
+
+Étapes : situer l'école, choisir les cycles, ouvrir l'année, poser les périodes, créer les
+classes, poser le programme, enregistrer les enseignants, dire qui enseigne quoi, fixer les
+frais, choisir les modes de paiement, inscrire les élèves, placer les élèves, inscrire les
+postes et les téléphones, démarrer l'année. L'assistant ne fait rien lui-même : il **lit**
+ce qui existe et se coche seul. Une école peut sauter une étape (on n'est pas strict) : rien
+n'est bloqué par l'assistant.
+
+## 5. La suite de la phase 9
 - **P9c** : les contrats détaillés des écrans les plus fréquents (appel, notes, encaisser, fiche
   de l'élève) : les champs montrés, dans l'ordre, et les messages ; puis des maquettes.

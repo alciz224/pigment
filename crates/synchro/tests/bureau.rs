@@ -482,3 +482,59 @@ async fn chacun_voit_son_menu(pool: PgPool) {
     let (s, _) = b.appel(None, "/bureau/ecrans", serde_json::json!({})).await;
     assert_eq!(s, 401);
 }
+
+/// P9b (D-057) : chaque carte d'« Aujourd'hui » et chaque étape de la rentrée ouvre un écran
+/// que la personne voit dans son menu ; l'enseignant n'a pas l'assistant.
+#[sqlx::test(migrations = false)]
+async fn chaque_carte_ouvre_un_ecran_du_menu(pool: PgPool) {
+    let _m = notes::preparer(&pool).await;
+    let p = poste(&pool, "B01").await;
+    let b = Bureau::demarrer(&pool).await;
+    let le = serde_json::json!({"le": "2026-12-21"});
+    for qui in [DIRECTEUR, PROF] {
+        let jeton = b.session(&p.cle, qui).await;
+        let (s, menu) = b
+            .appel(Some(&jeton), "/bureau/ecrans", serde_json::json!({}))
+            .await;
+        assert_eq!(s, 200, "{menu}");
+        let visibles: Vec<String> = menu
+            .as_array()
+            .expect("liste")
+            .iter()
+            .flat_map(|e| e["ecrans"].as_array().expect("écrans").clone())
+            .map(|e| e["code"].as_str().expect("code").to_owned())
+            .collect();
+        let (s, jour) = b
+            .appel(Some(&jeton), "/bureau/aujourdhui", le.clone())
+            .await;
+        assert_eq!(s, 200, "{jour}");
+        let cartes = jour["cartes"].as_array().expect("cartes");
+        assert!(!cartes.is_empty(), "{jour}");
+        for c in cartes {
+            let ecran = c["ecran"].as_str().expect("écran");
+            assert!(
+                visibles.iter().any(|v| v == ecran),
+                "{ecran} : {visibles:?}"
+            );
+        }
+        assert!(!jour.to_string().contains("ecole_id"), "{jour}");
+    }
+    let jeton = b.session(&p.cle, DIRECTEUR).await;
+    let (s, r) = b
+        .appel(Some(&jeton), "/bureau/rentree", serde_json::json!({}))
+        .await;
+    assert_eq!(s, 200, "{r}");
+    let tous: Vec<&str> = synchro::ecrans::ESPACES
+        .iter()
+        .flat_map(|e| e.ecrans.iter().map(|x| x.code))
+        .collect();
+    for etape in r["etapes"].as_array().expect("étapes") {
+        let ecran = etape["ecran"].as_str().expect("écran");
+        assert!(tous.contains(&ecran), "{ecran}");
+    }
+    let jeton = b.session(&p.cle, PROF).await;
+    let (s, refus) = b
+        .appel(Some(&jeton), "/bureau/rentree", serde_json::json!({}))
+        .await;
+    assert_eq!(s, 403, "{refus}");
+}

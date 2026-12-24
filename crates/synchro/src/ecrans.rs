@@ -59,13 +59,27 @@ pub const ESPACES: &[Espace] = &[
     Espace {
         code: "aujourdhui",
         titre: "Aujourd'hui",
-        ecrans: &[e(
-            "aujourdhui",
-            "Aujourd'hui",
-            "Ce qui attend la personne connectée ce jour, un bouton par tâche.",
-            &[],
-            &["/bureau/moi"],
-        )],
+        ecrans: &[
+            e(
+                "aujourdhui",
+                "Aujourd'hui",
+                "Ce qui attend la personne connectée ce jour, un bouton par tâche.",
+                &[],
+                &["/bureau/moi", "/bureau/aujourdhui"],
+            ),
+            e(
+                "aujourdhui.rentree",
+                "Préparer l'année",
+                "Les réglages de la rentrée dans l'ordre, cochés quand ils sont faits ; un bouton mène à chacun.",
+                &[
+                    "annee.gerer",
+                    "classe.gerer",
+                    "finance.parametrer",
+                    "eleve.gerer",
+                ],
+                &["/bureau/rentree"],
+            ),
+        ],
     },
     Espace {
         code: "eleves",

@@ -1761,3 +1761,26 @@ possibles ; mauvais type ; JSON incomplet ou mal formé), position comprise.
   (élève, compte) n'est réécrite que si l'école y a un lien — inscription de l'élève, affectation
   du compte — au cloud ou dans le même paquet. Sinon : refus tracé, motif « sens ». Les fiches
   nouvelles passent comme avant.
+
+## Phase 9, P9b — l'accueil (`coeur::accueil`, D-057)
+
+### `aujourdhui(ctx, le)` — lecture, route `/bureau/aujourdhui` `{le?}`
+- Permission : aucune pour lire ; **chaque carte** a la sienne (tableau de `ECRANS.md` § 4.1).
+- Résultat : `{salutation, date, annee?, cartes: [{code, titre, nombre, phrase, ecran,
+  importance, montant?}], rien}`. Seules les cartes de nombre > 0 ; `importante` d'abord.
+- Année de travail : celle en cours, sinon la plus récente en préparation ; sans année, seules
+  restent les cartes rentrée, synchronisation et messages.
+- Reprend les lectures existantes sans leur contrôle de droits quand la carte a déjà le sien :
+  `assiduite::lecture::sans_appel` (sorti de `classes_sans_appel`), `finances::impayes::impayes`.
+- Notes à saisir : évaluations de l'enseignant datées au plus tard `le`, dans une période non
+  clôturée, où un élève inscrit à la date n'a pas de note saisie **[HYPOTHÈSE]**.
+- Caisse : reçus valides de la personne pas encore dans un arrêté, jusqu'à `le`.
+- Demandes : demandes non retirées sans réponse définitive (une « prise en charge » compte).
+
+### `rentree(ctx)` — lecture, route `/bureau/rentree` `{}`
+- Permission : l'une de `annee.gerer`, `classe.gerer`, `finance.parametrer`, `eleve.gerer` ;
+  sinon `INTERDIT` (`annee.gerer`).
+- Résultat : `{annee?, etapes: [{code, titre, fait, detail, ecran}], faites, total, suivante?}`.
+- Une seule requête de comptage ; rien n'est écrit. Une étape « faite » se lit d'après ce qui
+  existe (ex. attributions : toutes les classes ont au moins un enseignant ; répartition :
+  aucun inscrit sans classe) **[HYPOTHÈSE]**.

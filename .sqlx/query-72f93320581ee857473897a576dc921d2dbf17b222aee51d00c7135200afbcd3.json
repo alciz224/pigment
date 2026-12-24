@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM destinataire_message d\n             JOIN message m ON m.id = d.message_id\n             LEFT JOIN enseignant e ON e.id = d.enseignant_id\n            WHERE d.ecole_id = $1 AND d.deleted_at IS NULL AND m.deleted_at IS NULL\n              AND m.statut <> 'annule' AND d.lu_le IS NULL\n              AND (d.utilisateur_id = $2 OR e.utilisateur_id = $2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "72f93320581ee857473897a576dc921d2dbf17b222aee51d00c7135200afbcd3"
+}

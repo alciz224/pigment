@@ -5,8 +5,10 @@
 use std::collections::BTreeMap;
 
 use domaine::enums::{DemiJournee, ModeAppel, MomentAppel, StatutAbsence, TypeAbsence};
-use domaine::id::{AbsenceId, AnneeScolaireId, AppelId, AttributionId, ClasseId, InscriptionId};
-use sqlx::PgPool;
+use domaine::id::{
+    AbsenceId, AnneeScolaireId, AppelId, AttributionId, ClasseId, EcoleId, InscriptionId,
+};
+use sqlx::{PgConnection, PgPool};
 use time::{Date, OffsetDateTime, Time};
 use uuid::Uuid;
 
@@ -208,6 +210,17 @@ pub async fn classes_sans_appel(
     if d.exiger("absence.saisir").is_err() {
         d.exiger("absence.justifier")?;
     }
+    sans_appel(&mut cx, ctx.ecole_id, annee, date).await
+}
+
+/// Le calcul de `classes_sans_appel`, sans contrôle de droits (l'accueil le reprend pour les
+/// classes de l'enseignant).
+pub(crate) async fn sans_appel(
+    cx: &mut PgConnection,
+    ecole: EcoleId,
+    annee: AnneeScolaireId,
+    date: Date,
+) -> Result<Vec<ClasseSansAppel>, Erreur> {
     let mut classes: BTreeMap<(String, Uuid), Vec<DemiJournee>> = BTreeMap::new();
     for r in sqlx::query!(
         r#"WITH attendus AS (
@@ -233,7 +246,7 @@ pub async fn classes_sans_appel(
                                  AND p.deleted_at IS NULL)
             ORDER BY t.nom, t.demi"#,
         annee.0,
-        ctx.ecole_id.0,
+        ecole.0,
         date
     )
     .fetch_all(&mut *cx)

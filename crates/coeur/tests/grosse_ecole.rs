@@ -713,6 +713,16 @@ un!(
     coeur::scolarite::repartition::Effectifs,
     coeur::evaluation::decisions::DecisionsDeClasse
 );
+impl Compter for coeur::accueil::Aujourdhui {
+    fn compter(&self) -> usize {
+        self.cartes.len()
+    }
+}
+impl Compter for coeur::accueil::Rentree {
+    fn compter(&self) -> usize {
+        self.etapes.len()
+    }
+}
 
 #[tokio::test]
 #[ignore = "long : scripts/mesurer.sh"]
@@ -881,6 +891,18 @@ async fn mesurer_tout(pool: &PgPool, e: &Ecole) {
         "impayés de l'école",
         1500,
         impayes::impayes(pool, &ctx, annee, jour)
+    );
+    mesurer!(
+        m,
+        "aujourd'hui du directeur (D-057)",
+        2000,
+        coeur::accueil::aujourdhui(pool, &ctx, jour)
+    );
+    mesurer!(
+        m,
+        "assistant de rentrée",
+        300,
+        coeur::accueil::rentree(pool, &ctx)
     );
     mesurer!(
         m,

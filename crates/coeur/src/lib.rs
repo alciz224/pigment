@@ -4,6 +4,7 @@
 //! Phase 5 : référentiels nationaux. Phase 6 : services et lectures, tranche par tranche.
 
 pub mod acces;
+pub mod accueil;
 pub mod annee;
 pub mod assiduite;
 pub mod base;

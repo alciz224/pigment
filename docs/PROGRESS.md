@@ -554,8 +554,14 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   fiche globale (`origine_fiche` au cloud).
 
 ## Fait (phase 9, P9a : catalogue des écrans) — compilé et testé le 2026-12-24
-- D-056 proposée : interface épurée, 9 espaces et 50 écrans pour les 257 routes du bureau
+- D-056 validée (porteur du projet, 2026-12-24) : interface épurée, 9 espaces et 50 écrans pour les 257 routes du bureau
   (`docs/ECRANS.md`, `synchro::ecrans`), menu de chacun donné par le moteur (`/bureau/ecrans`).
 
+## Fait (phase 9, P9b : composants, Aujourd'hui, rentrée) — compilé et testé le 2026-12-24
+- D-057 proposée : sept composants décrits champ par champ (`docs/ECRANS.md` § 4) ; cartes
+  « Aujourd'hui » données par le moteur (`/bureau/aujourdhui`) ; assistant de rentrée en 14
+  étapes cochées seules (`/bureau/rentree`).
+
 ## Prochaine tâche
-Phase 9, P9b : la lecture « Aujourd'hui » et l'assistant de rentrée (D-056 à valider d'abord).
+D-057 à valider, puis phase 9, P9c : le détail des écrans les plus fréquents (appel, notes,
+encaisser, fiche de l'élève).

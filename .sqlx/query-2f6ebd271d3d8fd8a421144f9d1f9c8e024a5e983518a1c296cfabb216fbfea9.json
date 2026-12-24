@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM arrete_caisse\n                    WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND statut = 'brouillon'\n                      AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "2f6ebd271d3d8fd8a421144f9d1f9c8e024a5e983518a1c296cfabb216fbfea9"
+}

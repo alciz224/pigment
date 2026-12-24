@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM evaluation e\n                     JOIN enseignant en ON en.id = e.enseignant_id\n                     JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id\n                    WHERE e.ecole_id = $1 AND e.annee_scolaire_id = $2 AND e.deleted_at IS NULL\n                      AND en.utilisateur_id = $3 AND e.date <= $4 AND NOT cp.cloturee\n                      AND EXISTS (\n                          SELECT 1 FROM inscription i\n                           WHERE i.classe_id = e.classe_id AND i.deleted_at IS NULL\n                             AND i.statut = 'inscrit' AND i.date_entree <= e.date\n                             AND (i.date_sortie IS NULL OR i.date_sortie >= e.date)\n                             AND NOT EXISTS (\n                                 SELECT 1 FROM note n\n                                  WHERE n.evaluation_id = e.id AND n.inscription_id = i.id\n                                    AND n.deleted_at IS NULL AND n.statut <> 'non_saisie'))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a7ebc36e249c9850ee98d817844fc5800fddb6b94d2675851560da6a77258b65"
+}

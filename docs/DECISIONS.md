@@ -1243,7 +1243,7 @@ jour, M9c la génération automatique.
    gardé, pour ne pas être trop strict ; l'autre choix serait de laisser au seul cloud le mot de
    passe d'un compte de portail.
 
-## D-056 · 2026-12-24 · PROPOSÉE — phase 9 : une interface épurée, décrite par le moteur
+## D-056 · 2026-12-24 · VALIDÉE (porteur du projet, 2026-12-24) — phase 9 : une interface épurée, décrite par le moteur
 Demande du porteur du projet : « une UX très épurée, moins difficile ».
 1. **Dix principes** (`docs/ECRANS.md` § 1) **[AMÉLIORATION]** : on ouvre sur « Aujourd'hui » ;
    menu court ; un écran = une tâche ; une seule recherche (l'élève) ; tout pré-rempli ; aucun
@@ -1261,3 +1261,26 @@ Demande du porteur du projet : « une UX très épurée, moins difficile ».
    aucune règle (CLAUDE.md, D-008).
 5. **Suite** : P9b, la lecture « Aujourd'hui » et un assistant de rentrée ; P9c, le détail des
    écrans les plus fréquents (appel, notes, encaisser, fiche de l'élève), puis des maquettes.
+
+## D-057 · 2026-12-24 · PROPOSÉE — phase 9, P9b : ce que chaque composant montre, « Aujourd'hui » et l'assistant de rentrée
+Question du porteur du projet : « est-ce que les informations sur chacune des composants des
+cards, et autres sont pensées ». Réponse : oui désormais, dans `docs/ECRANS.md` § 4.
+1. **Sept composants communs** décrits champ par champ, dans l'ordre, avec leurs états vide,
+   erreur et hors ligne : carte de tâche, ligne d'élève, en-tête de fiche, liste à saisir,
+   montant, message de refus, étape d'assistant **[AMÉLIORATION]**. Le moteur rédige les phrases
+   et les montants (`900 000 GNF`) ; l'application ne calcule rien.
+2. **« Aujourd'hui » vient du moteur** (`/bureau/aujourdhui`, `coeur::accueil::aujourdhui`) :
+   12 cartes possibles (appel, notes, période à clôturer, caisse, arrêtés, impayés, demandes
+   des parents, incidents, synchronisation, messages, préparation de l'année, classes sans
+   appel). **Une carte n'existe que s'il y a quelque chose à faire et que la personne a le
+   droit de le faire** ; les importantes d'abord ; chaque carte ouvre un écran de son menu
+   (testé). Les classes sans appel restent une information pour la direction (D-030), une
+   tâche pour l'enseignant (ses classes seulement) **[HYPOTHÈSE]**.
+3. **Assistant de rentrée** (`/bureau/rentree`, écran `aujourdhui.rentree` « Préparer
+   l'année ») : 14 étapes dans l'ordre (école située, cycles, année, périodes, classes,
+   programme, enseignants, attributions, frais, modes de paiement, élèves inscrits, placés,
+   appareils, année démarrée), **cochées d'après ce qui existe**, un seul bouton
+   « Continuer ». Il ne fait rien lui-même et ne bloque rien (pas de rigidité) **[AMÉLIORATION]**.
+   Rangé dans l'espace Aujourd'hui (Réglages garde ses 11 écrans) : 51 écrans.
+4. **Ce que P9b ne fait pas** : aucun écran n'est dessiné ; les contrats détaillés des écrans
+   fréquents viennent en P9c.

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT p.libelle FROM calendrier_periode cp\n                     JOIN periode p ON p.id = cp.periode_id\n                    WHERE cp.ecole_id = $1 AND cp.annee_scolaire_id = $2\n                      AND cp.deleted_at IS NULL AND NOT cp.cloturee AND cp.date_fin < $3\n                    ORDER BY p.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e1c794c3286ac720c151cf47372ad30ffa1da37d42af4cd1f027fce6a8550855"
+}

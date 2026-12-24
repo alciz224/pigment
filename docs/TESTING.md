@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à 8 F3, relance D-055, phase 9 P9a) — 433 tests et les essais d'exploitation (Linux, Windows), tous réussis le 2026-12-24
+## Tests en place (phases 4 à 8 F3, relance D-055, phase 9 P9a et P9b) — 439 tests et les essais d'exploitation (Linux, Windows), tous réussis le 2026-12-24
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -568,3 +568,18 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   Réglages, la saisie des notes mais pas la clôture ; rien de technique dans la réponse ; sans
   session, 401).
 - Contre-épreuve : une route retirée du catalogue → le test de couverture échoue ; restauré (`cmp`).
+
+### Phase 9, P9b (2026-12-24, D-057)
+- `coeur/tests/accueil.rs` : l'enseignant voit l'appel de sa classe et ses notes à saisir, pas
+  l'argent ni la direction ; une carte disparaît quand la tâche est faite ; pas d'appel un
+  jour de repos ; la direction voit rentrée, période finie, classes sans appel, importantes
+  d'abord, aucune carte vide ; l'assistant donne ses 14 étapes dans l'ordre, se coche seul,
+  refuse l'enseignant. Tests unitaires : `gnf` (espaces, négatif), accord du pluriel.
+- `synchro/tests/bureau.rs` `chaque_carte_ouvre_un_ecran_du_menu` : pour le directeur et
+  l'enseignant, chaque carte ouvre un écran de **son** menu ; chaque étape un écran du
+  catalogue ; 403 pour l'enseignant sur la rentrée ; aucun `ecole_id` dans la réponse.
+- Contre-épreuves (fichier restauré, `cmp`) : sans le filtre de date des évaluations, le test
+  de l'enseignant échoue (2 au lieu de 1) ; en laissant passer les cartes à 0, celui de la
+  direction échoue ; sans le refus de l'assistant, son test échoue.
+- Mesure (`scripts/mesurer.sh`, 3 000 élèves) : « Aujourd'hui » du directeur 0,41 s (seuil
+  2 s ; l'essentiel est la liste des impayés, 0,43 s), assistant de rentrée 7 ms (seuil 0,3 s).

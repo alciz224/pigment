@@ -131,6 +131,10 @@ bureau! {
     "/bureau/moi" => moi {} |p, c, d| ac::lecture::moi(&p, &c);
     // Phase 9 (D-056) : les espaces et les écrans que la personne voit.
     "/bureau/ecrans" => menu_ecrans {} |p, c, d| crate::ecrans::menu_de(&p, &c);
+    // P9b (D-057) : les cartes du jour et l'assistant de rentrée.
+    "/bureau/aujourdhui" => aujourdhui { le: Option<Date> }
+        |p, c, d| coeur::accueil::aujourdhui(&p, &c, aujourd_hui(d.le));
+    "/bureau/rentree" => rentree {} |p, c, d| coeur::accueil::rentree(&p, &c);
     "/bureau/acces/personnel" => personnel {} |p, c, d| ac::lecture::personnel(&p, &c);
     "/bureau/acces/appareils" => appareils {} |p, c, d| ac::lecture::appareils(&p, &c);
     "/bureau/etablissement/retirer_cycle" => retirer_cycle { code: String }

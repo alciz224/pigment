@@ -1,0 +1,101 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             (SELECT localite_id IS NOT NULL FROM ecole WHERE id = $1) AS \"situee!\",\n             (SELECT count(*) FROM ecole_cycle WHERE ecole_id = $1 AND deleted_at IS NULL) AS \"cycles!\",\n             (SELECT count(*) FROM calendrier_periode\n               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL) AS \"periodes!\",\n             (SELECT count(*) FROM classe\n               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL) AS \"classes!\",\n             (SELECT count(*) FROM programme\n               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL) AS \"programme!\",\n             (SELECT count(*) FROM enseignant\n               WHERE ecole_id = $1 AND actif AND deleted_at IS NULL) AS \"enseignants!\",\n             (SELECT count(*) FROM classe c\n               WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL\n                 AND NOT EXISTS (SELECT 1 FROM attribution t\n                                  WHERE t.classe_id = c.id AND t.deleted_at IS NULL)) AS \"sans_enseignant!\",\n             (SELECT count(*) FROM tarif\n               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL) AS \"tarifs!\",\n             (SELECT count(*) FROM ecole_mode_paiement\n               WHERE ecole_id = $1 AND deleted_at IS NULL) AS \"modes!\",\n             (SELECT count(*) FROM inscription\n               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND statut = 'inscrit'\n                 AND deleted_at IS NULL) AS \"inscrits!\",\n             (SELECT count(*) FROM inscription\n               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND statut = 'inscrit'\n                 AND classe_id IS NULL AND deleted_at IS NULL) AS \"sans_classe!\",\n             (SELECT count(*) FROM appareil\n               WHERE ecole_id = $1 AND type IN ('poste', 'mobile') AND actif\n                 AND deleted_at IS NULL) AS \"appareils!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "situee!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "cycles!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "periodes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "classes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "programme!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "enseignants!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "sans_enseignant!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "tarifs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "modes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "inscrits!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "sans_classe!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "appareils!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "45afb730d376b50b54c3966d0d6d00a3816e364bb2521e2d9ef95e1b18d09fa6"
+}

@@ -21,8 +21,8 @@ projet D-001 à D-054 (`docs/DECISIONS.md`).
 | Synchronisation | école ↔ cloud par lots versionnés, conflits tracés, fichier USB, restauration d'une école depuis le cloud |
 | Exploitation | serveur d'école sous **Windows et Linux**, cloud sous Linux, installation, sauvegardes, restauration |
 
-Chiffres : environ 82 000 lignes de Rust, 51 migrations, environ 300 services et lectures, 257
-routes du bureau et 20 du portail, 433 tests sur PostgreSQL et deux essais d'exploitation.
+Chiffres : environ 82 000 lignes de Rust, 51 migrations, environ 300 services et lectures, 260
+routes du bureau et 20 du portail, 439 tests sur PostgreSQL et deux essais d'exploitation.
 
 ## Ce qui le rend sûr
 - Les invariants sont tenus par PostgreSQL : clés composites par école, unicités partielles,

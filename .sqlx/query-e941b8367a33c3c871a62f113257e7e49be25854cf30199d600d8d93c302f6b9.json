@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\", coalesce(sum(montant), 0)::bigint AS \"total!\"\n                     FROM paiement\n                    WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND encaisse_par = $3\n                      AND statut = 'valide' AND arrete_caisse_id IS NULL\n                      AND date_paiement <= $4 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "e941b8367a33c3c871a62f113257e7e49be25854cf30199d600d8d93c302f6b9"
+}
