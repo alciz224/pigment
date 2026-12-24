@@ -1209,7 +1209,7 @@ jour, M9c la génération automatique.
    inconnue, D79 ; demandes et messages filtrés par leur auteur ou destinataire), synchronisation
    (liaison exigée, école de la liaison et non du paquet). Rien d'autre trouvé.
 
-## D-055 · 2026-12-24 · PROPOSÉE — relance de F3 avec d'autres tailles et d'autres attaques
+## D-055 · 2026-12-24 · VALIDÉE (porteur du projet, 2026-12-24) — relance de F3 avec d'autres tailles et d'autres attaques
 1. **Autres tailles** : petite école (240 élèves, 12 classes) et très grande école (5 400 élèves,
    90 classes), en plus des 3 000 de D-054. La petite est loin de tous les seuils (clôture 0,4 s).
    La très grande a montré deux lenteurs qui croissaient plus vite que le nombre d'élèves.

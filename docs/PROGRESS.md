@@ -547,11 +547,11 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Bilan du moteur : `docs/BILAN.md`. **Phase 8 terminée.**
 
 ## Fait (relance de F3 : autres tailles, autres attaques) — compilé et testé le 2026-12-24
-- D-055 proposée. Mesures à 240 et 5 400 élèves : deux lenteurs croissant plus vite que les
+- D-055 validée (porteur du projet, 2026-12-24). Mesures à 240 et 5 400 élèves : deux lenteurs croissant plus vite que les
   élèves corrigées (plans gardés par les déclencheurs et les clés étrangères, index des frais
   d'un élève) : clôture à 5 400 élèves 19,3 s → 10,6 s, impayés 1,3 s → 0,7 s.
 - Faille corrigée : une affectation ou une inscription fabriquée ne donne plus de droit sur une
   fiche globale (`origine_fiche` au cloud).
 
 ## Prochaine tâche
-Phase 9 : préparer l'interface (contrats des écrans), D-055 à valider d'abord.
+Phase 9 : préparer l'interface (contrats des écrans).
