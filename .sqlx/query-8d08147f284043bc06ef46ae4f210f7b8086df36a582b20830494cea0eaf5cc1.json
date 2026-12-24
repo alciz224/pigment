@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT e.attribution_id, e.classe_id, e.date, (e.note_sur * 100)::int8 AS \"note_sur!\",\n                  e.libelle, te.libelle AS type_libelle, c.nom AS classe_nom,\n                  ma.libelle AS matiere, cp.id AS periode, cp.cloturee\n             FROM evaluation e\n             JOIN type_evaluation te ON te.id = e.type_evaluation_id\n             JOIN classe c ON c.id = e.classe_id\n             JOIN attribution t ON t.id = e.attribution_id\n             JOIN programme p ON p.id = t.programme_id\n             JOIN matiere ma ON ma.id = p.matiere_id\n             JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id\n            WHERE e.id = $1 AND e.ecole_id = $2",
+  "query": "SELECT e.attribution_id, e.classe_id, e.date, (e.note_sur * 100)::int8 AS \"note_sur!\",\n                  e.libelle, te.libelle AS type_libelle, c.nom AS classe_nom,\n                  ma.libelle AS matiere, cp.id AS periode, cp.cloturee,\n                  ph.libelle AS periode_libelle, e.compte_dans_moyenne\n             FROM evaluation e\n             JOIN type_evaluation te ON te.id = e.type_evaluation_id\n             JOIN classe c ON c.id = e.classe_id\n             JOIN attribution t ON t.id = e.attribution_id\n             JOIN programme p ON p.id = t.programme_id\n             JOIN matiere ma ON ma.id = p.matiere_id\n             JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id\n             JOIN periode ph ON ph.id = cp.periode_id\n            WHERE e.id = $1 AND e.ecole_id = $2",
   "describe": {
     "columns": [
       {
@@ -107,6 +107,28 @@
             "name": "cloturee"
           }
         }
+      },
+      {
+        "ordinal": 10,
+        "name": "periode_libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "compte_dans_moyenne",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "compte_dans_moyenne"
+          }
+        }
       }
     ],
     "parameters": {
@@ -125,8 +147,10 @@
       false,
       false,
       false,
+      false,
+      false,
       false
     ]
   },
-  "hash": "52cb549553c7f1ed1e2457b2713d26c20585e330c03b3b83801bba002e36badf"
+  "hash": "8d08147f284043bc06ef46ae4f210f7b8086df36a582b20830494cea0eaf5cc1"
 }

@@ -432,6 +432,11 @@ async fn la_saisie_des_notes_se_lit_toute_prete(pool: PgPool) {
         .await
         .expect("noël");
     assert_eq!(noel.date_proposee, date!(2026 - 12 - 20));
+    assert_eq!(noel.periode_proposee.as_deref(), Some("1er trimestre"));
+    assert_eq!(noel.periodes.len(), 2, "{:?}", noel.periodes);
+    assert_eq!(noel.periodes[0].dates, "du 01/10/2026 au 20/12/2026");
+    assert!(noel.periodes.iter().all(|p| p.ouverte && !p.en_cours));
+    assert_eq!(noel.periodes[1].date_proposee, date!(2027 - 01 - 05));
     let avant = notes_du_cours(&pool, &m.prof, m.maths, date!(2026 - 09 - 15))
         .await
         .expect("avant");
@@ -449,6 +454,14 @@ async fn la_saisie_des_notes_se_lit_toute_prete(pool: PgPool) {
     assert!(l.detail.starts_with("sur 20 · "), "{}", l.detail);
     assert_eq!(l.compte, "0 note sur 3");
     assert!(!l.complete && l.ouverte);
+    assert_eq!(
+        (l.type_evaluation.as_str(), l.periode.as_str()),
+        ("Devoir", "1er trimestre")
+    );
+    assert_eq!(
+        (l.date.as_str(), l.libelle.as_deref()),
+        ("02/11/2026", Some("Contrôle"))
+    );
 
     let f = coeur::vues::feuille_de_notes(&pool, &m.prof, e)
         .await
@@ -456,6 +469,12 @@ async fn la_saisie_des_notes_se_lit_toute_prete(pool: PgPool) {
     assert_eq!(f.titre, "CM2 A · Mathématiques");
     assert_eq!(f.sous_titre, "Devoir du 02/11/2026 · Contrôle · sur 20");
     assert_eq!(f.note_sur, "20");
+    assert_eq!(
+        (f.type_evaluation.as_str(), f.periode.as_str()),
+        ("Devoir", "1er trimestre")
+    );
+    assert_eq!(f.date, "02/11/2026");
+    assert!(f.compte_dans_moyenne);
     assert_eq!(f.compte, "0 note sur 3");
     assert!(f.ouverte && f.fermee.is_none());
     assert_eq!(f.lignes[0].nom_affiche, "BAH Aïssatou");

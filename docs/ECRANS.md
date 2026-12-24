@@ -322,8 +322,9 @@ ou fermé avec sa raison), `demi_journee` (le premier moment ouvert pas encore f
 
 **Entrée (B3, D-061).** `/bureau/cours_a_noter` : les cours de la personne (tous pour la
 direction), regroupés par classe, « 1 évaluation attend ses notes » ou « À jour ». Puis
-`/bureau/notes_du_cours` : la liste du cours, la plus récente en haut, avec « 18 notes sur
-32 », et la ligne de création pré-remplie (types pondérés, base, date acceptable). La feuille
+`/bureau/notes_du_cours` : la liste du cours, regroupée par période, le type en étiquette, avec « 18 notes
+sur 32 », et la ligne de création pré-remplie (période, types pondérés, base, date acceptable
+bornée à la période). La feuille
 se lit par `/bureau/feuille_de_notes` (texte prêt, droits « justifié » et « dispensé » par
 ligne).
 

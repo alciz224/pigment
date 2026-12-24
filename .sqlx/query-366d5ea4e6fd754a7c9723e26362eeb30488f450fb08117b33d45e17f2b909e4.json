@@ -1,0 +1,60 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ph.libelle, cp.date_debut, cp.date_fin,\n                      (NOT cp.cloturee OR EXISTS (\n                        SELECT 1 FROM reouverture_periode r\n                         WHERE r.calendrier_periode_id = cp.id AND r.classe_id = $2\n                           AND r.fermee_le IS NULL AND r.deleted_at IS NULL)) AS \"ouverte!\"\n                 FROM calendrier_periode cp JOIN periode ph ON ph.id = cp.periode_id\n                WHERE cp.calendrier_id = $1 AND cp.deleted_at IS NULL\n                ORDER BY cp.date_debut",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "ouverte!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "366d5ea4e6fd754a7c9723e26362eeb30488f450fb08117b33d45e17f2b909e4"
+}

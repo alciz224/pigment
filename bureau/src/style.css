@@ -349,3 +349,17 @@ svg { flex-shrink: 0; }
 .eleve.changee { background: #f6f9ff; }
 .eleve.refusee { background: #fff6f6; }
 .eleve.refusee .note { border-color: var(--alerte); }
+.groupe { display: flex; align-items: center; gap: 0.45rem; }
+.evaluations + .groupe { margin-top: 1.5rem; }
+.etiquettes { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.etiquette {
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.7rem; border-radius: 999px;
+  background: rgb(255 255 255 / 0.16); border: 1px solid rgb(255 255 255 / 0.28); color: #fff;
+  font-size: 0.9rem; font-weight: 550;
+}
+.etiquette.libre { background: none; }
+.etiquette-type {
+  display: inline-block; padding: 0.1rem 0.55rem; margin-right: 0.2rem; border-radius: 7px;
+  background: var(--educatif-clair); color: var(--educatif); font-size: 0.85rem; font-weight: 650;
+}
+.aide-creation { flex-basis: 100%; color: var(--doux); font-size: 0.85rem; }

@@ -1379,7 +1379,7 @@ pour ne rien décider lui-même (skill `/design-ecran`) :
    (`tests/ecole_d_essai.rs`, ignoré hors de l'essai) et fait un vrai appel dans le navigateur ;
    un jour sans classe, le parcours vérifie la phrase de fermeture.
 
-## D-061 · 2026-12-24 · PROPOSÉE — « Saisir des notes » dans le bureau (B3)
+## D-061 · 2026-12-24 · VALIDÉE (le porteur du projet) — « Saisir des notes » dans le bureau (B3)
 Suite de D-059 et D-060 ; écran `notes.saisir` (ECRANS.md § 5.2). Aucune règle dans l'écran :
 le moteur juge chaque note (D45, D53, D54) et donne tout le texte.
 1. **Entrée** : `/bureau/cours_a_noter` — avec `evaluation.gerer_toutes`, tous les cours de
@@ -1404,3 +1404,9 @@ le moteur juge chaque note (D45, D53, D54) et donne tout le texte.
    tapé, en rouge avec la phrase du moteur ; les autres sont enregistrées.
 5. **Essai** : le parcours crée une évaluation, tape trois notes au clavier (dont un absent),
    les relit, puis une note de 25 est refusée sur sa ligne.
+6. **Type et période visibles** (remarque du porteur du projet, à la validation) : la liste du
+   cours est regroupée par période, le type en étiquette (« Devoir du 20/12/2026 ») ; la feuille
+   porte les étiquettes type, période, date, « sur 20 » ; la création commence par la
+   **période** (les périodes du calendrier, clôturées grisées), qui propose sa date et borne le
+   champ date (`du`, `au` donnés par le moteur), avec « 1er trimestre : du 01/10/2026 au
+   20/12/2026 » dessous.

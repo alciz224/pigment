@@ -9,6 +9,7 @@
     BilanSaisie,
     CoursANoter,
     CoursDuJour,
+    EvaluationDuCours,
     FeuilleDeNotes,
     LigneDeNotes,
     NotesDuCours,
@@ -24,6 +25,9 @@
   import Save from "@lucide/svelte/icons/save";
   import FilePen from "@lucide/svelte/icons/file-pen";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import CalendarDays from "@lucide/svelte/icons/calendar-days";
+  import Tag from "@lucide/svelte/icons/tag";
+  import CalendarRange from "@lucide/svelte/icons/calendar-range";
 
   let {
     lire,
@@ -51,6 +55,7 @@
   let envoi = $state(false);
   // La ligne de création.
   let type = $state("");
+  let periode = $state("");
   let date = $state("");
   let sur = $state("");
   let libelle = $state("");
@@ -62,6 +67,20 @@
       else g.push({ classe: c.classe_nom, cours: [c] });
       return g;
     }, []),
+  );
+  // La période choisie (donnée par le moteur) borne la date ; l'écran ne calcule rien.
+  const choisie = $derived(cours?.periodes.find((p) => p.libelle === periode));
+  // Les évaluations du cours, regroupées par période (le moteur les donne déjà dans l'ordre).
+  const parPeriode = $derived(
+    (cours?.evaluations ?? []).reduce<{ periode: string; evaluations: EvaluationDuCours[] }[]>(
+      (g, ev) => {
+        const dernier = g.at(-1);
+        if (dernier && dernier.periode === ev.periode) dernier.evaluations.push(ev);
+        else g.push({ periode: ev.periode, evaluations: [ev] });
+        return g;
+      },
+      [],
+    ),
   );
   const changees = $derived(Object.values(saisie).filter((s) => s.change).length);
 
@@ -83,9 +102,14 @@
     if (!c) return;
     cours = c;
     type = c.types[0]?.code ?? "";
+    periode = c.periode_proposee ?? "";
     date = c.date_proposee;
     sur = c.note_sur_proposee;
     libelle = "";
+  }
+
+  function changerPeriode() {
+    if (choisie) date = choisie.date_proposee;
   }
 
   function depuis(l: LigneDeNotes): Saisie {
@@ -218,7 +242,14 @@
   <header class="bandeau">
     <div>
       <h1>{feuille.titre}</h1>
-      <p><FilePen size={17} /><span>{feuille.sous_titre}</span></p>
+      <p class="etiquettes">
+        <span class="etiquette"><Tag size={15} />{feuille.type_evaluation}</span>
+        <span class="etiquette"><CalendarRange size={15} />{feuille.periode}</span>
+        <span class="etiquette"><CalendarDays size={15} />{feuille.date}</span>
+        <span class="etiquette">sur {feuille.note_sur}</span>
+        {#if feuille.libelle}<span class="etiquette libre">{feuille.libelle}</span>{/if}
+        {#if !feuille.compte_dans_moyenne}<span class="etiquette libre">ne compte pas dans la moyenne</span>{/if}
+      </p>
     </div>
     <button class="retour" onclick={revenirAuCours}><ArrowLeft size={17} /><span>Les évaluations</span></button>
   </header>
@@ -299,41 +330,58 @@
     <form class="creation" onsubmit={creer} aria-label="Nouvelle évaluation">
       <span class="creation-titre"><Plus size={18} /> Nouvelle évaluation</span>
       <label>
+        <span>Période</span>
+        <select bind:value={periode} onchange={changerPeriode}>
+          {#each cours.periodes as p (p.libelle)}
+            <option value={p.libelle} disabled={!p.ouverte}>{p.libelle}{p.ouverte ? "" : " · clôturée"}</option>
+          {/each}
+        </select>
+      </label>
+      <label>
         <span>Type</span>
         <select bind:value={type}>
           {#each cours.types as t (t.code)}<option value={t.code}>{t.libelle}</option>{/each}
         </select>
       </label>
-      <label><span>Date</span><input type="date" bind:value={date} /></label>
+      <label><span>Date</span><input type="date" bind:value={date} min={choisie?.du} max={choisie?.au} /></label>
       <label class="court"><span>Sur</span><input bind:value={sur} inputmode="decimal" /></label>
       <label class="large">
         <span>Libellé (facultatif)</span>
         <input bind:value={libelle} placeholder={cours.types.find((t) => t.code === type)?.libelle ?? ""} />
       </label>
       <button class="principal" type="submit">Créer et saisir</button>
+      {#if choisie}<small class="aide-creation">{choisie.libelle} : {choisie.dates}</small>{/if}
     </form>
   {/if}
 
   {#if cours.evaluations.length === 0}
     <div class="vide"><NotebookPen size={40} /><p>Pas encore d'évaluation dans ce cours.</p></div>
   {:else}
-    <ul class="evaluations">
-      {#each cours.evaluations as ev (ev.evaluation)}
-        <li>
-          <button class="evaluation" onclick={() => ouvrirFeuille(ev.evaluation)} data-evaluation={ev.titre}>
-            <span class="icone-carte">{#if ev.ouverte}<FilePen size={20} />{:else}<Lock size={20} />{/if}</span>
-            <span class="ev-texte">
-              <span class="ev-titre">{ev.titre}</span>
-              <span class="doux">{ev.detail}</span>
-            </span>
-            <span class={["pastille", ev.complete ? "bon" : "attention"]}>
-              {#if ev.complete}<CircleCheck size={14} />{:else}<Clock size={14} />{/if}{ev.compte}
-            </span>
-            <ChevronRight size={18} />
-          </button>
-        </li>
-      {/each}
-    </ul>
+    {#each parPeriode as g (g.periode)}
+      <h2 class="groupe"><CalendarRange size={17} />{g.periode}</h2>
+      <ul class="evaluations">
+        {#each g.evaluations as ev (ev.evaluation)}
+          <li>
+            <button class="evaluation" onclick={() => ouvrirFeuille(ev.evaluation)} data-evaluation={ev.titre}>
+              <span class="icone-carte">{#if ev.ouverte}<FilePen size={20} />{:else}<Lock size={20} />{/if}</span>
+              <span class="ev-texte">
+                <span class="ev-titre">
+                  <span class="etiquette-type">{ev.type_evaluation}</span>
+                  du {ev.date}{#if ev.libelle}{` · ${ev.libelle}`}{/if}
+                </span>
+                <span class="doux">
+                  sur {ev.note_sur}{#if !ev.compte_dans_moyenne} · ne compte pas dans la moyenne{/if}{#if !ev.ouverte} · période clôturée{/if}
+                </span>
+              </span>
+              <span class={["pastille", ev.complete ? "bon" : "attention"]}>
+                {#if ev.complete}<CircleCheck size={14} />{:else}<Clock size={14} />{/if}{ev.compte}
+              </span>
+              <ChevronRight size={18} />
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/each}
   {/if}
 {:else if liste}
   <header class="bandeau">

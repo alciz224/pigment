@@ -136,6 +136,22 @@ export interface EvaluationDuCours {
   compte: string;
   complete: boolean;
   ouverte: boolean;
+  type_evaluation: string;
+  periode: string;
+  date: string;
+  libelle: string | null;
+  note_sur: string;
+  compte_dans_moyenne: boolean;
+}
+
+export interface PeriodeDuCours {
+  libelle: string;
+  du: string;
+  au: string;
+  dates: string;
+  ouverte: boolean;
+  en_cours: boolean;
+  date_proposee: string;
 }
 
 export interface NotesDuCours {
@@ -143,6 +159,8 @@ export interface NotesDuCours {
   titre: string;
   evaluations: EvaluationDuCours[];
   types: { code: string; libelle: string }[];
+  periodes: PeriodeDuCours[];
+  periode_proposee: string | null;
   date_proposee: string;
   note_sur_proposee: string;
   creation_impossible: string | null;
@@ -164,6 +182,11 @@ export interface FeuilleDeNotes {
   titre: string;
   sous_titre: string;
   note_sur: string;
+  type_evaluation: string;
+  periode: string;
+  date: string;
+  libelle: string | null;
+  compte_dans_moyenne: boolean;
   lignes: LigneDeNotes[];
   compte: string;
   ouverte: boolean;

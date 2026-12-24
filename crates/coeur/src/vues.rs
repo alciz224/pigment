@@ -796,6 +796,34 @@ pub struct EvaluationDuCours {
     pub complete: bool,
     /// Faux si sa période est clôturée (et pas rouverte pour la classe).
     pub ouverte: bool,
+    /// « Devoir », « Composition » : le type, à montrer en étiquette.
+    pub type_evaluation: String,
+    /// « Trimestre 1 » : la période, à montrer en étiquette et pour regrouper.
+    pub periode: String,
+    /// « 30/10/2026 ».
+    pub date: String,
+    /// Le libellé donné, s'il dit autre chose que le type.
+    pub libelle: Option<String>,
+    /// « 20 ».
+    pub note_sur: String,
+    pub compte_dans_moyenne: bool,
+}
+
+/// Une période du calendrier de la classe, pour choisir où tombe une nouvelle évaluation.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct PeriodeDuCours {
+    /// « Trimestre 1 ».
+    pub libelle: String,
+    pub du: Date,
+    pub au: Date,
+    /// « du 01/10/2026 au 20/12/2026 ».
+    pub dates: String,
+    /// Faux si clôturée (et pas rouverte pour la classe) : on n'y crée plus rien.
+    pub ouverte: bool,
+    /// Aujourd'hui tombe dedans.
+    pub en_cours: bool,
+    /// La date à proposer si on la choisit : aujourd'hui borné à la période.
+    pub date_proposee: Date,
 }
 
 /// Un type d'évaluation proposé à la création.
@@ -815,6 +843,11 @@ pub struct NotesDuCours {
     /// Les types qui ont un poids dans le calendrier de la classe (une note qui compte doit
     /// compter quelque part) ; le premier est proposé (« Devoir » s'il y est).
     pub types: Vec<TypePropose>,
+    /// Les périodes du calendrier, dans l'ordre ; la date d'une nouvelle évaluation reste
+    /// entre `du` et `au` de la période choisie (D-061, point 6).
+    pub periodes: Vec<PeriodeDuCours>,
+    /// Le libellé de la période proposée (celle de `date_proposee`).
+    pub periode_proposee: Option<String>,
     /// Les valeurs proposées pour une nouvelle évaluation.
     pub date_proposee: Date,
     /// « 20 » : la base de notation du calendrier.
@@ -888,6 +921,13 @@ pub async fn notes_du_cours(
         };
         EvaluationDuCours {
             evaluation: EvaluationId(r.id),
+            type_evaluation: r.type_libelle.clone(),
+            periode: r.periode.clone(),
+            date: date_fr(r.date),
+            libelle: (!r.libelle.trim().is_empty() && r.libelle != r.type_libelle)
+                .then(|| r.libelle.clone()),
+            note_sur: sur.to_string(),
+            compte_dans_moyenne: r.compte_dans_moyenne,
             titre,
             detail,
             compte: format!(
@@ -919,34 +959,48 @@ pub async fn notes_du_cours(
         })
         .collect(),
     };
-    // La date proposée doit pouvoir être acceptée : aujourd'hui s'il tombe dans une période
-    // ouverte ; sinon (vacances) le dernier jour de la dernière période ouverte passée, ou le
-    // premier jour de la suivante [AMÉLIORATION].
-    let date_proposee = match a.calendrier {
-        None => le,
-        Some(k) => sqlx::query_scalar!(
-            r#"SELECT CASE WHEN $2 < cp.date_debut THEN cp.date_debut
-                           WHEN $2 > cp.date_fin THEN cp.date_fin
-                           ELSE $2 END AS "jour!"
-                 FROM calendrier_periode cp
-                WHERE cp.calendrier_id = $1 AND cp.deleted_at IS NULL
-                  AND (NOT cp.cloturee OR EXISTS (
+    // Les périodes, et la date proposée : aujourd'hui s'il tombe dans une période ouverte ;
+    // sinon (vacances) le dernier jour de la dernière période ouverte passée, ou le premier
+    // jour de la suivante [AMÉLIORATION] — une date que `creer_evaluation` acceptera.
+    let periodes: Vec<PeriodeDuCours> = match a.calendrier {
+        None => Vec::new(),
+        Some(k) => sqlx::query!(
+            r#"SELECT ph.libelle, cp.date_debut, cp.date_fin,
+                      (NOT cp.cloturee OR EXISTS (
                         SELECT 1 FROM reouverture_periode r
-                         WHERE r.calendrier_periode_id = cp.id AND r.classe_id = $3
-                           AND r.fermee_le IS NULL AND r.deleted_at IS NULL))
-                ORDER BY ($2 BETWEEN cp.date_debut AND cp.date_fin) DESC,
-                         (cp.date_fin < $2) DESC,
-                         CASE WHEN cp.date_fin < $2 THEN $2 - cp.date_fin
-                              ELSE cp.date_debut - $2 END
-                LIMIT 1"#,
+                         WHERE r.calendrier_periode_id = cp.id AND r.classe_id = $2
+                           AND r.fermee_le IS NULL AND r.deleted_at IS NULL)) AS "ouverte!"
+                 FROM calendrier_periode cp JOIN periode ph ON ph.id = cp.periode_id
+                WHERE cp.calendrier_id = $1 AND cp.deleted_at IS NULL
+                ORDER BY cp.date_debut"#,
             k,
-            le,
             a.classe
         )
-        .fetch_optional(&mut *cx)
+        .fetch_all(&mut *cx)
         .await?
-        .unwrap_or(le),
+        .into_iter()
+        .map(|r| PeriodeDuCours {
+            dates: format!("du {} au {}", date_fr(r.date_debut), date_fr(r.date_fin)),
+            ouverte: r.ouverte,
+            en_cours: r.date_debut <= le && le <= r.date_fin,
+            date_proposee: le.clamp(r.date_debut, r.date_fin),
+            libelle: r.libelle,
+            du: r.date_debut,
+            au: r.date_fin,
+        })
+        .collect(),
     };
+    let proposee = periodes.iter().filter(|p| p.ouverte).min_by_key(|p| {
+        if p.en_cours {
+            (0, 0)
+        } else if p.au < le {
+            (1, (le - p.au).whole_days())
+        } else {
+            (2, (p.du - le).whole_days())
+        }
+    });
+    let date_proposee = proposee.map_or(le, |p| p.date_proposee);
+    let periode_proposee = proposee.map(|p| p.libelle.clone());
     if let Some(i) = types.iter().position(|t| t.code == "DEVOIR") {
         let devoir = types.remove(i);
         types.insert(0, devoir);
@@ -966,6 +1020,8 @@ pub async fn notes_du_cours(
         titre: format!("{} · {}", a.classe_nom, a.matiere),
         evaluations,
         types,
+        periodes,
+        periode_proposee,
         date_proposee,
         note_sur_proposee: Centiemes::depuis_centiemes(a.base.unwrap_or(2000)).to_string(),
         creation_impossible,
@@ -998,6 +1054,15 @@ pub struct FeuilleDeNotes {
     pub sous_titre: String,
     /// « 20 » : la note la plus haute.
     pub note_sur: String,
+    /// « Devoir », « Composition ».
+    pub type_evaluation: String,
+    /// « Trimestre 1 ».
+    pub periode: String,
+    /// « 20/12/2026 ».
+    pub date: String,
+    /// Le libellé donné, s'il dit autre chose que le type.
+    pub libelle: Option<String>,
+    pub compte_dans_moyenne: bool,
     pub lignes: Vec<LigneDeNotes>,
     /// « 18 notes sur 32 ».
     pub compte: String,
@@ -1018,7 +1083,8 @@ pub async fn feuille_de_notes(
     let e = sqlx::query!(
         r#"SELECT e.attribution_id, e.classe_id, e.date, (e.note_sur * 100)::int8 AS "note_sur!",
                   e.libelle, te.libelle AS type_libelle, c.nom AS classe_nom,
-                  ma.libelle AS matiere, cp.id AS periode, cp.cloturee
+                  ma.libelle AS matiere, cp.id AS periode, cp.cloturee,
+                  ph.libelle AS periode_libelle, e.compte_dans_moyenne
              FROM evaluation e
              JOIN type_evaluation te ON te.id = e.type_evaluation_id
              JOIN classe c ON c.id = e.classe_id
@@ -1026,6 +1092,7 @@ pub async fn feuille_de_notes(
              JOIN programme p ON p.id = t.programme_id
              JOIN matiere ma ON ma.id = p.matiere_id
              JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id
+             JOIN periode ph ON ph.id = cp.periode_id
             WHERE e.id = $1 AND e.ecole_id = $2"#,
         evaluation.0,
         ctx.ecole_id.0
@@ -1065,6 +1132,12 @@ pub async fn feuille_de_notes(
         titre: format!("{} · {}", e.classe_nom, e.matiere),
         sous_titre,
         note_sur: sur.to_string(),
+        type_evaluation: e.type_libelle.clone(),
+        periode: e.periode_libelle,
+        date: date_fr(e.date),
+        libelle: (!e.libelle.trim().is_empty() && e.libelle != e.type_libelle)
+            .then(|| e.libelle.clone()),
+        compte_dans_moyenne: e.compte_dans_moyenne,
         lignes,
         compte: format!("{} sur {n}", pluriel(saisies, "note", "notes")),
         ouverte,

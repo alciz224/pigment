@@ -137,9 +137,14 @@ try {
     await ((await aFaire.count()) ? aFaire.first() : page.locator(".classe-tuile").first()).click();
   }
   await page.locator(".creation").waitFor();
+  const periodeChoisie = await page.getByLabel("Période").inputValue();
+  assert.ok(periodeChoisie, "une période proposée");
+  assert.match(await page.locator(".aide-creation").innerText(), / : du [0-9/]+ au [0-9/]+/);
   await page.getByLabel("Libellé (facultatif)").fill("Essai du bureau");
   await page.getByRole("button", { name: "Créer et saisir" }).click();
   await page.locator(".note input").first().waitFor();
+  const etiquettes = await page.locator(".bandeau .etiquettes").innerText();
+  assert.ok(etiquettes.includes(periodeChoisie) && etiquettes.includes("Devoir"), `étiquettes : ${etiquettes}`);
   const notes = page.locator(".note input");
   assert.ok((await notes.count()) >= 3, "au moins trois élèves à noter");
   assert.equal(await notes.first().evaluate((e) => e === document.activeElement), true, "le curseur sur le premier");
@@ -169,6 +174,9 @@ try {
   await capture("10-note-refusee");
   await page.getByRole("button", { name: "Les évaluations" }).click();
   await page.locator(".evaluation", { hasText: "Essai du bureau" }).waitFor();
+  await page.locator(".groupe", { hasText: periodeChoisie }).waitFor();
+  etape(`évaluation listée sous « ${periodeChoisie} », type en étiquette`);
+  await capture("11-evaluations");
 
   // 7. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
