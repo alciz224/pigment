@@ -1,0 +1,93 @@
+<script lang="ts">
+  // Le cadre : le menu à gauche (donné par le moteur, D-056), l'écran à droite.
+  import { onMount } from "svelte";
+  import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
+  import type { EcranVisible, EspaceVisible, Moi } from "../lib/types";
+  import Aujourdhui from "./Aujourdhui.svelte";
+  import AVenir from "./AVenir.svelte";
+
+  let { sessionFinie, deconnecte }: { sessionFinie: () => void; deconnecte: () => void } =
+    $props();
+
+  let moi: Moi | null = $state(null);
+  let espaces: EspaceVisible[] = $state([]);
+  let courant = $state("aujourdhui");
+  let refus = $state("");
+
+  const ecran = $derived(
+    espaces.flatMap((e) => e.ecrans).find((e) => e.code === courant) ?? null,
+  );
+
+  async function lire<T>(chemin: string, corps: object = {}): Promise<T | null> {
+    try {
+      return await moteur.appeler<T>(chemin, corps);
+    } catch (e) {
+      if (finie(e)) sessionFinie();
+      else refus = phrase(e);
+      return null;
+    }
+  }
+
+  onMount(async () => {
+    [moi, espaces] = await Promise.all([
+      lire<Moi>("/bureau/moi"),
+      lire<EspaceVisible[]>("/bureau/ecrans").then((e) => e ?? []),
+    ]);
+  });
+
+  function ouvrir(code: string) {
+    courant = code;
+  }
+
+  async function sortir() {
+    await moteur.deconnecter();
+    deconnecte();
+  }
+
+  // L'espace ouvert dans le menu : celui de l'écran courant.
+  function espaceDe(e: EcranVisible): string | undefined {
+    return espaces.find((x) => x.ecrans.some((y) => y.code === e.code))?.code;
+  }
+  const ouvert = $derived(ecran ? espaceDe(ecran) : "aujourdhui");
+</script>
+
+<div class="cadre">
+  <nav class="menu" aria-label="Menu">
+    <div class="ecole">{moi?.ecole ?? ""}</div>
+    <ul>
+      {#each espaces as e (e.code)}
+        <li>
+          <button
+            class={["espace", ouvert === e.code && "actif"]}
+            onclick={() => ouvrir(e.ecrans[0].code)}>{e.titre}</button
+          >
+          {#if ouvert === e.code && e.ecrans.length > 1}
+            <ul class="ecrans">
+              <!-- L'écran qui porte le nom de l'espace s'ouvre par l'espace lui-même. -->
+              {#each e.ecrans.filter((x) => x.titre !== e.titre) as x (x.code)}
+                <li>
+                  <button class={[courant === x.code && "actif"]} onclick={() => ouvrir(x.code)}
+                    >{x.titre}</button
+                  >
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+    <div class="pied">
+      {#if moi}<div class="qui">{moi.prenom} {moi.nom}</div>{/if}
+      <button class="lien" onclick={sortir}>Se déconnecter</button>
+    </div>
+  </nav>
+
+  <main class="contenu">
+    {#if refus}<p class="refus" role="alert">{refus}</p>{/if}
+    {#if courant === "aujourdhui"}
+      <Aujourdhui {lire} {ouvrir} />
+    {:else if ecran}
+      <AVenir {ecran} retour={() => ouvrir("aujourdhui")} />
+    {/if}
+  </main>
+</div>

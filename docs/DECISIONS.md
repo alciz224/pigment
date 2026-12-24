@@ -1309,3 +1309,40 @@ cards, et autres sont pensées ». Réponse : oui désormais, dans `docs/ECRANS.
    tous ceux qui ouvrent la fiche, pour pouvoir appeler la famille **[HYPOTHÈSE]**.
 4. Une date se montre `12/10/2026`, comme dans les phrases du moteur (§ 4 corrigé).
 5. **Après P9c, la phase 9 est terminée** : l'application peut être branchée sur ce document.
+
+## D-059 · 2026-12-24 · PROPOSÉE — l'application du bureau : Tauri 2 et Svelte 5
+Les neuf phases faites, l'application du bureau commence (phase 10). D-035 laissait le bureau à
+trancher (Tauri recommandé) ; les téléphones restent en Flutter.
+1. **Options comparées.**
+   - **Tauri 2 + Svelte 5 (retenu)** : coquille en Rust comme le moteur, écrans en HTML et
+     TypeScript ; installateur Windows petit (quelques Mo, il utilise le navigateur intégré de
+     Windows, WebView2) ; les écrans s'essaient ici dans un vrai navigateur, contre un vrai
+     serveur, avec des captures. Inconvénient : WebView2 doit être présent sous Windows (il
+     l'est sur Windows 10 et 11 à jour ; l'installateur sait l'ajouter).
+   - Flutter pour le bureau aussi : un seul outil avec les téléphones (D-035). Mais l'exécutable
+     Windows se fabrique sur Windows, et les écrans ne s'essaient pas ici aussi facilement.
+   - Electron : simple, mais un installateur de plus de 80 Mo et beaucoup de mémoire sur les
+     petits postes.
+   - React au lieu de Svelte : plus répandu, mais plus de code pour chaque écran ; Svelte reste
+     lisible pour quelqu'un qui reprend le projet.
+2. **Aucune règle métier dans l'application** (CLAUDE.md, D-008) : elle montre ce que rend le
+   moteur (cartes, phrases, montants déjà rédigés, menu d'après les droits, D-056 à D-058) et
+   ses refus tels quels. Elle ne calcule rien ; elle met seulement en page (date en toutes
+   lettres en tête d'« Aujourd'hui » **[ADAPTATION]** de D-058 point 4, nombres groupés).
+3. **La coquille Rust garde les secrets** : la clé du poste sur le disque du poste (jamais
+   montrée), le jeton de session en mémoire ; l'écran ne joint que `POST /bureau/...` de son
+   serveur (chemin vérifié). Premier lancement : adresse du serveur et clé du poste
+   (`serveur-ecole inscrire-poste`), une seule fois.
+4. **Dépendances** (justifiées ici, CLAUDE.md) : `tauri` 2, `tauri-build`, `reqwest` (TLS en
+   Rust, sans OpenSSL), `serde`, `serde_json`, `time`, `tokio` pour la coquille ; `svelte` 5,
+   `vite`, `typescript`, `svelte-check`, `@tauri-apps/api` et `@tauri-apps/cli` pour les écrans
+   (versions figées dans `bureau/package.json`). La coquille est hors de l'espace de travail du
+   moteur : `cargo test` du moteur ne demande pas les bibliothèques graphiques.
+5. **Essai de bout en bout** (`scripts/essai-bureau.sh`, dans `scripts/test.sh`) : école neuve,
+   poste inscrit, vrai serveur, interface construite, parcours dans Chromium (relier le poste,
+   refus en français, connexion, « Aujourd'hui », menu, déconnexion) ; il prend aussi les
+   captures envoyées au porteur du projet. La coquille Tauri est compilée et vérifiée (clippy,
+   test) quand les bibliothèques graphiques sont installées.
+6. **Ce qui reste à faire pour Windows** : fabriquer l'installateur (`.exe`) sur une machine
+   Windows de GitHub, puis un essai sur un vrai poste de l'école (clavier, imprimante, réseau).
+

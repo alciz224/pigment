@@ -599,3 +599,14 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   matin reste proposé ; sans le filtre « ses cours », le directeur voit ceux de l'enseignant.
 - Mesure (3 000 élèves) : feuille d'appel d'une classe de 50 en 11 ms, fiche d'un élève 17 ms
   (seuils 0,3 s).
+
+### Phase 10, B1 (2026-12-24, D-059) — l'application du bureau
+- `scripts/essai-bureau.sh` (dans `scripts/test.sh`) : école neuve installée, poste inscrit,
+  vrai serveur d'école, interface construite (`svelte-check` sans avertissement), parcours dans
+  Chromium : poste sans clé refusé en français ; mauvais mot de passe refusé par le moteur, en
+  phrase, sans code ; « Aujourd'hui » avec la carte de rentrée ; rien de technique à l'écran ;
+  une carte ouvre son écran ; déconnexion ; aucune erreur dans la page.
+- Coquille Tauri : `cargo clippy -D warnings` et son test (adresse du serveur complétée).
+- Contre-épreuves (fichier restauré, `cmp`) : un refus montré par son code au lieu de sa phrase
+  fait échouer le parcours ; une carte du moteur non affichée aussi.
+- Sur la grosse école (3 000 élèves) : le même parcours passe, 4 cartes (captures envoyées).

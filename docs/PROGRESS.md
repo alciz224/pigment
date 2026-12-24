@@ -569,6 +569,14 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   chercher ; la recherche rend désormais la classe et l'inscription.
 - **Phase 9 terminée.**
 
+## Fait (phase 10, B1 : l'application du bureau commence) — compilé et testé le 2026-12-24
+- D-059 proposée : Tauri 2 et Svelte 5 (`bureau/`, `docs/BUREAU.md`). Écrans « Relier le
+  poste », « Connexion », le cadre avec le menu du moteur et « Aujourd'hui » ; les autres écrans
+  montrent leur titre et « arrive bientôt ».
+- Essai de bout en bout dans un vrai navigateur contre un vrai serveur (`scripts/essai-bureau.sh`,
+  dans `scripts/test.sh`) ; coquille Tauri compilée et testée sous Linux.
+- Le moteur groupe les milliers dans ses phrases (« 4 172 reçus »).
+
 ## Prochaine tâche
-Les neuf phases du cahier des charges sont faites. La suite est l'application desktop
-elle-même, qui suit `docs/ECRANS.md` sans contenir aucune règle métier.
+D-059 à valider. Puis : l'installateur Windows fabriqué par GitHub, et les écrans de tous les
+jours (Faire l'appel, Saisir des notes, Encaisser, Fiche de l'élève, `ECRANS.md` § 5).

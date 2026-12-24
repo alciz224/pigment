@@ -1,0 +1,26 @@
+{
+  "name": "pigment-bureau",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Application du bureau de l'école (D-059) : écrans seulement, aucune règle métier.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "verifier": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@tauri-apps/cli": "2.13.1",
+    "@tsconfig/svelte": "5.0.9",
+    "svelte": "5.63.0",
+    "svelte-check": "4.8.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.6"
+  }
+}

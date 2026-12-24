@@ -1,0 +1,34 @@
+# L'application du bureau (D-059)
+
+Écrans seulement : le moteur décide de tout (`docs/ECRANS.md`). Dossier `bureau/`.
+
+## Ce qu'il y a dedans
+- `src-tauri/` : la coquille en Rust (Tauri 2). Elle garde la clé du poste (fichier
+  `poste.json` dans le dossier de configuration de l'application) et le jeton de session (en
+  mémoire), et transmet les appels `POST /bureau/...` au serveur de l'école. Cinq commandes :
+  `poste`, `configurer_poste`, `connecter`, `appeler`, `deconnecter`.
+- `src/` : les écrans (Svelte 5, TypeScript). `lib/moteur.ts` est le seul chemin vers le
+  moteur : dans Tauri il passe par la coquille, dans un navigateur par le relais de Vite.
+- `essais/parcours.mjs` : le parcours dans un vrai navigateur (Playwright de la machine).
+
+## Écrans faits
+| Écran | Ce qu'il fait |
+|---|---|
+| Relier le poste | Une fois par poste : adresse du serveur, clé du poste. |
+| Connexion | Identifiant et mot de passe ; le refus du moteur tel quel. |
+| Cadre | Le menu donné par le moteur (`/bureau/ecrans`), le nom de l'école et de la personne, « Se déconnecter ». |
+| Aujourd'hui | Les cartes du moteur (`/bureau/aujourdhui`) ; une carte ouvre son écran. |
+| (les autres) | Leur titre, leur but, « Cet écran arrive bientôt ». |
+
+## Lancer
+- Sur la machine de développement, dans un navigateur, contre un serveur d'école :
+  `cd bureau && npm ci && PIGMENT_SERVEUR=http://127.0.0.1:8080 npm run dev`.
+- L'application elle-même : `cd bureau && npm run tauri dev` (Linux : paquets
+  `libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev`).
+- Installateur : `npm run tauri build` (Windows : `.exe` NSIS ; Linux : `.deb`).
+
+## Vérifier
+- `scripts/essai-bureau.sh` : école neuve, poste inscrit, serveur, interface, parcours.
+  Deuxième argument facultatif : un dossier où écrire les captures.
+- `npm run verifier` (types et avertissements Svelte, aucun toléré).
+- Coquille : `cd bureau/src-tauri && cargo clippy --all-targets -- -D warnings && cargo test`.

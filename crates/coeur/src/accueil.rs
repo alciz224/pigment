@@ -58,7 +58,12 @@ pub struct Aujourdhui {
 
 /// `900 000 GNF` (espaces insécables entre les milliers).
 pub fn gnf(montant: i64) -> String {
-    let chiffres = montant.unsigned_abs().to_string();
+    format!("{}\u{a0}GNF", nombre(montant))
+}
+
+/// `4 172` (espaces insécables entre les milliers), pour tout nombre d'une phrase.
+pub fn nombre(n: i64) -> String {
+    let chiffres = n.unsigned_abs().to_string();
     let mut groupes = Vec::new();
     let mut fin = chiffres.len();
     while fin > 3 {
@@ -67,13 +72,13 @@ pub fn gnf(montant: i64) -> String {
     }
     groupes.push(&chiffres[..fin]);
     groupes.reverse();
-    let signe = if montant < 0 { "-" } else { "" };
-    format!("{signe}{}\u{a0}GNF", groupes.join("\u{a0}"))
+    let signe = if n < 0 { "-" } else { "" };
+    format!("{signe}{}", groupes.join("\u{a0}"))
 }
 
 fn accorder(n: i64, un: &str, plusieurs: &str) -> String {
     if n > 1 {
-        format!("{n} {plusieurs}")
+        format!("{} {plusieurs}", nombre(n))
     } else {
         format!("{n} {un}")
     }
@@ -706,5 +711,6 @@ mod tests {
     fn un_ou_plusieurs() {
         assert_eq!(accorder(1, "reçu", "reçus"), "1 reçu");
         assert_eq!(accorder(3, "reçu", "reçus"), "3 reçus");
+        assert_eq!(accorder(4172, "reçu", "reçus"), "4\u{a0}172 reçus");
     }
 }

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "La fenêtre principale n'appelle que les commandes de la coquille.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

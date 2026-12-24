@@ -13,3 +13,11 @@ cargo test
 cargo build -q -p serveur-ecole
 ./scripts/essai-exploitation.sh target/debug/serveur-ecole
 ./scripts/windows/essai-windows.sh target/debug/serveur-ecole
+# D-059 : l'application du bureau, de bout en bout dans un navigateur, contre un vrai serveur.
+./scripts/essai-bureau.sh target/debug/serveur-ecole
+# La coquille Tauri (hors espace de travail) : seulement si les bibliothèques graphiques sont là.
+if pkg-config --exists webkit2gtk-4.1 2>/dev/null; then
+  (cd bureau/src-tauri && cargo fmt --check && cargo clippy -q --all-targets -- -D warnings && cargo test -q)
+else
+  echo "COQUILLE DU BUREAU NON COMPILÉE : webkit2gtk-4.1 absent (voir docs/BUREAU.md)."
+fi

@@ -22,7 +22,9 @@ migrations ; requêtes vérifiées à la compilation, cache `.sqlx/`, D-016), To
 - `core` : services (écritures, transactions) et selectors (lectures), sur PostgreSQL.
 - `sync` : synchronisation école ↔ cloud.
 - Deux exécutables (D-008) : `serveur-ecole` (une école, hors ligne) et `serveur-cloud` (global).
-- `api` : Axum, frontière HTTP mince. Plus tard : desktop (Tauri envisagé).
+- `api` : Axum, frontière HTTP mince.
+- `bureau/` : l'application desktop (Tauri 2 + Svelte 5, D-059), écrans seulement, aucune règle
+  métier ; elle suit `docs/ECRANS.md`. Téléphones : Flutter (D-035).
 Pas d'abstraction (trait de repository, etc.) sans besoin réel.
 
 ## Règles non négociables
