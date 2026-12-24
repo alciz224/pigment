@@ -648,3 +648,7 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   étiquettes lisibles, encaissés, reçu « Total 100 000 GNF », impression.
 - Contre-épreuves (fichier restauré, `cmp`) : le moteur qui donne l'envoi malgré une avance →
   le test échoue ; l'écran qui laisse le bouton ouvert → le parcours échoue.
+- Point 6 (choisir les frais) : la tenue ajoutée (`commun::notes::ajouter_un_frais`), cochée par
+  défaut ; la tenue seule : répartition « Tenue 50 000 GNF », envoi sur ce frais, scolarité
+  décochée ; 60 000 refusés « sur les frais cochés » ; rien de coché refusé. Parcours :
+  scolarité décochée, « Tout régler », « Total 50 000 GNF ».

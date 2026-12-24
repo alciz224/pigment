@@ -375,3 +375,39 @@ pub async fn ouvrir_la_caisse(pool: &PgPool, m: &Monde) {
         .await
         .expect("modes");
 }
+
+/// Un autre frais obligatoire, d'un seul montant (sans échéancier : dû à la fin de l'année),
+/// posé pour chaque élève : la caisse choisit alors quels frais régler (D-062, point 6).
+pub async fn ajouter_un_frais(pool: &PgPool, m: &Monde, code: &str, libelle: &str, montant: i64) {
+    use coeur::finances::eleves::rattraper_frais;
+    use coeur::finances::{DemandeTarif, DemandeTypeFrais, declarer_type_frais, poser_tarif};
+    use domaine::enums::CategorieFrais;
+    declarer_type_frais(
+        pool,
+        &m.ctx,
+        &DemandeTypeFrais {
+            code: code.into(),
+            libelle: libelle.into(),
+            categorie: CategorieFrais::Tenue,
+            obligatoire: true,
+        },
+    )
+    .await
+    .expect("type");
+    poser_tarif(
+        pool,
+        &m.ctx,
+        &DemandeTarif {
+            annee: m.annee,
+            type_frais: code.into(),
+            cycle: None,
+            niveau: None,
+            montant,
+        },
+    )
+    .await
+    .expect("tarif");
+    rattraper_frais(pool, &m.ctx, m.annee)
+        .await
+        .expect("rattrapage");
+}

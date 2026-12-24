@@ -529,7 +529,7 @@ async fn la_caisse_se_lit_toute_prete(pool: PgPool) {
     let bah = trouves[0].inscription;
     assert_eq!(bah, m.eleves[0]);
 
-    let e = encaissement(&pool, &m.ctx, &[bah], None, le)
+    let e = encaissement(&pool, &m.ctx, &[bah], None, None, le)
         .await
         .expect("compte");
     assert_eq!(e.titre, "BAH Aïssatou · CM2 A");
@@ -550,7 +550,7 @@ async fn la_caisse_se_lit_toute_prete(pool: PgPool) {
     assert!(e.tuteur.is_some() && e.repartition.is_empty() && e.envoi.is_none());
 
     // Une avance est refusée avant l'envoi (D161).
-    let trop = encaissement(&pool, &m.ctx, &[bah], Some(700_000), le)
+    let trop = encaissement(&pool, &m.ctx, &[bah], Some(700_000), None, le)
         .await
         .expect("trop");
     assert_eq!(
@@ -559,7 +559,7 @@ async fn la_caisse_se_lit_toute_prete(pool: PgPool) {
     );
     assert!(trop.envoi.is_none());
 
-    let e = encaissement(&pool, &m.ctx, &[bah], Some(250_000), le)
+    let e = encaissement(&pool, &m.ctx, &[bah], Some(250_000), None, le)
         .await
         .expect("répartition");
     assert_eq!(e.repartition.len(), 1, "{:?}", e.repartition);
@@ -602,20 +602,69 @@ async fn la_caisse_se_lit_toute_prete(pool: PgPool) {
             .expect("deuxième")
             .duplicata
     );
-    let apres = encaissement(&pool, &m.ctx, &[bah], None, le)
+    let apres = encaissement(&pool, &m.ctx, &[bah], None, None, le)
         .await
         .expect("après");
     assert_eq!(apres.reste_total, g("Reste à payer : 350 000 GNF"));
 
     // Un frère, une sœur sur le même reçu (D66).
-    let deux = encaissement(&pool, &m.ctx, &[bah, m.eleves[1]], None, le)
+    let deux = encaissement(&pool, &m.ctx, &[bah, m.eleves[1]], None, None, le)
         .await
         .expect("deux");
     assert_eq!(deux.titre, "2 élèves sur le même reçu");
     assert_eq!(deux.reste_total, g("Reste à payer : 950 000 GNF"));
 
+    // Plusieurs types de frais : la caisse coche ceux qu'elle règle (D-062, point 6).
+    commun::notes::ajouter_un_frais(&pool, &m, "TENUE", "Tenue", 50_000).await;
+    let deux_frais = encaissement(&pool, &m.ctx, &[bah], None, None, le)
+        .await
+        .expect("frais");
+    let tenue = deux_frais.eleves[0]
+        .frais
+        .iter()
+        .find(|f| f.libelle == "Tenue")
+        .expect("tenue")
+        .clone();
+    assert!(tenue.choisi && tenue.etat == "À payer", "{tenue:?}");
+    assert_eq!(deux_frais.reste_choisi, g("Tout régler : 400 000 GNF"));
+    let seule = [tenue.frais];
+    let e = encaissement(&pool, &m.ctx, &[bah], Some(50_000), Some(&seule), le)
+        .await
+        .expect("tenue");
+    assert_eq!(e.repartition.len(), 1, "{:?}", e.repartition);
+    assert_eq!(
+        (
+            e.repartition[0].libelle.as_str(),
+            e.repartition[0].montant.clone()
+        ),
+        ("Tenue", g("50 000 GNF"))
+    );
+    assert_eq!(e.reste_choisi, g("Tout régler : 50 000 GNF"));
+    let scolarite = e.eleves[0]
+        .frais
+        .iter()
+        .find(|f| f.libelle == "Scolarité")
+        .expect("scol");
+    assert!(!scolarite.choisi);
+    assert_eq!(e.envoi.expect("envoi").lignes[0].frais, tenue.frais);
+    let trop = encaissement(&pool, &m.ctx, &[bah], Some(60_000), Some(&seule), le)
+        .await
+        .expect("trop");
+    assert_eq!(
+        trop.depassement.as_deref(),
+        Some(g("Il ne reste que 50 000 GNF à payer sur les frais cochés.").as_str())
+    );
+    let aucun = encaissement(&pool, &m.ctx, &[bah], Some(10_000), Some(&[]), le)
+        .await
+        .expect("aucun");
+    assert_eq!(
+        aucun.depassement.as_deref(),
+        Some("Cocher au moins un frais à régler.")
+    );
+    assert!(aucun.envoi.is_none());
+
     // Sans `paiement.encaisser` : refusé.
-    let refus = encaissement(&pool, &m.prof, &[bah], None, le)
+    let refus = encaissement(&pool, &m.prof, &[bah], None, None, le)
         .await
         .expect_err("refus");
     assert_eq!(refus.famille(), Famille::Interdit, "{refus:?}");

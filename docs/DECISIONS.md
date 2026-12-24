@@ -1411,7 +1411,7 @@ le moteur juge chaque note (D45, D53, D54) et donne tout le texte.
    champ date (`du`, `au` donnés par le moteur), avec « 1er trimestre : du 01/10/2026 au
    20/12/2026 » dessous.
 
-## D-062 · 2026-12-24 · PROPOSÉE — « Encaisser » dans le bureau (B4)
+## D-062 · 2026-12-24 · VALIDÉE (le porteur du projet) — « Encaisser » dans le bureau (B4)
 Suite de D-059 à D-061 ; écran `argent.encaisser` (ECRANS.md § 5.3). Les règles restent celles
 des finances (D63, D66, D143, D161) ; trois lectures les montrent toutes prêtes
 (`crates/coeur/src/vues/caisse.rs`), réservées à `paiement.encaisser`.
@@ -1433,4 +1433,10 @@ des finances (D63, D66, D143, D161) ; trois lectures les montrent toutes prêtes
    compte l'impression (la deuxième porte « DUPLICATA », D66), puis la fenêtre d'impression
    n'imprime que le reçu.
 5. **Essai** : le parcours cherche « ba », ouvre le compte, une avance est refusée (bouton
-   fermé), 100 000 GNF sont répartis, encaissés, le reçu s'affiche et s'imprime.
+   fermé), la tenue seule est cochée et réglée en entier, le reçu s'affiche et s'imprime.
+6. **Choisir les frais** (remarque du porteur du projet, à la validation : il y a plusieurs
+   types de frais) : chaque frais à régler a sa case, cochée par défaut ; `encaissement {frais}`
+   et `finances::caisse::repartition_parmi` ne répartissent que sur les frais cochés ; « Tout
+   régler : 50 000 GNF » remplit le montant avec le reste des frais cochés ; au-delà, « Il ne
+   reste que 50 000 GNF à payer sur les frais cochés. » ; rien de coché : « Cocher au moins un
+   frais à régler. ». Les frais décochés restent visibles, barrés.

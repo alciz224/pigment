@@ -416,3 +416,8 @@ svg { flex-shrink: 0; }
   .cadre { display: block; }
   .recu { box-shadow: none; max-width: none; }
 }
+.frais th:first-child, .frais td.coche { width: 1%; padding-right: 0; }
+.coche input { width: 18px; height: 18px; accent-color: var(--educatif); cursor: pointer; }
+.frais tr.laisse td { color: var(--doux); }
+.frais tr.laisse td:not(.coche) { text-decoration: line-through; text-decoration-color: rgb(100 116 139 / 0.4); }
+.tout-regler { align-self: flex-start; margin-top: -0.6rem; font-size: 0.9rem; }

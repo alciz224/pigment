@@ -30,6 +30,8 @@
   let texte = $state("");
   let trouves = $state<EleveACaisse[] | null>(null);
   let inscriptions = $state<string[]>([]);
+  // Les frais cochés : vide (null) tant que la caisse n'a rien décoché, tous les frais comptent.
+  let choisis = $state<string[] | null>(null);
   let caisse = $state<Encaissement | null>(null);
   let ajout = $state(false);
   let montant = $state("");
@@ -76,6 +78,7 @@
     const c = await lire<Encaissement>("/bureau/caisse/encaissement", {
       inscriptions,
       montant: valeur > 0 ? valeur : null,
+      frais: choisis,
     });
     if (!c || n !== lecture) return;
     caisse = c;
@@ -95,6 +98,7 @@
     } else {
       inscriptions = [e.inscription];
       montant = "";
+      choisis = null;
     }
     texte = "";
     trouves = null;
@@ -106,6 +110,20 @@
   function taper() {
     clearTimeout(minuterie);
     minuterie = setTimeout(() => relire(true), 250);
+  }
+
+  // Cocher, décocher un frais : le moteur ne répartit que sur les frais cochés.
+  async function cocher(frais: string) {
+    if (!caisse) return;
+    const coches = caisse.eleves.flatMap((e) => e.frais.filter((f) => f.choisi).map((f) => f.frais));
+    choisis = coches.includes(frais) ? coches.filter((f) => f !== frais) : [...coches, frais];
+    await relire(true);
+  }
+
+  async function toutRegler() {
+    if (!caisse) return;
+    montant = String(caisse.reste_choisi_gnf);
+    await relire(true);
   }
 
   async function retirer(inscription: string) {
@@ -151,6 +169,7 @@
     caisse = null;
     inscriptions = [];
     montant = "";
+    choisis = null;
     await tick();
     document.querySelector<HTMLInputElement>("#chercher")?.focus();
   }
@@ -249,10 +268,15 @@
             <p class="doux vide-compte">Aucun frais cette année.</p>
           {:else}
             <table class="frais">
-              <thead><tr><th>Frais</th><th>Dû</th><th>Versé</th><th>Reste</th><th></th></tr></thead>
+              <thead><tr><th><span class="cache">Régler</span></th><th>Frais</th><th>Dû</th><th>Versé</th><th>Reste</th><th></th></tr></thead>
               <tbody>
                 {#each e.frais as f, i (i)}
-                  <tr class={[f.en_retard && "retard", f.regle && "regle"]}>
+                  <tr class={[f.en_retard && "retard", f.regle && "regle", !f.choisi && !f.regle && "laisse"]}>
+                    <td class="coche">
+                      {#if !f.regle}
+                        <input type="checkbox" checked={f.choisi} onchange={() => cocher(f.frais)} aria-label={`Régler ${f.libelle}`} />
+                      {/if}
+                    </td>
                     <td>{f.libelle}</td><td>{f.du}</td><td>{f.verse}</td><td><strong>{f.reste}</strong></td>
                     <td><span class={["pastille", f.regle ? "bon" : f.en_retard ? "attention" : "neutre"]}>{f.etat}</span></td>
                   </tr>
@@ -277,7 +301,7 @@
         <span class="pastille-icone"><Banknote size={24} /></span>
         <div>
           <h1>Paiement</h1>
-          <p>Les échéances les plus anciennes sont réglées d'abord.</p>
+          <p>Cocher les frais à régler ; les échéances les plus anciennes passent d'abord.</p>
         </div>
       </header>
       <div class="corps">
@@ -289,6 +313,9 @@
             <span class="unite">GNF</span>
           </span>
         </label>
+        {#if caisse.reste_choisi_gnf > 0}
+          <button type="button" class="lien tout-regler" onclick={toutRegler}>{caisse.reste_choisi}</button>
+        {/if}
         {#if caisse.depassement}
           <p class="refus"><TriangleAlert size={18} /><span>{caisse.depassement}</span></p>
         {:else if caisse.repartition.length}

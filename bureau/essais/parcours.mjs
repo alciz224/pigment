@@ -179,7 +179,7 @@ try {
   await capture("11-evaluations");
 
   // 7. « Encaisser » (D-062) : chercher, voir le compte, une avance refusée avant l'envoi,
-  //    100 000 GNF répartis par le moteur, encaissés, le reçu à l'écran puis imprimé.
+  //    la tenue seule cochée et réglée en entier, encaissée, le reçu à l'écran puis imprimé.
   await menu.getByRole("button", { name: "Argent" }).click();
   await page.locator("#chercher").fill("ba");
   await page.locator(".trouve").first().waitFor();
@@ -195,19 +195,24 @@ try {
   assert.match(await avance.innerText(), /Il ne reste que/);
   assert.equal(await page.locator(".paiement .principal").isDisabled(), true, "avance : bouton fermé");
   etape(`compte de ${payeurEleve} : « ${reste} » ; avance refusée : « ${(await avance.innerText()).trim()} »`);
-  await page.locator("#montant").fill("100000");
-  await page.locator(".repartition").waitFor();
+  // Plusieurs types de frais : décocher la scolarité, ne régler que la tenue (D-062, point 6).
+  assert.ok((await page.locator(".frais tbody tr").count()) >= 2, "plusieurs frais");
+  await page.getByLabel("Régler Scolarité").uncheck();
+  await page.locator(".tout-regler", { hasText: /Tout régler : 50.000.GNF/ }).waitFor();
+  await page.locator(".tout-regler").click();
+  await page.waitForFunction(() => /Encaisser 50.000.GNF/.test(document.querySelector(".paiement .principal")?.textContent ?? ""));
   const bouton = page.locator(".paiement .principal");
-  await page.waitForFunction(() => /Encaisser 100.000.GNF/.test(document.querySelector(".paiement .principal")?.textContent ?? ""));
+  const repartie = (await page.locator(".repartition").innerText()).replace(/\s+/g, " ").trim();
+  assert.match(repartie, /^Tenue 50.000.GNF$/, repartie);
   assert.ok((await page.getByLabel("Payé par").inputValue()).trim(), "payeur prérempli");
   const couleur = await page.locator(".paiement .champ .etiquette").first().evaluate((e) => getComputedStyle(e).color);
   assert.notEqual(couleur, "rgb(255, 255, 255)", "les étiquettes du formulaire se lisent");
-  assert.equal(await page.locator(".repartition li").first().innerText().then((t) => /Scolarité/.test(t)), true, "libellé du frais");
+  etape(`scolarité décochée, « Tout régler » : ${repartie}`);
   await capture("13-caisse-montant");
   await bouton.click();
   await page.getByRole("heading", { name: "Paiement enregistré" }).waitFor();
   const total = (await page.locator(".recu-total").innerText()).replace(/\s+/g, " ").trim();
-  assert.match(total, /Total 100.000.GNF/, total);
+  assert.match(total, /Total 50.000.GNF/, total);
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape(`encaissé : ${(await page.locator(".bandeau p").innerText()).trim()}, « ${total} »`);
   await capture("14-recu");

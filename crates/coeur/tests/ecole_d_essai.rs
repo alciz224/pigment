@@ -16,5 +16,6 @@ async fn la_petite_ecole_de_l_essai() {
     let m = commun::notes::preparer(&pool).await;
     // B4 (D-062) : la caisse, pour « Encaisser ».
     commun::notes::ouvrir_la_caisse(&pool, &m).await;
+    commun::notes::ajouter_un_frais(&pool, &m, "TENUE", "Tenue", 50_000).await;
     println!("petite école prête : CM2 A, {} élèves", m.eleves.len());
 }

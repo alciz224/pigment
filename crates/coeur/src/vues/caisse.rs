@@ -65,6 +65,8 @@ pub async fn chercher(
 /// Un frais du compte, tel que la caisse le montre.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct FraisACaisse {
+    /// À rendre dans `frais` pour ne régler que celui-ci (jamais montré).
+    pub frais: FraisId,
     pub libelle: String,
     /// Après réductions.
     pub du: String,
@@ -74,6 +76,8 @@ pub struct FraisACaisse {
     pub etat: &'static str,
     pub en_retard: bool,
     pub regle: bool,
+    /// Coché : la répartition peut le régler (tous les frais à régler, sans choix).
+    pub choisi: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -120,6 +124,9 @@ pub struct Encaissement {
     /// « Reste à payer : 150 000 GNF » pour tous les élèves du reçu.
     pub reste_total: String,
     pub reste_total_gnf: i64,
+    /// Ce qui reste sur les frais cochés : « Tout régler : 50 000 GNF » remplit le montant.
+    pub reste_choisi: String,
+    pub reste_choisi_gnf: i64,
     /// Espèces en premier (le mode proposé).
     pub modes: Vec<ModeCaisse>,
     /// Le contact principal de la fiche (sinon un tuteur), prérempli.
@@ -142,6 +149,7 @@ pub async fn encaissement(
     ctx: &Contexte,
     inscriptions: &[InscriptionId],
     montant: Option<i64>,
+    choisis: Option<&[FraisId]>,
     le: Date,
 ) -> Result<Encaissement, Erreur> {
     exiger_caisse(pool, ctx).await?;
@@ -182,10 +190,18 @@ pub async fn encaissement(
     }
     let mut eleves = Vec::new();
     let mut libelles: Vec<(FraisId, String)> = Vec::new();
+    let mut restes_choisis: Vec<i64> = Vec::new();
     for i in inscriptions {
         let r = infos.iter().find(|r| r.id == i.0).expect("lue plus haut");
         let c = compte::compte(pool, ctx, *i, le).await?;
         libelles.extend(c.frais.iter().map(|f| (f.id, f.libelle.clone())));
+        restes_choisis.extend(
+            c.frais
+                .iter()
+                .filter(|f| f.statut == StatutFrais::Actif && f.restant > 0)
+                .filter(|f| choisis.is_none_or(|ch| ch.contains(&f.id)))
+                .map(|f| f.restant),
+        );
         let frais = c
             .frais
             .iter()
@@ -194,6 +210,8 @@ pub async fn encaissement(
                 let en_retard =
                     f.impaye > 0 || f.echeances.iter().any(|e| e.etat == EtatEcheance::EnRetard);
                 FraisACaisse {
+                    frais: f.id,
+                    choisi: f.restant > 0 && choisis.is_none_or(|c| c.contains(&f.id)),
                     libelle: f.libelle.clone(),
                     du: gnf(f.montant_initial - f.total_reductions),
                     verse: gnf(f.verse),
@@ -221,6 +239,7 @@ pub async fn encaissement(
         });
     }
     let reste_total_gnf: i64 = eleves.iter().map(|e| e.reste_gnf).sum();
+    let reste_choisi_gnf: i64 = restes_choisis.iter().sum();
     let titre = match eleves.as_slice() {
         [e] => match &e.classe {
             Some(c) => format!("{} · {c}", e.nom_affiche),
@@ -253,7 +272,7 @@ pub async fn encaissement(
     .await?;
     let (mut repartition, mut depassement, mut envoi) = (Vec::new(), None, None);
     if let Some(m) = montant.filter(|m| *m > 0) {
-        let r = caisse::repartition_proposee(pool, ctx, inscriptions, m).await?;
+        let r = caisse::repartition_parmi(pool, ctx, inscriptions, m, choisis).await?;
         repartition = r
             .lignes
             .iter()
@@ -270,10 +289,17 @@ pub async fn encaissement(
             })
             .collect();
         if r.reste_a_placer > 0 {
-            depassement = Some(if reste_total_gnf > 0 {
-                format!("Il ne reste que {} à payer.", gnf(reste_total_gnf))
-            } else {
+            depassement = Some(if reste_total_gnf == 0 {
                 "Tout est déjà réglé : rien à encaisser.".to_owned()
+            } else if reste_choisi_gnf == 0 {
+                "Cocher au moins un frais à régler.".to_owned()
+            } else if choisis.is_some() && reste_choisi_gnf < reste_total_gnf {
+                format!(
+                    "Il ne reste que {} à payer sur les frais cochés.",
+                    gnf(reste_choisi_gnf)
+                )
+            } else {
+                format!("Il ne reste que {} à payer.", gnf(reste_choisi_gnf))
             });
         } else if !r.lignes.is_empty() {
             envoi = Some(EnvoiPaiement {
@@ -295,6 +321,8 @@ pub async fn encaissement(
         eleves,
         reste_total: reste_phrase(reste_total_gnf),
         reste_total_gnf,
+        reste_choisi: format!("Tout régler : {}", gnf(reste_choisi_gnf)),
+        reste_choisi_gnf,
         modes,
         payeur_propose: payeur.as_ref().map_or_else(String::new, |p| p.nom.clone()),
         tuteur: payeur.map(|p| TuteurId(p.id)),

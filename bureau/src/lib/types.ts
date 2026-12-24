@@ -207,6 +207,8 @@ export interface EleveACaisse {
 }
 
 export interface FraisACaisse {
+  frais: string;
+  choisi: boolean;
   libelle: string;
   du: string;
   verse: string;
@@ -237,6 +239,8 @@ export interface Encaissement {
   eleves: EleveEncaisse[];
   reste_total: string;
   reste_total_gnf: number;
+  reste_choisi: string;
+  reste_choisi_gnf: number;
   modes: { code: string; libelle: string; reference_obligatoire: boolean }[];
   payeur_propose: string;
   tuteur: string | null;

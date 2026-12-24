@@ -286,6 +286,18 @@ pub async fn repartition_proposee(
     inscriptions: &[InscriptionId],
     montant: i64,
 ) -> Result<Repartition, Erreur> {
+    repartition_parmi(pool, ctx, inscriptions, montant, None).await
+}
+
+/// Comme [`repartition_proposee`], limitée aux frais choisis par la caisse (« seulement la
+/// tenue ») quand `choisis` est donné (D-062, point 6).
+pub async fn repartition_parmi(
+    pool: &PgPool,
+    ctx: &Contexte,
+    inscriptions: &[InscriptionId],
+    montant: i64,
+    choisis: Option<&[FraisId]>,
+) -> Result<Repartition, Erreur> {
     {
         let mut cx = pool.acquire().await?;
         droits::de(&mut cx, ctx)
@@ -300,6 +312,7 @@ pub async fn repartition_proposee(
             if l.statut != domaine::enums::StatutFrais::Actif
                 || l.restant <= 0
                 || infos.iter().any(|x| x.0 == l.id)
+                || choisis.is_some_and(|c| !c.contains(&l.id))
             {
                 continue;
             }

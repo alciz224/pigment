@@ -158,8 +158,11 @@ bureau! {
     "/bureau/caisse/chercher" => caisse_chercher { texte: String }
         |p, c, d| coeur::vues::caisse::chercher(&p, &c, &d.texte);
     "/bureau/caisse/encaissement" => caisse_encaissement {
-        inscriptions: Vec<InscriptionId>, montant: Option<i64>, le: Option<Date>,
-    } |p, c, d| coeur::vues::caisse::encaissement(&p, &c, &d.inscriptions, d.montant, aujourd_hui(d.le));
+        inscriptions: Vec<InscriptionId>, montant: Option<i64>, frais: Option<Vec<FraisId>>,
+        le: Option<Date>,
+    } |p, c, d| coeur::vues::caisse::encaissement(
+        &p, &c, &d.inscriptions, d.montant, d.frais.as_deref(), aujourd_hui(d.le),
+    );
     "/bureau/caisse/recu" => caisse_recu { paiement: PaiementId, imprimer: Option<bool> }
         |p, c, d| coeur::vues::caisse::recu(&p, &c, d.paiement, d.imprimer.unwrap_or(false));
     "/bureau/fiche_eleve" => fiche_eleve { eleve: EleveId, le: Option<Date> }
