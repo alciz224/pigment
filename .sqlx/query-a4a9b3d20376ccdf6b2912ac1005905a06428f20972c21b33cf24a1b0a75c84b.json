@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(DISTINCT x.id) AS \"n!\" FROM implication m\n                 JOIN incident x ON x.id = m.incident_id\n                 JOIN inscription i ON i.id = m.inscription_id\n                WHERE i.eleve_id = $1 AND i.ecole_id = $2 AND i.annee_scolaire_id = $3\n                  AND m.role = 'auteur' AND x.statut <> 'classe_sans_suite'\n                  AND m.deleted_at IS NULL AND x.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a4a9b3d20376ccdf6b2912ac1005905a06428f20972c21b33cf24a1b0a75c84b"
+}

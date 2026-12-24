@@ -125,6 +125,30 @@ pub async fn inscriptions(
 
 // --- Rechercher un élève --------------------------------------------------------------
 
+/// D-058 **[ADAPTATION]** de la règle validée le 2026-12-20 (listes nominatives lues avec
+/// `eleve.gerer` ou `repartition.gerer`) : **trouver un élève** est ouvert à qui doit le
+/// trouver pour faire son travail (encaisser, justifier une absence, suivre un incident, un
+/// transfert). La recherche ne rend que l'identité et la classe ; chaque fiche, compte ou
+/// liste garde sa propre permission.
+pub const CHERCHEURS: &[&str] = &[
+    "eleve.gerer",
+    "repartition.gerer",
+    "paiement.encaisser",
+    "impaye.consulter",
+    "absence.justifier",
+    "discipline.consulter",
+    "transfert.gerer",
+];
+
+pub(crate) async fn exiger_chercheur(cx: &mut PgConnection, ctx: &Contexte) -> Result<(), Erreur> {
+    let d = droits::de(cx, ctx).await?;
+    if CHERCHEURS.iter().any(|p| d.exiger(p).is_ok()) {
+        Ok(())
+    } else {
+        Err(Erreur::interdit("eleve.gerer"))
+    }
+}
+
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct EleveTrouve {
     pub eleve: EleveId,
@@ -135,6 +159,9 @@ pub struct EleveTrouve {
     pub date_naissance: Option<Date>,
     /// Code de la dernière année où l'élève a été inscrit dans l'école.
     pub derniere_annee: String,
+    /// Sa dernière inscription dans l'école (pour ouvrir son compte, sa fiche) et sa classe.
+    pub inscription: InscriptionId,
+    pub classe: Option<String>,
 }
 
 /// Les élèves **de l'école** dont le nom contient le texte (sans accents ni majuscules) ou dont
@@ -152,7 +179,7 @@ pub async fn rechercher_eleves(
         ));
     }
     let mut cx = pool.acquire().await?;
-    exiger_lecteur(&mut cx, ctx).await?;
+    exiger_chercheur(&mut cx, ctx).await?;
     let motif = format!(
         "%{}%",
         cle.replace('\\', "\\\\")
@@ -165,8 +192,15 @@ pub async fn rechercher_eleves(
                      JOIN annee_scolaire s ON s.id = i.annee_scolaire_id
                      JOIN annee a ON a.id = s.annee_id
                     WHERE i.eleve_id = e.id AND i.ecole_id = $1 AND i.deleted_at IS NULL
-                    ORDER BY s.date_debut DESC LIMIT 1) AS "derniere_annee!"
+                    ORDER BY s.date_debut DESC LIMIT 1) AS "derniere_annee!",
+                  d.id AS "inscription!", c.nom AS "classe?"
              FROM eleve e
+             JOIN LATERAL (SELECT i.id, i.classe_id FROM inscription i
+                             JOIN annee_scolaire s ON s.id = i.annee_scolaire_id
+                            WHERE i.eleve_id = e.id AND i.ecole_id = $1 AND i.deleted_at IS NULL
+                            ORDER BY s.date_debut DESC, i.date_entree DESC, i.id DESC
+                            LIMIT 1) d ON true
+             LEFT JOIN classe c ON c.id = d.classe_id
              LEFT JOIN matricule_ecole m ON m.ecole_id = $1 AND m.eleve_id = e.id
             WHERE e.deleted_at IS NULL AND e.fusionnee_dans_id IS NULL
               AND EXISTS (SELECT 1 FROM inscription i
@@ -191,6 +225,8 @@ pub async fn rechercher_eleves(
                 sexe: r.sexe.parse()?,
                 date_naissance: r.date_naissance,
                 derniere_annee: r.derniere_annee,
+                inscription: InscriptionId(r.inscription),
+                classe: r.classe,
             })
         })
         .collect()

@@ -25,7 +25,7 @@ use coeur::examens::blancs as ex;
 use coeur::examens::nationaux as en;
 use coeur::{Erreur, acces as ac, annee as an, assiduite as asd, etablissement as et};
 use coeur::{evaluation as ev, finances as fi, messages as me, portail as po, scolarite as sc};
-use domaine::enums::{StatutAbsence, StatutIncident, StatutInscription};
+use domaine::enums::{DemiJournee, StatutAbsence, StatutIncident, StatutInscription};
 use domaine::finances::Echeance;
 use domaine::id::*;
 use sqlx::PgPool;
@@ -135,6 +135,17 @@ bureau! {
     "/bureau/aujourdhui" => aujourdhui { le: Option<Date> }
         |p, c, d| coeur::accueil::aujourdhui(&p, &c, aujourd_hui(d.le));
     "/bureau/rentree" => rentree {} |p, c, d| coeur::accueil::rentree(&p, &c);
+    // P9c (D-058) : les lectures d'écran.
+    "/bureau/feuille_d_appel" => feuille_d_appel {
+        classe: ClasseId, date: Option<Date>, demi_journee: Option<DemiJournee>,
+        attribution: Option<AttributionId>,
+    } |p, c, d| coeur::vues::feuille_d_appel(
+        &p, &c, d.classe, aujourd_hui(d.date), d.demi_journee, d.attribution,
+    );
+    "/bureau/mes_cours" => mes_cours { le: Option<Date> }
+        |p, c, d| coeur::vues::mes_cours(&p, &c, aujourd_hui(d.le));
+    "/bureau/fiche_eleve" => fiche_eleve { eleve: EleveId, le: Option<Date> }
+        |p, c, d| coeur::vues::fiche_eleve(&p, &c, d.eleve, aujourd_hui(d.le));
     "/bureau/acces/personnel" => personnel {} |p, c, d| ac::lecture::personnel(&p, &c);
     "/bureau/acces/appareils" => appareils {} |p, c, d| ac::lecture::appareils(&p, &c);
     "/bureau/etablissement/retirer_cycle" => retirer_cycle { code: String }

@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.nom, t.prenom, t.telephone, u.lien\n             FROM tutelle u JOIN tuteur t ON t.id = u.tuteur_id\n            WHERE u.inscription_id = $1 AND u.contact_principal\n              AND u.deleted_at IS NULL AND t.deleted_at IS NULL\n            LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "telephone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "lien",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tutelle",
+            "name": "lien"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "4a16dcdceb35601555447293da2cd453dcdb4c18b669ac278247d10286a8acc7"
+}

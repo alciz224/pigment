@@ -718,6 +718,16 @@ impl Compter for coeur::accueil::Aujourdhui {
         self.cartes.len()
     }
 }
+impl Compter for coeur::vues::FeuilleDAppel {
+    fn compter(&self) -> usize {
+        self.lignes.len()
+    }
+}
+impl Compter for coeur::vues::FicheEleve {
+    fn compter(&self) -> usize {
+        1
+    }
+}
 impl Compter for coeur::accueil::Rentree {
     fn compter(&self) -> usize {
         self.etapes.len()
@@ -903,6 +913,23 @@ async fn mesurer_tout(pool: &PgPool, e: &Ecole) {
         "assistant de rentrée",
         300,
         coeur::accueil::rentree(pool, &ctx)
+    );
+    mesurer!(
+        m,
+        "feuille d'appel d'une classe (D-058)",
+        300,
+        coeur::vues::feuille_d_appel(pool, &ctx, classe, jour, None, None)
+    );
+    let eleve_une: Uuid = sqlx::query_scalar("SELECT eleve_id FROM inscription WHERE id = $1")
+        .bind(une.0)
+        .fetch_one(pool)
+        .await
+        .expect("élève");
+    mesurer!(
+        m,
+        "fiche d'un élève (D-058)",
+        300,
+        coeur::vues::fiche_eleve(pool, &ctx, domaine::id::EleveId(eleve_une), jour)
     );
     mesurer!(
         m,

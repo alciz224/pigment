@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM absence x\n                 JOIN inscription i ON i.id = x.inscription_id\n                WHERE i.eleve_id = $1 AND i.ecole_id = $2 AND i.annee_scolaire_id = $3\n                  AND x.type = 'absence' AND x.statut = 'non_justifiee'\n                  AND x.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "96242b4315d253c93a8325b9feebc9099a2954c534d49e5eb9ab28e202514991"
+}

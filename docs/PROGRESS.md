@@ -558,10 +558,17 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   (`docs/ECRANS.md`, `synchro::ecrans`), menu de chacun donné par le moteur (`/bureau/ecrans`).
 
 ## Fait (phase 9, P9b : composants, Aujourd'hui, rentrée) — compilé et testé le 2026-12-24
-- D-057 proposée : sept composants décrits champ par champ (`docs/ECRANS.md` § 4) ; cartes
+- D-057 validée (porteur du projet, 2026-12-24) : sept composants décrits champ par champ (`docs/ECRANS.md` § 4) ; cartes
   « Aujourd'hui » données par le moteur (`/bureau/aujourdhui`) ; assistant de rentrée en 14
   étapes cochées seules (`/bureau/rentree`).
 
+## Fait (phase 9, P9c : les quatre écrans de tous les jours) — compilé et testé le 2026-12-24
+- D-058 proposée : contrats et maquettes en texte de l'appel, des notes, de l'encaissement et
+  de la fiche (`docs/ECRANS.md` § 5) ; lectures `feuille_d_appel`, `mes_cours`, `fiche_eleve`.
+- Corrigé (E-099) : le comptable et le surveillant voyaient « Trouver un élève » sans pouvoir
+  chercher ; la recherche rend désormais la classe et l'inscription.
+- **Phase 9 terminée** (sous réserve de D-058).
+
 ## Prochaine tâche
-D-057 à valider, puis phase 9, P9c : le détail des écrans les plus fréquents (appel, notes,
-encaisser, fiche de l'élève).
+D-058 à valider. Les neuf phases du cahier des charges sont alors faites : la suite est
+l'application desktop elle-même, qui suit `docs/ECRANS.md`.

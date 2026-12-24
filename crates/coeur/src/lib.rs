@@ -25,5 +25,6 @@ pub mod referentiels;
 pub mod scolarite;
 pub mod securite;
 pub mod transaction;
+pub mod vues;
 
 pub use erreur::{Erreur, Famille};

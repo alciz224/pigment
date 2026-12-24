@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à 8 F3, relance D-055, phase 9 P9a et P9b) — 439 tests et les essais d'exploitation (Linux, Windows), tous réussis le 2026-12-24
+## Tests en place (phases 4 à 8 F3, relance D-055, phase 9 P9a, P9b, P9c) — 444 tests et les essais d'exploitation (Linux, Windows), tous réussis le 2026-12-24
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -583,3 +583,19 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   direction échoue ; sans le refus de l'assistant, son test échoue.
 - Mesure (`scripts/mesurer.sh`, 3 000 élèves) : « Aujourd'hui » du directeur 0,41 s (seuil
   2 s ; l'essentiel est la liste des impayés, 0,43 s), assistant de rentrée 7 ms (seuil 0,3 s).
+
+### Phase 9, P9c (2026-12-24, D-058)
+- `coeur/tests/vues.rs` : feuille d'appel pré-remplie (tous présents, matin choisi), après
+  l'appel l'absente marquée et l'après-midi proposé, « Fait par … à 08:05 », dimanche fermé,
+  classe d'un autre refusée ; fiche (identité « fille, 11 ans », contact, pastille d'absence
+  pour la direction, rien pour le comptable, pas de modification) ; recherche ouverte au
+  comptable avec classe et inscription, refusée à l'enseignant ; « mes cours » (notes à saisir,
+  appel à faire, vide pour le directeur).
+- `synchro/tests/bureau.rs` `le_comptable_trouve_l_eleve_a_encaisser` : par les routes,
+  menu → recherche → fiche → compte pour le comptable ; feuille d'appel pour l'enseignant.
+- Contre-épreuves (fichier restauré, `cmp`) : sans le contrôle de la fiche, l'enseignant
+  l'ouvre (le test échoue) ; sans `paiement.encaisser` et `impaye.consulter` dans
+  `CHERCHEURS`, le comptable est refusé ; sans le « pas encore fait » du choix du moment, le
+  matin reste proposé ; sans le filtre « ses cours », le directeur voit ceux de l'enseignant.
+- Mesure (3 000 élèves) : feuille d'appel d'une classe de 50 en 11 ms, fiche d'un élève 17 ms
+  (seuils 0,3 s).

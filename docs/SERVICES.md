@@ -1784,3 +1784,34 @@ possibles ; mauvais type ; JSON incomplet ou mal formé), position comprise.
 - Une seule requête de comptage ; rien n'est écrit. Une étape « faite » se lit d'après ce qui
   existe (ex. attributions : toutes les classes ont au moins un enseignant ; répartition :
   aucun inscrit sans classe) **[HYPOTHÈSE]**.
+
+## Phase 9, P9c — les lectures d'écran (`coeur::vues`, D-058)
+
+### `feuille_d_appel(ctx, classe, date, demi_journee?, attribution?)` — `/bureau/feuille_d_appel`
+- Droits : ceux d'`appel_du_jour` (`absence.saisir` ou `absence.justifier` partout ;
+  `absence.saisir_siennes` dans une classe où l'on a un cours) ; sinon `INTERDIT`.
+- Élèves : inscrits dans la classe à la date (`date_entree ≤ date ≤ date_sortie`), ordre de la
+  liste de classe. État par défaut `present` ; `absent`, `retard`, `depart` d'après l'absence
+  notée pour le moment affiché ; `exclu` si `exclu_ce_jour_la` (D122).
+- Moment affiché : celui demandé s'il est ouvert ce jour (mode D-030), sinon le premier ni
+  fermé ni fait, sinon le premier. `ouvert` faux si le moment est fermé ; `resume` en donne la
+  raison.
+
+### `mes_cours(ctx, le)` — `/bureau/mes_cours`
+- Droits : membre de l'école ; ne rend que les cours de la personne (vide sinon).
+- Par attribution de l'année de travail : classe, matière, `notes_a_saisir` (même règle que la
+  carte « Notes à saisir », D-057), `appel_a_faire` (la classe est dans `sans_appel` à `le`).
+
+### `fiche_eleve(ctx, eleve, le)` — `/bureau/fiche_eleve`
+- Droits : `CHERCHEURS` (voir `rechercher_eleves`) ; élève sans inscription dans l'école :
+  `INTROUVABLE`.
+- Inscription montrée : celle de l'année de travail, sinon la plus récente.
+- Pastilles (absentes à zéro) : absences non justifiées de l'année (`absence.justifier` ou
+  `absence.saisir`) ; reste à payer, avec l'impayé (`impaye.consulter`, `paiement.encaisser`,
+  `frais.gerer` ou `finance.parametrer`, par `compte`) ; incidents où l'élève est auteur, hors
+  classés sans suite (`discipline.consulter`).
+- `peut_modifier` = `eleve.gerer`.
+
+### `rechercher_eleves` — changement (D-058)
+- Ouverte à `CHERCHEURS` (au lieu de `eleve.gerer` ou `repartition.gerer`) ; chaque résultat
+  porte aussi `inscription` (la dernière dans l'école) et `classe`.

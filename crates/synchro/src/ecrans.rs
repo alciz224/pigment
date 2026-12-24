@@ -89,14 +89,7 @@ pub const ESPACES: &[Espace] = &[
                 "eleves.trouver",
                 "Trouver un élève",
                 "Une seule case de recherche (nom ou matricule), puis la fiche.",
-                &[
-                    "eleve.gerer",
-                    "impaye.consulter",
-                    "absence.justifier",
-                    "discipline.consulter",
-                    "repartition.gerer",
-                    "transfert.gerer",
-                ],
+                coeur::scolarite::lecture::CHERCHEURS,
                 &[
                     "/bureau/scolarite/rechercher_eleves",
                     "/bureau/scolarite/inscriptions",
@@ -107,8 +100,9 @@ pub const ESPACES: &[Espace] = &[
                 "eleves.fiche",
                 "Fiche de l'élève",
                 "Identité, tuteurs et contacts sur une page ; le reste (notes, absences, compte) en liens.",
-                &["eleve.gerer"],
+                coeur::scolarite::lecture::CHERCHEURS,
                 &[
+                    "/bureau/fiche_eleve",
                     "/bureau/scolarite/modifier_eleve",
                     "/bureau/scolarite/tuteurs",
                     "/bureau/scolarite/tutelles",
@@ -225,6 +219,8 @@ pub const ESPACES: &[Espace] = &[
                 "La liste de la classe, tous présents : toucher seulement les absents et les retards.",
                 &["absence.saisir_siennes", "absence.saisir"],
                 &[
+                    "/bureau/mes_cours",
+                    "/bureau/feuille_d_appel",
                     "/bureau/assiduite/appel_du_jour",
                     "/bureau/assiduite/faire_l_appel",
                     "/bureau/assiduite/signaler_depart",
@@ -281,6 +277,7 @@ pub const ESPACES: &[Espace] = &[
                 "Choisir l'évaluation (ou la créer en une ligne), puis taper les notes à la suite.",
                 &["evaluation.gerer_siennes", "evaluation.gerer_toutes"],
                 &[
+                    "/bureau/mes_cours",
                     "/bureau/evaluation/evaluations",
                     "/bureau/evaluation/creer_evaluation",
                     "/bureau/evaluation/modifier_evaluation",

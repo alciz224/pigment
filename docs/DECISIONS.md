@@ -1262,7 +1262,7 @@ Demande du porteur du projet : « une UX très épurée, moins difficile ».
 5. **Suite** : P9b, la lecture « Aujourd'hui » et un assistant de rentrée ; P9c, le détail des
    écrans les plus fréquents (appel, notes, encaisser, fiche de l'élève), puis des maquettes.
 
-## D-057 · 2026-12-24 · PROPOSÉE — phase 9, P9b : ce que chaque composant montre, « Aujourd'hui » et l'assistant de rentrée
+## D-057 · 2026-12-24 · VALIDÉE (porteur du projet, 2026-12-24) — phase 9, P9b : ce que chaque composant montre, « Aujourd'hui » et l'assistant de rentrée
 Question du porteur du projet : « est-ce que les informations sur chacune des composants des
 cards, et autres sont pensées ». Réponse : oui désormais, dans `docs/ECRANS.md` § 4.
 1. **Sept composants communs** décrits champ par champ, dans l'ordre, avec leurs états vide,
@@ -1284,3 +1284,28 @@ cards, et autres sont pensées ». Réponse : oui désormais, dans `docs/ECRANS.
    Rangé dans l'espace Aujourd'hui (Réglages garde ses 11 écrans) : 51 écrans.
 4. **Ce que P9b ne fait pas** : aucun écran n'est dessiné ; les contrats détaillés des écrans
    fréquents viennent en P9c.
+
+## D-058 · 2026-12-24 · PROPOSÉE — phase 9, P9c : les quatre écrans de tous les jours
+1. **Contrats et maquettes en texte** (`docs/ECRANS.md` § 5) de Faire l'appel, Saisir des
+   notes, Encaisser et la fiche de l'élève : entrée, lecture, ce qui est montré et où, clavier,
+   refus courants **[AMÉLIORATION]**.
+2. **Trois lectures d'écran** (`coeur::vues`), chacune donnant tout ce que l'écran montre :
+   - `/bureau/feuille_d_appel` : la classe entière, **présents par défaut**, le moment à faire
+     déjà choisi, l'appel fait (« Fait par … à 08:12 »), exclus grisés, une phrase de résumé ;
+     mêmes droits que `appel_du_jour` ;
+   - `/bureau/mes_cours` : les cours de l'enseignant avec « appel à faire » et « notes à
+     saisir » : son point d'entrée vers l'appel et les notes (il ne pouvait pas lister ses
+     classes) ;
+   - `/bureau/fiche_eleve` : l'en-tête de la fiche (§ 4.3), pastilles selon les permissions,
+     contact principal, `peut_modifier`.
+3. **Trouver un élève est ouvert à qui doit le trouver** : `eleve.gerer`, `repartition.gerer`,
+   `paiement.encaisser`, `impaye.consulter`, `absence.justifier`, `discipline.consulter`,
+   `transfert.gerer` (`CHERCHEURS`). **[ADAPTATION] de la règle validée le 2026-12-20**
+   (« listes nominatives lues avec `eleve.gerer` ou `repartition.gerer` ») : sans cela, le
+   comptable ne pouvait pas trouver l'élève à encaisser (E-099). La recherche ne rend que
+   l'identité, la classe et l'inscription ; les listes de classe gardent la règle de 2026-12-20,
+   et la fiche montre à chacun ce que ses permissions permettent (le comptable voit l'argent,
+   pas les absences) **[HYPOTHÈSE]**. Le contact principal (nom, lien, téléphone) est montré à
+   tous ceux qui ouvrent la fiche, pour pouvoir appeler la famille **[HYPOTHÈSE]**.
+4. Une date se montre `12/10/2026`, comme dans les phrases du moteur (§ 4 corrigé).
+5. **Après P9c, la phase 9 est terminée** : l'application peut être branchée sur ce document.

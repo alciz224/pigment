@@ -428,7 +428,8 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
     })
 }
 
-/// Les classes où la personne enseigne ou dont elle est titulaire.
+/// Les classes où la personne a un cours : là où `faire_l_appel` la laisse faire l'appel
+/// (`exiger_droit`, référence `peut_faire_l_appel`).
 async fn classes_de(
     cx: &mut PgConnection,
     ctx: &Contexte,
@@ -438,10 +439,10 @@ async fn classes_de(
         r#"SELECT c.id AS "id!" FROM classe c
              JOIN enseignant en ON en.ecole_id = c.ecole_id AND en.utilisateur_id = $3
             WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL
-              AND (c.titulaire_id = en.id
-                   OR EXISTS (SELECT 1 FROM attribution t
-                               WHERE t.classe_id = c.id AND t.enseignant_id = en.id
-                                 AND t.deleted_at IS NULL))"#,
+              AND en.deleted_at IS NULL
+              AND EXISTS (SELECT 1 FROM attribution t
+                           WHERE t.classe_id = c.id AND t.enseignant_id = en.id
+                             AND t.deleted_at IS NULL)"#,
         ctx.ecole_id.0,
         annee.0,
         ctx.utilisateur_id.0

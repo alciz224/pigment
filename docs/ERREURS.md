@@ -138,6 +138,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     le vérifie pour les déclencheurs. Une requête filtrée sans le prédicat d'un index partiel
     ne s'en sert pas : regarder les parcours par table (`pg_stat_user_tables`) après une
     mesure à une autre taille. (E-098)
+73. Un écran montré à une permission doit pouvoir **s'ouvrir** avec elle : sa première
+    lecture accepte au moins cette permission. Tester chaque rôle par défaut sur le parcours
+    de ses écrans de tous les jours, par les routes (`le_comptable_trouve_l_eleve_a_encaisser`),
+    pas seulement le menu. (E-099)
 
 ## Journal
 
@@ -842,3 +846,15 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   période et d'année, le rattrapage des frais et la réinscription : clôture 19,3 s → 10,6 s,
   impayés 1,3 s → 0,7 s.
 - Parade : règle 72.
+
+### E-099 · 2026-12-24 · Contrat d'écran · écran montré, lecture refusée (P9a)
+- Symptôme : le menu du comptable et du surveillant montrait « Trouver un élève », mais
+  `rechercher_eleves` leur répondait 403 : le comptable ne pouvait pas trouver l'élève à
+  encaisser. Le résultat de la recherche ne donnait ni la classe ni l'inscription dont
+  « Encaisser » a besoin.
+- Cause : le catalogue des écrans (D-056) a été écrit d'après les permissions des écrans, sans
+  vérifier celles de leur lecture d'ouverture ; le test du catalogue ne regardait que le menu.
+- Correction (D-058) : `CHERCHEURS`, une seule liste pour la recherche, l'écran « Trouver » et
+  la fiche ; la recherche rend la classe et l'inscription ; test par les routes du parcours du
+  comptable. Trouvé en écrivant le contrat de l'écran « Encaisser » (P9c).
+- Parade : règle 73.

@@ -538,3 +538,64 @@ async fn chaque_carte_ouvre_un_ecran_du_menu(pool: PgPool) {
         .await;
     assert_eq!(s, 403, "{refus}");
 }
+
+/// P9c (D-058) : le comptable voit « Trouver », « Fiche » et « Encaisser » dans son menu ; il
+/// peut donc chercher l'élève, ouvrir sa fiche et lire son compte (la recherche lui était
+/// refusée avant). L'enseignant ouvre la feuille d'appel de sa classe.
+#[sqlx::test(migrations = false)]
+async fn le_comptable_trouve_l_eleve_a_encaisser(pool: PgPool) {
+    let m = notes::preparer(&pool).await;
+    commun::membre(&pool, &m.ctx, "622000777", "comptable").await;
+    let p = poste(&pool, "B01").await;
+    let b = Bureau::demarrer(&pool).await;
+    let jeton = b.session(&p.cle, "622000777").await;
+    let (s, menu) = b
+        .appel(Some(&jeton), "/bureau/ecrans", serde_json::json!({}))
+        .await;
+    assert_eq!(s, 200, "{menu}");
+    let texte = menu.to_string();
+    for ecran in ["eleves.trouver", "eleves.fiche", "argent.encaisser"] {
+        assert!(texte.contains(&format!("\"{ecran}\"")), "{ecran} : {texte}");
+    }
+    let (s, trouves) = b
+        .appel(
+            Some(&jeton),
+            "/bureau/scolarite/rechercher_eleves",
+            serde_json::json!({"texte": "camara"}),
+        )
+        .await;
+    assert_eq!(s, 200, "{trouves}");
+    let t = &trouves[0];
+    assert_eq!(t["classe"], "CM2 A", "{t}");
+    let (s, fiche) = b
+        .appel(
+            Some(&jeton),
+            "/bureau/fiche_eleve",
+            serde_json::json!({"eleve": t["eleve"], "le": "2026-11-02"}),
+        )
+        .await;
+    assert_eq!(s, 200, "{fiche}");
+    assert_eq!(fiche["nom_affiche"], "CAMARA Aïssatou");
+    assert_eq!(fiche["peut_modifier"], false);
+    let (s, compte) = b
+        .appel(
+            Some(&jeton),
+            "/bureau/finances/compte",
+            serde_json::json!({"inscription": fiche["inscription"]}),
+        )
+        .await;
+    assert_eq!(s, 200, "{compte}");
+
+    let jeton = b.session(&p.cle, PROF).await;
+    let (s, feuille) = b
+        .appel(
+            Some(&jeton),
+            "/bureau/feuille_d_appel",
+            serde_json::json!({"classe": m.cm2a, "date": "2026-11-02"}),
+        )
+        .await;
+    assert_eq!(s, 200, "{feuille}");
+    assert_eq!(feuille["lignes"].as_array().map(Vec::len), Some(3));
+    assert_eq!(feuille["lignes"][0]["etat"], "present");
+    assert!(!feuille.to_string().contains("ecole_id"));
+}

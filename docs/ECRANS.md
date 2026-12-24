@@ -33,11 +33,11 @@ Ce que chaque rôle voit avec ses permissions par défaut (calculé depuis le ca
 | Rôle | Écrans | Espaces |
 |---|---|---|
 | Enseignant | 13 | Aujourd'hui, Appel, Notes, Conduite, Emploi du temps, Messages |
-| Comptable | 10 | Aujourd'hui (et la rentrée), Élèves (trouver), Argent, Messages, Réglages (frais) |
-| Surveillant | 10 | Aujourd'hui, Élèves (trouver), Appel, Conduite, Emploi du temps, Messages |
+| Comptable | 11 | Aujourd'hui (et la rentrée), Élèves (trouver, fiche), Argent, Messages, Réglages (frais) |
+| Surveillant | 11 | Aujourd'hui, Élèves (trouver, fiche), Appel, Conduite, Emploi du temps, Messages |
 | Secrétaire | 21 | Aujourd'hui, Élèves, Notes, Argent, Emploi du temps, Messages |
 | Administrateur | 8 | Aujourd'hui, Élèves (trouver), Emploi du temps, Messages, Réglages |
-| Censeur | 35 | tout sauf Argent |
+| Censeur | 36 | tout sauf Argent |
 | Directeur | 51 | tout |
 
 ## 2. Comment l'application parle au moteur
@@ -69,7 +69,7 @@ préfixe `/bureau/`). Le détail de chaque route (champs, refus, codes) est dans
 
 **Comment se lit un écran** : il s'ouvre sur sa lecture (la liste, la fiche), avec la valeur
 par défaut déjà choisie ; chaque action est un bouton qui appelle une route, puis l'écran se
-relit. 51 écrans en tout, au lieu de 260 routes.
+relit. 51 écrans en tout, au lieu de 263 routes.
 
 ### Aujourd'hui (`aujourdhui`)
 
@@ -82,8 +82,8 @@ relit. 51 écrans en tout, au lieu de 260 routes.
 
 | Écran | Ce qu'on y fait | Pour qui (une permission suffit) | Routes |
 |---|---|---|---|
-| `eleves.trouver` Trouver un élève | Une seule case de recherche (nom ou matricule), puis la fiche. | eleve.gerer, impaye.consulter, absence.justifier, discipline.consulter, repartition.gerer, transfert.gerer | scolarite/rechercher_eleves, scolarite/inscriptions, scolarite/effectifs |
-| `eleves.fiche` Fiche de l'élève | Identité, tuteurs et contacts sur une page ; le reste (notes, absences, compte) en liens. | eleve.gerer | scolarite/modifier_eleve, scolarite/tuteurs, scolarite/tutelles, scolarite/creer_tuteur, scolarite/modifier_tuteur, scolarite/rattacher_tuteur, scolarite/detacher_tuteur, scolarite/designer_contact_principal, scolarite/regler_acces_portail, messages/modifier_coordonnees |
+| `eleves.trouver` Trouver un élève | Une seule case de recherche (nom ou matricule), puis la fiche. | eleve.gerer, repartition.gerer, paiement.encaisser, impaye.consulter, absence.justifier, discipline.consulter, transfert.gerer | scolarite/rechercher_eleves, scolarite/inscriptions, scolarite/effectifs |
+| `eleves.fiche` Fiche de l'élève | Identité, tuteurs et contacts sur une page ; le reste (notes, absences, compte) en liens (§ 5.4). | eleve.gerer, repartition.gerer, paiement.encaisser, impaye.consulter, absence.justifier, discipline.consulter, transfert.gerer | fiche_eleve, scolarite/modifier_eleve, scolarite/tuteurs, scolarite/tutelles, scolarite/creer_tuteur, scolarite/modifier_tuteur, scolarite/rattacher_tuteur, scolarite/detacher_tuteur, scolarite/designer_contact_principal, scolarite/regler_acces_portail, messages/modifier_coordonnees |
 | `eleves.inscrire` Inscrire un élève | Nom, prénom, date de naissance, classe, un tuteur : le reste est proposé. | eleve.gerer | scolarite/inscrire, scolarite/rechercher_doublons |
 | `eleves.importer` Importer une liste | Un fichier de la classe, contrôlé ligne par ligne avant d'être enregistré. | eleve.gerer | scolarite/controler_import, scolarite/importer_eleves |
 | `eleves.classes` Répartir dans les classes | Placer les inscrits (une proposition est faite), changer un élève de classe. | repartition.gerer | scolarite/proposer_repartition, scolarite/placer, scolarite/placer_plusieurs, scolarite/retirer_de_la_classe, scolarite/changer_de_classe |
@@ -97,7 +97,7 @@ relit. 51 écrans en tout, au lieu de 260 routes.
 
 | Écran | Ce qu'on y fait | Pour qui (une permission suffit) | Routes |
 |---|---|---|---|
-| `appel.faire` Faire l'appel | La liste de la classe, tous présents : toucher seulement les absents et les retards. | absence.saisir_siennes, absence.saisir | assiduite/appel_du_jour, assiduite/faire_l_appel, assiduite/signaler_depart |
+| `appel.faire` Faire l'appel | La liste de la classe, tous présents : toucher seulement les absents et les retards (§ 5.1). | absence.saisir_siennes, absence.saisir | mes_cours, feuille_d_appel, assiduite/appel_du_jour, assiduite/faire_l_appel, assiduite/signaler_depart |
 | `appel.suivi` Absences à suivre | Classes sans appel, élèves au-dessus du seuil, justificatifs à accepter. | absence.justifier, absence.justifier_hors_delai, absence.saisir | assiduite/classes_sans_appel, assiduite/eleves_au_dessus_du_seuil, assiduite/compteurs_eleve, assiduite/motifs_absence, assiduite/justifier |
 | `appel.dispenses` Dispenses | Un élève dispensé d'une matière (sport…) pour une période. | dispense.gerer | assiduite/dispenses, assiduite/accorder_dispense, assiduite/retirer_dispense |
 | `appel.enseignants` Absences des enseignants | Signaler l'absence d'un enseignant et la justifier. | absence_enseignant.gerer | assiduite/absences_des_enseignants, assiduite/signaler_absence_enseignant, assiduite/trancher_absence_enseignant |
@@ -106,7 +106,7 @@ relit. 51 écrans en tout, au lieu de 260 routes.
 
 | Écran | Ce qu'on y fait | Pour qui (une permission suffit) | Routes |
 |---|---|---|---|
-| `notes.saisir` Saisir des notes | Choisir l'évaluation (ou la créer en une ligne), puis taper les notes à la suite. | evaluation.gerer_siennes, evaluation.gerer_toutes | evaluation/evaluations, evaluation/creer_evaluation, evaluation/modifier_evaluation, evaluation/supprimer_evaluation, evaluation/feuille_de_notes, evaluation/saisir_notes |
+| `notes.saisir` Saisir des notes | Choisir l'évaluation (ou la créer en une ligne), puis taper les notes à la suite (§ 5.2). | evaluation.gerer_siennes, evaluation.gerer_toutes | mes_cours, evaluation/evaluations, evaluation/creer_evaluation, evaluation/modifier_evaluation, evaluation/supprimer_evaluation, evaluation/feuille_de_notes, evaluation/saisir_notes |
 | `notes.moyennes` Moyennes de la classe | Les moyennes provisoires, avant la clôture. | evaluation.gerer_siennes, evaluation.gerer_toutes, periode.cloturer | evaluation/moyennes_provisoires |
 | `notes.cloturer` Clôturer la période | Ce qui manque encore, puis un bouton : les bulletins sont faits. | periode.cloturer, reouverture.ouvrir, reouverture.fermer | evaluation/preparer_cloture, evaluation/cloturer_periode, evaluation/rouvrir_periode, evaluation/reouvertures, evaluation/fermer_reouverture |
 | `notes.bulletins` Bulletins | Lire, apprécier et imprimer les bulletins d'une classe. | bulletin.apprecier_siennes, bulletin.apprecier_toutes, distinction.accorder, periode.cloturer | evaluation/bulletins, evaluation/bulletin, evaluation/apprecier_bulletin, evaluation/apprecier_matiere, evaluation/accorder_distinction, evaluation/retirer_distinction |
@@ -176,7 +176,8 @@ phrases et les montants : l'application les montre tels quels, sans rien calcule
 **Règles communes.**
 - Jamais d'identifiant technique à l'écran (UUID, `ecole_id`, code d'écran, code d'erreur).
   Les identifiants servent aux boutons, pas aux yeux.
-- Une date se montre « lundi 12 octobre » (l'année seulement si ce n'est pas l'année en cours).
+- Une date se montre `12/10/2026`, comme dans les phrases du moteur ; « aujourd'hui » et
+  « hier » en tête de liste.
 - Un montant se montre `900 000 GNF` (espaces insécables, jamais de virgule ni de décimales) :
   `coeur::accueil::gnf` est la règle, testée.
 - Un nombre de 0 ne se montre pas : la carte, la ligne ou le badge disparaît.
@@ -281,6 +282,114 @@ postes et les téléphones, démarrer l'année. L'assistant ne fait rien lui-mê
 ce qui existe et se coche seul. Une école peut sauter une étape (on n'est pas strict) : rien
 n'est bloqué par l'assistant.
 
-## 5. La suite de la phase 9
-- **P9c** : les contrats détaillés des écrans les plus fréquents (appel, notes, encaisser, fiche
-  de l'élève) : les champs montrés, dans l'ordre, et les messages ; puis des maquettes.
+## 5. Les quatre écrans de tous les jours (P9c, D-058) **[AMÉLIORATION]**
+
+Chaque écran s'ouvre sur **une** lecture qui donne tout ce qu'il montre, valeurs par défaut
+choisies. Les maquettes ci-dessous sont des schémas en texte (ce qui est montré et où), pas un
+dessin : couleurs et polices viendront avec l'application.
+
+### 5.1 Faire l'appel (`appel.faire`) — 3 touchers pour une classe sans absent
+
+**Entrée.** L'enseignant : `/bureau/mes_cours` (ses cours, avec « appel à faire ») ; une seule
+classe à faire → elle s'ouvre directement. La direction et la vie scolaire : la liste des
+classes (`/bureau/annee/classes`), celles sans appel en tête (`classes_sans_appel`).
+
+**Lecture.** `/bureau/feuille_d_appel {classe, date?, demi_journee?, attribution?}` :
+`classe`, `moments` (onglets Matin / Après-midi, ou Journée ; chacun « Fait par … à 08:12 »
+ou fermé avec sa raison), `demi_journee` (le premier moment ouvert pas encore fait),
+`lignes` (une par élève présent à la date, **état `present` par défaut**), `resume`.
+
+```
+┌ CM2 A · lundi 02/11/2026 ─────────── [Matin ✓] [Après-midi] ┐
+│ 32 élèves : 30 présents, 2 absents.                          │
+│ BAH Aïssatou                  (Présent) Absent  Retard       │
+│ CAMARA Aïssatou                Présent (Absent) Retard       │
+│ DIALLO Mamadou (2)            (Présent) Absent  Retard       │
+│ KEITA Fanta                    — exclu ce jour —             │
+│                                     [ Enregistrer l'appel ]  │
+└──────────────────────────────────────────────────────────────┘
+```
+- Un toucher change l'état ; « Retard » demande les minutes (5, 10, 15, autre).
+- **Enregistrer** envoie `faire_l_appel` avec les seuls manquants ; la feuille se relit.
+  Classe sans absent : on enregistre la liste telle quelle (« Tout le monde est là »).
+- Ligne `exclu` : grisée, intouchable (D122). Ligne déjà justifiée : un petit « justifiée ».
+- Fermé (repos, jour sans cours) : la phrase `resume` seule, pas de bouton.
+- Refus courants : « Vous n'enseignez pas dans cette classe… », « Un appel plus récent de ce
+  moment est déjà arrivé… » ; au téléphone hors ligne, l'appel part en geste (Y3).
+
+### 5.2 Saisir des notes (`notes.saisir`)
+
+**Entrée.** L'enseignant : `/bureau/mes_cours` (« 1 évaluation attend ses notes ») ; la
+direction : classe puis matière. Puis `/bureau/evaluation/evaluations` : la liste du cours,
+la plus récente en haut, avec « 18 notes sur 32 ».
+
+**Créer.** Une ligne : type (Devoir par défaut), date (aujourd'hui), sur 20 (par défaut),
+libellé facultatif → `creer_evaluation`, puis la feuille s'ouvre.
+
+**Lecture.** `/bureau/evaluation/feuille_de_notes` : une ligne par élève inscrit le jour de
+l'évaluation, ordre alphabétique, note et version.
+
+```
+┌ CM2 A · Mathématiques · Devoir du 30/10/2026 · sur 20 ───────┐
+│ BAH Aïssatou                 [ 14,5 ]                         │
+│ CAMARA Aïssatou              [  Abs ]                         │
+│ DIALLO Mamadou (2)           [      ]   ← le curseur          │
+│ 18 notes sur 32                     [ Enregistrer (3) ]       │
+└──────────────────────────────────────────────────────────────┘
+```
+- Clavier : on tape la note, **Entrée** passe à l'élève suivant ; `a` = absent, `j` = absent
+  justifié, `d` = dispensé (seulement avec une dispense, D54). Virgule ou point acceptés.
+- `saisir_notes` rend les refus ligne à ligne : la ligne refusée reste en rouge avec sa phrase
+  (« La note dépasse 20. »), les autres sont enregistrées.
+- Période clôturée : la feuille se lit, sans champ ni bouton (« Période clôturée. »).
+
+### 5.3 Encaisser (`argent.encaisser`) — chercher, taper, imprimer
+
+1. **Chercher** : la case unique (`rechercher_eleves`) ; chaque ligne montre la classe.
+2. **Voir** : `/bureau/finances/compte {inscription}` — les frais en lignes (libellé, dû,
+   versé, reste), puis le total « Reste à payer 450 000 GNF », l'impayé en orange.
+3. **Taper le montant** : la répartition proposée (`repartition_proposee`, les échéances les
+   plus anciennes d'abord) s'affiche sous le montant, modifiable ligne par ligne. Un frère ou
+   une sœur s'ajoute au même reçu (« + un autre élève », D66).
+4. **Mode** : Espèces par défaut (`modes_acceptes`) ; une référence seulement pour les autres.
+   **Payeur** : le contact principal de la fiche, prérempli.
+5. **Encaisser** → `encaisser`, puis le reçu (`recu`, `imprimer_recu`).
+
+```
+┌ Encaisser · CAMARA Aïssatou · CM2 A ─────────────────────────┐
+│ Scolarité 1er trimestre     300 000   versé 150 000   reste 150 000 │
+│ Frais d'inscription          50 000   versé  50 000   réglé         │
+│ Reste à payer : 150 000 GNF                                    │
+│ Montant  [ 100 000 ] GNF  → Scolarité 1er trimestre : 100 000  │
+│ Mode (Espèces)   Payeur [ CAMARA Mariama ]                     │
+│                                         [ Encaisser ]          │
+└──────────────────────────────────────────────────────────────┘
+```
+- Un montant au-delà du reste est refusé avant l'envoi (pas d'avance, D161) : « Il ne reste
+  que 150 000 GNF à payer. »
+- Après l'envoi : le reçu à l'écran, un bouton « Imprimer », un bouton « Élève suivant ».
+
+### 5.4 Fiche de l'élève (`eleves.fiche`)
+
+**Lecture.** `/bureau/fiche_eleve {eleve, le?}` : `nom_affiche`, `identite` (« fille,
+11 ans »), `matricule`, `annee`, `classe`, `situation` (vide si inscrit), `pastilles`
+(absences non justifiées, reste à payer, incidents : chacune selon la permission, absente à
+zéro, chacune ouvre son écran), `contact` (le contact principal, son lien, son téléphone),
+`peut_modifier`, les versions.
+
+```
+┌ BAH Aïssatou · fille, 11 ans · 2026-0002 ────────────────────┐
+│ CM2 A · 2026-2027                                             │
+│ (1 absence non justifiée) (150 000 GNF à payer) (1 incident)  │
+│ Contact : BAH Mariama, mère · 622 00 00 00   [Appeler]        │
+│ [Scolarité] [Notes] [Argent] [Conduite]                       │
+└──────────────────────────────────────────────────────────────┘
+```
+- Ouverte à qui peut chercher un élève (secrétariat, caisse, vie scolaire, direction) : le
+  comptable voit l'argent, pas les absences ; le surveillant l'inverse.
+- `peut_modifier` faux : pas de bouton « Modifier », pas de gestion des tuteurs.
+- Un onglet n'est montré que si son écran est dans le menu de la personne (D-056).
+
+## 6. Après la phase 9
+Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les
+maquettes dessinées (couleurs, polices, icônes) se feront avec l'application elle-même.

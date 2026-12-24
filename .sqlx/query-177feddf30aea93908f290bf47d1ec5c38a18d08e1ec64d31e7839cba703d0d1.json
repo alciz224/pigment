@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id AS \"id!\" FROM classe c\n             JOIN enseignant en ON en.ecole_id = c.ecole_id AND en.utilisateur_id = $3\n            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL\n              AND en.deleted_at IS NULL\n              AND EXISTS (SELECT 1 FROM attribution t\n                           WHERE t.classe_id = c.id AND t.enseignant_id = en.id\n                             AND t.deleted_at IS NULL)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "177feddf30aea93908f290bf47d1ec5c38a18d08e1ec64d31e7839cba703d0d1"
+}
