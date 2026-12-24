@@ -129,6 +129,8 @@ async fn rien<T>(v: T) -> Result<T, Erreur> {
 bureau! {
     // --- Accès --------------------------------------------------------------------------
     "/bureau/moi" => moi {} |p, c, d| ac::lecture::moi(&p, &c);
+    // Phase 9 (D-056) : les espaces et les écrans que la personne voit.
+    "/bureau/ecrans" => menu_ecrans {} |p, c, d| crate::ecrans::menu_de(&p, &c);
     "/bureau/acces/personnel" => personnel {} |p, c, d| ac::lecture::personnel(&p, &c);
     "/bureau/acces/appareils" => appareils {} |p, c, d| ac::lecture::appareils(&p, &c);
     "/bureau/etablissement/retirer_cycle" => retirer_cycle { code: String }

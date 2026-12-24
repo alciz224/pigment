@@ -21,7 +21,7 @@ base neuve, y applique lui-même les migrations du serveur voulu (`commun/` + `e
 > Le conteneur peut arrêter PostgreSQL lors d'un redémarrage : relancer `./scripts/dev-db.sh`.
 > Symptôme : `failed to connect to setup test database: PoolTimedOut`.
 
-## Tests en place (phases 4 à 8 F3, relance D-055) — 431 tests et les essais d'exploitation (Linux, Windows), tous réussis le 2026-12-24
+## Tests en place (phases 4 à 8 F3, relance D-055, phase 9 P9a) — 433 tests et les essais d'exploitation (Linux, Windows), tous réussis le 2026-12-24
 
 | Fichier | Ce qui est vérifié |
 |---|---|
@@ -559,3 +559,12 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - À 3 000 élèves après les correctifs : clôture 6,2 s (6,8 s avant), impayés 0,37 s (0,60 s),
   seuil d'absences 0,15 s, journal entier 1,1 s.
 - Suite complète : 431 tests réussis, essais d'exploitation Linux et Windows réussis.
+
+### Phase 9, P9a (2026-12-24, D-056)
+- `bureau.rs` : `le_catalogue_des_ecrans_couvre_le_bureau` (chaque route servie appartient à un
+  écran, chaque écran n'appelle que des routes servies, ne cite que des permissions du catalogue
+  national et a son contrat dans `ECRANS.md` ; au plus 9 espaces) ; `chacun_voit_son_menu`
+  (directeur : les 9 espaces ; enseignant : Aujourd'hui, Appel, Notes, Messages, ni Argent ni
+  Réglages, la saisie des notes mais pas la clôture ; rien de technique dans la réponse ; sans
+  session, 401).
+- Contre-épreuve : une route retirée du catalogue → le test de couverture échoue ; restauré (`cmp`).

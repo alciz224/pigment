@@ -364,3 +364,121 @@ async fn inscrire_un_poste(pool: PgPool) {
         1
     );
 }
+
+/// Phase 9 (D-056) : chaque route du bureau sert un écran du catalogue (rien d'inatteignable),
+/// chaque écran n'appelle que des routes servies et ne cite que des permissions du catalogue
+/// national ; le menu reste court ; chaque écran a son contrat dans `docs/ECRANS.md`.
+#[test]
+fn le_catalogue_des_ecrans_couvre_le_bureau() {
+    use std::collections::BTreeSet;
+    use synchro::ecrans::{ESPACES, HORS_ECRANS};
+    let servies: BTreeSet<&str> = synchro::bureau::CHEMINS.iter().copied().collect();
+    let racine = concat!(env!("CARGO_MANIFEST_DIR"), "/../../");
+    let permissions: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(format!("{racine}referentiels/permissions.json")).expect("lu"),
+    )
+    .expect("json");
+    let connues: BTreeSet<&str> = permissions["permissions"]
+        .as_array()
+        .expect("liste")
+        .iter()
+        .filter_map(|p| p["code"].as_str())
+        .collect();
+    let contrats = std::fs::read_to_string(format!("{racine}docs/ECRANS.md")).expect("lu");
+
+    let mut appelees = BTreeSet::new();
+    let mut codes = BTreeSet::new();
+    assert!(ESPACES.len() <= 9, "menu trop long");
+    for espace in ESPACES {
+        assert!(espace.ecrans.len() <= 11, "{} : trop d'écrans", espace.code);
+        for ecran in espace.ecrans {
+            assert!(codes.insert(ecran.code), "{} en double", ecran.code);
+            assert!(
+                contrats.contains(&format!("`{}`", ecran.code)),
+                "{} sans contrat dans ECRANS.md",
+                ecran.code
+            );
+            for p in ecran.permissions {
+                assert!(
+                    connues.contains(p),
+                    "{} : permission inconnue {p}",
+                    ecran.code
+                );
+            }
+            for r in ecran.routes {
+                assert!(servies.contains(r), "{} : route non servie {r}", ecran.code);
+                appelees.insert(*r);
+            }
+        }
+    }
+    let oubliees: Vec<&&str> = servies
+        .iter()
+        .filter(|r| !appelees.contains(**r) && !HORS_ECRANS.contains(r))
+        .collect();
+    assert!(oubliees.is_empty(), "routes sans écran : {oubliees:?}");
+}
+
+/// Phase 9 (D-056) : le menu dépend de la personne. Le directeur voit tous les espaces ;
+/// l'enseignant ni l'argent ni les réglages, mais l'appel et ses notes.
+#[sqlx::test(migrations = false)]
+async fn chacun_voit_son_menu(pool: PgPool) {
+    let _m = notes::preparer(&pool).await;
+    let p = poste(&pool, "B01").await;
+    let b = Bureau::demarrer(&pool).await;
+    let espaces = |menu: &serde_json::Value| -> Vec<String> {
+        menu.as_array()
+            .expect("liste")
+            .iter()
+            .map(|e| e["code"].as_str().expect("code").to_owned())
+            .collect()
+    };
+    let ecrans = |menu: &serde_json::Value| -> Vec<String> {
+        menu.as_array()
+            .expect("liste")
+            .iter()
+            .flat_map(|e| e["ecrans"].as_array().expect("écrans").clone())
+            .map(|e| e["code"].as_str().expect("code").to_owned())
+            .collect()
+    };
+
+    let jeton = b.session(&p.cle, DIRECTEUR).await;
+    let (s, menu) = b
+        .appel(Some(&jeton), "/bureau/ecrans", serde_json::json!({}))
+        .await;
+    assert_eq!(s, 200, "{menu}");
+    let tous: Vec<&str> = synchro::ecrans::ESPACES.iter().map(|e| e.code).collect();
+    assert_eq!(espaces(&menu), tous);
+    // Rien de technique n'en sort : ni identifiant, ni route, ni permission.
+    let texte = menu.to_string();
+    assert!(
+        !texte.contains("/bureau") && !texte.contains("ecole_id"),
+        "{texte}"
+    );
+
+    let jeton = b.session(&p.cle, PROF).await;
+    let (s, menu) = b
+        .appel(Some(&jeton), "/bureau/ecrans", serde_json::json!({}))
+        .await;
+    assert_eq!(s, 200, "{menu}");
+    let siens = espaces(&menu);
+    assert_eq!(siens.first().map(String::as_str), Some("aujourdhui"));
+    for attendu in ["appel", "notes", "messages"] {
+        assert!(siens.iter().any(|e| e == attendu), "{attendu} : {siens:?}");
+    }
+    for interdit in ["argent", "reglages"] {
+        assert!(
+            !siens.iter().any(|e| e == interdit),
+            "{interdit} : {siens:?}"
+        );
+    }
+    let ecrans_prof = ecrans(&menu);
+    assert!(ecrans_prof.iter().any(|e| e == "notes.saisir"));
+    assert!(
+        !ecrans_prof.iter().any(|e| e == "notes.cloturer"),
+        "{ecrans_prof:?}"
+    );
+
+    // Sans session : rien.
+    let (s, _) = b.appel(None, "/bureau/ecrans", serde_json::json!({})).await;
+    assert_eq!(s, 401);
+}

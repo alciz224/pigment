@@ -16,6 +16,7 @@ pub mod bureau;
 mod catalogue;
 pub mod client;
 pub mod conflits;
+pub mod ecrans;
 mod emission;
 pub mod extraction;
 pub mod fichier;

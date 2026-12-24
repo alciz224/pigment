@@ -22,7 +22,7 @@ projet D-001 à D-054 (`docs/DECISIONS.md`).
 | Exploitation | serveur d'école sous **Windows et Linux**, cloud sous Linux, installation, sauvegardes, restauration |
 
 Chiffres : environ 82 000 lignes de Rust, 51 migrations, environ 300 services et lectures, 257
-routes du bureau et 20 du portail, 431 tests sur PostgreSQL et deux essais d'exploitation.
+routes du bureau et 20 du portail, 433 tests sur PostgreSQL et deux essais d'exploitation.
 
 ## Ce qui le rend sûr
 - Les invariants sont tenus par PostgreSQL : clés composites par école, unicités partielles,

@@ -553,5 +553,9 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Faille corrigée : une affectation ou une inscription fabriquée ne donne plus de droit sur une
   fiche globale (`origine_fiche` au cloud).
 
+## Fait (phase 9, P9a : catalogue des écrans) — compilé et testé le 2026-12-24
+- D-056 proposée : interface épurée, 9 espaces et 50 écrans pour les 257 routes du bureau
+  (`docs/ECRANS.md`, `synchro::ecrans`), menu de chacun donné par le moteur (`/bureau/ecrans`).
+
 ## Prochaine tâche
-Phase 9 : préparer l'interface (contrats des écrans).
+Phase 9, P9b : la lecture « Aujourd'hui » et l'assistant de rentrée (D-056 à valider d'abord).

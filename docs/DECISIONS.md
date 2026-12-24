@@ -1242,3 +1242,22 @@ jour, M9c la génération automatique.
    (le service le permet : un parent qui devient secrétaire), puis gérer ce compte. C'est
    gardé, pour ne pas être trop strict ; l'autre choix serait de laisser au seul cloud le mot de
    passe d'un compte de portail.
+
+## D-056 · 2026-12-24 · PROPOSÉE — phase 9 : une interface épurée, décrite par le moteur
+Demande du porteur du projet : « une UX très épurée, moins difficile ».
+1. **Dix principes** (`docs/ECRANS.md` § 1) **[AMÉLIORATION]** : on ouvre sur « Aujourd'hui » ;
+   menu court ; un écran = une tâche ; une seule recherche (l'élève) ; tout pré-rempli ; aucun
+   code technique visible ; refus en une phrase ; confirmer seulement l'irréversible ; saisie en
+   liste au clavier ; montants en GNF entiers.
+2. **Les 257 routes du bureau rangées en 9 espaces et 50 écrans** (Aujourd'hui, Élèves, Appel,
+   Notes, Argent, Conduite, Emploi du temps, Messages, Réglages). Le catalogue est dans le moteur
+   (`synchro::ecrans`), pas dans l'application ; un test vérifie que chaque route sert un écran
+   et que chaque écran a son contrat écrit.
+3. **Le menu vient du moteur** (`/bureau/ecrans`) : un écran est montré si la personne a au moins
+   une de ses permissions ; un écran interdit n'apparaît pas. Un enseignant voit 13 écrans, un
+   comptable 9, le directeur les 50. La vérification qui compte reste celle de chaque service.
+4. **L'application parle au serveur de l'école sur le réseau local** (§ 2) : poste inscrit,
+   session, une seule forme d'appel, refus en français, verrou par version. Elle ne contient
+   aucune règle (CLAUDE.md, D-008).
+5. **Suite** : P9b, la lecture « Aujourd'hui » et un assistant de rentrée ; P9c, le détail des
+   écrans les plus fréquents (appel, notes, encaisser, fiche de l'élève), puis des maquettes.
