@@ -530,3 +530,9 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Contre-épreuves : contrôle `a_l_ecole` retiré → le test de synchronisation échoue (4
   remplacées au lieu de 2) ; lignes annoncées par le paquet ignorées → le transfert par le
   cloud (`transferts.rs`) échoue. Les deux restaurées (`cmp`).
+- **Relance après la validation de D-054 (2026-12-24)** : école reconstruite de zéro
+  (`PIGMENT_REBATIR=1 ./scripts/mesurer.sh`), toutes les lectures sous leur seuil — clôture
+  6,8 s, impayés 0,60 s, seuil d'absences 0,22 s, journal entier 0,92 s (123 866 entrées),
+  autres lectures 4 à 38 ms. Tests de sécurité relancés (`synchro`, `transferts`, `portail`,
+  `portail_http`, `bureau`, `appareils`, `cloud` : 51 tests) tous réussis ; les deux
+  contre-épreuves refaites échouent comme attendu, fichiers restaurés (`cmp`).

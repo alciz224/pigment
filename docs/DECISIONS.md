@@ -1180,7 +1180,7 @@ jour, M9c la génération automatique.
    dépendance nouvelle. **[AMÉLIORATION]** l'en-tête `Content-Type` n'est plus exigé (un
    client mal réglé est servi au lieu d'être refusé).
 
-## D-054 · 2026-12-24 · PROPOSÉE — phase 8, F3 : grosse école, lenteurs, relecture de sécurité
+## D-054 · 2026-12-24 · VALIDÉE (porteur du projet, 2026-12-24) — phase 8, F3 : grosse école, lenteurs, relecture de sécurité
 1. **Taille simulée** **[HYPOTHÈSE]** : une grosse école de primaire, 3 000 élèves, 60 classes
    (6 niveaux × 10), 8 matières, un trimestre entier (2 évaluations par matière, appels de chaque
    jour ouvré, paiements). Construite par les vrais services (`crates/coeur/tests/grosse_ecole.rs`,
