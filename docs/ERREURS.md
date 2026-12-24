@@ -149,6 +149,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     **acceptée** par le service qui la recevra : l'essayer hors des jours ordinaires
     (vacances, avant l'année). Avant un essai du bureau, reconstruire `serveur-ecole` : le
     script réutilise le binaire existant. (E-101)
+76. Une classe CSS d'un écran porte un nom qui lui est propre (`.puce`, pas `.etiquette`, déjà
+    prise par les formulaires) : avant d'en ajouter une, chercher le nom dans `style.css`. Le
+    parcours vérifie que les étiquettes d'un formulaire se lisent. (E-102)
 
 ## Journal
 
@@ -884,3 +887,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : `notes_du_cours` propose une date dans la période ouverte la plus proche
   [AMÉLIORATION], testée le 24/12 et le 15/09.
 - Parade : règle 75.
+
+### E-102 · 2026-12-24 · Écran · Étiquettes du formulaire de caisse invisibles (B4)
+- Capture de « Encaisser » : « Montant », « Mode », « Payé par » absents ; aussi « Élève »
+  au-dessus de la recherche.
+- Cause : la classe `.etiquette` ajoutée pour les puces de la feuille de notes (texte blanc sur
+  le bandeau) écrasait celle des formulaires (texte bleu).
+- Correction : les puces s'appellent `.puce` ; le parcours vérifie la couleur des étiquettes.
+- Parade : règle 76.

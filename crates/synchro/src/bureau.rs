@@ -154,6 +154,14 @@ bureau! {
         |p, c, d| coeur::vues::notes_du_cours(&p, &c, d.attribution, aujourd_hui(d.le));
     "/bureau/feuille_de_notes" => feuille_de_notes_ecran { evaluation: EvaluationId }
         |p, c, d| coeur::vues::feuille_de_notes(&p, &c, d.evaluation);
+    // B4 (D-062) : « Encaisser ».
+    "/bureau/caisse/chercher" => caisse_chercher { texte: String }
+        |p, c, d| coeur::vues::caisse::chercher(&p, &c, &d.texte);
+    "/bureau/caisse/encaissement" => caisse_encaissement {
+        inscriptions: Vec<InscriptionId>, montant: Option<i64>, le: Option<Date>,
+    } |p, c, d| coeur::vues::caisse::encaissement(&p, &c, &d.inscriptions, d.montant, aujourd_hui(d.le));
+    "/bureau/caisse/recu" => caisse_recu { paiement: PaiementId, imprimer: Option<bool> }
+        |p, c, d| coeur::vues::caisse::recu(&p, &c, d.paiement, d.imprimer.unwrap_or(false));
     "/bureau/fiche_eleve" => fiche_eleve { eleve: EleveId, le: Option<Date> }
         |p, c, d| coeur::vues::fiche_eleve(&p, &c, d.eleve, aujourd_hui(d.le));
     "/bureau/acces/personnel" => personnel {} |p, c, d| ac::lecture::personnel(&p, &c);

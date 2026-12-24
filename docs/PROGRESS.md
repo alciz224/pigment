@@ -590,8 +590,15 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Essai : évaluation créée, trois notes tapées et relues, une note de 25 refusée sur sa ligne ;
   deux contre-épreuves.
 
+## Fait (phase 10, B4 : « Encaisser ») — compilé et testé le 2026-12-24
+- D-061 validée, avec son point 6 (type et période visibles dans les notes).
+- D-062 proposée : `/bureau/caisse/chercher`, `/bureau/caisse/encaissement`,
+  `/bureau/caisse/recu` ; l'écran (recherche, compte, paiement, reçu imprimable).
+- Essai : la petite école a sa caisse ; avance refusée, 100 000 GNF encaissés, reçu ; deux
+  contre-épreuves.
+
 ## Prochaine tâche
-D-061 à valider ; puis « Encaisser » (ECRANS.md § 5.3).
+D-062 à valider ; puis « Fiche de l'élève » (ECRANS.md § 5.4).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

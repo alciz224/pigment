@@ -389,6 +389,9 @@ pub const ESPACES: &[Espace] = &[
                 "Chercher l'élève, voir ce qu'il doit, taper le montant : la répartition est proposée, le reçu sort.",
                 &["paiement.encaisser"],
                 &[
+                    "/bureau/caisse/chercher",
+                    "/bureau/caisse/encaissement",
+                    "/bureau/caisse/recu",
                     "/bureau/finances/compte",
                     "/bureau/finances/repartition_proposee",
                     "/bureau/finances/encaisser",

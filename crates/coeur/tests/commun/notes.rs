@@ -313,3 +313,65 @@ pub async fn noter(pool: &PgPool, ctx: &Contexte, e: EvaluationId, lignes: &[Lig
     let b = saisir_notes(pool, ctx, e, lignes).await.expect("saisie");
     assert!(b.refus.is_empty(), "{:?}", b.refus);
 }
+
+/// La caisse de la petite école (tests de F3, essai du bureau) : scolarité obligatoire de
+/// 600 000 en trois fois (octobre, janvier, avril) pour chaque élève ; l'école accepte les
+/// espèces et Orange Money (avec numéro de transaction).
+pub async fn ouvrir_la_caisse(pool: &PgPool, m: &Monde) {
+    use coeur::finances::eleves::rattraper_frais;
+    use coeur::finances::{
+        DemandeTarif, DemandeTypeFrais, accepter_modes, declarer_type_frais, poser_echeancier,
+        poser_tarif,
+    };
+    use domaine::enums::CategorieFrais;
+    use domaine::finances::Echeance;
+    declarer_type_frais(
+        pool,
+        &m.ctx,
+        &DemandeTypeFrais {
+            code: "SCOLARITE".into(),
+            libelle: "Scolarité".into(),
+            categorie: CategorieFrais::Scolarite,
+            obligatoire: true,
+        },
+    )
+    .await
+    .expect("type");
+    let t = poser_tarif(
+        pool,
+        &m.ctx,
+        &DemandeTarif {
+            annee: m.annee,
+            type_frais: "SCOLARITE".into(),
+            cycle: None,
+            niveau: None,
+            montant: 600_000,
+        },
+    )
+    .await
+    .expect("tarif");
+    let e = |libelle: &str, date_limite: Date| Echeance {
+        libelle: libelle.into(),
+        date_limite,
+        montant: 200_000,
+    };
+    poser_echeancier(
+        pool,
+        &m.ctx,
+        t.id,
+        t.version,
+        &[
+            e("Octobre", date!(2026 - 10 - 31)),
+            e("Janvier", date!(2027 - 01 - 31)),
+            e("Avril", date!(2027 - 04 - 30)),
+        ],
+    )
+    .await
+    .expect("échéancier");
+    rattraper_frais(pool, &m.ctx, m.annee)
+        .await
+        .expect("rattrapage");
+    accepter_modes(pool, &m.ctx, &["ESPECES".into(), "ORANGE_MONEY".into()])
+        .await
+        .expect("modes");
+}

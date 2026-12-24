@@ -143,7 +143,7 @@ try {
   await page.getByLabel("Libellé (facultatif)").fill("Essai du bureau");
   await page.getByRole("button", { name: "Créer et saisir" }).click();
   await page.locator(".note input").first().waitFor();
-  const etiquettes = await page.locator(".bandeau .etiquettes").innerText();
+  const etiquettes = await page.locator(".bandeau .puces").innerText();
   assert.ok(etiquettes.includes(periodeChoisie) && etiquettes.includes("Devoir"), `étiquettes : ${etiquettes}`);
   const notes = page.locator(".note input");
   assert.ok((await notes.count()) >= 3, "au moins trois élèves à noter");
@@ -178,7 +178,44 @@ try {
   etape(`évaluation listée sous « ${periodeChoisie} », type en étiquette`);
   await capture("11-evaluations");
 
-  // 7. Se déconnecter ramène à la connexion.
+  // 7. « Encaisser » (D-062) : chercher, voir le compte, une avance refusée avant l'envoi,
+  //    100 000 GNF répartis par le moteur, encaissés, le reçu à l'écran puis imprimé.
+  await menu.getByRole("button", { name: "Argent" }).click();
+  await page.locator("#chercher").fill("ba");
+  await page.locator(".trouve").first().waitFor();
+  await capture("12-caisse-chercher");
+  const payeurEleve = await page.locator(".trouve").first().getAttribute("data-eleve");
+  await page.locator(".trouve").first().click();
+  await page.locator(".frais").waitFor();
+  const reste = (await page.locator(".bandeau p").innerText()).trim();
+  assert.match(reste, /^Reste à payer : [0-9\s]+GNF$/, reste);
+  await page.locator("#montant").fill("99999999");
+  const avance = page.locator(".paiement .refus");
+  await avance.waitFor();
+  assert.match(await avance.innerText(), /Il ne reste que/);
+  assert.equal(await page.locator(".paiement .principal").isDisabled(), true, "avance : bouton fermé");
+  etape(`compte de ${payeurEleve} : « ${reste} » ; avance refusée : « ${(await avance.innerText()).trim()} »`);
+  await page.locator("#montant").fill("100000");
+  await page.locator(".repartition").waitFor();
+  const bouton = page.locator(".paiement .principal");
+  await page.waitForFunction(() => /Encaisser 100.000.GNF/.test(document.querySelector(".paiement .principal")?.textContent ?? ""));
+  assert.ok((await page.getByLabel("Payé par").inputValue()).trim(), "payeur prérempli");
+  const couleur = await page.locator(".paiement .champ .etiquette").first().evaluate((e) => getComputedStyle(e).color);
+  assert.notEqual(couleur, "rgb(255, 255, 255)", "les étiquettes du formulaire se lisent");
+  assert.equal(await page.locator(".repartition li").first().innerText().then((t) => /Scolarité/.test(t)), true, "libellé du frais");
+  await capture("13-caisse-montant");
+  await bouton.click();
+  await page.getByRole("heading", { name: "Paiement enregistré" }).waitFor();
+  const total = (await page.locator(".recu-total").innerText()).replace(/\s+/g, " ").trim();
+  assert.match(total, /Total 100.000.GNF/, total);
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape(`encaissé : ${(await page.locator(".bandeau p").innerText()).trim()}, « ${total} »`);
+  await capture("14-recu");
+  await page.getByRole("button", { name: "Imprimer" }).click();
+  await page.getByRole("button", { name: "Élève suivant" }).click();
+  await page.locator("#chercher").waitFor();
+
+  // 8. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

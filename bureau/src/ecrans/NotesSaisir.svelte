@@ -242,13 +242,13 @@
   <header class="bandeau">
     <div>
       <h1>{feuille.titre}</h1>
-      <p class="etiquettes">
-        <span class="etiquette"><Tag size={15} />{feuille.type_evaluation}</span>
-        <span class="etiquette"><CalendarRange size={15} />{feuille.periode}</span>
-        <span class="etiquette"><CalendarDays size={15} />{feuille.date}</span>
-        <span class="etiquette">sur {feuille.note_sur}</span>
-        {#if feuille.libelle}<span class="etiquette libre">{feuille.libelle}</span>{/if}
-        {#if !feuille.compte_dans_moyenne}<span class="etiquette libre">ne compte pas dans la moyenne</span>{/if}
+      <p class="puces">
+        <span class="puce"><Tag size={15} />{feuille.type_evaluation}</span>
+        <span class="puce"><CalendarRange size={15} />{feuille.periode}</span>
+        <span class="puce"><CalendarDays size={15} />{feuille.date}</span>
+        <span class="puce">sur {feuille.note_sur}</span>
+        {#if feuille.libelle}<span class="puce libre">{feuille.libelle}</span>{/if}
+        {#if !feuille.compte_dans_moyenne}<span class="puce libre">ne compte pas dans la moyenne</span>{/if}
       </p>
     </div>
     <button class="retour" onclick={revenirAuCours}><ArrowLeft size={17} /><span>Les évaluations</span></button>

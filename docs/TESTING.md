@@ -634,3 +634,17 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   0 et 20. »), la valeur tapée gardée.
 - Contre-épreuves (fichier restauré, `cmp`) : le moteur qui propose toujours aujourd'hui → le
   test échoue (24/12 au lieu du 20/12) ; l'écran qui efface la ligne refusée → le parcours échoue.
+
+### Phase 10, B4 (2026-12-24, D-062) — « Encaisser »
+- `vues.rs` : `la_caisse_se_lit_toute_prete` (recherche « bah », compte « En retard »,
+  « Reste à payer : 600 000 GNF », « dont 200 000 GNF en retard », Espèces d'abord, payeur
+  « Mariama BAH » ; 700 000 refusés sans envoi ; 250 000 répartis sur « Scolarité », bouton,
+  encaissés avec l'envoi tel quel, reçu puis duplicata ; reste 350 000 ; deux élèves sur le
+  même reçu ; refus sans `paiement.encaisser`). `la_saisie_des_notes_se_lit_toute_prete`
+  complété (type, période, périodes du calendrier).
+- La caisse de la petite école (`commun::notes::ouvrir_la_caisse`) sert aux tests de F3 et à
+  l'essai du bureau.
+- Parcours : recherche, compte, avance refusée et bouton fermé, 100 000 GNF répartis,
+  étiquettes lisibles, encaissés, reçu « Total 100 000 GNF », impression.
+- Contre-épreuves (fichier restauré, `cmp`) : le moteur qui donne l'envoi malgré une avance →
+  le test échoue ; l'écran qui laisse le bouton ouvert → le parcours échoue.

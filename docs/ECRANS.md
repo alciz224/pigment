@@ -350,6 +350,9 @@ l'évaluation, ordre alphabétique, note et version.
 
 ### 5.3 Encaisser (`argent.encaisser`) — chercher, taper, imprimer
 
+Lectures toutes prêtes (B4, D-062) : `/bureau/caisse/chercher`, `/bureau/caisse/encaissement`
+(compte, modes, payeur, répartition, refus d'une avance, `envoi`), `/bureau/caisse/recu`.
+
 1. **Chercher** : la case unique (`rechercher_eleves`) ; chaque ligne montre la classe.
 2. **Voir** : `/bureau/finances/compte {inscription}` — les frais en lignes (libellé, dû,
    versé, reste), puis le total « Reste à payer 450 000 GNF », l'impayé en orange.

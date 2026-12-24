@@ -1410,3 +1410,27 @@ le moteur juge chaque note (D45, D53, D54) et donne tout le texte.
    **période** (les périodes du calendrier, clôturées grisées), qui propose sa date et borne le
    champ date (`du`, `au` donnés par le moteur), avec « 1er trimestre : du 01/10/2026 au
    20/12/2026 » dessous.
+
+## D-062 · 2026-12-24 · PROPOSÉE — « Encaisser » dans le bureau (B4)
+Suite de D-059 à D-061 ; écran `argent.encaisser` (ECRANS.md § 5.3). Les règles restent celles
+des finances (D63, D66, D143, D161) ; trois lectures les montrent toutes prêtes
+(`crates/coeur/src/vues/caisse.rs`), réservées à `paiement.encaisser`.
+1. **Chercher** : `/bureau/caisse/chercher` — la recherche des élèves (D-058) : nom affiché,
+   « CM2 A · 2026-2027 », matricule ; la dernière inscription (les arriérés restent payables,
+   D143).
+2. **Le compte** : `/bureau/caisse/encaissement {inscriptions, montant?}` — par élève les frais
+   actifs (libellé, dû après réductions, versé, reste, « Réglé » / « En retard » / « À payer »),
+   « Reste à payer : 600 000 GNF », « dont 200 000 GNF en retard » ; les modes acceptés
+   (Espèces d'abord), le payeur proposé (contact principal, sinon un tuteur). Plusieurs élèves
+   sur le même reçu (D66), d'une même année : sinon « encaisser les arriérés à part ».
+3. **Le montant** : avec `montant`, la répartition du moteur (les échéances les plus anciennes
+   d'abord), le bouton « Encaisser 100 000 GNF » et l'`envoi` à rendre tel quel à
+   `finances/encaisser` ; au-delà du reste, « Il ne reste que 600 000 GNF à payer. » et pas
+   d'envoi (pas d'avance, D161). **[ADAPTATION]** la répartition ne se modifie pas encore ligne
+   par ligne à l'écran (ECRANS.md le prévoyait) : le moteur la propose, la caisse la suit.
+4. **Le reçu** : `/bureau/caisse/recu {paiement, imprimer?}` — numéro, date, lignes (élève ·
+   classe, frais, montant), total, en lettres, mode (· réf.), payé par, encaissé par ; imprimer
+   compte l'impression (la deuxième porte « DUPLICATA », D66), puis la fenêtre d'impression
+   n'imprime que le reçu.
+5. **Essai** : le parcours cherche « ba », ouvre le compte, une avance est refusée (bouton
+   fermé), 100 000 GNF sont répartis, encaissés, le reçu s'affiche et s'imprime.

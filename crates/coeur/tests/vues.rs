@@ -506,3 +506,117 @@ async fn la_saisie_des_notes_se_lit_toute_prete(pool: PgPool) {
         .expect_err("refus");
     assert_eq!(refus.famille(), Famille::Interdit, "{refus:?}");
 }
+
+/// B4 (D-062) : « Encaisser ». La recherche, le compte tout prêt, la répartition d'un montant,
+/// le refus d'une avance, l'envoi tel quel à `encaisser`, puis le reçu et son duplicata.
+#[sqlx::test(migrations = false)]
+async fn la_caisse_se_lit_toute_prete(pool: PgPool) {
+    use coeur::finances::caisse::{DemandePaiement, encaisser};
+    use coeur::vues::caisse::{chercher, encaissement, recu};
+    let g = |s: &str| s.replace(" 000", "\u{a0}000").replace(" GNF", "\u{a0}GNF");
+    let m = preparer(&pool).await;
+    commun::notes::ouvrir_la_caisse(&pool, &m).await;
+    let le = date!(2026 - 12 - 01);
+
+    let trouves = chercher(&pool, &m.ctx, "bah").await.expect("chercher");
+    assert_eq!(trouves.len(), 1, "{trouves:?}");
+    assert_eq!(trouves[0].nom_affiche, "BAH Aïssatou");
+    assert!(
+        trouves[0].detail.starts_with("CM2 A · "),
+        "{}",
+        trouves[0].detail
+    );
+    let bah = trouves[0].inscription;
+    assert_eq!(bah, m.eleves[0]);
+
+    let e = encaissement(&pool, &m.ctx, &[bah], None, le)
+        .await
+        .expect("compte");
+    assert_eq!(e.titre, "BAH Aïssatou · CM2 A");
+    let f = &e.eleves[0].frais[0];
+    assert_eq!((f.libelle.as_str(), f.etat), ("Scolarité", "En retard"));
+    assert_eq!(
+        (f.du.clone(), f.verse.clone()),
+        (g("600 000 GNF"), g("0 GNF"))
+    );
+    assert!(f.en_retard && !f.regle);
+    assert_eq!(e.reste_total, g("Reste à payer : 600 000 GNF"));
+    assert_eq!(
+        e.eleves[0].retard.as_deref(),
+        Some(g("dont 200 000 GNF en retard").as_str())
+    );
+    assert_eq!(e.modes[0].code, "ESPECES");
+    assert_eq!(e.payeur_propose, "Mariama BAH");
+    assert!(e.tuteur.is_some() && e.repartition.is_empty() && e.envoi.is_none());
+
+    // Une avance est refusée avant l'envoi (D161).
+    let trop = encaissement(&pool, &m.ctx, &[bah], Some(700_000), le)
+        .await
+        .expect("trop");
+    assert_eq!(
+        trop.depassement.as_deref(),
+        Some(g("Il ne reste que 600 000 GNF à payer.").as_str())
+    );
+    assert!(trop.envoi.is_none());
+
+    let e = encaissement(&pool, &m.ctx, &[bah], Some(250_000), le)
+        .await
+        .expect("répartition");
+    assert_eq!(e.repartition.len(), 1, "{:?}", e.repartition);
+    assert_eq!(e.repartition[0].montant, g("250 000 GNF"));
+    assert_eq!(e.repartition[0].eleve, "BAH Aïssatou");
+    assert_eq!(e.repartition[0].libelle, "Scolarité");
+    assert_eq!(
+        e.bouton.as_deref(),
+        Some(g("Encaisser 250 000 GNF").as_str())
+    );
+    let envoi = e.envoi.expect("envoi");
+    assert_eq!(envoi.montant, 250_000);
+    let fait = encaisser(
+        &pool,
+        &m.ctx,
+        &DemandePaiement {
+            annee: envoi.annee,
+            date: None,
+            montant: envoi.montant,
+            mode: e.modes[0].code.clone(),
+            reference: None,
+            payeur: e.payeur_propose.clone(),
+            tuteur: e.tuteur,
+            lignes: envoi.lignes,
+        },
+    )
+    .await
+    .expect("encaisser");
+    let r = recu(&pool, &m.ctx, fait.id, true).await.expect("reçu");
+    assert!(r.numero.starts_with("Reçu n° "), "{}", r.numero);
+    assert_eq!(
+        (r.montant.clone(), r.mode.as_str()),
+        (g("250 000 GNF"), "Espèces")
+    );
+    assert_eq!(r.lignes[0].eleve, "BAH Aïssatou · CM2 A");
+    assert!(!r.duplicata && r.annule.is_none());
+    assert!(
+        recu(&pool, &m.ctx, fait.id, true)
+            .await
+            .expect("deuxième")
+            .duplicata
+    );
+    let apres = encaissement(&pool, &m.ctx, &[bah], None, le)
+        .await
+        .expect("après");
+    assert_eq!(apres.reste_total, g("Reste à payer : 350 000 GNF"));
+
+    // Un frère, une sœur sur le même reçu (D66).
+    let deux = encaissement(&pool, &m.ctx, &[bah, m.eleves[1]], None, le)
+        .await
+        .expect("deux");
+    assert_eq!(deux.titre, "2 élèves sur le même reçu");
+    assert_eq!(deux.reste_total, g("Reste à payer : 950 000 GNF"));
+
+    // Sans `paiement.encaisser` : refusé.
+    let refus = encaissement(&pool, &m.prof, &[bah], None, le)
+        .await
+        .expect_err("refus");
+    assert_eq!(refus.famille(), Famille::Interdit, "{refus:?}");
+}

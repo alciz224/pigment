@@ -9,16 +9,12 @@ use coeur::finances::caisse::{
     imprimer_recu, paiements, recu, repartition_proposee, valider_arrete,
 };
 use coeur::finances::compte::compte;
-use coeur::finances::eleves::{annuler_frais, rattraper_frais};
-use coeur::finances::{
-    DemandeTarif, DemandeTypeFrais, accepter_modes, declarer_type_frais, poser_echeancier,
-    poser_tarif,
-};
+use coeur::finances::eleves::annuler_frais;
 use coeur::{Erreur, Famille};
 use commun::notes::{Monde, code, preparer};
 use commun::{cloturer_d_office, compter, executer, membre, refus};
-use domaine::enums::{CategorieFrais, StatutArrete, StatutPaiement};
-use domaine::finances::{Echeance, Ligne};
+use domaine::enums::{StatutArrete, StatutPaiement};
+use domaine::finances::Ligne;
 use domaine::id::{AppareilId, FraisId, InscriptionId, PaiementId, TuteurId};
 use sqlx::PgPool;
 use time::macros::date;
@@ -28,55 +24,7 @@ use time::{Date, Duration, OffsetDateTime};
 /// accepte les espèces et Orange Money (avec numéro de transaction).
 async fn ouvrir(pool: &PgPool) -> Monde {
     let m = preparer(pool).await;
-    declarer_type_frais(
-        pool,
-        &m.ctx,
-        &DemandeTypeFrais {
-            code: "SCOLARITE".into(),
-            libelle: "Scolarité".into(),
-            categorie: CategorieFrais::Scolarite,
-            obligatoire: true,
-        },
-    )
-    .await
-    .expect("type");
-    let t = poser_tarif(
-        pool,
-        &m.ctx,
-        &DemandeTarif {
-            annee: m.annee,
-            type_frais: "SCOLARITE".into(),
-            cycle: None,
-            niveau: None,
-            montant: 600_000,
-        },
-    )
-    .await
-    .expect("tarif");
-    let e = |libelle: &str, date_limite: Date| Echeance {
-        libelle: libelle.into(),
-        date_limite,
-        montant: 200_000,
-    };
-    poser_echeancier(
-        pool,
-        &m.ctx,
-        t.id,
-        t.version,
-        &[
-            e("Octobre", date!(2026 - 10 - 31)),
-            e("Janvier", date!(2027 - 01 - 31)),
-            e("Avril", date!(2027 - 04 - 30)),
-        ],
-    )
-    .await
-    .expect("échéancier");
-    rattraper_frais(pool, &m.ctx, m.annee)
-        .await
-        .expect("rattrapage");
-    accepter_modes(pool, &m.ctx, &["ESPECES".into(), "ORANGE_MONEY".into()])
-        .await
-        .expect("modes");
+    commun::notes::ouvrir_la_caisse(pool, &m).await;
     m
 }
 

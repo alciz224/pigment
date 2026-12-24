@@ -197,3 +197,65 @@ export interface BilanSaisie {
   enregistrees: { inscription: string; version: number | null }[];
   refus: { inscription: string; code: string; message: string }[];
 }
+
+// --- Encaisser (crates/coeur/src/vues/caisse.rs, B4 D-062) -----------------------------------
+export interface EleveACaisse {
+  inscription: string;
+  nom_affiche: string;
+  detail: string;
+  matricule: string | null;
+}
+
+export interface FraisACaisse {
+  libelle: string;
+  du: string;
+  verse: string;
+  reste: string;
+  etat: string;
+  en_retard: boolean;
+  regle: boolean;
+}
+
+export interface EleveEncaisse {
+  inscription: string;
+  nom_affiche: string;
+  classe: string | null;
+  frais: FraisACaisse[];
+  reste: string;
+  reste_gnf: number;
+  retard: string | null;
+}
+
+export interface EnvoiPaiement {
+  annee: string;
+  montant: number;
+  lignes: { frais: string; montant: number }[];
+}
+
+export interface Encaissement {
+  titre: string;
+  eleves: EleveEncaisse[];
+  reste_total: string;
+  reste_total_gnf: number;
+  modes: { code: string; libelle: string; reference_obligatoire: boolean }[];
+  payeur_propose: string;
+  tuteur: string | null;
+  repartition: { eleve: string; libelle: string; montant: string }[];
+  depassement: string | null;
+  envoi: EnvoiPaiement | null;
+  bouton: string | null;
+}
+
+export interface RecuAEcran {
+  ecole: string;
+  numero: string;
+  date: string;
+  montant: string;
+  en_lettres: string;
+  mode: string;
+  payeur: string;
+  encaisse_par: string;
+  lignes: { eleve: string; libelle: string; montant: string }[];
+  duplicata: boolean;
+  annule: string | null;
+}
