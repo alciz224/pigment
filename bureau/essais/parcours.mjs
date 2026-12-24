@@ -84,7 +84,49 @@ try {
   etape("une carte ouvre son écran");
   await capture("4-ecran-a-venir");
 
-  // 5. Se déconnecter ramène à la connexion.
+  // 5. « Faire l'appel » (D-060) : la liste du moteur (ou la seule classe, ouverte
+  //    directement), tout le monde présent par défaut ; une absente, un retard de 10 min,
+  //    enregistrer, puis la feuille du moment relue garde ce qui a été dit.
+  const menu = page.getByRole("navigation", { name: "Menu" });
+  await menu.getByRole("button", { name: "Appel" }).click();
+  await page.getByRole("heading", { name: /Faire l'appel|CM2|[0-9]/ }).first().waitFor();
+  await page.locator(".classe-tuile, .eleve, .vide").first().waitFor();
+  if (await page.locator(".classe-tuile").count()) {
+    await capture("5-appel-classes");
+    const aFaire = page.locator(".classe-tuile.a-faire");
+    await ((await aFaire.count()) ? aFaire.first() : page.locator(".classe-tuile").first()).click();
+  }
+  await page.locator(".eleve, .vide").first().waitFor();
+  if (await page.locator(".barre-envoi").count()) {
+    const lignes = page.locator(".eleve");
+    assert.ok((await lignes.count()) >= 3, "au moins trois élèves");
+    // Présent par défaut.
+    const presents = await page.locator('.option.present[aria-pressed="true"]').count();
+    assert.equal(presents, await page.locator(".choix").count(), "tout le monde présent par défaut");
+    await lignes.nth(1).getByRole("button", { name: "Absent" }).click();
+    await lignes.nth(2).getByRole("button", { name: "Retard" }).click();
+    await lignes.nth(2).getByRole("button", { name: "10 min" }).click();
+    const absente = await lignes.nth(1).getAttribute("data-eleve");
+    await capture("6-feuille-d-appel");
+    const moment = await page.locator(".moment.actif span").first().innerText();
+    await page.getByRole("button", { name: "Enregistrer l'appel" }).click();
+    await page.getByRole("status").filter({ hasText: "enregistré" }).waitFor();
+    etape(`appel du ${moment.toLowerCase()} enregistré (${absente} absente, un retard)`);
+    // Relire le moment appelé : ce qui a été dit y est.
+    await page.getByRole("tab", { name: new RegExp(moment) }).click();
+    await page.locator(`.eleve[data-eleve="${absente}"] .option.absent[aria-pressed="true"]`).waitFor();
+    await page.locator('.eleve.retard .minutes button.choisi', { hasText: "10 min" }).waitFor();
+    const relu = await page.locator(".feuille-tete").innerText();
+    assert.match(relu, /1 absent/, `résumé relu : ${relu}`);
+    assert.match(relu, /1 retard/, `résumé relu : ${relu}`);
+    assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+    etape(`feuille relue : « ${relu.trim()} »`);
+    await capture("7-appel-enregistre");
+  } else {
+    etape(`appel fermé aujourd'hui : « ${(await page.locator(".vide").innerText()).trim()} »`);
+  }
+
+  // 6. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

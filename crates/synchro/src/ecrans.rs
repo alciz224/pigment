@@ -219,6 +219,7 @@ pub const ESPACES: &[Espace] = &[
                 "La liste de la classe, tous présents : toucher seulement les absents et les retards.",
                 &["absence.saisir_siennes", "absence.saisir"],
                 &[
+                    "/bureau/classes_a_appeler",
                     "/bureau/mes_cours",
                     "/bureau/feuille_d_appel",
                     "/bureau/assiduite/appel_du_jour",

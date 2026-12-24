@@ -1,0 +1,69 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id AS \"classe!\", c.nom AS \"classe_nom!\",\n                  t.id AS \"attribution?\", ma.libelle AS \"matiere?\"\n             FROM classe c\n             LEFT JOIN attribution t ON $5 AND t.classe_id = c.id AND t.deleted_at IS NULL\n             LEFT JOIN programme p ON p.id = t.programme_id\n             LEFT JOIN matiere ma ON ma.id = p.matiere_id\n            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL\n              AND ($5 IS FALSE OR t.id IS NOT NULL)\n              AND EXISTS (SELECT 1 FROM inscription i\n                           WHERE i.classe_id = c.id AND i.deleted_at IS NULL\n                             AND i.date_entree <= $4\n                             AND (i.date_sortie IS NULL OR i.date_sortie >= $4))\n              AND ($6 OR EXISTS (\n                     SELECT 1 FROM attribution a JOIN enseignant e ON e.id = a.enseignant_id\n                      WHERE a.classe_id = c.id AND a.deleted_at IS NULL AND e.deleted_at IS NULL\n                        AND e.utilisateur_id = $3 AND (t.id IS NULL OR a.id = t.id)))\n            ORDER BY c.nom, ma.libelle, t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "classe!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "classe_nom!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "attribution?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "matiere?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Bool",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "076a4d20cd85c1c30973a7639b0da745f3b0011da0daddcd37dc5c9d20e2a59b"
+}

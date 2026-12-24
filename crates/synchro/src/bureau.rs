@@ -144,6 +144,9 @@ bureau! {
     );
     "/bureau/mes_cours" => mes_cours { le: Option<Date> }
         |p, c, d| coeur::vues::mes_cours(&p, &c, aujourd_hui(d.le));
+    // B2 (D-060) : l'entrée de « Faire l'appel ».
+    "/bureau/classes_a_appeler" => classes_a_appeler { le: Option<Date> }
+        |p, c, d| coeur::vues::classes_a_appeler(&p, &c, aujourd_hui(d.le));
     "/bureau/fiche_eleve" => fiche_eleve { eleve: EleveId, le: Option<Date> }
         |p, c, d| coeur::vues::fiche_eleve(&p, &c, d.eleve, aujourd_hui(d.le));
     "/bureau/acces/personnel" => personnel {} |p, c, d| ac::lecture::personnel(&p, &c);

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Essai de bout en bout de l'application du bureau (D-059) : une école neuve (installation,
-# poste inscrit), un vrai serveur d'école, l'interface construite, puis le parcours dans un
+# Essai de bout en bout de l'application du bureau (D-059, D-060) : une petite école (une
+# classe, trois élèves, poste inscrit), un vrai serveur d'école, l'interface construite, puis le parcours dans un
 # vrai navigateur (relier le poste, refus en français, connexion, « Aujourd'hui », menu,
-# déconnexion). Ne touche à aucune base du projet.
+# déconnexion ; « Faire l'appel » : une absente, un retard, puis la feuille relue). Ne touche à aucune base du projet.
 #   scripts/essai-bureau.sh [binaire] [dossier-des-captures]
 # Sans Node.js, l'essai est sauté avec un message (le moteur reste testé).
 set -euo pipefail
@@ -32,15 +32,11 @@ admin "DROP DATABASE IF EXISTS $base WITH (FORCE)" >/dev/null
 admin "CREATE DATABASE $base OWNER school" >/dev/null
 export DATABASE_URL="postgres://school:school@localhost:5432/$base"
 
-echo "--- école neuve et poste inscrit"
-cat > "$racine/installation.json" <<'JSON'
-{"nom_ecole": "École de l'essai", "statut_juridique": "prive", "type_enseignement": "general",
- "cycles": ["PRIMAIRE"], "localite": null, "directeur_nom": "Camara",
- "directeur_prenom": "Fanta", "directeur_identifiant": "622000999",
- "directeur_mot_de_passe": "essai-bureau-2026"}
-JSON
-"$binaire" installer "$racine/installation.json" >/dev/null
-cle=$(echo "essai-bureau-2026" | "$binaire" inscrire-poste 622000999 E01 "Poste de l'essai" \
+echo "--- petite école (CM2 A, trois élèves) et poste inscrit"
+# La même petite école que les tests du moteur (commun::notes::preparer), écrite dans la base.
+PIGMENT_BASE_ESSAI="$DATABASE_URL" cargo test -q -p coeur --test ecole_d_essai -- --ignored \
+  > "$racine/ecole.log" 2>&1 || { cat "$racine/ecole.log"; exit 1; }
+cle=$(echo "rentree2026" | "$binaire" inscrire-poste 622000111 E01 "Poste de l'essai" \
   | sed -n 's/.*: \([0-9a-f]\{64\}\)$/\1/p')
 [ -n "$cle" ] || { echo "ÉCHEC : pas de clé de poste"; exit 1; }
 
@@ -61,5 +57,5 @@ done
 
 echo "--- parcours"
 PIGMENT_URL=http://127.0.0.1:$port_interface PIGMENT_CLE="$cle" \
-  PIGMENT_IDENTIFIANT=622000999 PIGMENT_MOT_DE_PASSE=essai-bureau-2026 \
+  PIGMENT_IDENTIFIANT=622000111 PIGMENT_MOT_DE_PASSE=rentree2026 \
   PIGMENT_CARTE=rentree PIGMENT_CAPTURES="$captures" node essais/parcours.mjs

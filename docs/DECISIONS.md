@@ -1353,3 +1353,28 @@ trancher (Tauri recommandé) ; les téléphones restent en Flutter.
    Windows (`.github/workflows/bureau-windows.yml`, à chaque changement de `bureau/`) et
    déposé en artefact ; reste un essai sur un vrai poste de l'école (clavier, imprimante, réseau).
 
+## D-060 · 2026-12-24 · PROPOSÉE — « Faire l'appel » dans le bureau (B2)
+Premier écran de tous les jours (ECRANS.md § 5.1). Ce que l'écran a dû demander au moteur,
+pour ne rien décider lui-même (skill `/design-ecran`) :
+1. **`/bureau/classes_a_appeler`** (`coeur::vues::classes_a_appeler`) : l'entrée de l'écran.
+   La direction et la vie scolaire (`absence.saisir`) voient toutes les classes de l'année qui
+   ont des élèves ce jour-là ; l'enseignant (`absence.saisir_siennes`) les siennes. En mode par
+   cours (D-030), une ligne par cours. Celles dont un moment ouvert n'a pas encore d'appel en
+   tête, « Appel à faire », les autres « À jour », et un résumé (« 12 classes à appeler sur
+   60. »). Une seule ligne : la feuille s'ouvre directement. **[HYPOTHÈSE]** en mode par cours,
+   « à faire » se juge à la classe (un appel du moment par n'importe quel cours suffit) — la
+   même règle que la carte « Classes sans appel » (D-057).
+2. **`envoi`** dans la feuille d'appel (D-058) : la classe, le moment, le cours et, en mode
+   journée, le premier appel ou celui de fin de journée (D59) — l'écran le renvoie tel quel avec
+   les manquants. En mode par cours sans cours choisi, pas d'envoi : « choisissez le cours ».
+3. **`heure_depart` et `commentaire`** sur chaque ligne : réenregistrer un appel retire ce qui
+   n'est pas renvoyé (T4) ; un départ déjà signalé repart donc tel quel, et la ligne « Parti à
+   10:30 » ne se touche pas, comme « Exclu ce jour » (D122).
+4. **L'écran** : tout le monde présent par défaut ; un toucher par élève (Présent, Absent,
+   Retard) ; un retard demande ses minutes (5, 10, 15, 30 ; 5 d'abord **[HYPOTHÈSE]**) ; le
+   bouton dit « Tout le monde est là », « Enregistrer l'appel » ou, pour un moment déjà fait,
+   « Corriger l'appel » ; après l'envoi, la feuille se relit et passe au moment suivant ; les
+   refus d'une ligne (élève exclu…) s'affichent sous son nom.
+5. **Essai** : `scripts/essai-bureau.sh` bâtit la petite école des tests du moteur
+   (`tests/ecole_d_essai.rs`, ignoré hors de l'essai) et fait un vrai appel dans le navigateur ;
+   un jour sans classe, le parcours vérifie la phrase de fermeture.

@@ -4,7 +4,8 @@
 //! `encaisser`…), qui gardent toutes leurs vérifications.
 
 use domaine::enums::{
-    DemiJournee, LienTutelle, ModeAppel, Sexe, StatutAbsence, StatutInscription, TypeAbsence,
+    DemiJournee, LienTutelle, ModeAppel, MomentAppel, Sexe, StatutAbsence, StatutInscription,
+    TypeAbsence,
 };
 use domaine::id::{AbsenceId, AttributionId, ClasseId, EleveId, InscriptionId};
 use sqlx::PgPool;
@@ -37,6 +38,10 @@ pub struct LigneDAppel {
     pub nom_affiche: String,
     pub etat: Etat,
     pub minutes_retard: Option<i16>,
+    /// B2 : l'heure d'un départ déjà signalé et le commentaire noté, que l'écran renvoie tels
+    /// quels (réenregistrer l'appel retire ce qui n'est pas renvoyé).
+    pub heure_depart: Option<time::Time>,
+    pub commentaire: Option<String>,
     /// L'absence déjà notée (pour la justifier) et sa version.
     pub absence: Option<AbsenceId>,
     pub version: Option<i64>,
@@ -68,6 +73,19 @@ pub struct FeuilleDAppel {
     pub resume: String,
     /// Vrai si le moment affiché peut encore être appelé (ouvert) ; faux s'il est fermé.
     pub ouvert: bool,
+    /// B2 (D-060) : ce que l'écran renvoie tel quel à `faire_l_appel`, avec les seuls
+    /// manquants ; vide quand on ne peut pas appeler (fermé, ou cours à choisir).
+    pub envoi: Option<EnvoiAppel>,
+}
+
+/// Le moment à appeler, déjà choisi par le moteur : l'écran n'a rien à décider.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct EnvoiAppel {
+    pub classe: ClasseId,
+    pub demi_journee: DemiJournee,
+    pub attribution: Option<AttributionId>,
+    /// En mode journée : le premier appel du jour, puis celui de fin de journée (D59).
+    pub moment: Option<MomentAppel>,
 }
 
 /// La feuille d'appel d'une classe : tous les élèves présents à la date, **présents par
@@ -166,12 +184,19 @@ pub async fn feuille_d_appel(
             nom_affiche: nom_affiche(&r.nom, &r.prenom, r.suffixe_homonyme),
             etat,
             minutes_retard: absence.and_then(|a| a.minutes_retard),
+            heure_depart: absence.and_then(|a| a.heure_depart),
+            commentaire: absence.and_then(|a| a.commentaire.clone()),
             absence: absence.map(|a| a.id),
             version: absence.map(|a| a.version),
             justifiee: absence.is_some_and(|a| a.statut != StatutAbsence::NonJustifiee),
         });
     }
+    // En mode par cours, l'appel se fait depuis un cours (D-030) : sans lui, rien à envoyer.
+    let cours_a_choisir = jour.mode == ModeAppel::Cours && attribution.is_none();
     let resume = match (&ferme, lignes.len()) {
+        (None, _) if cours_a_choisir => {
+            "En ce moment, l'appel se fait à chaque cours : choisissez le cours.".to_owned()
+        }
         (Some(raison), _) => format!("Pas d'appel : {raison}."),
         (None, 0) => "Aucun élève dans cette classe à cette date.".to_owned(),
         (None, n) => {
@@ -190,11 +215,29 @@ pub async fn feuille_d_appel(
             format!("{} : {}.", pluriel(n, "élève", "élèves"), parts.join(", "))
         }
     };
+    let ouvert = choisi.is_some() && ferme.is_none() && !cours_a_choisir;
+    let envoi = choisi.filter(|_| ouvert).map(|d| EnvoiAppel {
+        classe,
+        demi_journee: d,
+        attribution,
+        moment: (jour.mode == ModeAppel::Journee).then(|| {
+            let debut_fait = jour
+                .appels
+                .iter()
+                .any(|a| a.demi_journee == d && a.moment == Some(MomentAppel::Debut));
+            if debut_fait {
+                MomentAppel::Fin
+            } else {
+                MomentAppel::Debut
+            }
+        }),
+    });
     Ok(FeuilleDAppel {
         classe: nom,
         date,
         mode: jour.mode,
-        ouvert: choisi.is_some() && ferme.is_none(),
+        ouvert,
+        envoi,
         moments,
         demi_journee: choisi,
         attribution,
@@ -520,6 +563,125 @@ pub async fn mes_cours(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Vec<Mo
             notes_a_saisir: r.a_saisir,
         })
         .collect())
+}
+
+// --- Classes à appeler ----------------------------------------------------------------------
+
+/// Une classe (ou un cours, en mode par cours) que la personne peut appeler ce jour-là.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct ClasseAAppeler {
+    pub classe: ClasseId,
+    pub classe_nom: String,
+    /// En mode par cours : le cours, à passer à `feuille_d_appel`.
+    pub attribution: Option<AttributionId>,
+    pub matiere: Option<String>,
+    /// Vrai si un moment ouvert de la journée n'a pas encore son appel.
+    pub a_faire: bool,
+    /// « Appel à faire » ou « À jour ».
+    pub phrase: &'static str,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct AppelsDuJour {
+    pub date: Date,
+    /// Celles à faire d'abord, puis par nom de classe et matière.
+    pub lignes: Vec<ClasseAAppeler>,
+    /// « 12 classes à appeler sur 60. » ou la phrase à montrer quand la liste est vide.
+    pub resume: String,
+}
+
+/// L'entrée de « Faire l'appel » (B2, D-060) : la direction et la vie scolaire
+/// (`absence.saisir`) voient toutes les classes de l'année de travail qui ont des élèves ce
+/// jour-là ; l'enseignant (`absence.saisir_siennes`) ses classes. En mode par cours, une ligne
+/// par cours. Les mêmes droits que `feuille_d_appel` et `faire_l_appel`.
+pub async fn classes_a_appeler(
+    pool: &PgPool,
+    ctx: &Contexte,
+    le: Date,
+) -> Result<AppelsDuJour, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let d = droits::de(&mut cx, ctx).await?;
+    let partout = d.exiger("absence.saisir").is_ok();
+    if !partout {
+        d.exiger("absence.saisir_siennes")
+            .map_err(|_| Erreur::interdit("absence.saisir"))?;
+    }
+    let vide = |resume: &str| AppelsDuJour {
+        date: le,
+        lignes: Vec::new(),
+        resume: resume.to_owned(),
+    };
+    let Some((annee, _, _)) = annee_de_travail(&mut cx, ctx.ecole_id).await? else {
+        return Ok(vide("Aucune année scolaire en cours."));
+    };
+    let par_cours = crate::assiduite::mode_appel_du(&mut cx, annee, le).await? == ModeAppel::Cours;
+    let sans_appel: Vec<ClasseId> =
+        crate::assiduite::lecture::sans_appel(&mut cx, ctx.ecole_id, annee, le)
+            .await?
+            .into_iter()
+            .map(|c| c.classe)
+            .collect();
+    // Une ligne par cours (de la personne, ou de tous si elle appelle partout), ou par classe.
+    let lignes = sqlx::query!(
+        r#"SELECT c.id AS "classe!", c.nom AS "classe_nom!",
+                  t.id AS "attribution?", ma.libelle AS "matiere?"
+             FROM classe c
+             LEFT JOIN attribution t ON $5 AND t.classe_id = c.id AND t.deleted_at IS NULL
+             LEFT JOIN programme p ON p.id = t.programme_id
+             LEFT JOIN matiere ma ON ma.id = p.matiere_id
+            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL
+              AND ($5 IS FALSE OR t.id IS NOT NULL)
+              AND EXISTS (SELECT 1 FROM inscription i
+                           WHERE i.classe_id = c.id AND i.deleted_at IS NULL
+                             AND i.date_entree <= $4
+                             AND (i.date_sortie IS NULL OR i.date_sortie >= $4))
+              AND ($6 OR EXISTS (
+                     SELECT 1 FROM attribution a JOIN enseignant e ON e.id = a.enseignant_id
+                      WHERE a.classe_id = c.id AND a.deleted_at IS NULL AND e.deleted_at IS NULL
+                        AND e.utilisateur_id = $3 AND (t.id IS NULL OR a.id = t.id)))
+            ORDER BY c.nom, ma.libelle, t.id"#,
+        ctx.ecole_id.0,
+        annee.0,
+        ctx.utilisateur_id.0,
+        le,
+        par_cours,
+        partout
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    let mut lignes: Vec<ClasseAAppeler> = lignes
+        .into_iter()
+        .map(|r| {
+            let a_faire = sans_appel.contains(&ClasseId(r.classe));
+            ClasseAAppeler {
+                classe: ClasseId(r.classe),
+                classe_nom: r.classe_nom,
+                attribution: r.attribution.map(AttributionId),
+                matiere: r.matiere,
+                a_faire,
+                phrase: if a_faire { "Appel à faire" } else { "À jour" },
+            }
+        })
+        .collect();
+    // Tri stable : l'ordre par nom de la requête reste dans chaque groupe.
+    lignes.sort_by_key(|l| !l.a_faire);
+    let n = lignes.len();
+    let a_faire = lignes.iter().filter(|l| l.a_faire).count();
+    let quoi = if par_cours {
+        ("cours", "cours")
+    } else {
+        ("classe", "classes")
+    };
+    let resume = match (n, a_faire) {
+        (0, _) => "Aucune classe à appeler aujourd'hui.".to_owned(),
+        (_, 0) => "Aucun appel à faire aujourd'hui.".to_owned(),
+        (n, k) => format!("{} à appeler sur {n}.", pluriel(k, quoi.0, quoi.1)),
+    };
+    Ok(AppelsDuJour {
+        date: le,
+        lignes,
+        resume,
+    })
 }
 
 #[cfg(test)]

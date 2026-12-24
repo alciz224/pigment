@@ -577,6 +577,15 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   dans `scripts/test.sh`) ; coquille Tauri compilée et testée sous Linux.
 - Le moteur groupe les milliers dans ses phrases (« 4 172 reçus »).
 
+## Fait (phase 10, B2 : « Faire l'appel ») — compilé et testé le 2026-12-24
+- D-060 proposée : `/bureau/classes_a_appeler`, `envoi` et départs dans la feuille d'appel ;
+  l'écran (liste des classes, feuille, retards en minutes, correction, refus par ligne).
+- Essai : la petite école des tests, un vrai appel dans le navigateur, relu ; deux
+  contre-épreuves.
+
 ## Prochaine tâche
+D-060 à valider ; puis « Saisir des notes » (ECRANS.md § 5.2).
+
+## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions
 (`bureau-windows.yml`). Puis les écrans de tous les jours (Faire l'appel, Saisir des notes, Encaisser, Fiche de l'élève, `ECRANS.md` § 5).

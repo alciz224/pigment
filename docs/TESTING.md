@@ -610,3 +610,16 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Contre-épreuves (fichier restauré, `cmp`) : un refus montré par son code au lieu de sa phrase
   fait échouer le parcours ; une carte du moteur non affichée aussi.
 - Sur la grosse école (3 000 élèves) : le même parcours passe, 4 cartes (captures envoyées).
+
+### Phase 10, B2 (2026-12-24, D-060) — « Faire l'appel »
+- `vues.rs` : `les_classes_a_appeler_suivent_les_droits_et_le_mode` (direction, enseignant,
+  classe sans élève écartée, matin seul encore « à faire », les deux « À jour », dimanche,
+  refus sans droit) ; `le_mode_decide_du_cours_et_du_moment` (par cours : une ligne par cours,
+  pas d'envoi sans cours ; journée : premier appel puis fin de journée) ; `envoi` vérifié dans
+  la feuille pré-remplie et absent quand c'est fermé.
+- Parcours du bureau : la feuille s'ouvre (seule classe), tous présents par défaut, une absente
+  et un retard de 10 min, enregistré, feuille relue (« 3 élèves : 1 présent, 1 absent,
+  1 retard. »). Sur la grosse école : la liste de 60 classes, puis une feuille de 50 élèves.
+- Contre-épreuves (fichier restauré, `cmp`) : l'écran qui n'envoie pas l'absente → le
+  parcours échoue à la relecture ; le moteur qui ne propose jamais l'appel de fin de journée →
+  `le_mode_decide_du_cours_et_du_moment` échoue.

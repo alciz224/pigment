@@ -290,9 +290,9 @@ dessin : couleurs et polices viendront avec l'application.
 
 ### 5.1 Faire l'appel (`appel.faire`) — 3 touchers pour une classe sans absent
 
-**Entrée.** L'enseignant : `/bureau/mes_cours` (ses cours, avec « appel à faire ») ; une seule
-classe à faire → elle s'ouvre directement. La direction et la vie scolaire : la liste des
-classes (`/bureau/annee/classes`), celles sans appel en tête (`classes_sans_appel`).
+**Entrée.** `/bureau/classes_a_appeler` (D-060) : pour l'enseignant ses classes, pour la
+direction et la vie scolaire toutes ; en mode par cours, une ligne par cours ; celles à faire en
+tête. Une seule ligne → la feuille s'ouvre directement.
 
 **Lecture.** `/bureau/feuille_d_appel {classe, date?, demi_journee?, attribution?}` :
 `classe`, `moments` (onglets Matin / Après-midi, ou Journée ; chacun « Fait par … à 08:12 »
@@ -310,7 +310,8 @@ ou fermé avec sa raison), `demi_journee` (le premier moment ouvert pas encore f
 └──────────────────────────────────────────────────────────────┘
 ```
 - Un toucher change l'état ; « Retard » demande les minutes (5, 10, 15, autre).
-- **Enregistrer** envoie `faire_l_appel` avec les seuls manquants ; la feuille se relit.
+- **Enregistrer** envoie `faire_l_appel` : l'`envoi` de la feuille (D-060) et les seuls
+  manquants, départs déjà signalés compris (renvoyés tels quels) ; la feuille se relit.
   Classe sans absent : on enregistre la liste telle quelle (« Tout le monde est là »).
 - Ligne `exclu` : grisée, intouchable (D122). Ligne déjà justifiée : un petit « justifiée ».
 - Fermé (repos, jour sans cours) : la phrase `resume` seule, pas de bouton.

@@ -18,6 +18,7 @@
 | Connexion | Identifiant et mot de passe ; le refus du moteur tel quel. |
 | Cadre | Le menu donné par le moteur (`/bureau/ecrans`), le nom de l'école et de la personne, « Se déconnecter ». |
 | Aujourd'hui | Les cartes du moteur (`/bureau/aujourdhui`) ; une carte ouvre son écran. |
+| Faire l'appel | Les classes du jour (`/bureau/classes_a_appeler`), puis la feuille : tous présents, toucher les absents et les retards, enregistrer (D-060). |
 | (les autres) | Leur titre, leur but, « Cet écran arrive bientôt ». |
 
 ## Lancer
@@ -28,7 +29,8 @@
 - Installateur : `npm run tauri build` (Windows : `.exe` NSIS ; Linux : `.deb`).
 
 ## Vérifier
-- `scripts/essai-bureau.sh` : école neuve, poste inscrit, serveur, interface, parcours.
+- `scripts/essai-bureau.sh` : petite école (`crates/coeur/tests/ecole_d_essai.rs`), poste inscrit,
+  serveur, interface, parcours (dont un vrai appel).
   Deuxième argument facultatif : un dossier où écrire les captures.
 - `npm run verifier` (types et avertissements Svelte, aucun toléré).
 - Coquille : `cd bureau/src-tauri && cargo clippy --all-targets -- -D warnings && cargo test`.

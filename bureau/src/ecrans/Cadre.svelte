@@ -5,6 +5,7 @@
   import type { EcranVisible, EspaceVisible, Moi } from "../lib/types";
   import Aujourdhui from "./Aujourdhui.svelte";
   import AVenir from "./AVenir.svelte";
+  import AppelFaire from "./AppelFaire.svelte";
   import Refus from "../composants/Refus.svelte";
   import { iconeEspace } from "../lib/icones";
   import LogOut from "@lucide/svelte/icons/log-out";
@@ -98,6 +99,8 @@
     {#if refus}<Refus message={refus} />{/if}
     {#if courant === "aujourdhui"}
       <Aujourdhui {lire} {ouvrir} />
+    {:else if courant === "appel.faire"}
+      <AppelFaire {lire} {sessionFinie} />
     {:else if ecran}
       <AVenir {ecran} retour={() => ouvrir("aujourdhui")} />
     {/if}

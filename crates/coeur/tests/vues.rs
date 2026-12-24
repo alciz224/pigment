@@ -5,11 +5,12 @@ mod commun;
 
 use coeur::Famille;
 use coeur::assiduite::appel::{DemandeAppel, LigneAppel, Quand, faire_l_appel};
+use coeur::assiduite::{ReglagesAssiduite, regler_assiduite};
 use coeur::scolarite::lecture::rechercher_eleves;
-use coeur::vues::{Etat, feuille_d_appel, fiche_eleve, mes_cours};
+use coeur::vues::{Etat, classes_a_appeler, feuille_d_appel, fiche_eleve, mes_cours};
 use commun::membre;
 use commun::notes::preparer;
-use domaine::enums::{DemiJournee, TypeAbsence};
+use domaine::enums::{DemiJournee, ModeAppel, MomentAppel, TypeAbsence};
 use domaine::id::EleveId;
 use sqlx::PgPool;
 use time::macros::{date, datetime};
@@ -35,6 +36,17 @@ async fn la_feuille_d_appel_est_pre_remplie(pool: PgPool) {
     );
     assert!(f.lignes.iter().all(|l| l.etat == Etat::Present));
     assert_eq!(f.resume, "3 élèves : 3 présents.");
+    // B2 : ce que l'écran renverra, déjà choisi.
+    let envoi = f.envoi.as_ref().expect("envoi");
+    assert_eq!(
+        (
+            envoi.classe,
+            envoi.demi_journee,
+            envoi.attribution,
+            envoi.moment
+        ),
+        (m.cm2a, DemiJournee::Matin, None, None)
+    );
     assert!(
         f.moments
             .iter()
@@ -98,7 +110,7 @@ async fn la_feuille_d_appel_est_pre_remplie(pool: PgPool) {
     let f = feuille_d_appel(&pool, &m.prof, m.cm2a, date!(2026 - 11 - 08), None, None)
         .await
         .expect("feuille");
-    assert!(!f.ouvert);
+    assert!(!f.ouvert && f.envoi.is_none());
     assert!(f.resume.starts_with("Pas d'appel : "), "{}", f.resume);
 
     // Pas sa classe : refusé (CM2 B n'a aucun de ses cours).
@@ -220,4 +232,162 @@ async fn mes_cours_disent_ce_qui_attend(pool: PgPool) {
             .expect("cours")
             .is_empty()
     );
+}
+
+/// B2 (D-060) : l'entrée de « Faire l'appel ». La direction voit toutes les classes, celles à
+/// appeler en tête ; l'enseignant ses classes ; en mode par cours, une ligne par cours, et la
+/// feuille demande le cours ; en mode journée, le moteur choisit le moment (début, puis fin).
+#[sqlx::test(migrations = false)]
+async fn les_classes_a_appeler_suivent_les_droits_et_le_mode(pool: PgPool) {
+    let m = preparer(&pool).await;
+    let lundi = date!(2026 - 11 - 02);
+    // CM2 B n'a aucun élève : elle n'apparaît pas.
+    let toutes = classes_a_appeler(&pool, &m.ctx, lundi)
+        .await
+        .expect("direction");
+    let noms: Vec<_> = toutes
+        .lignes
+        .iter()
+        .map(|l| (l.classe_nom.as_str(), l.phrase))
+        .collect();
+    assert_eq!(noms, [("CM2 A", "Appel à faire")], "{toutes:?}");
+    assert!(toutes.lignes[0].attribution.is_none());
+    assert_eq!(toutes.resume, "1 classe à appeler sur 1.");
+
+    let siennes = classes_a_appeler(&pool, &m.prof, lundi)
+        .await
+        .expect("prof");
+    assert_eq!(siennes.lignes.len(), 1, "{siennes:?}");
+    assert_eq!(siennes.lignes[0].classe, m.cm2a);
+
+    // Le matin seul : encore à faire (l'après-midi manque) ; les deux : à jour.
+    for (demi, encore) in [(DemiJournee::Matin, true), (DemiJournee::ApresMidi, false)] {
+        faire_l_appel(
+            &pool,
+            &m.ctx,
+            Quand::Rattrapage(lundi),
+            &DemandeAppel {
+                classe: m.cm2a,
+                demi_journee: demi,
+                attribution: None,
+                moment: None,
+                manquants: vec![],
+            },
+        )
+        .await
+        .expect("appel");
+        let l = classes_a_appeler(&pool, &m.ctx, lundi)
+            .await
+            .expect("direction");
+        assert_eq!(l.lignes[0].a_faire, encore, "{l:?}");
+    }
+    let toutes = classes_a_appeler(&pool, &m.ctx, lundi)
+        .await
+        .expect("direction");
+    assert_eq!(toutes.lignes[0].phrase, "À jour");
+    assert_eq!(toutes.resume, "Aucun appel à faire aujourd'hui.");
+
+    // Un dimanche : rien à faire.
+    let dimanche = classes_a_appeler(&pool, &m.ctx, date!(2026 - 11 - 08))
+        .await
+        .expect("dimanche");
+    assert!(dimanche.lignes.iter().all(|l| !l.a_faire));
+    assert_eq!(dimanche.resume, "Aucun appel à faire aujourd'hui.");
+
+    // Sans aucun droit d'appel : refusé.
+    let mut sans = m.prof;
+    sans.utilisateur_id = domaine::id::UtilisateurId(uuid::Uuid::now_v7());
+    assert!(classes_a_appeler(&pool, &sans, lundi).await.is_err());
+}
+
+#[sqlx::test(migrations = false)]
+async fn le_mode_decide_du_cours_et_du_moment(pool: PgPool) {
+    let m = preparer(&pool).await;
+    let mardi = date!(2026 - 11 - 03);
+    let regler = |mode| {
+        let pool = pool.clone();
+        let ctx = m.ctx;
+        let annee = m.annee;
+        async move {
+            let v: i64 = sqlx::query_scalar("SELECT version FROM annee_scolaire WHERE id = $1")
+                .bind(annee.0)
+                .fetch_one(&pool)
+                .await
+                .expect("version");
+            regler_assiduite(
+                &pool,
+                &ctx,
+                annee,
+                v,
+                &ReglagesAssiduite {
+                    mode_appel: mode,
+                    delai_justification_jours: 5,
+                    seuil_alerte_absences: None,
+                    afficher_absences_bulletin: false,
+                    transmettre_absences_transfert: true,
+                },
+            )
+            .await
+            .expect("réglage");
+        }
+    };
+
+    // Par cours : une ligne par cours ; la feuille sans cours ne s'envoie pas.
+    regler(ModeAppel::Cours).await;
+    let cours = classes_a_appeler(&pool, &m.prof, mardi)
+        .await
+        .expect("prof");
+    assert_eq!(cours.lignes.len(), 1, "{cours:?}");
+    assert_eq!(cours.lignes[0].attribution, Some(m.maths));
+    assert!(cours.lignes[0].matiere.is_some());
+    let toutes = classes_a_appeler(&pool, &m.ctx, mardi)
+        .await
+        .expect("direction");
+    assert!(toutes.lignes.iter().all(|l| l.attribution.is_some()));
+    assert!(!toutes.lignes.is_empty(), "{toutes:?}");
+    let f = feuille_d_appel(&pool, &m.prof, m.cm2a, mardi, None, None)
+        .await
+        .expect("feuille");
+    assert!(!f.ouvert && f.envoi.is_none());
+    assert!(f.resume.contains("choisissez le cours"), "{}", f.resume);
+    let f = feuille_d_appel(&pool, &m.prof, m.cm2a, mardi, None, Some(m.maths))
+        .await
+        .expect("feuille");
+    assert_eq!(f.envoi.as_ref().and_then(|e| e.attribution), Some(m.maths));
+
+    // Journée : le premier appel, puis celui de fin de journée.
+    regler(ModeAppel::Journee).await;
+    let f = feuille_d_appel(&pool, &m.ctx, m.cm2a, mardi, None, None)
+        .await
+        .expect("feuille");
+    let envoi = f.envoi.clone().expect("envoi");
+    assert_eq!(
+        (envoi.demi_journee, envoi.moment),
+        (DemiJournee::Journee, Some(MomentAppel::Debut))
+    );
+    faire_l_appel(
+        &pool,
+        &m.ctx,
+        Quand::Rattrapage(mardi),
+        &DemandeAppel {
+            classe: envoi.classe,
+            demi_journee: envoi.demi_journee,
+            attribution: envoi.attribution,
+            moment: envoi.moment,
+            manquants: vec![],
+        },
+    )
+    .await
+    .expect("appel du début");
+    let f = feuille_d_appel(
+        &pool,
+        &m.ctx,
+        m.cm2a,
+        mardi,
+        Some(DemiJournee::Journee),
+        None,
+    )
+    .await
+    .expect("feuille");
+    assert_eq!(f.envoi.and_then(|e| e.moment), Some(MomentAppel::Fin));
 }
