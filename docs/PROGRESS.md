@@ -583,8 +583,15 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Essai : la petite école des tests, un vrai appel dans le navigateur, relu ; deux
   contre-épreuves.
 
+## Fait (phase 10, B3 : « Saisir des notes ») — compilé et testé le 2026-12-24
+- D-060 validée. D-061 proposée : `/bureau/cours_a_noter`, `/bureau/notes_du_cours`,
+  `/bureau/feuille_de_notes` ; date proposée valable pendant les vacances [AMÉLIORATION].
+- L'écran : cours par classe, évaluation créée en une ligne, feuille au clavier, refus par ligne.
+- Essai : évaluation créée, trois notes tapées et relues, une note de 25 refusée sur sa ligne ;
+  deux contre-épreuves.
+
 ## Prochaine tâche
-D-060 à valider ; puis « Saisir des notes » (ECRANS.md § 5.2).
+D-061 à valider ; puis « Encaisser » (ECRANS.md § 5.3).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

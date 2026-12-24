@@ -61,12 +61,12 @@ const CHANGEE: &str =
 /// Écrit les notes d'une évaluation. Une ligne fautive n'empêche pas les autres.
 /// Les élèves de la saisie qui ont, à la date de l'évaluation, une absence justifiée ou une
 /// dispense de sa matière (D53, D54).
-struct Appuis {
-    justifiees: BTreeSet<Uuid>,
-    dispenses: BTreeSet<Uuid>,
+pub(crate) struct Appuis {
+    pub(crate) justifiees: BTreeSet<Uuid>,
+    pub(crate) dispenses: BTreeSet<Uuid>,
 }
 
-async fn appuis(
+pub(crate) async fn appuis(
     cx: &mut sqlx::PgConnection,
     evaluation: Uuid,
     inscriptions: &[Uuid],

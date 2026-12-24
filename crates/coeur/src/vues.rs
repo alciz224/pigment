@@ -3,11 +3,13 @@
 //! Les écritures restent les services existants (`faire_l_appel`, `saisir_notes`,
 //! `encaisser`…), qui gardent toutes leurs vérifications.
 
+use domaine::annee::Centiemes;
+use domaine::enums::StatutNote;
 use domaine::enums::{
     DemiJournee, LienTutelle, ModeAppel, MomentAppel, Sexe, StatutAbsence, StatutInscription,
     TypeAbsence,
 };
-use domaine::id::{AbsenceId, AttributionId, ClasseId, EleveId, InscriptionId};
+use domaine::id::{AbsenceId, AttributionId, ClasseId, EleveId, EvaluationId, InscriptionId};
 use sqlx::PgPool;
 use time::{Date, OffsetDateTime};
 
@@ -681,6 +683,394 @@ pub async fn classes_a_appeler(
         date: le,
         lignes,
         resume,
+    })
+}
+
+// --- Saisir des notes (B3, D-061) -----------------------------------------------------------
+
+/// Un cours que la personne peut noter.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct CoursANoter {
+    pub attribution: AttributionId,
+    pub classe: ClasseId,
+    pub classe_nom: String,
+    pub matiere: String,
+    /// Évaluations passées de période ouverte où un élève attend encore sa note.
+    pub notes_a_saisir: i64,
+    /// « 2 évaluations attendent leurs notes » ou « À jour ».
+    pub phrase: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct CoursDuJour {
+    /// Par classe puis matière ; l'écran les regroupe par classe.
+    pub lignes: Vec<CoursANoter>,
+    pub resume: String,
+}
+
+/// L'entrée de « Saisir des notes » : avec `evaluation.gerer_toutes`, tous les cours de
+/// l'année de travail ; avec `evaluation.gerer_siennes`, ceux dont la personne est
+/// l'enseignant actuel (mêmes droits que `creer_evaluation` et `saisir_notes`).
+pub async fn cours_a_noter(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<CoursDuJour, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let d = droits::de(&mut cx, ctx).await?;
+    let toutes = d.exiger("evaluation.gerer_toutes").is_ok();
+    if !toutes {
+        d.exiger("evaluation.gerer_siennes")
+            .map_err(|_| Erreur::interdit("evaluation.gerer_toutes"))?;
+    }
+    let Some((annee, _, _)) = annee_de_travail(&mut cx, ctx.ecole_id).await? else {
+        return Ok(CoursDuJour {
+            lignes: Vec::new(),
+            resume: "Aucune année scolaire en cours.".to_owned(),
+        });
+    };
+    let lignes = sqlx::query!(
+        r#"SELECT t.id AS attribution, c.id AS classe, c.nom AS classe_nom, ma.libelle AS matiere,
+                  (SELECT count(*) FROM evaluation e
+                     JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id
+                    WHERE e.attribution_id = t.id AND e.deleted_at IS NULL AND e.date <= $4
+                      AND NOT cp.cloturee
+                      AND EXISTS (
+                          SELECT 1 FROM inscription i
+                           WHERE i.classe_id = e.classe_id AND i.deleted_at IS NULL
+                             AND i.statut = 'inscrit' AND i.date_entree <= e.date
+                             AND (i.date_sortie IS NULL OR i.date_sortie >= e.date)
+                             AND NOT EXISTS (
+                                 SELECT 1 FROM note n
+                                  WHERE n.evaluation_id = e.id AND n.inscription_id = i.id
+                                    AND n.deleted_at IS NULL AND n.statut <> 'non_saisie'))
+                  ) AS "a_saisir!"
+             FROM attribution t
+             JOIN enseignant en ON en.id = t.enseignant_id
+             JOIN classe c ON c.id = t.classe_id
+             JOIN programme p ON p.id = t.programme_id
+             JOIN matiere ma ON ma.id = p.matiere_id
+            WHERE t.ecole_id = $1 AND c.annee_scolaire_id = $2
+              AND ($5 OR en.utilisateur_id = $3)
+              AND t.deleted_at IS NULL AND en.deleted_at IS NULL AND c.deleted_at IS NULL
+            ORDER BY c.nom, ma.libelle, t.id"#,
+        ctx.ecole_id.0,
+        annee.0,
+        ctx.utilisateur_id.0,
+        le,
+        toutes
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    let lignes: Vec<CoursANoter> = lignes
+        .into_iter()
+        .map(|r| CoursANoter {
+            attribution: AttributionId(r.attribution),
+            classe: ClasseId(r.classe),
+            classe_nom: r.classe_nom,
+            matiere: r.matiere,
+            notes_a_saisir: r.a_saisir,
+            phrase: match r.a_saisir {
+                0 => "À jour".to_owned(),
+                1 => "1 évaluation attend ses notes".to_owned(),
+                n => format!("{n} évaluations attendent leurs notes"),
+            },
+        })
+        .collect();
+    let a_faire = lignes.iter().filter(|l| l.notes_a_saisir > 0).count();
+    let resume = match (lignes.len(), a_faire) {
+        (0, _) => "Aucun cours à noter.".to_owned(),
+        (_, 0) => "Toutes les notes sont saisies.".to_owned(),
+        (n, 1) => format!("1 cours sur {n} attend des notes."),
+        (n, k) => format!("{k} cours sur {n} attendent des notes."),
+    };
+    Ok(CoursDuJour { lignes, resume })
+}
+
+/// Une évaluation du cours, telle que la liste la montre.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct EvaluationDuCours {
+    pub evaluation: EvaluationId,
+    /// « Devoir du 30/10/2026 », suivi du libellé s'il y en a un.
+    pub titre: String,
+    /// « sur 20 · Trimestre 1 », « sur 20 · ne compte pas dans la moyenne ».
+    pub detail: String,
+    /// « 18 notes sur 32 ».
+    pub compte: String,
+    pub complete: bool,
+    /// Faux si sa période est clôturée (et pas rouverte pour la classe).
+    pub ouverte: bool,
+}
+
+/// Un type d'évaluation proposé à la création.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct TypePropose {
+    pub code: String,
+    pub libelle: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct NotesDuCours {
+    pub attribution: AttributionId,
+    /// « CM2 A · Mathématiques ».
+    pub titre: String,
+    /// La plus récente en haut.
+    pub evaluations: Vec<EvaluationDuCours>,
+    /// Les types qui ont un poids dans le calendrier de la classe (une note qui compte doit
+    /// compter quelque part) ; le premier est proposé (« Devoir » s'il y est).
+    pub types: Vec<TypePropose>,
+    /// Les valeurs proposées pour une nouvelle évaluation.
+    pub date_proposee: Date,
+    /// « 20 » : la base de notation du calendrier.
+    pub note_sur_proposee: String,
+    /// Pourquoi on ne peut pas créer, s'il le faut (« Aucun type d'évaluation n'a de poids… »).
+    pub creation_impossible: Option<String>,
+}
+
+/// Le cours ouvert : ses évaluations et de quoi en créer une (D-061).
+pub async fn notes_du_cours(
+    pool: &PgPool,
+    ctx: &Contexte,
+    attribution: AttributionId,
+    le: Date,
+) -> Result<NotesDuCours, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let a = sqlx::query!(
+        r#"SELECT t.enseignant_id, c.id AS classe, c.nom AS classe_nom, ma.libelle AS matiere,
+                  k.id AS "calendrier?", (k.base_notation * 100)::int8 AS "base?"
+             FROM attribution t
+             JOIN classe c ON c.id = t.classe_id
+             JOIN programme p ON p.id = t.programme_id
+             JOIN matiere ma ON ma.id = p.matiere_id
+             LEFT JOIN calendrier k ON k.annee_scolaire_id = c.annee_scolaire_id
+                                   AND k.cycle_id = c.cycle_id AND k.deleted_at IS NULL
+            WHERE t.id = $1 AND t.ecole_id = $2 AND t.deleted_at IS NULL"#,
+        attribution.0,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or(Erreur::Introuvable {
+        entite: "attribution",
+    })?;
+    crate::evaluation::exiger_droit_sur(&mut cx, ctx, a.enseignant_id).await?;
+    let evaluations = sqlx::query!(
+        r#"SELECT e.id, te.libelle AS type_libelle, e.libelle, e.date,
+                  (e.note_sur * 100)::int8 AS "note_sur!", e.compte_dans_moyenne,
+                  cp.cloturee, ph.libelle AS periode,
+                  EXISTS (SELECT 1 FROM reouverture_periode r
+                           WHERE r.calendrier_periode_id = cp.id AND r.classe_id = e.classe_id
+                             AND r.fermee_le IS NULL AND r.deleted_at IS NULL) AS "rouverte!",
+                  (SELECT count(*) FROM note n
+                    WHERE n.evaluation_id = e.id AND n.deleted_at IS NULL
+                      AND n.statut <> 'non_saisie') AS "notes!",
+                  (SELECT count(*) FROM inscription i
+                    WHERE i.classe_id = e.classe_id AND i.deleted_at IS NULL
+                      AND i.date_entree <= e.date
+                      AND (i.date_sortie IS NULL OR i.date_sortie >= e.date)) AS "eleves!"
+             FROM evaluation e
+             JOIN type_evaluation te ON te.id = e.type_evaluation_id
+             JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id
+             JOIN periode ph ON ph.id = cp.periode_id
+            WHERE e.attribution_id = $1 AND e.deleted_at IS NULL
+            ORDER BY e.date DESC, e.id DESC"#,
+        attribution.0
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|r| {
+        let mut titre = format!("{} du {}", r.type_libelle, date_fr(r.date));
+        if !r.libelle.trim().is_empty() && r.libelle != r.type_libelle {
+            titre.push_str(&format!(" · {}", r.libelle));
+        }
+        let sur = Centiemes::depuis_centiemes(r.note_sur);
+        let detail = if r.compte_dans_moyenne {
+            format!("sur {sur} · {}", r.periode)
+        } else {
+            format!("sur {sur} · ne compte pas dans la moyenne")
+        };
+        EvaluationDuCours {
+            evaluation: EvaluationId(r.id),
+            titre,
+            detail,
+            compte: format!(
+                "{} sur {}",
+                pluriel(r.notes as usize, "note", "notes"),
+                r.eleves
+            ),
+            complete: r.notes >= r.eleves,
+            ouverte: !r.cloturee || r.rouverte,
+        }
+    })
+    .collect();
+    let mut types: Vec<TypePropose> = match a.calendrier {
+        None => Vec::new(),
+        Some(k) => sqlx::query!(
+            r#"SELECT te.code AS "code!", te.libelle
+                 FROM ponderation p JOIN type_evaluation te ON te.id = p.type_evaluation_id
+                WHERE p.calendrier_id = $1 AND p.deleted_at IS NULL
+                  AND te.actif AND te.deleted_at IS NULL
+                ORDER BY te.libelle"#,
+            k
+        )
+        .fetch_all(&mut *cx)
+        .await?
+        .into_iter()
+        .map(|r| TypePropose {
+            code: r.code,
+            libelle: r.libelle,
+        })
+        .collect(),
+    };
+    // La date proposée doit pouvoir être acceptée : aujourd'hui s'il tombe dans une période
+    // ouverte ; sinon (vacances) le dernier jour de la dernière période ouverte passée, ou le
+    // premier jour de la suivante [AMÉLIORATION].
+    let date_proposee = match a.calendrier {
+        None => le,
+        Some(k) => sqlx::query_scalar!(
+            r#"SELECT CASE WHEN $2 < cp.date_debut THEN cp.date_debut
+                           WHEN $2 > cp.date_fin THEN cp.date_fin
+                           ELSE $2 END AS "jour!"
+                 FROM calendrier_periode cp
+                WHERE cp.calendrier_id = $1 AND cp.deleted_at IS NULL
+                  AND (NOT cp.cloturee OR EXISTS (
+                        SELECT 1 FROM reouverture_periode r
+                         WHERE r.calendrier_periode_id = cp.id AND r.classe_id = $3
+                           AND r.fermee_le IS NULL AND r.deleted_at IS NULL))
+                ORDER BY ($2 BETWEEN cp.date_debut AND cp.date_fin) DESC,
+                         (cp.date_fin < $2) DESC,
+                         CASE WHEN cp.date_fin < $2 THEN $2 - cp.date_fin
+                              ELSE cp.date_debut - $2 END
+                LIMIT 1"#,
+            k,
+            le,
+            a.classe
+        )
+        .fetch_optional(&mut *cx)
+        .await?
+        .unwrap_or(le),
+    };
+    if let Some(i) = types.iter().position(|t| t.code == "DEVOIR") {
+        let devoir = types.remove(i);
+        types.insert(0, devoir);
+    }
+    let creation_impossible = if a.calendrier.is_none() {
+        Some(
+            "Le calendrier de cette classe n'est pas encore ouvert : à régler dans Réglages."
+                .to_owned(),
+        )
+    } else if types.is_empty() {
+        Some("Aucun type d'évaluation n'a encore de poids : à régler dans Réglages.".to_owned())
+    } else {
+        None
+    };
+    Ok(NotesDuCours {
+        attribution,
+        titre: format!("{} · {}", a.classe_nom, a.matiere),
+        evaluations,
+        types,
+        date_proposee,
+        note_sur_proposee: Centiemes::depuis_centiemes(a.base.unwrap_or(2000)).to_string(),
+        creation_impossible,
+    })
+}
+
+/// Une ligne de la feuille de notes.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct LigneDeNotes {
+    pub inscription: InscriptionId,
+    pub nom_affiche: String,
+    pub statut: StatutNote,
+    /// « 14,5 », pour une note notée.
+    pub valeur: Option<String>,
+    /// À rendre à `saisir_notes` ; vide : pas encore de note.
+    pub version: Option<i64>,
+    /// « absent justifié » possible (absence justifiée ce jour-là, D53).
+    pub peut_justifier: bool,
+    /// « dispensé » possible (dispense de la matière, D54).
+    pub peut_dispenser: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct FeuilleDeNotes {
+    pub evaluation: EvaluationId,
+    pub attribution: AttributionId,
+    /// « CM2 A · Mathématiques ».
+    pub titre: String,
+    /// « Devoir du 30/10/2026 · sur 20 ».
+    pub sous_titre: String,
+    /// « 20 » : la note la plus haute.
+    pub note_sur: String,
+    pub lignes: Vec<LigneDeNotes>,
+    /// « 18 notes sur 32 ».
+    pub compte: String,
+    /// Faux si la période est clôturée : la feuille se lit, sans champ.
+    pub ouverte: bool,
+    pub fermee: Option<String>,
+}
+
+/// La feuille de notes d'une évaluation, prête à montrer (D-061) ; mêmes droits que
+/// `evaluation::lecture::feuille_de_notes`, dont elle reprend les lignes.
+pub async fn feuille_de_notes(
+    pool: &PgPool,
+    ctx: &Contexte,
+    evaluation: EvaluationId,
+) -> Result<FeuilleDeNotes, Erreur> {
+    let brutes = crate::evaluation::lecture::feuille_de_notes(pool, ctx, evaluation).await?;
+    let mut cx = pool.acquire().await?;
+    let e = sqlx::query!(
+        r#"SELECT e.attribution_id, e.classe_id, e.date, (e.note_sur * 100)::int8 AS "note_sur!",
+                  e.libelle, te.libelle AS type_libelle, c.nom AS classe_nom,
+                  ma.libelle AS matiere, cp.id AS periode, cp.cloturee
+             FROM evaluation e
+             JOIN type_evaluation te ON te.id = e.type_evaluation_id
+             JOIN classe c ON c.id = e.classe_id
+             JOIN attribution t ON t.id = e.attribution_id
+             JOIN programme p ON p.id = t.programme_id
+             JOIN matiere ma ON ma.id = p.matiere_id
+             JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id
+            WHERE e.id = $1 AND e.ecole_id = $2"#,
+        evaluation.0,
+        ctx.ecole_id.0
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    let ouverte = !e.cloturee
+        || crate::evaluation::reouverture_en_cours(&mut cx, e.periode, e.classe_id).await?;
+    let ids: Vec<uuid::Uuid> = brutes.iter().map(|l| l.inscription.0).collect();
+    let appuis = crate::evaluation::notes::appuis(&mut cx, evaluation.0, &ids).await?;
+    let sur = Centiemes::depuis_centiemes(e.note_sur);
+    let mut sous_titre = format!("{} du {}", e.type_libelle, date_fr(e.date));
+    if !e.libelle.trim().is_empty() && e.libelle != e.type_libelle {
+        sous_titre.push_str(&format!(" · {}", e.libelle));
+    }
+    sous_titre.push_str(&format!(" · sur {sur}"));
+    let saisies = brutes
+        .iter()
+        .filter(|l| l.statut != StatutNote::NonSaisie)
+        .count();
+    let n = brutes.len();
+    let lignes = brutes
+        .into_iter()
+        .map(|l| LigneDeNotes {
+            nom_affiche: nom_affiche(&l.nom, &l.prenom, l.suffixe_homonyme),
+            statut: l.statut,
+            valeur: l.valeur.map(|v| v.to_string()),
+            version: l.version,
+            peut_justifier: appuis.justifiees.contains(&l.inscription.0),
+            peut_dispenser: appuis.dispenses.contains(&l.inscription.0),
+            inscription: l.inscription,
+        })
+        .collect();
+    Ok(FeuilleDeNotes {
+        evaluation,
+        attribution: AttributionId(e.attribution_id),
+        titre: format!("{} · {}", e.classe_nom, e.matiere),
+        sous_titre,
+        note_sur: sur.to_string(),
+        lignes,
+        compte: format!("{} sur {n}", pluriel(saisies, "note", "notes")),
+        ouverte,
+        fermee: (!ouverte).then(|| {
+            "Période clôturée : les bulletins sont faits. La feuille se lit seulement.".to_owned()
+        }),
     })
 }
 

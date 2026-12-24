@@ -145,6 +145,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 74. Un écran du bureau suit la charte du skill `/design-ecran` (bleu académique et éducatif,
     dégradés, icônes) ; « épuré » veut dire peu d'éléments, pas sans relief. Toute capture
     envoyée est annoncée « application réelle » ou « maquette ». (E-100)
+75. Une valeur qu'un écran propose (date, type, base) vient du moteur et doit pouvoir être
+    **acceptée** par le service qui la recevra : l'essayer hors des jours ordinaires
+    (vacances, avant l'année). Avant un essai du bureau, reconstruire `serveur-ecole` : le
+    script réutilise le binaire existant. (E-101)
 
 ## Journal
 
@@ -870,3 +874,13 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : charte bleu éducatif et académique, dégradés, icônes Lucide, formulaires à
   en-tête en dégradé (D-059 point 6) ; skill `/design-ecran`.
 - Parade : règle 74.
+
+### E-101 · 2026-12-24 · Écran · Date proposée refusée en vacances ; essai sur un vieux binaire (B3)
+- Le parcours « Saisir des notes » : « La date de l'évaluation doit tomber dans une période du
+  calendrier de la classe. » Le 24/12 tombe entre T1 et T2 ; l'écran proposait aujourd'hui.
+  Avant cela : « Cette adresse n'existe pas. », le serveur d'essai était un ancien binaire.
+- Cause : la proposition ne tenait pas compte du calendrier ; `essai-bureau.sh` ne reconstruit
+  le serveur que s'il manque (`scripts/test.sh` le reconstruit, lui).
+- Correction : `notes_du_cours` propose une date dans la période ouverte la plus proche
+  [AMÉLIORATION], testée le 24/12 et le 15/09.
+- Parade : règle 75.

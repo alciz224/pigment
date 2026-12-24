@@ -391,3 +391,99 @@ async fn le_mode_decide_du_cours_et_du_moment(pool: PgPool) {
     .expect("feuille");
     assert_eq!(f.envoi.and_then(|e| e.moment), Some(MomentAppel::Fin));
 }
+
+/// B3 (D-061) : « Saisir des notes ». L'enseignant voit ses cours, la direction tous ; le cours
+/// ouvert donne ses évaluations (la plus récente en haut) et de quoi en créer une ; la feuille
+/// donne les noms, le compte et ce qui est permis ligne par ligne.
+#[sqlx::test(migrations = false)]
+async fn la_saisie_des_notes_se_lit_toute_prete(pool: PgPool) {
+    use coeur::evaluation::notes::saisir_notes;
+    use coeur::vues::{cours_a_noter, notes_du_cours};
+    use domaine::enums::StatutNote;
+    let m = preparer(&pool).await;
+    let lundi = date!(2026 - 11 - 02);
+
+    let siens = cours_a_noter(&pool, &m.prof, lundi).await.expect("prof");
+    assert_eq!(siens.lignes.len(), 1, "{siens:?}");
+    assert_eq!(siens.lignes[0].attribution, m.maths);
+    assert_eq!(siens.lignes[0].phrase, "À jour");
+    assert_eq!(siens.resume, "Toutes les notes sont saisies.");
+    let tous = cours_a_noter(&pool, &m.ctx, lundi)
+        .await
+        .expect("direction");
+    assert_eq!(tous.lignes.len(), 2, "{tous:?}");
+
+    let vide = notes_du_cours(&pool, &m.prof, m.maths, lundi)
+        .await
+        .expect("cours");
+    assert_eq!(vide.titre, "CM2 A · Mathématiques");
+    assert!(vide.evaluations.is_empty());
+    assert_eq!(
+        vide.types.first().map(|t| t.code.as_str()),
+        Some("DEVOIR"),
+        "{:?}",
+        vide.types
+    );
+    assert_eq!(vide.note_sur_proposee, "20");
+    assert_eq!(vide.date_proposee, lundi);
+    assert!(vide.creation_impossible.is_none());
+    // En vacances (entre T1 et T2), la date proposée est le dernier jour de T1.
+    let noel = notes_du_cours(&pool, &m.prof, m.maths, date!(2026 - 12 - 24))
+        .await
+        .expect("noël");
+    assert_eq!(noel.date_proposee, date!(2026 - 12 - 20));
+    let avant = notes_du_cours(&pool, &m.prof, m.maths, date!(2026 - 09 - 15))
+        .await
+        .expect("avant");
+    assert_eq!(avant.date_proposee, date!(2026 - 10 - 01));
+
+    let e = commun::notes::evaluation(&pool, &m.prof, m.maths, "DEVOIR", lundi).await;
+    let siens = cours_a_noter(&pool, &m.prof, lundi).await.expect("prof");
+    assert_eq!(siens.lignes[0].phrase, "1 évaluation attend ses notes");
+    assert_eq!(siens.resume, "1 cours sur 1 attend des notes.");
+    let cours = notes_du_cours(&pool, &m.prof, m.maths, lundi)
+        .await
+        .expect("cours");
+    let l = &cours.evaluations[0];
+    assert_eq!(l.titre, "Devoir du 02/11/2026 · Contrôle");
+    assert!(l.detail.starts_with("sur 20 · "), "{}", l.detail);
+    assert_eq!(l.compte, "0 note sur 3");
+    assert!(!l.complete && l.ouverte);
+
+    let f = coeur::vues::feuille_de_notes(&pool, &m.prof, e)
+        .await
+        .expect("feuille");
+    assert_eq!(f.titre, "CM2 A · Mathématiques");
+    assert_eq!(f.sous_titre, "Devoir du 02/11/2026 · Contrôle · sur 20");
+    assert_eq!(f.note_sur, "20");
+    assert_eq!(f.compte, "0 note sur 3");
+    assert!(f.ouverte && f.fermee.is_none());
+    assert_eq!(f.lignes[0].nom_affiche, "BAH Aïssatou");
+    assert!(
+        f.lignes
+            .iter()
+            .all(|l| l.statut == StatutNote::NonSaisie && !l.peut_dispenser)
+    );
+
+    let b = saisir_notes(
+        &pool,
+        &m.prof,
+        e,
+        &[commun::notes::notee(m.eleves[0], "14,5")],
+    )
+    .await
+    .expect("saisie");
+    assert!(b.refus.is_empty(), "{b:?}");
+    let f = coeur::vues::feuille_de_notes(&pool, &m.prof, e)
+        .await
+        .expect("feuille");
+    assert_eq!(f.lignes[0].valeur.as_deref(), Some("14,5"));
+    assert!(f.lignes[0].version.is_some());
+    assert_eq!(f.compte, "1 note sur 3");
+
+    // Le français n'est pas à lui : refusé, comme la saisie.
+    let refus = notes_du_cours(&pool, &m.prof, m.francais, lundi)
+        .await
+        .expect_err("refus");
+    assert_eq!(refus.famille(), Famille::Interdit, "{refus:?}");
+}

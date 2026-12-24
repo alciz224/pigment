@@ -19,6 +19,7 @@
 | Cadre | Le menu donné par le moteur (`/bureau/ecrans`), le nom de l'école et de la personne, « Se déconnecter ». |
 | Aujourd'hui | Les cartes du moteur (`/bureau/aujourdhui`) ; une carte ouvre son écran. |
 | Faire l'appel | Les classes du jour (`/bureau/classes_a_appeler`), puis la feuille : tous présents, toucher les absents et les retards, enregistrer (D-060). |
+| Saisir des notes | Les cours (`/bureau/cours_a_noter`), le cours et sa ligne de création, puis la feuille au clavier : Entrée descend, `a` absent, refus par ligne (D-061). |
 | (les autres) | Leur titre, leur but, « Cet écran arrive bientôt ». |
 
 ## Lancer

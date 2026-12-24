@@ -1,0 +1,84 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.enseignant_id, c.id AS classe, c.nom AS classe_nom, ma.libelle AS matiere,\n                  k.id AS \"calendrier?\", (k.base_notation * 100)::int8 AS \"base?\"\n             FROM attribution t\n             JOIN classe c ON c.id = t.classe_id\n             JOIN programme p ON p.id = t.programme_id\n             JOIN matiere ma ON ma.id = p.matiere_id\n             LEFT JOIN calendrier k ON k.annee_scolaire_id = c.annee_scolaire_id\n                                   AND k.cycle_id = c.cycle_id AND k.deleted_at IS NULL\n            WHERE t.id = $1 AND t.ecole_id = $2 AND t.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "enseignant_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "enseignant_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "classe",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "classe_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "calendrier?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "calendrier",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "base?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "f286fd21664bdbae1b506f250a7f0e6ec6bdd7a90080f366f48616503a19a717"
+}

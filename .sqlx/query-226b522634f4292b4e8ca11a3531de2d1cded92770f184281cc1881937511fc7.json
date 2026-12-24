@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT te.code AS \"code!\", te.libelle\n                 FROM ponderation p JOIN type_evaluation te ON te.id = p.type_evaluation_id\n                WHERE p.calendrier_id = $1 AND p.deleted_at IS NULL\n                  AND te.actif AND te.deleted_at IS NULL\n                ORDER BY te.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_evaluation",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_evaluation",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "226b522634f4292b4e8ca11a3531de2d1cded92770f184281cc1881937511fc7"
+}

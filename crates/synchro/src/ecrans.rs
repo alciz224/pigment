@@ -278,6 +278,9 @@ pub const ESPACES: &[Espace] = &[
                 "Choisir l'évaluation (ou la créer en une ligne), puis taper les notes à la suite.",
                 &["evaluation.gerer_siennes", "evaluation.gerer_toutes"],
                 &[
+                    "/bureau/cours_a_noter",
+                    "/bureau/notes_du_cours",
+                    "/bureau/feuille_de_notes",
                     "/bureau/mes_cours",
                     "/bureau/evaluation/evaluations",
                     "/bureau/evaluation/creer_evaluation",

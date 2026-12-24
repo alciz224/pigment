@@ -1353,7 +1353,7 @@ trancher (Tauri recommandé) ; les téléphones restent en Flutter.
    Windows (`.github/workflows/bureau-windows.yml`, à chaque changement de `bureau/`) et
    déposé en artefact ; reste un essai sur un vrai poste de l'école (clavier, imprimante, réseau).
 
-## D-060 · 2026-12-24 · PROPOSÉE — « Faire l'appel » dans le bureau (B2)
+## D-060 · 2026-12-24 · VALIDÉE (le porteur du projet) — « Faire l'appel » dans le bureau (B2)
 Premier écran de tous les jours (ECRANS.md § 5.1). Ce que l'écran a dû demander au moteur,
 pour ne rien décider lui-même (skill `/design-ecran`) :
 1. **`/bureau/classes_a_appeler`** (`coeur::vues::classes_a_appeler`) : l'entrée de l'écran.
@@ -1378,3 +1378,29 @@ pour ne rien décider lui-même (skill `/design-ecran`) :
 5. **Essai** : `scripts/essai-bureau.sh` bâtit la petite école des tests du moteur
    (`tests/ecole_d_essai.rs`, ignoré hors de l'essai) et fait un vrai appel dans le navigateur ;
    un jour sans classe, le parcours vérifie la phrase de fermeture.
+
+## D-061 · 2026-12-24 · PROPOSÉE — « Saisir des notes » dans le bureau (B3)
+Suite de D-059 et D-060 ; écran `notes.saisir` (ECRANS.md § 5.2). Aucune règle dans l'écran :
+le moteur juge chaque note (D45, D53, D54) et donne tout le texte.
+1. **Entrée** : `/bureau/cours_a_noter` — avec `evaluation.gerer_toutes`, tous les cours de
+   l'année de travail ; avec `evaluation.gerer_siennes`, ceux dont la personne est l'enseignant
+   actuel (mêmes droits que la saisie, D30). Par cours : « 2 évaluations attendent leurs
+   notes » ou « À jour ». **[HYPOTHÈSE]** une évaluation « attend » quand sa date est passée,
+   sa période ouverte et qu'un élève inscrit ce jour-là n'a pas encore de note.
+2. **Le cours** : `/bureau/notes_du_cours` — ses évaluations (la plus récente en haut,
+   « 18 notes sur 32 », fermée si la période est clôturée) et la ligne de création toute
+   prête : les types qui ont un poids dans le calendrier (Devoir en premier), la base de
+   notation (« 20 »), et une date acceptable. **[AMÉLIORATION]** pendant les vacances, la date
+   proposée est le dernier jour de la dernière période ouverte (sinon le premier jour de la
+   suivante), au lieu d'aujourd'hui qui serait refusé. Sans calendrier ni type pondéré : une
+   phrase dit quoi régler, sans formulaire.
+3. **La feuille** : `/bureau/feuille_de_notes` — titre, « Devoir du 20/12/2026 · sur 20 »,
+   « 3 notes sur 3 », nom affiché, note en texte (« 14,5 »), et par ligne si « absent
+   justifié » (D53) et « dispensé » (D54) sont permis ; lecture seule si la période est
+   clôturée.
+4. **Clavier** : on tape la note, Entrée descend ; `a` = absent, `j` = justifié, `d` = dispensé
+   (seulement là où c'est permis) ; des boutons « Abs », « Just. », « Disp. » pour la souris.
+   « Enregistrer (n) » n'envoie que les lignes changées ; une ligne refusée garde ce qui a été
+   tapé, en rouge avec la phrase du moteur ; les autres sont enregistrées.
+5. **Essai** : le parcours crée une évaluation, tape trois notes au clavier (dont un absent),
+   les relit, puis une note de 25 est refusée sur sa ligne.

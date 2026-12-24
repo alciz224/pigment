@@ -290,3 +290,62 @@ svg { flex-shrink: 0; }
   border-top: 1px solid var(--trait);
 }
 .barre-envoi .principal { width: auto; margin: 0; padding: 0 1.6rem; }
+
+/* --- Saisir des notes ------------------------------------------------------------------- */
+.groupe { margin: 1.4rem 0 0.7rem; font-size: 1rem; color: var(--academique); font-weight: 650; }
+.groupe:first-of-type { margin-top: 0; }
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.info { margin-bottom: 1rem; }
+
+.creation {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.8rem; margin-bottom: 1.3rem;
+  padding: 1rem 1.2rem; border-radius: 16px; background: var(--surface); box-shadow: var(--ombre);
+  border: 1px solid #dbe6fd;
+}
+.creation-titre {
+  flex-basis: 100%; display: flex; align-items: center; gap: 0.45rem;
+  color: var(--academique); font-weight: 650;
+}
+.creation label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: var(--doux); font-weight: 550; }
+.creation input, .creation select {
+  height: 42px; padding: 0 0.7rem; border: 1px solid var(--trait); border-radius: 10px;
+  background: #fbfcff; color: var(--texte); font: inherit; font-size: 0.95rem;
+}
+.creation input:focus, .creation select:focus { outline: none; border-color: var(--educatif); box-shadow: 0 0 0 3px rgb(37 99 235 / 0.15); }
+.creation .court input { width: 72px; }
+.creation .large { flex: 1; min-width: 180px; }
+.creation .principal { width: auto; margin: 0; height: 42px; padding: 0 1.3rem; }
+
+.evaluations { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+.evaluation {
+  width: 100%; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 0.9rem;
+  padding: 0.9rem 1.1rem; border: 1px solid var(--trait); border-radius: var(--rayon);
+  background: var(--surface); color: var(--texte); text-align: left; box-shadow: var(--ombre);
+  transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s;
+}
+.evaluation:hover { transform: translateY(-1px); box-shadow: var(--ombre-haute); border-color: #c9dafc; }
+.evaluation .pastille { margin: 0; }
+.ev-texte { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.9rem; }
+.ev-titre { font-weight: 650; font-size: 1rem; }
+
+.saisie-note { display: flex; align-items: center; gap: 0.6rem; }
+.raccourcis { display: flex; gap: 0.3rem; }
+.raccourcis button {
+  padding: 0.3rem 0.6rem; border-radius: 8px; border: 1px solid var(--trait);
+  background: var(--surface); color: var(--doux); font-size: 0.8rem; font-weight: 550;
+}
+.raccourcis button.choisi { background: var(--academique); border-color: var(--academique); color: #fff; }
+.note {
+  display: flex; align-items: center; gap: 0.35rem; padding: 0 0.7rem; height: 42px; width: 132px;
+  border: 1px solid var(--trait); border-radius: 10px; background: #fbfcff;
+}
+.note:focus-within { border-color: var(--educatif); box-shadow: 0 0 0 3px rgb(37 99 235 / 0.15); background: #fff; }
+.note input {
+  width: 100%; border: 0; background: none; font: inherit; font-size: 1.08rem; font-weight: 650;
+  text-align: right; color: var(--texte); outline: none;
+}
+.note.speciale input { color: var(--academique); font-size: 0.9rem; }
+.note .sur { color: var(--doux); font-size: 0.85rem; white-space: nowrap; }
+.eleve.changee { background: #f6f9ff; }
+.eleve.refusee { background: #fff6f6; }
+.eleve.refusee .note { border-color: var(--alerte); }

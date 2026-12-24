@@ -1,0 +1,128 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id, te.libelle AS type_libelle, e.libelle, e.date,\n                  (e.note_sur * 100)::int8 AS \"note_sur!\", e.compte_dans_moyenne,\n                  cp.cloturee, ph.libelle AS periode,\n                  EXISTS (SELECT 1 FROM reouverture_periode r\n                           WHERE r.calendrier_periode_id = cp.id AND r.classe_id = e.classe_id\n                             AND r.fermee_le IS NULL AND r.deleted_at IS NULL) AS \"rouverte!\",\n                  (SELECT count(*) FROM note n\n                    WHERE n.evaluation_id = e.id AND n.deleted_at IS NULL\n                      AND n.statut <> 'non_saisie') AS \"notes!\",\n                  (SELECT count(*) FROM inscription i\n                    WHERE i.classe_id = e.classe_id AND i.deleted_at IS NULL\n                      AND i.date_entree <= e.date\n                      AND (i.date_sortie IS NULL OR i.date_sortie >= e.date)) AS \"eleves!\"\n             FROM evaluation e\n             JOIN type_evaluation te ON te.id = e.type_evaluation_id\n             JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id\n             JOIN periode ph ON ph.id = cp.periode_id\n            WHERE e.attribution_id = $1 AND e.deleted_at IS NULL\n            ORDER BY e.date DESC, e.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "type_libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_evaluation",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "note_sur!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "compte_dans_moyenne",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "compte_dans_moyenne"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "cloturee",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "cloturee"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "periode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "rouverte!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "notes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "eleves!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "593878a44d0e0e2613a43b69fd8c936aacd498221cad5d32fca76580f5a84968"
+}

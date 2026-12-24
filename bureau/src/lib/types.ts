@@ -111,3 +111,66 @@ export interface BilanAppel {
   retires: number;
   refus: { inscription: string; code: string; message: string }[];
 }
+
+// --- Saisir des notes (crates/coeur/src/vues.rs, B3 D-061) ----------------------------------
+export type StatutNote = "non_saisie" | "notee" | "absent" | "absent_justifie" | "dispense";
+
+export interface CoursANoter {
+  attribution: string;
+  classe: string;
+  classe_nom: string;
+  matiere: string;
+  notes_a_saisir: number;
+  phrase: string;
+}
+
+export interface CoursDuJour {
+  lignes: CoursANoter[];
+  resume: string;
+}
+
+export interface EvaluationDuCours {
+  evaluation: string;
+  titre: string;
+  detail: string;
+  compte: string;
+  complete: boolean;
+  ouverte: boolean;
+}
+
+export interface NotesDuCours {
+  attribution: string;
+  titre: string;
+  evaluations: EvaluationDuCours[];
+  types: { code: string; libelle: string }[];
+  date_proposee: string;
+  note_sur_proposee: string;
+  creation_impossible: string | null;
+}
+
+export interface LigneDeNotes {
+  inscription: string;
+  nom_affiche: string;
+  statut: StatutNote;
+  valeur: string | null;
+  version: number | null;
+  peut_justifier: boolean;
+  peut_dispenser: boolean;
+}
+
+export interface FeuilleDeNotes {
+  evaluation: string;
+  attribution: string;
+  titre: string;
+  sous_titre: string;
+  note_sur: string;
+  lignes: LigneDeNotes[];
+  compte: string;
+  ouverte: boolean;
+  fermee: string | null;
+}
+
+export interface BilanSaisie {
+  enregistrees: { inscription: string; version: number | null }[];
+  refus: { inscription: string; code: string; message: string }[];
+}

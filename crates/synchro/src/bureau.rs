@@ -147,6 +147,13 @@ bureau! {
     // B2 (D-060) : l'entrée de « Faire l'appel ».
     "/bureau/classes_a_appeler" => classes_a_appeler { le: Option<Date> }
         |p, c, d| coeur::vues::classes_a_appeler(&p, &c, aujourd_hui(d.le));
+    // B3 (D-061) : « Saisir des notes ».
+    "/bureau/cours_a_noter" => cours_a_noter { le: Option<Date> }
+        |p, c, d| coeur::vues::cours_a_noter(&p, &c, aujourd_hui(d.le));
+    "/bureau/notes_du_cours" => notes_du_cours { attribution: AttributionId, le: Option<Date> }
+        |p, c, d| coeur::vues::notes_du_cours(&p, &c, d.attribution, aujourd_hui(d.le));
+    "/bureau/feuille_de_notes" => feuille_de_notes_ecran { evaluation: EvaluationId }
+        |p, c, d| coeur::vues::feuille_de_notes(&p, &c, d.evaluation);
     "/bureau/fiche_eleve" => fiche_eleve { eleve: EleveId, le: Option<Date> }
         |p, c, d| coeur::vues::fiche_eleve(&p, &c, d.eleve, aujourd_hui(d.le));
     "/bureau/acces/personnel" => personnel {} |p, c, d| ac::lecture::personnel(&p, &c);

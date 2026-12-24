@@ -6,6 +6,7 @@
   import Aujourdhui from "./Aujourdhui.svelte";
   import AVenir from "./AVenir.svelte";
   import AppelFaire from "./AppelFaire.svelte";
+  import NotesSaisir from "./NotesSaisir.svelte";
   import Refus from "../composants/Refus.svelte";
   import { iconeEspace } from "../lib/icones";
   import LogOut from "@lucide/svelte/icons/log-out";
@@ -101,6 +102,8 @@
       <Aujourdhui {lire} {ouvrir} />
     {:else if courant === "appel.faire"}
       <AppelFaire {lire} {sessionFinie} />
+    {:else if courant === "notes.saisir"}
+      <NotesSaisir {lire} {sessionFinie} />
     {:else if ecran}
       <AVenir {ecran} retour={() => ouvrir("aujourdhui")} />
     {/if}

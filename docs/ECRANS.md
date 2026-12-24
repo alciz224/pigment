@@ -320,9 +320,12 @@ ou fermé avec sa raison), `demi_journee` (le premier moment ouvert pas encore f
 
 ### 5.2 Saisir des notes (`notes.saisir`)
 
-**Entrée.** L'enseignant : `/bureau/mes_cours` (« 1 évaluation attend ses notes ») ; la
-direction : classe puis matière. Puis `/bureau/evaluation/evaluations` : la liste du cours,
-la plus récente en haut, avec « 18 notes sur 32 ».
+**Entrée (B3, D-061).** `/bureau/cours_a_noter` : les cours de la personne (tous pour la
+direction), regroupés par classe, « 1 évaluation attend ses notes » ou « À jour ». Puis
+`/bureau/notes_du_cours` : la liste du cours, la plus récente en haut, avec « 18 notes sur
+32 », et la ligne de création pré-remplie (types pondérés, base, date acceptable). La feuille
+se lit par `/bureau/feuille_de_notes` (texte prêt, droits « justifié » et « dispensé » par
+ligne).
 
 **Créer.** Une ligne : type (Devoir par défaut), date (aujourd'hui), sur 20 (par défaut),
 libellé facultatif → `creer_evaluation`, puis la feuille s'ouvre.

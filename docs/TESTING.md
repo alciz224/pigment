@@ -623,3 +623,14 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Contre-épreuves (fichier restauré, `cmp`) : l'écran qui n'envoie pas l'absente → le
   parcours échoue à la relecture ; le moteur qui ne propose jamais l'appel de fin de journée →
   `le_mode_decide_du_cours_et_du_moment` échoue.
+
+### Phase 10, B3 (2026-12-24, D-061) — « Saisir des notes »
+- `vues.rs` : `la_saisie_des_notes_se_lit_toute_prete` (le prof voit son cours, la direction
+  les deux ; cours vide : Devoir proposé, sur 20, date du jour ; en vacances le 20/12, avant
+  l'année le 01/10 ; une évaluation « attend ses notes » ; titres et comptes ; la feuille relue
+  après une note « 14,5 » ; le français d'un autre refusé).
+- Parcours du bureau : évaluation « Essai du bureau » créée, 14,5 / a / 12 tapés au clavier,
+  « 3 notes enregistrées », relues ; 25 refusé sur sa ligne (« La note doit être comprise entre
+  0 et 20. »), la valeur tapée gardée.
+- Contre-épreuves (fichier restauré, `cmp`) : le moteur qui propose toujours aujourd'hui → le
+  test échoue (24/12 au lieu du 20/12) ; l'écran qui efface la ligne refusée → le parcours échoue.

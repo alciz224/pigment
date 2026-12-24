@@ -428,7 +428,7 @@ pub(crate) async fn periode_ouverte(
     Ok((p.date_debut, p.date_fin))
 }
 
-async fn reouverture_en_cours(
+pub(crate) async fn reouverture_en_cours(
     cx: &mut PgConnection,
     periode: Uuid,
     classe: Uuid,

@@ -126,7 +126,51 @@ try {
     etape(`appel fermé aujourd'hui : « ${(await page.locator(".vide").innerText()).trim()} »`);
   }
 
-  // 6. Se déconnecter ramène à la connexion.
+  // 6. « Saisir des notes » (D-061) : un cours, une évaluation créée en une ligne, les notes
+  //    tapées au clavier (Entrée descend, « a » = absent), enregistrées puis relues ; une note
+  //    trop haute est refusée sur sa ligne par le moteur, les autres restent.
+  await menu.getByRole("button", { name: "Notes" }).click();
+  await page.locator(".classe-tuile, .creation, .info").first().waitFor();
+  if (await page.locator(".classe-tuile").count()) {
+    await capture("8-notes-cours");
+    const aFaire = page.locator(".classe-tuile.a-faire");
+    await ((await aFaire.count()) ? aFaire.first() : page.locator(".classe-tuile").first()).click();
+  }
+  await page.locator(".creation").waitFor();
+  await page.getByLabel("Libellé (facultatif)").fill("Essai du bureau");
+  await page.getByRole("button", { name: "Créer et saisir" }).click();
+  await page.locator(".note input").first().waitFor();
+  const notes = page.locator(".note input");
+  assert.ok((await notes.count()) >= 3, "au moins trois élèves à noter");
+  assert.equal(await notes.first().evaluate((e) => e === document.activeElement), true, "le curseur sur le premier");
+  await page.keyboard.type("14,5");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("a");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("12");
+  const absentNote = await page.locator(".eleve").nth(1).getAttribute("data-eleve");
+  await capture("9-feuille-de-notes");
+  await page.getByRole("button", { name: "Enregistrer (3)" }).click();
+  await page.getByRole("status").filter({ hasText: "3 notes enregistrées" }).waitFor();
+  assert.equal(await notes.nth(0).inputValue(), "14,5");
+  assert.equal(await notes.nth(1).inputValue(), "Absent");
+  assert.equal(await notes.nth(2).inputValue(), "12");
+  const compte = (await page.locator(".feuille-tete").innerText()).trim();
+  assert.match(compte, /^3 notes sur /, compte);
+  etape(`notes enregistrées et relues (14,5 ; ${absentNote} absent ; 12) : « ${compte.split("\n")[0]} »`);
+  await notes.nth(2).fill("25");
+  await page.getByRole("button", { name: "Enregistrer (1)" }).click();
+  const refusNote = page.locator(".eleve.refusee .refus-ligne");
+  await refusNote.waitFor();
+  await page.waitForFunction(() => !document.querySelector(".barre-envoi .principal")?.disabled);
+  assert.equal(await notes.nth(2).inputValue(), "25", "la ligne refusée garde ce qui a été tapé");
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape(`note trop haute refusée sur sa ligne : « ${(await refusNote.innerText()).trim()} »`);
+  await capture("10-note-refusee");
+  await page.getByRole("button", { name: "Les évaluations" }).click();
+  await page.locator(".evaluation", { hasText: "Essai du bureau" }).waitFor();
+
+  // 7. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");
