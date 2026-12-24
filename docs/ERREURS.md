@@ -142,6 +142,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     lecture accepte au moins cette permission. Tester chaque rôle par défaut sur le parcours
     de ses écrans de tous les jours, par les routes (`le_comptable_trouve_l_eleve_a_encaisser`),
     pas seulement le menu. (E-099)
+74. Un écran du bureau suit la charte du skill `/design-ecran` (bleu académique et éducatif,
+    dégradés, icônes) ; « épuré » veut dire peu d'éléments, pas sans relief. Toute capture
+    envoyée est annoncée « application réelle » ou « maquette ». (E-100)
 
 ## Journal
 
@@ -858,3 +861,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   la fiche ; la recherche rend la classe et l'inscription ; test par les routes du parcours du
   comptable. Trouvé en écrivant le contrat de l'écran « Encaisser » (P9c).
 - Parade : règle 73.
+
+### E-100 · 2026-12-24 · Design · Premier bureau jugé trop nu, captures prises pour des maquettes
+- Le porteur du projet : design trop minimal, pas moderne, sans icône ; il ne savait pas si
+  c'était une maquette ou une capture.
+- Cause : « UX épurée » (consigne de la phase 9) lu comme « sans ornement » ; aucune charte de
+  marque n'avait été demandée ; l'envoi ne disait pas que c'était l'application réelle.
+- Correction : charte bleu éducatif et académique, dégradés, icônes Lucide, formulaires à
+  en-tête en dégradé (D-059 point 6) ; skill `/design-ecran`.
+- Parade : règle 74.

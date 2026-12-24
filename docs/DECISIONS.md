@@ -1343,6 +1343,12 @@ trancher (Tauri recommandé) ; les téléphones restent en Flutter.
    refus en français, connexion, « Aujourd'hui », menu, déconnexion) ; il prend aussi les
    captures envoyées au porteur du projet. La coquille Tauri est compilée et vérifiée (clippy,
    test) quand les bibliothèques graphiques sont installées.
-6. **Ce qui reste à faire pour Windows** : fabriquer l'installateur (`.exe`) sur une machine
+6. **Charte** (demande du porteur du projet, 2026-12-24) : bleu académique `#14306b` et bleu
+   éducatif `#2563eb`, dégradé bleu sur les en-têtes de formulaire, le menu, le bandeau
+   d'accueil et l'action principale ; icônes `@lucide/svelte` (licence ISC, SVG intégrés,
+   marche sans Internet) sur le menu, les cartes et les champs. Règles dans le skill
+   `/design-ecran`. Les teintes exactes sont **[HYPOTHÈSE]** tant que le porteur n'a pas donné
+   ses codes couleur.
+7. **Ce qui reste à faire pour Windows** : fabriquer l'installateur (`.exe`) sur une machine
    Windows de GitHub, puis un essai sur un vrai poste de l'école (clavier, imprimante, réseau).
 

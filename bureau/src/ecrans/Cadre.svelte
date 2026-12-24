@@ -5,6 +5,9 @@
   import type { EcranVisible, EspaceVisible, Moi } from "../lib/types";
   import Aujourdhui from "./Aujourdhui.svelte";
   import AVenir from "./AVenir.svelte";
+  import Refus from "../composants/Refus.svelte";
+  import { iconeEspace } from "../lib/icones";
+  import LogOut from "@lucide/svelte/icons/log-out";
 
   let { sessionFinie, deconnecte }: { sessionFinie: () => void; deconnecte: () => void } =
     $props();
@@ -14,6 +17,7 @@
   let courant = $state("aujourdhui");
   let refus = $state("");
 
+  const menu = $derived(espaces.map((e) => ({ ...e, Icone: iconeEspace(e.code) })));
   const ecran = $derived(
     espaces.flatMap((e) => e.ecrans).find((e) => e.code === courant) ?? null,
   );
@@ -53,13 +57,16 @@
 
 <div class="cadre">
   <nav class="menu" aria-label="Menu">
-    <div class="ecole">{moi?.ecole ?? ""}</div>
+    <div class="ecole">
+      <span class="logo">P</span>
+      <span class="nom-ecole">{moi?.ecole ?? ""}</span>
+    </div>
     <ul>
-      {#each espaces as e (e.code)}
+      {#each menu as e (e.code)}
         <li>
           <button
             class={["espace", ouvert === e.code && "actif"]}
-            onclick={() => ouvrir(e.ecrans[0].code)}>{e.titre}</button
+            onclick={() => ouvrir(e.ecrans[0].code)}><e.Icone size={19} /><span>{e.titre}</span></button
           >
           {#if ouvert === e.code && e.ecrans.length > 1}
             <ul class="ecrans">
@@ -77,13 +84,18 @@
       {/each}
     </ul>
     <div class="pied">
-      {#if moi}<div class="qui">{moi.prenom} {moi.nom}</div>{/if}
-      <button class="lien" onclick={sortir}>Se déconnecter</button>
+      {#if moi}
+        <div class="qui">
+          <span class="avatar">{moi.prenom.charAt(0)}{moi.nom.charAt(0)}</span>
+          <span>{moi.prenom} {moi.nom}</span>
+        </div>
+      {/if}
+      <button class="sortie" onclick={sortir}><LogOut size={17} /><span>Se déconnecter</span></button>
     </div>
   </nav>
 
   <main class="contenu">
-    {#if refus}<p class="refus" role="alert">{refus}</p>{/if}
+    {#if refus}<Refus message={refus} />{/if}
     {#if courant === "aujourdhui"}
       <Aujourdhui {lire} {ouvrir} />
     {:else if ecran}

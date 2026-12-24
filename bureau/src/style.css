@@ -1,110 +1,201 @@
-/* Une interface calme (D-056) : peu de couleurs, de grands caractères, rien qui clignote.
+/* Charte du bureau (skill design-ecran) : bleu académique (profond) et bleu éducatif (vif),
+   dégradé de marque sur les en-têtes, le menu et l'action principale ; surfaces blanches,
+   ombres douces, beaucoup d'air. Variables seulement : une couleur = un sens.
    Polices du système : l'application marche sans Internet. */
 :root {
-  --fond: #f5f6f8;
+  --academique: #14306b;
+  --educatif: #2563eb;
+  --educatif-clair: #e8f0fe;
+  --degrade: linear-gradient(135deg, #14306b 0%, #1d4ed8 55%, #3b82f6 100%);
+  --degrade-menu: linear-gradient(180deg, #14306b 0%, #102a5e 60%, #0d214d 100%);
+  --fond: #f4f7fc;
   --surface: #ffffff;
-  --texte: #1d2430;
-  --doux: #5b6573;
-  --trait: #e2e5ea;
-  --accent: #0f6e5c;
-  --accent-clair: #e6f2ef;
-  --alerte: #b4231a;
-  --rayon: 10px;
-  font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", Roboto, sans-serif;
+  --texte: #172033;
+  --doux: #5b6b85;
+  --trait: #e2e8f3;
+  --attention: #b45309;
+  --attention-clair: #fff4e5;
+  --alerte-clair: #fdecec;
+  --rayon: 14px;
+  --ombre: 0 1px 2px rgb(20 48 107 / 0.06), 0 8px 24px rgb(20 48 107 / 0.08);
+  --ombre-haute: 0 2px 4px rgb(20 48 107 / 0.08), 0 16px 40px rgb(20 48 107 / 0.16);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   font-size: 16px;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--texte);
   background: var(--fond);
 }
-
 * { box-sizing: border-box; }
 body { margin: 0; }
-h1 { font-size: 1.6rem; font-weight: 600; margin: 0; }
+h1 { font-size: 1.6rem; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
 button { font: inherit; cursor: pointer; }
-button:disabled { cursor: default; opacity: 0.55; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:disabled { cursor: default; }
+svg { flex-shrink: 0; }
 
-/* --- Poste et connexion -------------------------------------------------------------------- */
-.accueil { min-height: 100vh; display: grid; place-items: center; padding: 2rem; }
-.boite {
-  width: min(420px, 100%);
-  background: var(--surface);
-  border: 1px solid var(--trait);
-  border-radius: var(--rayon);
-  padding: 2rem;
-  display: grid;
-  gap: 1rem;
+/* --- Boutons --------------------------------------------------------------------------- */
+.principal {
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  width: 100%; min-height: 48px; margin-top: 0.5rem;
+  border: 0; border-radius: 10px; color: #fff; font-weight: 600; font-size: 1.02rem;
+  background: var(--degrade); box-shadow: 0 6px 16px rgb(37 99 235 / 0.28);
+  transition: transform 0.12s, box-shadow 0.12s, opacity 0.12s;
 }
-.boite label { display: grid; gap: 0.35rem; color: var(--doux); font-size: 0.95rem; }
-.boite input {
-  font: inherit;
-  color: var(--texte);
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--trait);
-  border-radius: 8px;
+.principal:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 22px rgb(37 99 235 / 0.34); }
+.principal:disabled { opacity: 0.5; box-shadow: none; }
+.secondaire {
+  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1.1rem;
+  border: 1px solid var(--trait); border-radius: 10px; background: var(--surface);
+  color: var(--educatif); font-weight: 550;
 }
-.boite button[type="submit"] {
-  background: var(--accent);
-  color: #fff;
-  border: 0;
-  border-radius: 8px;
-  padding: 0.75rem;
-  font-weight: 600;
-}
-.aide, .info { color: var(--doux); margin: 0; }
-.refus { color: var(--alerte); margin: 0; }
-.lien { background: none; border: 0; color: var(--accent); padding: 0.25rem 0; text-align: left; }
+.secondaire:hover { background: var(--educatif-clair); }
+.lien { background: none; border: 0; color: var(--educatif); padding: 0.35rem 0; font-weight: 500; }
+.lien:hover { text-decoration: underline; }
 
-/* --- Cadre --------------------------------------------------------------------------------- */
-.cadre { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+/* --- Messages ---------------------------------------------------------------------------- */
+.refus, .info {
+  display: flex; gap: 0.6rem; align-items: flex-start; margin: 0;
+  padding: 0.75rem 0.9rem; border-radius: 10px; font-size: 0.95rem;
+}
+.refus { background: var(--alerte-clair); color: #9f1c1c; border: 1px solid #f8c9c9; }
+.info { background: var(--educatif-clair); color: var(--academique); border: 1px solid #c9dafc; }
+.refus svg, .info svg { margin-top: 0.15rem; }
+
+/* --- Accueil (relier le poste, connexion) ---------------------------------------------- */
+.accueil {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.5rem; padding: 2rem;
+  background:
+    radial-gradient(900px 500px at 10% -10%, rgb(59 130 246 / 0.18), transparent 60%),
+    radial-gradient(800px 500px at 110% 110%, rgb(20 48 107 / 0.16), transparent 60%),
+    var(--fond);
+}
+.marque { display: flex; align-items: center; gap: 0.75rem; font-weight: 700; font-size: 1.25rem; color: var(--academique); }
+.marque small { display: block; font-size: 0.8rem; font-weight: 500; color: var(--doux); }
+.logo {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px;
+  background: var(--degrade); color: #fff; font-weight: 800; font-size: 1.3rem;
+  box-shadow: 0 6px 16px rgb(37 99 235 / 0.3);
+}
+.formulaire {
+  width: 100%; max-width: 460px; background: var(--surface);
+  border-radius: 18px; box-shadow: var(--ombre-haute); overflow: hidden;
+}
+.entete {
+  display: flex; gap: 1rem; align-items: center; padding: 1.6rem 1.75rem;
+  background: var(--degrade); color: #fff; position: relative; overflow: hidden;
+}
+.entete::after {
+  content: ""; position: absolute; right: -60px; top: -60px; width: 180px; height: 180px;
+  border-radius: 50%; background: rgb(255 255 255 / 0.08);
+}
+.entete h1 { font-size: 1.35rem; }
+.entete p { margin: 0.25rem 0 0; color: rgb(255 255 255 / 0.85); font-size: 0.93rem; }
+.pastille-icone {
+  display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; flex-shrink: 0;
+  background: rgb(255 255 255 / 0.16); border: 1px solid rgb(255 255 255 / 0.25);
+}
+.corps { display: flex; flex-direction: column; gap: 1.1rem; padding: 1.75rem; }
+
+.champ { display: flex; flex-direction: column; gap: 0.4rem; }
+.etiquette { font-weight: 600; font-size: 0.93rem; color: var(--academique); }
+.saisie {
+  display: flex; align-items: center; gap: 0.6rem; padding: 0 0.85rem; min-height: 48px;
+  border: 1.5px solid var(--trait); border-radius: 10px; background: #fbfcff; color: var(--doux);
+  transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
+}
+.saisie:focus-within {
+  border-color: var(--educatif); background: #fff; color: var(--educatif);
+  box-shadow: 0 0 0 4px rgb(37 99 235 / 0.14);
+}
+.saisie input { flex: 1; border: 0; outline: 0; background: none; font: inherit; color: var(--texte); padding: 0.6rem 0; min-width: 0; }
+.saisie input::placeholder { color: #a3afc2; }
+.aide-champ { font-size: 0.83rem; color: var(--doux); }
+
+/* --- Cadre : menu à gauche --------------------------------------------------------------- */
+.cadre { display: grid; grid-template-columns: 264px 1fr; min-height: 100vh; }
 .menu {
-  background: var(--surface);
-  border-right: 1px solid var(--trait);
-  display: flex;
-  flex-direction: column;
-  padding: 1.25rem 0.75rem;
+  display: flex; flex-direction: column; padding: 1.25rem 0.85rem;
+  background: var(--degrade-menu); color: #dbe5f8;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
 }
-.ecole { font-weight: 600; padding: 0 0.5rem 1rem; }
+.menu .ecole { display: flex; align-items: center; gap: 0.7rem; padding: 0.25rem 0.5rem 1.4rem; }
+.menu .ecole .logo { width: 38px; height: 38px; font-size: 1.15rem; flex-shrink: 0; background: linear-gradient(135deg, #3b82f6, #60a5fa); }
+.nom-ecole { color: #fff; font-weight: 650; line-height: 1.25; }
 .menu ul { list-style: none; margin: 0; padding: 0; }
+.menu li { margin: 2px 0; }
 .menu button {
-  width: 100%;
-  text-align: left;
-  background: none;
-  border: 0;
-  border-radius: 8px;
-  padding: 0.5rem 0.6rem;
-  color: var(--texte);
+  display: flex; align-items: center; gap: 0.7rem; width: 100%; text-align: left;
+  background: none; border: 0; border-radius: 10px; padding: 0.6rem 0.75rem; color: inherit;
+  transition: background 0.12s, color 0.12s;
 }
-.menu button:hover { background: var(--fond); }
-.menu .espace.actif { font-weight: 600; }
-.menu .ecrans { margin: 0.1rem 0 0.4rem 0.6rem; }
-.menu .ecrans button { color: var(--doux); font-size: 0.95rem; padding: 0.35rem 0.6rem; }
-.menu .ecrans button.actif { background: var(--accent-clair); color: var(--accent); }
-.pied { margin-top: auto; padding: 1rem 0.5rem 0; border-top: 1px solid var(--trait); }
-.qui { color: var(--doux); font-size: 0.95rem; }
-.pied .lien { padding: 0.35rem 0; }
+.menu button:hover { background: rgb(255 255 255 / 0.07); color: #fff; }
+.menu .espace.actif { background: rgb(255 255 255 / 0.13); color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 #60a5fa; }
+.menu .ecrans { margin: 0.15rem 0 0.5rem 1.85rem; border-left: 1px solid rgb(255 255 255 / 0.14); }
+.menu .ecrans button { font-size: 0.92rem; padding: 0.4rem 0.75rem; color: #b5c5e6; border-radius: 0 8px 8px 0; }
+.menu .ecrans button.actif { color: #fff; background: rgb(96 165 250 / 0.2); }
+.pied { margin-top: auto; padding: 1rem 0.5rem 0; border-top: 1px solid rgb(255 255 255 / 0.12); }
+.qui { display: flex; align-items: center; gap: 0.65rem; color: #fff; font-weight: 550; margin-bottom: 0.5rem; }
+.avatar {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: rgb(255 255 255 / 0.16); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.02em;
+}
+.menu .sortie { color: #b5c5e6; padding-left: 0.4rem; }
 
-.contenu { padding: 2.5rem 3rem; max-width: 1100px; }
-.titre { margin-bottom: 2rem; }
-.sous-titre { color: var(--doux); margin: 0.35rem 0 0; }
-.calme { color: var(--doux); font-size: 1.1rem; }
+/* --- Contenu ----------------------------------------------------------------------------- */
+.contenu { padding: 2rem 2.5rem 3rem; max-width: 1180px; width: 100%; }
+.bandeau {
+  display: flex; justify-content: space-between; align-items: center; gap: 1.5rem;
+  padding: 1.6rem 1.9rem; margin-bottom: 1.75rem; border-radius: 18px;
+  background: var(--degrade); color: #fff; box-shadow: 0 10px 28px rgb(20 48 107 / 0.22);
+  position: relative; overflow: hidden;
+}
+.bandeau::after {
+  content: ""; position: absolute; right: 8%; top: -90px; width: 240px; height: 240px;
+  border-radius: 50%; background: rgb(255 255 255 / 0.07);
+}
+.bandeau h1 { font-size: 1.75rem; }
+.bandeau p { display: flex; align-items: center; gap: 0.45rem; margin: 0.4rem 0 0; color: rgb(255 255 255 / 0.88); }
+.resume {
+  display: flex; flex-direction: column; align-items: center; padding: 0.7rem 1.2rem;
+  border-radius: 14px; background: rgb(255 255 255 / 0.14); border: 1px solid rgb(255 255 255 / 0.22);
+  font-size: 0.85rem; color: rgb(255 255 255 / 0.9); position: relative; z-index: 1;
+}
+.resume-nombre { font-size: 1.6rem; font-weight: 700; color: #fff; line-height: 1.1; }
+.calme { color: var(--doux); font-size: 1.05rem; }
+.vide {
+  display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center;
+  padding: 3rem 1.5rem; border-radius: var(--rayon); background: var(--surface);
+  box-shadow: var(--ombre); color: var(--educatif);
+}
+.vide p { color: var(--doux); font-size: 1.05rem; margin: 0; max-width: 34rem; }
 
-/* --- Cartes d'« Aujourd'hui » -------------------------------------------------------------- */
-.cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+/* --- Cartes d'« Aujourd'hui » ------------------------------------------------------------ */
+.cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.1rem; }
 .carte {
-  display: grid;
-  gap: 0.5rem;
-  text-align: left;
-  background: var(--surface);
-  border: 1px solid var(--trait);
-  border-left: 4px solid var(--trait);
-  border-radius: var(--rayon);
-  padding: 1.1rem 1.25rem;
-  color: var(--texte);
+  display: flex; flex-direction: column; gap: 0.35rem; text-align: left;
+  padding: 1.25rem 1.3rem 1.1rem; border: 1px solid var(--trait); border-radius: var(--rayon);
+  background: var(--surface); color: var(--texte); box-shadow: var(--ombre);
+  transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s;
 }
-.carte:hover { border-color: var(--accent); }
-.carte.importante { border-left-color: var(--accent); }
-.carte .haut { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
-.carte .nom { font-weight: 600; font-size: 1.05rem; }
-.carte .nombre { font-size: 1.6rem; font-weight: 600; color: var(--accent); }
-.carte .phrase { color: var(--doux); }
+.carte:hover { transform: translateY(-2px); box-shadow: var(--ombre-haute); border-color: #c9dafc; }
+.carte .haut { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
+.icone-carte {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
+  background: var(--educatif-clair); color: var(--educatif);
+}
+.carte .nombre { font-size: 2rem; font-weight: 700; color: var(--academique); font-variant-numeric: tabular-nums; line-height: 1; }
+.carte .nom { font-weight: 650; font-size: 1.05rem; }
+.carte .phrase { color: var(--doux); font-size: 0.94rem; flex: 1; }
+.carte .ouvrir {
+  display: flex; align-items: center; gap: 0.2rem; margin-top: 0.7rem; padding-top: 0.7rem;
+  border-top: 1px solid var(--trait); color: var(--educatif); font-weight: 600; font-size: 0.9rem;
+}
+.carte.importante { border-color: #fcd9a8; }
+.carte.importante .icone-carte { background: var(--attention-clair); color: var(--attention); }
+.carte.importante .nombre { color: var(--attention); }
+.carte.squelette {
+  min-height: 190px; border: 0;
+  background: linear-gradient(90deg, #eaf0f9 0%, #f6f9fe 50%, #eaf0f9 100%);
+  background-size: 200% 100%; animation: luire 1.2s infinite linear;
+}
+@keyframes luire { to { background-position: -200% 0; } }
