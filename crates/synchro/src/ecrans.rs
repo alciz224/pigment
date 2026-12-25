@@ -555,9 +555,12 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "conduite.notes",
                 "Notes de conduite",
-                "La note de conduite de chaque élève de la classe, proposée d'après les sanctions.",
+                "La note de conduite de chaque élève de la classe, avec ses incidents en rappel.",
                 &["note_conduite.saisir", "note_conduite.saisir_siennes"],
                 &[
+                    "/bureau/conduite",
+                    "/bureau/conduite/enregistrer",
+                    "/bureau/conduite/activer",
                     "/bureau/discipline/feuille_de_conduite",
                     "/bureau/discipline/saisir_conduite",
                 ],

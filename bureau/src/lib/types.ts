@@ -797,3 +797,40 @@ export interface EcranConseils {
   bloque: string | null;
 }
 export interface EleveTrouveConseil { inscription: string; libelle: string; incidents: ChoixConseil[] }
+
+// --- « Notes de conduite » (B18, D-076) ---
+export type GroupeConduite = "tous" | "a_noter" | "notes" | "avec_incidents";
+export interface CarteConduite { groupe: GroupeConduite; titre: string; nombre: string; detail: string; ton: string; actif: boolean }
+export interface LigneConduiteVue {
+  inscription: string;
+  eleve: string;
+  nom_affiche: string;
+  valeur: string;
+  appreciation: string;
+  version: number | null;
+  rappel: string | null;
+  ton_rappel: string;
+}
+export interface EcranConduite {
+  titre: string;
+  resume: string;
+  inactive: string | null;
+  peut_activer: boolean;
+  regle: string;
+  classes: { classe: string; libelle: string }[];
+  classe: string | null;
+  periodes: { periode: string; libelle: string }[];
+  periode: string | null;
+  bareme: string;
+  note_sur: string;
+  aide: string;
+  fermee: string | null;
+  cartes: CarteConduite[];
+  lignes: LigneConduiteVue[];
+  compte: string;
+  vide: string | null;
+  filtre: boolean;
+  fait: string | null;
+  refus: { nom_affiche: string; message: string }[];
+  bloque: string | null;
+}

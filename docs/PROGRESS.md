@@ -667,8 +667,12 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - D-074 validée. D-075 proposée : `vues/conseils.rs` ; l'écran ; essai (conseil noté, blâme
   proposé, prononcé depuis Sanctions, suivi) ; deux contre-épreuves.
 
+## Fait (phase 10, B18 : « Notes de conduite ») — compilé et testé le 2026-12-25
+- D-075 validée. D-076 proposée : `vues/conduite.rs` ; l'écran ; essai (activée, note hors
+  barème refusée sans bloquer l'autre, corrigée) ; deux contre-épreuves.
+
 ## Prochaine tâche
-D-075 à valider ; puis le prochain écran (ECRANS.md).
+D-076 à valider ; puis le prochain écran (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

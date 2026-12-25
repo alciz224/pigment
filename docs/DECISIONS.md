@@ -1716,7 +1716,7 @@ D-043 point 9 (visible selon le type ; message automatique), D119 (alerte = lect
 7. **[HYPOTHÈSE]** Pas de message manuel au tuteur ici : le message automatique « sanction »
    (D-043, point 9) le prévient déjà.
 
-## D-075 · 2026-12-25 · PROPOSÉE — « Conseils de discipline » dans le bureau (B17)
+## D-075 · 2026-12-25 · VALIDÉE (porteur du projet) — « Conseils de discipline » dans le bureau (B17)
 Écran `conduite.conseils` (`vues/conseils.rs`). Règles préalables (`/regles-prealables`, fiche
 écrite avant le code) : D117 (tuteur convoqué, élève entendu), D124 et D-042 point 5 (conseil
 obligatoire avant une exclusion définitive ; tuteur convoqué au moins la veille), table
@@ -1736,3 +1736,26 @@ sanction), service `tenir_conseil` (jamais d'avance), D-074 (l'écran « Sanctio
    le conseil (le moteur n'a qu'un fait, le conseil tenu).
 5. Dans « Sanctions », le conseil se choisit aussi pour une sanction non définitive (facultatif),
    comme le permet la référence.
+
+## D-076 · 2026-12-25 · PROPOSÉE — « Notes de conduite » dans le bureau (B18)
+Écran `conduite.notes` (`vues/conduite.rs`). Règles préalables (`/regles-prealables`, fiche
+écrite avant le code) : D118 et D-043 points 1 à 3 (facultative, affichée ou comptée ; une
+par élève et par période ; saisie par la direction, le censeur, le surveillant, ou le
+titulaire de la classe ; de 0 à la base ; version lue ; retirable période ouverte, figée
+ensuite ; sans note, pas de 0 d'office), D-043 point 2 [AMÉLIORATION] (rappel des incidents,
+jamais un calcul).
+1. **Pas activée** : la phrase ; « Activer la note de conduite » pour `discipline.parametrer`,
+   affichée hors de la moyenne (les autres réglages restent) **[AMÉLIORATION]**.
+2. **Feuille** : la classe (toutes, ou celles dont on est titulaire), la période (celle en
+   cours par défaut, toujours visible), le barème, la règle de l'année ; cartes Élèves,
+   À noter, Notés, Incidents ; recherche ; états vides.
+3. **Chaque élève** : la note, l'appréciation facultative, le rappel « 1 incident · 1 sanction
+   cette période » **[AMÉLIORATION]** (les sanctions s'ajoutent aux incidents) ; aucune note
+   n'est proposée.
+4. **Enregistrer** les lignes changées ; une ligne refusée (hors barème, changée entre-temps)
+   n'empêche pas les autres et reste tapée, avec le nom de l'élève et la phrase du moteur.
+   Vider une note la retire.
+5. **Période clôturée** : lecture seule, avec la phrase.
+6. **[ADAPTATION]** Pas de pages : une classe se saisit d'un coup, comme les notes (B3).
+7. **Écart signalé** : le catalogue annonçait une note « proposée d'après les sanctions » ; cela
+   contredisait D-043 point 2 (validé). La phrase devient « avec ses incidents en rappel ».

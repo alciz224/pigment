@@ -616,7 +616,30 @@ try {
   await page.locator(".conseil-ligne .pastille", { hasText: "Prononcée : Blâme" }).waitFor();
   etape("conseils : conseil noté, blâme proposé, prononcé depuis Sanctions, suivi");
 
-  // 20. Se déconnecter ramène à la connexion.
+  // 20. « Notes de conduite » (D-076) : activée (facultative, D118), une note hors barème
+  //     refusée sans bloquer l'autre, puis corrigée ; le rappel aide, il ne note pas.
+  await menu.getByRole("button", { name: "Notes de conduite" }).click();
+  await page.getByRole("button", { name: "Activer la note de conduite" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Note de conduite activée" }).waitFor();
+  const note = (nom) => page.locator(".conduite-ligne", { hasText: nom }).locator(".note input");
+  await note("CAMARA").fill("25");
+  await note("DIALLO").fill("16");
+  await page.locator(".conduite-ligne", { hasText: "DIALLO" }).locator(".conduite-appreciation input").fill("Doit se reprendre après le blâme.");
+  await page.getByRole("button", { name: "Enregistrer (2)" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Note de conduite enregistrée pour 1 élève." }).waitFor();
+  await page.locator(".conduite-refus", { hasText: "CAMARA" }).waitFor();
+  assert.equal(await note("CAMARA").inputValue(), "25", "la ligne refusée reste tapée");
+  assert.equal(await note("DIALLO").inputValue(), "16");
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("37-conduite");
+  await note("CAMARA").fill("14");
+  await page.getByRole("button", { name: "Enregistrer (1)" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Note de conduite enregistrée pour 1 élève." }).waitFor();
+  await page.locator(".conduite-refus").waitFor({ state: "detached" });
+  etape("conduite : activée, hors barème refusé sans bloquer l'autre, corrigé");
+
+  // 21. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

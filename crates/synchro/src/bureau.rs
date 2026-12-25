@@ -254,6 +254,15 @@ bureau! {
     } |p, c, d| coeur::vues::ecrire_parents::envoyer(&p, &c, &d.message);
     "/bureau/ecrire_parents/annuler" => ecrire_parents_annuler { message: MessageId, version: i64 }
         |p, c, d| coeur::vues::ecrire_parents::annuler(&p, &c, d.message, d.version);
+    // B18 (D-076) : « Notes de conduite ».
+    "/bureau/conduite" => conduite_ecran {
+        vue: Option<coeur::vues::conduite::DemandeConduite>, le: Option<Date>,
+    } |p, c, d| coeur::vues::conduite::ecran_conduite(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/conduite/enregistrer" => conduite_enregistrer {
+        envoi: coeur::vues::conduite::EnvoiConduite, le: Option<Date>,
+    } |p, c, d| coeur::vues::conduite::enregistrer(&p, &c, &d.envoi, aujourd_hui(d.le));
+    "/bureau/conduite/activer" => conduite_activer { le: Option<Date> }
+        |p, c, d| coeur::vues::conduite::activer(&p, &c, aujourd_hui(d.le));
     // B17 (D-075) : « Conseils de discipline ».
     "/bureau/conseils" => conseils_ecran {
         vue: Option<coeur::vues::conseils::DemandeConseils>, le: Option<Date>,

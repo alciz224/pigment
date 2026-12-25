@@ -1941,3 +1941,10 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
 - `tenir(ctx, demande, le)` — `tenir_conseil` (convocation le jour donné, à midi UTC), puis
   relecture ; erreurs `CONSEIL_FUTUR`, `CONVOCATION_TARDIVE`, `INTERDIT`.
 - `vues::sanctions::pour_eleve(ctx, inscription)` — l'élève ouvert depuis un conseil.
+
+## Phase 10, B18 — notes de conduite (`coeur::vues::conduite`, D-076)
+- `ecran_conduite(ctx, demande, le)` — `note_conduite.saisir` ou `…_siennes` (classes du
+  titulaire). Réglages de l'année ; si active : classes, périodes (`outil_periode_fermee`),
+  `feuille_de_conduite`, sanctions non annulées décidées dans la période ; cartes, recherche.
+- `enregistrer(ctx, envoi, le)` — `saisir_conduite`, puis relecture ; refus par ligne nommés.
+- `activer(ctx, le)` — `regler_discipline` avec `note_conduite_active` (version lue).

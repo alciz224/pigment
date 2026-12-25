@@ -802,3 +802,13 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Contre-épreuves (restaurées, `cmp`) : un conseil dont la sanction est prononcée reste « à
   prononcer » → le test échoue ; l'écran envoie le jour du conseil comme convocation → le
   parcours échoue.
+
+### Phase 10, B18 (2026-12-25, D-076) — « Notes de conduite »
+- `conduite_ecran.rs` (1 test) : pas activée (activer refusé au surveillant, fait par le
+  directeur) ; comptable refusé ; classes, période en cours, barème, cartes ; rappel incident
+  et sanction ; hors barème refusé sans bloquer l'autre ; version ancienne refusée ; retrait ;
+  recherche ; autre période ; l'enseignant non titulaire ne voit rien, titulaire voit sa
+  classe ; période clôturée en lecture, saisie refusée.
+- Parcours : activée, hors barème refusé (la ligne reste tapée), l'autre enregistrée, corrigée.
+- Contre-épreuves (restaurées, `cmp`) : toutes les classes offertes à l'enseignant → le test
+  échoue ; l'écran envoie l'ancienne valeur → le parcours échoue.

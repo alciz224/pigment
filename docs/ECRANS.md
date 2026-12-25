@@ -131,7 +131,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `conduite.incidents` Incidents | Signaler ce qui s'est passé, qui était là ; prévenir le tuteur. | incident.signaler, discipline.consulter, discipline.consulter_siennes | discipline/incidents, discipline/signaler_incident, discipline/impliquer, discipline/retirer_implication, discipline/classer_incident, discipline/informer_tuteur |
 | `conduite.sanctions` Sanctions | Prononcer ou annuler une sanction ; les élèves qui atteignent un seuil. | sanction.prononcer_mineure_siennes, sanction.prononcer_mineure, sanction.prononcer_majeure, sanction.prononcer_exclusion_definitive, sanction.annuler | discipline/sanctions, discipline/prononcer_sanction, discipline/annuler_sanction, discipline/alertes |
 | `conduite.conseils` Conseils de discipline | Convoquer, tenir le conseil, noter sa décision. | conseil_discipline.gerer | discipline/conseils, discipline/tenir_conseil |
-| `conduite.notes` Notes de conduite | La note de conduite de chaque élève de la classe, proposée d'après les sanctions. | note_conduite.saisir, note_conduite.saisir_siennes | discipline/feuille_de_conduite, discipline/saisir_conduite |
+| `conduite.notes` Notes de conduite | La note de conduite de chaque élève de la classe, avec ses incidents en rappel. | note_conduite.saisir, note_conduite.saisir_siennes | conduite, conduite/enregistrer, conduite/activer, discipline/feuille_de_conduite, discipline/saisir_conduite |
 
 ### Emploi du temps (`emploi_du_temps`)
 
@@ -425,6 +425,9 @@ Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, comm
 Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
+
+### 5.16 Notes de conduite (`conduite.notes`, B18, D-076)
+Feuille d'une classe par période ; rappel des incidents et sanctions ; activer si besoin.
 
 ### 5.15 Conseils de discipline (`conduite.conseils`, B17, D-075)
 Noter un conseil tenu ; suivre la sanction proposée ; « Prononcer » ouvre « Sanctions ».
