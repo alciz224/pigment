@@ -254,6 +254,13 @@ bureau! {
     } |p, c, d| coeur::vues::ecrire_parents::envoyer(&p, &c, &d.message);
     "/bureau/ecrire_parents/annuler" => ecrire_parents_annuler { message: MessageId, version: i64 }
         |p, c, d| coeur::vues::ecrire_parents::annuler(&p, &c, d.message, d.version);
+    // B21 (D-079) : « Construire l'emploi du temps », étape 1.
+    "/bureau/construire" => construire_ecran {
+        vue: Option<coeur::vues::construire::DemandeConstruire>, le: Option<Date>,
+    } |p, c, d| coeur::vues::construire::ecran_construire(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/construire/agir" => construire_agir {
+        vue: Option<coeur::vues::construire::DemandeConstruire>, action: coeur::vues::construire::ActionConstruire, le: Option<Date>,
+    } |p, c, d| coeur::vues::construire::agir(&p, &c, &d.vue.unwrap_or_default(), &d.action, aujourd_hui(d.le));
     // B20 (D-078) : « Changements du jour ».
     "/bureau/changements" => changements_ecran {
         vue: Option<coeur::vues::changements::DemandeChangements>, le: Option<Date>,

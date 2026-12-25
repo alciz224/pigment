@@ -9,6 +9,7 @@ pub mod caisse;
 pub mod changements;
 pub mod conduite;
 pub mod conseils;
+pub mod construire;
 pub mod ecrire_parents;
 pub mod edt;
 pub mod frais_eleve;

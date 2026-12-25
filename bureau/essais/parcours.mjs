@@ -691,7 +691,51 @@ try {
   await capture("40-changement-fait");
   etape("changements du jour : séances à décider, remplaçant proposé, remplacement noté");
 
-  // 23. Se déconnecter ramène à la connexion.
+  // 23. « Construire l'emploi du temps », étape 1 (D-079) : la semaine publiée est figée ; une
+  //     heure de plus le samedi ; un brouillon repris de la publiée ; placer, un conflit dit en
+  //     clair, retirer, puis générer le reste.
+  await menu.getByRole("button", { name: "Construire l'emploi du temps" }).click();
+  await page.locator(".info-suivi", { hasText: "elle ne change plus" }).waitFor();
+  assert.equal(await page.locator(".construire-libre").count(), 0, "rien à placer dans une semaine publiée");
+  await page.locator(".construire-etape", { hasText: "Horaires" }).click();
+  await page.getByRole("button", { name: "Samedi 08:00 – 09:00" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Heure ajoutée" }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Samedi 08:00 – 09:00" }).getAttribute("aria-pressed"), "true");
+  await page.getByRole("button", { name: "Horaires d'un cycle" }).click();
+  await page.locator("#journee-debut").waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("41-construire-journee");
+  await page.locator(".incident-fermer").click();
+  await capture("42-construire-horaires");
+  await page.locator(".construire-etape", { hasText: "Semaine type" }).click();
+  await page.getByRole("button", { name: "Nouvelle", exact: true }).click();
+  await page.locator("#version-motif").fill("Un cours de plus le samedi");
+  await page.getByRole("button", { name: "Créer le brouillon" }).click();
+  await page.locator(".bandeau-fait", { hasText: "3 séances reprises" }).waitFor();
+  const mathsAPlacer = page.locator(".construire-matiere", { hasText: "Mathématiques" });
+  await mathsAPlacer.click();
+  await page.getByRole("button", { name: "Placer Lundi 10:15 – 11:15" }).click();
+  await page.locator(".construire-regler", { hasText: "Sylla Fanta est attendu(e) en CM2 A et en CM2 B" }).waitFor();
+  await mathsAPlacer.locator(".construire-reste", { hasText: "reste 2 h" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await capture("43-construire-conflit");
+  // Déplacer la séance gênée à mardi 8 h : le conflit disparaît.
+  await page.locator(".construire-seance.alerte").click();
+  await page.locator(".construire-palette").getByRole("button", { name: "Déplacer" }).click();
+  await page.getByRole("button", { name: "Placer Mardi 08:00 – 09:00" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Séance déplacée" }).waitFor();
+  assert.equal(await page.locator(".construire-conflits").count(), 0, "plus de conflit");
+  await page.getByRole("button", { name: "Générer", exact: true }).click();
+  await page.locator(".construire-confirmer", { hasText: "4 séances fixées restent en place" }).waitFor();
+  await page.getByRole("button", { name: "Générer la semaine" }).click();
+  await page.locator(".bandeau-fait", { hasText: "8 séances placées" }).waitFor();
+  await mathsAPlacer.locator(".pastille.bon", { hasText: "complet" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await capture("44-construire-genere");
+  etape("construire l'emploi du temps : horaires, brouillon, conflit en clair, déplacement, génération");
+
+  // 24. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

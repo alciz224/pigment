@@ -226,27 +226,38 @@ pub async fn retirer_creneau(
     ctx: &Contexte,
     creneau: CreneauId,
 ) -> Result<(), Erreur> {
+    retirer_creneaux(pool, ctx, &[creneau]).await
+}
+
+/// Retire plusieurs créneaux d'un coup (la même heure sur toute la semaine) : tous ou aucun.
+pub async fn retirer_creneaux(
+    pool: &PgPool,
+    ctx: &Contexte,
+    creneaux: &[CreneauId],
+) -> Result<(), Erreur> {
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger(GERER)?;
-        let grille = sqlx::query_scalar!(
-            "SELECT grille_id FROM creneau WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
-            creneau.0,
-            ctx.ecole_id.0
-        )
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or(Erreur::Introuvable { entite: "créneau" })?;
-        let annee = grille_verrouillee(&mut tx, ctx, grille).await?;
-        annee_ouverte(&mut tx, ctx, annee).await?;
-        sqlx::query!(
-            "UPDATE creneau SET deleted_at = now(), modifie_par = $2, appareil_id = $3 WHERE id = $1",
-            creneau.0,
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .execute(&mut *tx)
-        .await?;
+        for creneau in creneaux {
+            let grille = sqlx::query_scalar!(
+                "SELECT grille_id FROM creneau WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+                creneau.0,
+                ctx.ecole_id.0
+            )
+            .fetch_optional(&mut *tx)
+            .await?
+            .ok_or(Erreur::Introuvable { entite: "créneau" })?;
+            let annee = grille_verrouillee(&mut tx, ctx, grille).await?;
+            annee_ouverte(&mut tx, ctx, annee).await?;
+            sqlx::query!(
+                "UPDATE creneau SET deleted_at = now(), modifie_par = $2, appareil_id = $3 WHERE id = $1",
+                creneau.0,
+                ctx.utilisateur_id.0,
+                ctx.appareil_id.0
+            )
+            .execute(&mut *tx)
+            .await?;
+        }
         tx.commit().await?;
         Ok(())
     })

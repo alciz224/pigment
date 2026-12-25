@@ -115,7 +115,7 @@ fn lundi_de(d: Date) -> Date {
     d - Duration::days(i64::from(d.weekday().number_days_from_monday()))
 }
 
-fn majuscule(s: &str) -> String {
+pub(crate) fn majuscule(s: &str) -> String {
     let mut c = s.chars();
     c.next()
         .map(|p| p.to_uppercase().chain(c).collect())

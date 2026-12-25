@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT g.id, c.libelle AS \"cycle?\" FROM grille_horaire g\n             LEFT JOIN cycle c ON c.id = g.cycle_id\n            WHERE g.annee_scolaire_id = $1 AND g.ecole_id = $2 AND g.deleted_at IS NULL\n            ORDER BY c.ordre NULLS FIRST",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "grille_horaire",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "cycle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "0aa2e755a3835c1d7079e6236013186776e32bab12715220157c4b75a0ed71b2"
+}

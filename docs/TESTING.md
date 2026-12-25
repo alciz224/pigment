@@ -837,3 +837,14 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Contre-épreuves (restaurées, `cmp`) : remplaçants non filtrés sur leurs séances → le test
   échoue (une première vérification portait sur l'enseignant de la séance, toujours exclu :
   elle passait à tort, remplacée) ; l'écran n'envoie plus le jour → le parcours échoue.
+
+### Phase 10, B21 (2026-12-25, D-079) — « Construire l'emploi du temps », étape 1
+- `construire_ecran.rs` (3 tests) : journée type (pause, minuit refusé) ; des horaires à la
+  semaine générée (heure ajoutée, chevauchement refusé, bloc de deux heures, déplacement trop
+  long refusé, conflit placé et dit, numéro dépassé refusé, séance fixée gardée, créneau occupé
+  non retiré : tous ou aucun, enseignant refusé) ; version publiée figée, motif exigé, horaires
+  de cycle créés après coup : avertissement, séances toujours montrées.
+- Parcours : semaine publiée sans bouton, samedi ajouté, brouillon repris, conflit de Sylla,
+  séance déplacée, génération.
+- Contre-épreuves (restaurées, `cmp`) : un bloc peut passer sur la récréation → le test échoue ;
+  l'écran ne déplace plus la séance → le parcours échoue.

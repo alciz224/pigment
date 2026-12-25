@@ -20,6 +20,7 @@
   import Conseils from "./Conseils.svelte";
   import Conduite from "./Conduite.svelte";
   import Edt from "./Edt.svelte";
+  import Construire from "./Construire.svelte";
   import Changements from "./Changements.svelte";
   import EcrireParents from "./EcrireParents.svelte";
   import FraisEleve from "./FraisEleve.svelte";
@@ -139,6 +140,8 @@
       {#key pour}<Sanctions {lire} {sessionFinie} {ouvrir} {visibles} {pour} />{/key}
     {:else if courant === "edt.changements"}
       <Changements {lire} {sessionFinie} />
+    {:else if courant === "edt.construire"}
+      <Construire {lire} {sessionFinie} />
     {:else if courant === "edt.voir"}
       <Edt {lire} />
     {:else if courant === "conduite.notes"}

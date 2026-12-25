@@ -1,0 +1,72 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.jour, s.creneau_debut_id, s.creneau_fin_id, s.salle_id,\n                  (SELECT count(*) FROM creneau k JOIN creneau d ON d.id = s.creneau_debut_id\n                    WHERE k.grille_id = d.grille_id AND k.jour = s.jour AND k.deleted_at IS NULL\n                      AND k.heure_debut >= s.heure_debut AND k.heure_fin <= s.heure_fin) AS \"longueur!\"\n             FROM seance s WHERE s.id = $1 AND s.ecole_id = $2 AND s.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jour",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "jour"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "creneau_debut_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "creneau_debut_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "creneau_fin_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "creneau_fin_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "salle_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "salle_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "longueur!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "b79ccf4a0de219e38f7728509814a824cf71d11de125201481ab0cf637879b24"
+}

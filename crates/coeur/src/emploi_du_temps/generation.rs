@@ -45,7 +45,8 @@ pub struct Generation {
     pub non_placees: Vec<NonPlace>,
 }
 
-fn h(m: i32) -> String {
+/// Une durée en clair : « 3 h », « 1 h 30 ».
+pub(crate) fn h(m: i32) -> String {
     if m % 60 == 0 {
         format!("{} h", m / 60)
     } else {

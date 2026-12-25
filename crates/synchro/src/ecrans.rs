@@ -609,6 +609,8 @@ pub const ESPACES: &[Espace] = &[
                 "Les horaires, puis une version : générée, retouchée à la main, publiée.",
                 &["emploi_du_temps.gerer"],
                 &[
+                    "/bureau/construire",
+                    "/bureau/construire/agir",
                     "/bureau/emploi_du_temps/grilles",
                     "/bureau/emploi_du_temps/creer_grille",
                     "/bureau/emploi_du_temps/ajouter_creneaux",

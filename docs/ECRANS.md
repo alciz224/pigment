@@ -139,7 +139,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 |---|---|---|---|
 | `edt.voir` Voir l'emploi du temps | La semaine d'une classe, d'un enseignant ou d'une salle ; le jour avec ses changements. | emploi_du_temps.consulter, emploi_du_temps.consulter_siennes, emploi_du_temps.gerer | edt, emploi_du_temps/semaine, emploi_du_temps/jour, emploi_du_temps/version_a_la_date, emploi_du_temps/seances_faites |
 | `edt.changements` Changements du jour | Annuler, déplacer ou faire remplacer une séance ; un remplaçant est proposé. | seance.modifier | changements, changements/options, changements/changer, changements/retirer, emploi_du_temps/a_decider, emploi_du_temps/modifier_seance, emploi_du_temps/retirer_modification |
-| `edt.construire` Construire l'emploi du temps | Les horaires, puis une version : générée, retouchée à la main, publiée. | emploi_du_temps.gerer | emploi_du_temps/grilles, emploi_du_temps/creer_grille, emploi_du_temps/ajouter_creneaux, emploi_du_temps/retirer_creneau, emploi_du_temps/reconduire_grilles, emploi_du_temps/versions, emploi_du_temps/creer_version, emploi_du_temps/generer, emploi_du_temps/placer_seance, emploi_du_temps/deplacer_seance, emploi_du_temps/retirer_seance, emploi_du_temps/verrouiller_seance, emploi_du_temps/conflits, emploi_du_temps/consulter_enseignants, emploi_du_temps/avis, emploi_du_temps/traiter_avis, emploi_du_temps/publier_version, emploi_du_temps/retirer_version |
+| `edt.construire` Construire l'emploi du temps | Les horaires, puis une version : générée, retouchée à la main, publiée. | emploi_du_temps.gerer | construire, construire/agir, emploi_du_temps/grilles, emploi_du_temps/creer_grille, emploi_du_temps/ajouter_creneaux, emploi_du_temps/retirer_creneau, emploi_du_temps/reconduire_grilles, emploi_du_temps/versions, emploi_du_temps/creer_version, emploi_du_temps/generer, emploi_du_temps/placer_seance, emploi_du_temps/deplacer_seance, emploi_du_temps/retirer_seance, emploi_du_temps/verrouiller_seance, emploi_du_temps/conflits, emploi_du_temps/consulter_enseignants, emploi_du_temps/avis, emploi_du_temps/traiter_avis, emploi_du_temps/publier_version, emploi_du_temps/retirer_version |
 | `edt.disponibilites` Indisponibilités | Dire quand on ne peut pas enseigner ; donner son avis sur une version. | disponibilite.declarer_siennes, disponibilite.gerer | emploi_du_temps/indisponibilites, emploi_du_temps/declarer_indisponibilite, emploi_du_temps/retirer_indisponibilite, emploi_du_temps/donner_avis |
 
 ### Messages (`messages`)
@@ -425,6 +425,9 @@ Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, comm
 Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
+
+### 5.19 Construire l'emploi du temps, étape 1 (`edt.construire`, B21, D-079)
+Horaires (journée type, jours par heure), puis semaine type : placer, déplacer, fixer, générer.
 
 ### 5.18 Changements du jour (`edt.changements`, B20, D-078)
 Les séances d'un jour, celles à décider ; remplaçants et moments proposés ; motif.

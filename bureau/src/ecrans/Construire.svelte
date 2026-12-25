@@ -1,0 +1,549 @@
+<script lang="ts">
+  // « Construire l'emploi du temps », étape 1 (B21, D-079) : les horaires, puis une semaine
+  // type. On choisit une matière et on touche une case libre ; toucher une séance la déplace,
+  // la fixe ou la retire. Le moteur calcule les heures, les durées possibles et les conflits.
+  import { onMount, tick } from "svelte";
+  import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
+  import type { CaseSemaine, EcranConstruire, EtapeConstruire, LigneHoraire, SeancePlacee } from "../lib/types";
+  import Refus from "../composants/Refus.svelte";
+  import CalendarCog from "@lucide/svelte/icons/calendar-cog";
+  import CalendarDays from "@lucide/svelte/icons/calendar-days";
+  import CalendarPlus from "@lucide/svelte/icons/calendar-plus";
+  import Clock from "@lucide/svelte/icons/clock";
+  import Coffee from "@lucide/svelte/icons/coffee";
+  import BookOpen from "@lucide/svelte/icons/book-open";
+  import CircleCheck from "@lucide/svelte/icons/circle-check";
+  import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
+  import Info from "@lucide/svelte/icons/info";
+  import Plus from "@lucide/svelte/icons/plus";
+  import X from "@lucide/svelte/icons/x";
+  import Check from "@lucide/svelte/icons/check";
+  import Trash from "@lucide/svelte/icons/trash-2";
+  import History from "@lucide/svelte/icons/history";
+  import School from "@lucide/svelte/icons/school";
+  import Wand from "@lucide/svelte/icons/wand-sparkles";
+  import Pin from "@lucide/svelte/icons/pin";
+  import PinOff from "@lucide/svelte/icons/pin-off";
+  import Move from "@lucide/svelte/icons/move";
+  import MapPin from "@lucide/svelte/icons/map-pin";
+  import DoorOpen from "@lucide/svelte/icons/door-open";
+  import PenLine from "@lucide/svelte/icons/pen-line";
+  import Hash from "@lucide/svelte/icons/hash";
+  import Timer from "@lucide/svelte/icons/timer";
+  import Layers from "@lucide/svelte/icons/layers";
+
+  let {
+    lire,
+    sessionFinie,
+  }: {
+    lire: <T>(chemin: string, corps?: object) => Promise<T | null>;
+    sessionFinie: () => void;
+  } = $props();
+
+  type Ouvert = "" | "journee" | "heure" | "version" | "generer" | "supprimer";
+
+  let v = $state<EcranConstruire | null>(null);
+  let etape = $state<EtapeConstruire | null>(null);
+  let grille = $state<string | null>(null);
+  let version = $state<string | null>(null);
+  let classe = $state<string | null>(null);
+  let ouvert = $state<Ouvert>("");
+  let refus = $state("");
+  let envoi = $state(false);
+  let lecture = 0;
+
+  // Journée type et heure ajoutée.
+  let cycle = $state("");
+  let jours = $state<number[]>([]);
+  let debut = $state("08:00");
+  let duree = $state(60);
+  let nombre = $state(5);
+  let pauseApres = $state(2);
+  let dureePause = $state(15);
+  let hDebut = $state("");
+  let hFin = $state("");
+  let hPause = $state(false);
+  // Nouvelle semaine type.
+  let nom = $state("");
+  let des = $state("");
+  let depart = $state("");
+  let motif = $state("");
+  // Placer.
+  let matiere = $state("");
+  let longueur = $state(1);
+  let salle = $state("");
+  let choisie = $state<SeancePlacee | null>(null);
+  let deplace = $state(false);
+
+  const vue = () => ({ etape, grille, version, classe });
+  const s = $derived(v?.semaine);
+  const h = $derived(v?.horaires);
+  const pretVersion = $derived(nom.trim() !== "" && des !== "" && (depart === "" || motif.trim() !== ""));
+
+  onMount(relire);
+
+  async function relire() {
+    const n = ++lecture;
+    refus = "";
+    const e = await lire<EcranConstruire>("/bureau/construire", { vue: vue() });
+    if (e && n === lecture) poser(e);
+  }
+  function poser(e: EcranConstruire) {
+    v = e;
+    etape = e.etape;
+    grille = e.horaires.grille;
+    version = e.semaine.version;
+    classe = e.semaine.classe;
+    ouvert = "";
+    choisie = null;
+    deplace = false;
+    // La matière choisie reste, tant qu'il lui manque des heures ; sinon la suivante.
+    const m = e.semaine.matieres;
+    if (!m.some((x) => x.attribution === matiere && x.ton === "attention")) {
+      matiere = (m.find((x) => x.ton === "attention") ?? m[0])?.attribution ?? "";
+    }
+  }
+  async function agir(action: object) {
+    envoi = true;
+    refus = "";
+    try {
+      poser(await moteur.appeler<EcranConstruire>("/bureau/construire/agir", { vue: vue(), action }));
+    } catch (err) {
+      if (finie(err)) sessionFinie();
+      else refus = phrase(err);
+    } finally {
+      envoi = false;
+    }
+  }
+
+  async function ouvrir(quoi: Ouvert, champ?: string) {
+    ouvert = ouvert === quoi ? "" : quoi;
+    refus = "";
+    if (!ouvert || !v) return;
+    jours = v.jours.map((j) => j.jour);
+    if (quoi === "journee") cycle = v.horaires.a_creer[0]?.cycle ?? "";
+    if (quoi === "heure") {
+      hDebut = "";
+      hFin = "";
+      hPause = false;
+    }
+    if (quoi === "version") {
+      nom = v.semaine.nom_propose;
+      des = v.semaine.date_proposee;
+      depart = v.semaine.depart?.version ?? "";
+      motif = "";
+    }
+    await tick();
+    if (champ) document.querySelector<HTMLElement>(champ)?.focus();
+  }
+  // Le moteur attend « hh:mm:ss.0 » (règle 78).
+  const heure = (t: string) => `${t}:00.0`;
+  const basculer = (j: number) => (jours = jours.includes(j) ? jours.filter((x) => x !== j) : [...jours, j]);
+
+  const creerHoraires = () =>
+    agir({
+      type: "creer_horaires",
+      cycle,
+      journee: { jours, debut: heure(debut), duree, nombre, pause_apres: pauseApres, duree_pause: dureePause },
+    });
+  const ajouterHeure = () =>
+    agir({
+      type: "ajouter_heure",
+      grille,
+      heure: { jours, heure_debut: heure(hDebut), heure_fin: heure(hFin), type_creneau: hPause ? "pause" : "cours" },
+    });
+  function basculerJour(l: LigneHoraire, i: number) {
+    const c = l.jours[i];
+    if (c) agir({ type: "retirer_heures", creneaux: [c] });
+    else
+      agir({
+        type: "ajouter_heure",
+        grille,
+        heure: {
+          jours: [v!.jours[i].jour],
+          heure_debut: l.debut,
+          heure_fin: l.fin,
+          type_creneau: l.pause ? "pause" : "cours",
+          libelle: l.libelle,
+        },
+      });
+  }
+
+  /** La case accepte-t-elle ce qu'on tient (une matière et sa durée, ou une séance à déplacer) ? */
+  const accepte = (c: CaseSemaine) =>
+    s!.modifiable && c.libre && !!c.creneau && (deplace || (!choisie && matiere !== "" && c.durees.length >= longueur));
+  function toucher(c: CaseSemaine) {
+    if (deplace && choisie) agir({ type: "deplacer", seance: choisie.seance, creneau: c.creneau });
+    else
+      agir({
+        type: "placer",
+        version,
+        attribution: matiere,
+        creneau: c.creneau,
+        creneau_fin: c.durees[longueur - 1].creneau_fin,
+        salle: salle || null,
+      });
+  }
+  function choisir(x: SeancePlacee) {
+    choisie = choisie?.seance === x.seance ? null : x;
+    deplace = false;
+  }
+</script>
+
+{#if v && s}
+  <header class="bandeau">
+    <div>
+      <h1>{v.titre}</h1>
+      <p><CalendarCog size={17} /><span>{v.resume}</span></p>
+    </div>
+  </header>
+
+  {#if v.bloque}
+    <div class="vide"><Info size={34} /><p>{v.bloque}</p></div>
+  {:else}
+    <ul class="construire-etapes" aria-label="Étapes">
+      {#each v.etapes as e, i (e.etape)}
+        <li>
+          <button class={["construire-etape", e.active && "actif"]} aria-pressed={e.active} onclick={() => { etape = e.etape; relire(); }}>
+            <span class={["construire-numero", e.faite && "faite"]}>{#if e.faite}<Check size={18} />{:else}{i + 1}{/if}</span>
+            <span class="ev-texte"><span class="ev-titre">{e.titre}</span><span class="doux">{e.detail}</span></span>
+          </button>
+        </li>
+      {/each}
+    </ul>
+
+    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.a_regler.length}
+      <ul class="construire-regler" aria-label="À régler">
+        {#each v.a_regler as r, i (i)}<li><TriangleAlert size={16} /> {r}</li>{/each}
+      </ul>
+    {/if}
+    {#if refus}<Refus message={refus} />{/if}
+
+    {#if v.etape === "horaires"}{@render horaires()}{:else}{@render semaine()}{/if}
+  {/if}
+{/if}
+
+{#snippet choixJours()}
+  <div class="construire-jours" role="group" aria-label="Jours">
+    {#each v!.jours as j (j.jour)}
+      <button type="button" class={["construire-jour", jours.includes(j.jour) && "actif"]} aria-pressed={jours.includes(j.jour)} aria-label={j.nom} onclick={() => basculer(j.jour)}>{j.court}</button>
+    {/each}
+  </div>
+{/snippet}
+
+{#snippet horaires()}
+  <div class="construire-barre">
+    {#if h!.grilles.length > 1}
+      <div class="ecrire-publics" role="group" aria-label="Horaires de">
+        {#each h!.grilles as g (g.grille)}
+          <button class={["ecrire-public", grille === g.grille && "actif"]} aria-pressed={grille === g.grille} onclick={() => { grille = g.grille; relire(); }}>{g.libelle}</button>
+        {/each}
+      </div>
+    {/if}
+    <span class="construire-actions">
+      {#if h!.peut_reprendre}
+        <button class="secondaire" disabled={envoi} onclick={() => agir({ type: "reprendre_horaires" })}><History size={17} /> Reprendre l'an dernier</button>
+      {/if}
+      {#if h!.grille}
+        <button class="secondaire" onclick={() => ouvrir("heure", "#heure-debut")}><Plus size={17} /> Ajouter une heure</button>
+      {/if}
+      {#if h!.a_creer.length}
+        <button class={h!.grille ? "secondaire" : "principal"} onclick={() => ouvrir("journee", "#journee-debut")}>
+          <CalendarPlus size={17} /> {h!.grille ? "Horaires d'un cycle" : "Décrire une journée"}
+        </button>
+      {/if}
+    </span>
+  </div>
+
+  {#if ouvert === "journee"}
+    <form class="formulaire incident-form" onsubmit={(e) => { e.preventDefault(); creerHoraires(); }}>
+      <header class="entete">
+        <span class="pastille-icone"><Clock size={24} /></span>
+        <div>
+          <h1>Une journée de cours</h1>
+          <p>Tous les jours choisis reçoivent les mêmes heures ; on ajuste ensuite.</p>
+        </div>
+        <button type="button" class="lien incident-fermer" aria-label="Fermer" onclick={() => (ouvert = "")}><X size={20} /></button>
+      </header>
+      <div class="corps incident-corps">
+        <div class="construire-champs">
+          <span>
+            <label class="etiquette" for="journee-cycle">Pour</label>
+            <span class="saisie"><School size={18} />
+              <select id="journee-cycle" bind:value={cycle}>{#each h!.a_creer as c (c.cycle)}<option value={c.cycle}>{c.libelle}</option>{/each}</select>
+            </span>
+          </span>
+          <span>
+            <label class="etiquette" for="journee-debut">Premier cours à</label>
+            <span class="saisie"><Clock size={18} /><input id="journee-debut" type="time" bind:value={debut} required /></span>
+          </span>
+          <span>
+            <label class="etiquette" for="journee-duree">Durée d'un cours <span class="doux">minutes</span></label>
+            <span class="saisie"><Timer size={18} /><input id="journee-duree" type="number" min="5" max="240" bind:value={duree} required /></span>
+          </span>
+          <span>
+            <label class="etiquette" for="journee-nombre">Cours par jour</label>
+            <span class="saisie"><Hash size={18} /><input id="journee-nombre" type="number" min="1" max="20" bind:value={nombre} required /></span>
+          </span>
+          <span>
+            <label class="etiquette" for="journee-pause">Récréation</label>
+            <span class="saisie"><Coffee size={18} />
+              <select id="journee-pause" bind:value={pauseApres}>
+                <option value={0}>Aucune</option>
+                {#each { length: Math.max(0, (nombre || 1) - 1) } as _, i (i)}<option value={i + 1}>Après {i + 1} cours</option>{/each}
+              </select>
+            </span>
+          </span>
+          {#if pauseApres}
+            <span>
+              <label class="etiquette" for="journee-duree-pause">Durée <span class="doux">minutes</span></label>
+              <span class="saisie"><Timer size={18} /><input id="journee-duree-pause" type="number" min="5" max="240" bind:value={dureePause} required /></span>
+            </span>
+          {/if}
+        </div>
+        <span class="etiquette"><CalendarDays size={16} /> Jours</span>
+        {@render choixJours()}
+        <button class="principal" disabled={envoi || !jours.length || !debut}>{envoi ? "…" : "Créer les horaires"}</button>
+      </div>
+    </form>
+  {:else if ouvert === "heure"}
+    <form class="panneau-suivi construire-panneau" onsubmit={(e) => { e.preventDefault(); ajouterHeure(); }}>
+      <div class="construire-ligne">
+        <span><label for="heure-debut">De</label><input id="heure-debut" type="time" bind:value={hDebut} required /></span>
+        <span><label for="heure-fin">À</label><input id="heure-fin" type="time" bind:value={hFin} required /></span>
+        <span><label for="heure-type">C'est</label>
+          <select id="heure-type" bind:value={hPause}><option value={false}>Un cours</option><option value={true}>Une pause</option></select>
+        </span>
+        <span class="construire-large"><span class="construire-etiquette">Jours</span>{@render choixJours()}</span>
+      </div>
+      <div class="suivi-actions construire-fin">
+        <button class="principal" disabled={envoi || !jours.length || !hDebut || !hFin}>{envoi ? "…" : "Ajouter"}</button>
+      </div>
+    </form>
+  {/if}
+
+  <section class="feuille">
+    {#if h!.vide}
+      <div class="vide-liste"><Clock size={34} /><p>{h!.vide}</p></div>
+    {:else}
+      <ul class="construire-heures" aria-label="Heures de la journée">
+        {#each h!.lignes as l (l.heures + l.libelle)}
+          <li class={["construire-heure", l.pause && "pause"]}>
+            <span class="changement-heure">{#if l.pause}<Coffee size={15} />{:else}<Clock size={15} />{/if} {l.heures}</span>
+            <span class="construire-quoi">{l.libelle}</span>
+            <span class="construire-jours">
+              {#each l.jours as c, i (i)}
+                <button class={["construire-jour", c && "actif"]} disabled={envoi} aria-pressed={!!c} aria-label={`${v!.jours[i].nom} ${l.heures}`} onclick={() => basculerJour(l, i)}>{v!.jours[i].court}</button>
+              {/each}
+            </span>
+            <button class="lien construire-retirer" disabled={envoi} aria-label={`Retirer ${l.heures}`} onclick={() => agir({ type: "retirer_heures", creneaux: l.jours.filter((c) => c) })}><Trash size={17} /></button>
+          </li>
+        {/each}
+      </ul>
+      <p class="doux construire-aide"><Info size={15} /> Toucher un jour l'ajoute ou le retire pour cette heure.</p>
+    {/if}
+  </section>
+{/snippet}
+
+{#snippet semaine()}
+  <div class="construire-barre">
+    {#if s!.versions.length}
+      <label class="saisie construire-version">
+        <Layers size={18} />
+        <select id="version-edt" bind:value={version} onchange={relire} aria-label="Semaine type">
+          {#each s!.versions as x (x.version)}<option value={x.version}>{x.libelle}</option>{/each}
+        </select>
+      </label>
+    {/if}
+    <span class="construire-actions">
+      {#if s!.modifiable}
+        <button class="lien construire-supprimer" onclick={() => ouvrir("supprimer")}><Trash size={16} /> Supprimer</button>
+        <button class="secondaire" onclick={() => ouvrir("generer")}><Wand size={17} /> Générer</button>
+      {/if}
+      <button class={s!.modifiable ? "secondaire" : "principal"} onclick={() => ouvrir("version", "#version-nom")}><CalendarPlus size={17} /> Nouvelle</button>
+    </span>
+  </div>
+
+  {#if ouvert === "version"}
+    <form class="formulaire incident-form" onsubmit={(e) => {
+      e.preventDefault();
+      if (pretVersion) agir({ type: "creer_version", libelle: nom, date_debut: des, depart: depart || null, motif: motif.trim() || null });
+    }}>
+      <header class="entete">
+        <span class="pastille-icone"><CalendarPlus size={24} /></span>
+        <div>
+          <h1>Nouvelle semaine type</h1>
+          <p>Un brouillon, que les enseignants ne voient pas.</p>
+        </div>
+        <button type="button" class="lien incident-fermer" aria-label="Fermer" onclick={() => (ouvert = "")}><X size={20} /></button>
+      </header>
+      <div class="corps incident-corps">
+        <div class="construire-champs">
+          <span>
+            <label class="etiquette" for="version-nom">Nom</label>
+            <span class="saisie"><BookOpen size={18} /><input id="version-nom" bind:value={nom} autocomplete="off" /></span>
+          </span>
+          <span>
+            <label class="etiquette" for="version-des">Valable dès le</label>
+            <span class="saisie"><CalendarDays size={18} /><input id="version-des" type="date" bind:value={des} /></span>
+          </span>
+        </div>
+        {#if s!.depart}
+          <label class="etiquette" for="version-depart">Partir de</label>
+          <span class="saisie"><Layers size={18} />
+            <select id="version-depart" bind:value={depart}>
+              <option value={s!.depart.version}>{s!.depart.libelle}</option>
+              <option value="">Une semaine vide</option>
+            </select>
+          </span>
+          {#if depart}
+            <label class="etiquette" for="version-motif">Pourquoi ce changement ?</label>
+            <span class="saisie"><PenLine size={18} /><input id="version-motif" bind:value={motif} autocomplete="off" placeholder="Par exemple : départ d'un enseignant" /></span>
+          {/if}
+        {/if}
+        <button class="principal" disabled={!pretVersion || envoi}>{envoi ? "…" : "Créer le brouillon"}</button>
+      </div>
+    </form>
+  {:else if ouvert === "generer"}
+    <div class="panneau-suivi construire-panneau">
+      <p class="construire-confirmer"><Wand size={18} /> {s!.avant_generer}</p>
+      <div class="suivi-actions construire-fin">
+        <button class="secondaire" onclick={() => (ouvert = "")}>Annuler</button>
+        <button class="principal" disabled={envoi} onclick={() => agir({ type: "generer", version, numero: s!.numero })}>{envoi ? "Un instant…" : "Générer la semaine"}</button>
+      </div>
+    </div>
+  {:else if ouvert === "supprimer"}
+    <div class="panneau-suivi construire-panneau">
+      <p class="construire-confirmer"><Trash size={18} /> Supprimer ce brouillon et toutes ses séances ?</p>
+      <div class="suivi-actions construire-fin">
+        <button class="secondaire" onclick={() => (ouvert = "")}>Garder</button>
+        <button class="principal" disabled={envoi} onclick={() => agir({ type: "supprimer_version", version, numero: s!.numero })}>Supprimer le brouillon</button>
+      </div>
+    </div>
+  {/if}
+
+  {#if s!.version}
+    {#if s!.classes.length}
+      <div class="construire-barre">
+        <label class="saisie construire-classe">
+          <School size={18} />
+          <select id="classe-edt" bind:value={classe} onchange={relire} aria-label="Classe">
+            {#each s!.classes as c (c.classe)}<option value={c.classe}>{c.libelle}</option>{/each}
+          </select>
+        </label>
+        {#if s!.conflits.length}
+          <details class="construire-conflits">
+            <summary class="pastille alerte"><TriangleAlert size={14} /> {s!.etat_conflits}</summary>
+            <ul>{#each s!.conflits as c, i (i)}<li>{c}</li>{/each}</ul>
+          </details>
+        {/if}
+        {#if s!.modifiable && !s!.vide && !choisie}
+          <span class="panneau-suivi construire-reglages">
+            <label class="construire-salle"><Timer size={15} />
+              <select aria-label="Durée" bind:value={longueur}>
+                <option value={1}>1 cours</option>
+                <option value={2}>2 cours à la suite</option>
+                <option value={3}>3 cours à la suite</option>
+              </select>
+            </label>
+            {#if s!.salles.length}
+              <label class="construire-salle"><DoorOpen size={15} />
+                <select aria-label="Salle" bind:value={salle}>
+                  <option value="">Salle de la classe</option>
+                  {#each s!.salles as x (x.salle)}<option value={x.salle}>{x.libelle}</option>{/each}
+                </select>
+              </label>
+            {/if}
+          </span>
+        {/if}
+      </div>
+    {/if}
+    {#if s!.figee}<p class="info-suivi"><Info size={18} /> {s!.figee}</p>{/if}
+
+    {#if s!.modifiable && !s!.vide}
+      {#if choisie}
+        <div class="panneau-suivi construire-palette" data-seance={choisie.matiere}>
+          <div class="construire-tenue">
+            <span class="ev-texte"><span class="ev-titre">{choisie.matiere} · {choisie.enseignant}</span><span class="doux">{choisie.quand}</span></span>
+            <button class="lien" aria-label="Fermer" onclick={() => (choisie = null)}><X size={19} /></button>
+          </div>
+          {#each choisie.conflits as c, i (i)}<p class="construire-conflit"><TriangleAlert size={15} /> {c}</p>{/each}
+          <div class="ecrire-publics">
+            <button class={["ecrire-public", deplace && "actif"]} aria-pressed={deplace} onclick={() => (deplace = !deplace)}><Move size={15} /> Déplacer</button>
+            <button class="ecrire-public" disabled={envoi} onclick={() => agir({ type: "fixer", seance: choisie!.seance, fixee: !choisie!.fixee })}>
+              {#if choisie.fixee}<PinOff size={15} /> Libérer{:else}<Pin size={15} /> Fixer{/if}
+            </button>
+            <button class="ecrire-public" disabled={envoi} onclick={() => agir({ type: "retirer_seance", seance: choisie!.seance })}><Trash size={15} /> Retirer</button>
+            {#if s!.salles.length}
+              <label class="construire-salle"><DoorOpen size={15} />
+                <select aria-label="Salle" value={choisie.salle_choisie ?? ""} onchange={(e) => agir({ type: "changer_salle", seance: choisie!.seance, salle: e.currentTarget.value || null })}>
+                  <option value="">Salle de la classe</option>
+                  {#each s!.salles as x (x.salle)}<option value={x.salle}>{x.libelle}</option>{/each}
+                </select>
+              </label>
+            {/if}
+          </div>
+          {#if deplace}<p class="construire-aide-palette"><Move size={15} /> Toucher la case où la mettre.</p>{/if}
+        </div>
+      {:else}
+        <div class="panneau-suivi construire-palette">
+          <div class="construire-matieres" role="group" aria-label="Matière à placer">
+            {#each s!.matieres as m (m.attribution)}
+              <button class={["construire-matiere", matiere === m.attribution && "actif"]} aria-pressed={matiere === m.attribution} onclick={() => (matiere = m.attribution)}>
+                <span class="construire-reste"><strong>{m.matiere}</strong><span class={["pastille", m.ton]}>{m.reste}</span></span>
+                <span class="doux">{m.enseignant} · {m.avancement}</span>
+              </button>
+            {/each}
+          </div>
+          <p class="construire-aide-palette"><Plus size={15} /> Choisir une matière, puis toucher une case libre.</p>
+        </div>
+      {/if}
+    {/if}
+
+    {#if s!.rangees.length}
+      <section class="feuille edt">
+        <div class="edt-grille" style:--jours={v!.jours.length}>
+          <div class="edt-coin"><Clock size={16} /></div>
+          {#each v!.jours as j (j.jour)}<div class="edt-jour"><strong>{j.nom}</strong></div>{/each}
+          {#each s!.rangees as r (r.heures)}
+            <div class="edt-heures">{r.heures}</div>
+            {#if r.pause}
+              <div class="construire-pause"><Coffee size={15} /> {r.pause}</div>
+            {:else}
+              {#each r.cases as c, i (i)}
+                <div class={["edt-case", !c.creneau && !c.seances.length && "ferme"]}>
+                  {#each c.seances as x (x.seance)}
+                    <button
+                      class={["edt-seance construire-seance", x.conflits.length ? "alerte" : "", choisie?.seance === x.seance && "tenue"]}
+                      disabled={!s!.modifiable}
+                      onclick={() => choisir(x)}
+                    >
+                      <strong class="edt-matiere">{x.matiere}</strong>
+                      {#if x.suite}
+                        <span class="edt-detail">suite</span>
+                      {:else}
+                        <span class="edt-detail">{x.enseignant}</span>
+                        {#if x.salle}<span class="edt-salle"><MapPin size={13} /> {x.salle}</span>{/if}
+                      {/if}
+                      {#if x.fixee}<span class="construire-fixee" title="Fixée"><Pin size={13} /></span>{/if}
+                    </button>
+                  {/each}
+                  {#if accepte(c)}
+                    <button class="construire-libre" disabled={envoi} aria-label={`Placer ${c.quand}`} onclick={() => toucher(c)}>{#if deplace}<Move size={17} />{:else}<Plus size={17} />{/if}</button>
+                  {/if}
+                </div>
+              {/each}
+            {/if}
+          {/each}
+        </div>
+      </section>
+    {/if}
+    {#if s!.remarques.length}
+      <ul class="construire-remarques" aria-label="Remarques">{#each s!.remarques as r, i (i)}<li><Info size={15} /> {r}</li>{/each}</ul>
+    {/if}
+  {/if}
+  {#if s!.vide}
+    <section class="feuille"><div class="vide-liste"><CalendarDays size={34} /><p>{s!.vide}</p></div></section>
+  {/if}
+{/snippet}

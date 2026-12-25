@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jour, grille_id FROM creneau WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jour",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "jour"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "grille_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "creneau",
+            "name": "grille_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "668614dc878a310085b5a75db0d8632fc1e67d9864cf601b8db7dd54f16e7c08"
+}

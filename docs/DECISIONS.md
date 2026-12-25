@@ -1801,3 +1801,26 @@ absent « à décider »), point 8 (message aux familles pour une annulation ou 
    aussi l'appel de la classe. » ; annulation et déplacement : « Les familles sont prévenues
    selon les règles de l'école. » **[HYPOTHÈSE de texte]**).
 6. Un enseignant n'a pas accès à cet écran (`seance.modifier`).
+
+## D-079 · 2026-12-25 · PROPOSÉE — « Construire l'emploi du temps » dans le bureau, étape 1 (B21)
+Écran `edt.construire` (`vues/construire.rs`). Règles préalables (fiche écrite avant le code) :
+D98 à D104, D106, D175 ; D-049 points 1 à 4 ; D-051. **Étape 1** : les horaires et la semaine
+type en brouillon. **Étape 2 (à faire)** : consultation des enseignants, avis, publication ;
+l'écran n'a pas encore ces boutons.
+1. **Horaires.** Ceux de l'école, et au besoin ceux d'un cycle (qui prennent le pas).
+   **[AMÉLIORATION]** *journée type* : premier cours, durée, nombre de cours, récréation, jours ;
+   tous les créneaux d'un coup. Ensuite, toucher un jour l'ajoute ou le retire pour cette heure.
+   Reprise de l'an dernier. Jamais un jour de repos ; une heure occupée par un cours ne se
+   retire pas (refus en clair) ; retirer une heure sur toute la semaine : tous les jours ou aucun.
+2. **Horaires d'un cycle alors que des cours sont déjà placés** : ces séances restent aux
+   anciens horaires ; l'écran le dit et conseille de créer une semaine type vide
+   **[HYPOTHÈSE : avertir, ne pas refuser]**.
+3. **Semaine type.** Brouillon vide ou repris de la version publiée (motif exigé) ; nom et date
+   (lundi prochain) proposés. Une version publiée se regarde, sans aucun bouton d'action.
+4. **Placer** : choisir une matière (heures restantes du programme), puis toucher une case
+   libre ; un, deux ou trois cours à la suite, jamais sur une pause. Toucher une séance :
+   déplacer (même durée), fixer ou libérer, changer de salle, retirer.
+5. **Conflits** : placés quand même, dits aussitôt et en rouge ; ils empêcheront de publier.
+6. **Générer** : confirmation qui dit combien de séances fixées restent ; ce qui ne se place pas
+   est listé (huit au plus, puis « et N autres »).
+7. **[ADAPTATION]** Pas de cartes de filtre ni de pages : c'est une grille, classe par classe.

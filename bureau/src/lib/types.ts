@@ -904,3 +904,72 @@ export interface Remplacant { enseignant: string; nom: string; raison: string }
 export interface MomentLibre { date: string; creneau_debut: string; creneau_fin: string | null; libelle: string }
 export interface SalleLibre { salle: string; libelle: string }
 export interface OptionsSeance { titre: string; remplacants: Remplacant[]; moments: MomentLibre[]; salles: SalleLibre[] }
+
+// « Construire l'emploi du temps », étape 1 (B21, D-079).
+export type EtapeConstruire = "horaires" | "semaine";
+export interface EtapeVue { etape: EtapeConstruire; titre: string; detail: string; faite: boolean; active: boolean }
+export interface JourSemaine { jour: number; nom: string; court: string }
+export interface LigneHoraire { debut: string; fin: string; heures: string; libelle: string; pause: boolean; jours: (string | null)[] }
+export interface VueHoraires {
+  grilles: { grille: string; libelle: string }[];
+  grille: string | null;
+  lignes: LigneHoraire[];
+  a_creer: { cycle: string; libelle: string }[];
+  peut_reprendre: boolean;
+  vide: string | null;
+}
+export interface ChoixVersion { version: string; libelle: string }
+export interface SeancePlacee {
+  seance: string;
+  matiere: string;
+  enseignant: string;
+  salle: string | null;
+  salle_choisie: string | null;
+  quand: string;
+  fixee: boolean;
+  suite: boolean;
+  conflits: string[];
+}
+export interface CaseSemaine {
+  creneau: string | null;
+  quand: string;
+  libre: boolean;
+  durees: { creneau_fin: string; libelle: string }[];
+  seances: SeancePlacee[];
+}
+export interface MatiereAPlacer { attribution: string; matiere: string; enseignant: string; avancement: string; reste: string; ton: string }
+export interface VueSemaine {
+  versions: ChoixVersion[];
+  version: string | null;
+  numero: number;
+  statut: string;
+  ton: string;
+  modifiable: boolean;
+  figee: string | null;
+  avant_generer: string;
+  classes: { classe: string; libelle: string }[];
+  classe: string | null;
+  rangees: { heures: string; pause: string | null; cases: CaseSemaine[] }[];
+  matieres: MatiereAPlacer[];
+  salles: { salle: string; libelle: string }[];
+  conflits: string[];
+  etat_conflits: string;
+  complete: boolean;
+  remarques: string[];
+  depart: ChoixVersion | null;
+  nom_propose: string;
+  date_proposee: string;
+  vide: string | null;
+}
+export interface EcranConstruire {
+  titre: string;
+  resume: string;
+  etapes: EtapeVue[];
+  etape: EtapeConstruire;
+  jours: JourSemaine[];
+  horaires: VueHoraires;
+  semaine: VueSemaine;
+  fait: string | null;
+  a_regler: string[];
+  bloque: string | null;
+}

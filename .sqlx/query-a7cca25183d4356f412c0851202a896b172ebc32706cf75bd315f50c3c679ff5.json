@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM grille_horaire g\n                               WHERE g.deleted_at IS NULL AND g.annee_scolaire_id = (\n                                   SELECT y.id FROM annee_scolaire y WHERE y.ecole_id = $1\n                                      AND y.deleted_at IS NULL\n                                      AND y.date_fin < (SELECT date_debut FROM annee_scolaire WHERE id = $2)\n                                    ORDER BY y.date_fin DESC LIMIT 1)) AS \"oui!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oui!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a7cca25183d4356f412c0851202a896b172ebc32706cf75bd315f50c3c679ff5"
+}

@@ -681,8 +681,12 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   retirer) ; l'écran ; l'école d'essai a un enseignant absent lundi prochain ; essai
   (remplaçant proposé et choisi) ; deux contre-épreuves.
 
+## Fait (phase 10, B21 : « Construire l'emploi du temps », étape 1) — compilé et testé le 2026-12-25
+- D-078 validée. D-079 proposée : `vues/construire.rs` ; l'écran (horaires, semaine type) ;
+  essai (heure ajoutée, brouillon, conflit, déplacement, génération) ; deux contre-épreuves.
+
 ## Prochaine tâche
-D-078 validée. Prochain écran : « Construire l'emploi du temps » (`edt.construire`, ECRANS.md).
+D-079 à valider ; puis l'étape 2 : consultation des enseignants, avis, publication.
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

@@ -1963,3 +1963,13 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   classe, quinze jours, `pas_de_cours`, absences et indisponibilités), salles libres.
 - `changer(ctx, vue, demande, le)` — `modifier_seance` puis relit l'écran (« Changées »).
 - `retirer(ctx, vue, modification, le)` — `retirer_modification` puis relit l'écran.
+
+## Phase 10, B21 — construire l'emploi du temps, étape 1 (`coeur::vues::construire`, D-079)
+- `ecran_construire(ctx, demande, le)` — `emploi_du_temps.gerer`. Étapes, horaires (lignes par
+  heure, jours), semaine type (version, classes avec heures placées, matières avec reste,
+  rangées et cases, durées possibles, conflits, remarques).
+- `agir(ctx, vue, action, le)` — une action (`ActionConstruire`), par les services de M9a et
+  M9c, puis relit l'écran avec `fait` et `a_regler`.
+- `creneaux_de_la_journee(journee)` — règle pure ; `JOURNEE_INCOHERENTE` (durées, minuit).
+- Déplacer garde le nombre de créneaux ; `PAS_ASSEZ_DE_PLACE` s'il n'y en a pas assez à la suite.
+- `emploi_du_temps::retirer_creneaux(creneaux)` — plusieurs créneaux, tous ou aucun.
