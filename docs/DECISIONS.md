@@ -1553,7 +1553,7 @@ close), D-032 point 5 (au bureau seulement), D-062 (montants écrits « 50 000 G
 5. Les messages d'arrêté écrivent les montants comme partout (« 5 000 GNF ») ; l'ancien message
    du domaine (« 5000 GNF ») reste celui de l'API.
 
-## D-068 · 2026-12-25 · PROPOSÉE — « Arrêtés à valider » dans le bureau (B10)
+## D-068 · 2026-12-25 · VALIDÉE (porteur du projet) — « Arrêtés à valider » dans le bureau (B10)
 Écran `argent.arretes` (`vues/arretes.rs`, `caisse.valider`). Règles préalables retrouvées
 (`/regles-prealables`) : D69 et D150 (arrêté par personne et par jour, écart commenté, validé
 par un responsable puis figé), `ARRETE_A_REFAIRE` (la caisse a changé depuis l'arrêté), D-067.
