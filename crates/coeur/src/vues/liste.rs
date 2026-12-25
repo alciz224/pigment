@@ -108,7 +108,7 @@ pub struct ListeEleves {
     pub filtre: bool,
 }
 
-fn age(n: Date, le: Date) -> i32 {
+pub(crate) fn age(n: Date, le: Date) -> i32 {
     let mut a = le.year() - n.year();
     if (le.month() as u8, le.day()) < (n.month() as u8, n.day()) {
         a -= 1;

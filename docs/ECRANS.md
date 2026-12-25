@@ -408,6 +408,11 @@ naissance), le niveau (niveau et son effectif, série, date d'entrée, redoublan
 classe** : elle vient à la répartition, D96), le tuteur (lien, nom, prénom, téléphone) ; un
 bouton « Inscrire » ; le compte rendu avec « Répartir dans les classes ».
 
+### 5.6 Répartir dans les classes (`eleves.classes`, B8, D-066)
+À gauche les niveaux (« 4 à placer ») ; à droite les classes du niveau, « Comment répartir »
+(critères numérotés par priorité, effectif maximum), puis « La proposition » (une liste de
+classe par élève) et « Confirmer la répartition ».
+
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les
 maquettes dessinées (couleurs, polices, icônes) se feront avec l'application elle-même.

@@ -1,0 +1,98 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, e.nom, e.prenom, e.sexe, e.date_naissance, i.redoublant,\n                  EXISTS (SELECT 1 FROM tutelle t WHERE t.inscription_id = i.id\n                             AND t.contact_principal AND t.deleted_at IS NULL) AS \"contact!\"\n             FROM inscription i JOIN eleve e ON e.id = i.eleve_id\n            WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.niveau_id = $3\n              AND i.serie_id IS NOT DISTINCT FROM $4 AND i.statut = 'inscrit'\n              AND i.classe_id IS NULL AND i.deleted_at IS NULL\n            ORDER BY e.nom_recherche, e.prenom, i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "date_naissance",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "date_naissance"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "redoublant",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "redoublant"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "contact!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "812952c2f6fbe551d8b317adbc370fb419dc7c07e5f850e648791d1f3f701b82"
+}

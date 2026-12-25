@@ -616,8 +616,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - Corrigé (E-103) : l'inscription ne place plus en classe (D96 : la classe vient à la
   répartition). Skill `/regles-prealables` créé (règles déjà décidées + mémo des oublis).
 
+## Fait (phase 10, B8 : « Répartir dans les classes ») — compilé et testé le 2026-12-25
+- D-065 validée.
+- D-066 proposée : `vues/repartir.rs` (tableau, aperçu, confirmation) ; l'écran ; essai
+  (depuis « Inscrire un élève » jusqu'à « 1 élève placé. ») et deux contre-épreuves.
+
 ## Prochaine tâche
-D-065 à valider ; puis le prochain écran (ECRANS.md).
+D-066 à valider ; puis le prochain écran (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

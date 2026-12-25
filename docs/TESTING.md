@@ -691,3 +691,16 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   test « rien à moitié » échouait (version avec placement) ; l'écran qui cherche les semblables
   avec les champs inversés → le parcours échoue. Depuis E-103, plus aucune étape refusable ne
   suit l'inscription : l'atomicité tient à la transaction unique.
+
+### Phase 10, B8 (2026-12-25, D-066) — « Répartir dans les classes »
+- `repartir.rs` (3 tests) : tableau (« Tous les inscrits ont une classe. », « 2 élèves
+  attendent une classe. », « 2 à placer », sans contact principal, « 3 élèves · 3 F, 0 G »,
+  critères et contraires, refus du professeur) ; aperçu (rien d'écrit, « Garçon · 11 ans »,
+  classes avant/après, élève mis à part sans contact, ajustement redécrit, résumé) ;
+  confirmation (« 2 élèves placés. », par classe, refus nommé, effectif maximum « Plus de
+  place », refus du professeur).
+- Parcours : depuis le compte rendu d'inscription, « Répartir dans les classes » ; CM2 choisi
+  d'office (« 1 à placer ») ; critères numérotés ; proposition ; SOW Mamadou changé de classe à
+  la main (« +1 » sur CM2 A) ; « 1 élève placé. » ; puis « tous placés ». Pas d'identifiant.
+- Contre-épreuves (restaurées, `cmp`) : l'aperçu qui ignore les ajustements → le test échoue ;
+  l'écran qui n'envoie pas la classe changée → le parcours échoue.

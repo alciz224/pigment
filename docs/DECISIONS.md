@@ -1480,7 +1480,7 @@ cartes de filtre et les composants d'une liste. L'écran `eleves.trouver` devien
    candidats sur une connexion ; 251 ms pour 3 000 élèves (grosse école simulée).
 **[AMÉLIORATION]** l'écran de référence n'a pas de liste à cartes de filtre.
 
-## D-065 · 2026-12-24 · PROPOSÉE — « Inscrire un élève » dans le bureau (B7)
+## D-065 · 2026-12-24 · VALIDÉE (porteur du projet) — « Inscrire un élève » dans le bureau (B7)
 Écran `eleves.inscrire` : l'élève, son niveau, son tuteur, en une fois (`scolarite/guichet.rs`).
 **L'inscription et la répartition restent deux étapes (D96, D97, D-018)** : on inscrit à un
 niveau (et une série), la classe se choisit ensuite à la répartition (`repartition.gerer`).
@@ -1506,3 +1506,27 @@ Les règles restent celles de l'inscription (D20, D25, D63, D85, D86, D96, D146)
 reçoit plus tard ; le tuteur suffit pour joindre la famille.
 Correction du 2026-12-24 (E-103) : la première version plaçait en classe à l'inscription,
 contre D96 ; signalé par le porteur du projet.
+
+## D-066 · 2026-12-25 · PROPOSÉE — « Répartir dans les classes » dans le bureau (B8)
+Écran `eleves.classes` (`vues/repartir.rs`), `repartition.gerer`. Règles préalables retrouvées
+(`/regles-prealables`) : D96 et D97 (deux étapes ; individuelle ou massive ; proposition
+ajustée puis confirmée ; salle trop petite signalée, jamais refusée ; refaisable tant qu'il n'y
+a ni note ni absence), D87/D88 (homonymes à la répartition), D146 (sans contact principal, pas
+proposé), D-019 (critères par priorité, alphabétique en dernier, effectif maximum, rien d'écrit
+avant de confirmer), D-018.
+1. **Le tableau** `/bureau/repartir/tableau` : « 4 élèves attendent une classe. » ; niveau par
+   niveau (et série) « 4 à placer » ou « tous placés », les élèves sans contact principal à
+   compléter d'abord, les classes (« 32 élèves · 16 F, 16 G », « Salle de 40 places »).
+2. **Comment répartir** : les dix critères de D-019 en pastilles, cochées par ordre
+   d'importance (numérotées) ; cocher un critère décoche son contraire ; « Filles et garçons
+   équilibrés » coché d'office (repris de la référence) ; effectif maximum facultatif.
+3. **L'aperçu** `/bureau/repartir/apercu` : le moteur propose ; chaque élève a sa classe dans
+   une liste (« Sans classe pour l'instant » possible) ; un changement à la main est redécrit
+   par le moteur (« Après : 5 élèves · 4 F, 1 G », « Aujourd'hui : 3 élèves », « +2 », salle
+   dépassée). Rien n'est écrit.
+4. **Confirmer** `/bureau/repartir/confirmer` : succès partiel ; « 4 élèves placés. »,
+   « CM2 A : 2 élèves de plus », chaque refus avec le nom de l'élève, avertissements.
+**[ADAPTATION]** les choix « ensemble » et « jamais ensemble » (D-019, déjà au moteur) ne sont
+pas encore à l'écran ; un choix imposé se fait en changeant la classe de l'élève dans la liste.
+Le changement de classe après des notes (D21) et le retrait d'une classe restent à venir (fiche
+de l'élève).

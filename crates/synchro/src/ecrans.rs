@@ -145,9 +145,12 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "eleves.classes",
                 "Répartir dans les classes",
-                "Placer les inscrits (une proposition est faite), changer un élève de classe.",
+                "Niveau par niveau : les élèves qui attendent une classe, une proposition selon les critères choisis, ajustée puis confirmée.",
                 &["repartition.gerer"],
                 &[
+                    "/bureau/repartir/tableau",
+                    "/bureau/repartir/apercu",
+                    "/bureau/repartir/confirmer",
                     "/bureau/scolarite/proposer_repartition",
                     "/bureau/scolarite/placer",
                     "/bureau/scolarite/placer_plusieurs",

@@ -5,6 +5,7 @@
 
 pub mod caisse;
 pub mod liste;
+pub mod repartir;
 
 use domaine::annee::Centiemes;
 use domaine::enums::StatutNote;

@@ -297,10 +297,38 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape(`inscrit : ${details.trim()}`);
   await capture("18-inscrit");
-  await page.getByRole("button", { name: "Inscrire un autre élève" }).click();
-  await page.locator("#nom").waitFor();
 
-  // 10. Se déconnecter ramène à la connexion.
+  // 10. « Répartir dans les classes » (D-066) : SOW Mamadou attend sa classe ; le moteur propose,
+  //     on ajuste à la main, puis on confirme.
+  await page.locator(".actions-inscrit").getByRole("button", { name: "Répartir dans les classes" }).click();
+  const cm2 = page.locator(".niveau-rep", { hasText: "CM2" });
+  await cm2.locator(".pastille", { hasText: "1 à placer" }).waitFor();
+  assert.equal(await cm2.getAttribute("aria-pressed"), "true", "le niveau qui attend est choisi");
+  assert.equal(await page.locator(".critere.coche").count(), 1, "filles et garçons coché d'office");
+  await page.locator(".critere", { hasText: "Redoublants répartis" }).click();
+  assert.equal(await page.locator(".critere.coche .priorite", { hasText: "2" }).count(), 1, "ordre de priorité");
+  await page.getByRole("button", { name: "Proposer une répartition" }).click();
+  const choix = page.getByLabel("Classe de SOW Mamadou");
+  await choix.waitFor();
+  await page.getByText("1 élève placé dans 1 classe : ajuster si besoin, puis confirmer.").waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("19-repartir");
+  await page.locator("section[aria-label=Proposition]").scrollIntoViewIfNeeded();
+  await capture("19-proposition");
+  const cm2a = await choix.locator("option", { hasText: /^CM2 A$/ }).getAttribute("value");
+  await choix.selectOption(cm2a ?? "");
+  await page.locator(".classe-rep", { hasText: "CM2 A" }).locator(".classe-rep-ajout", { hasText: "+1" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.getByRole("button", { name: "Confirmer la répartition" }).click();
+  await page.getByRole("heading", { name: "1 élève placé." }).waitFor();
+  const placement = (await page.locator(".details-inscrit").innerText()).replace(/\s+/g, " ");
+  assert.match(placement, /CM2 A : 1 élève de plus/, placement);
+  etape(`répartition : ${placement.trim()}`);
+  await capture("20-reparti");
+  await page.getByRole("button", { name: "Continuer la répartition" }).click();
+  await cm2.locator(".pastille", { hasText: "tous placés" }).waitFor();
+
+  // 11. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

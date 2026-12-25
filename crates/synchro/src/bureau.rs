@@ -172,6 +172,14 @@ bureau! {
     "/bureau/inscription/inscrire" => inscrire_au_guichet {
         demande: coeur::scolarite::guichet::DemandeGuichet,
     } |p, c, d| coeur::scolarite::guichet::inscrire_au_guichet(&p, &c, &d.demande);
+    "/bureau/repartir/tableau" => tableau_repartition {}
+        |p, c, _d| coeur::vues::repartir::tableau(&p, &c);
+    "/bureau/repartir/apercu" => apercu_repartition {
+        demande: coeur::vues::repartir::DemandeApercu, le: Option<Date>,
+    } |p, c, d| coeur::vues::repartir::apercu(&p, &c, &d.demande, aujourd_hui(d.le));
+    "/bureau/repartir/confirmer" => confirmer_repartition {
+        affectations: Vec<(InscriptionId, ClasseId)>,
+    } |p, c, d| coeur::vues::repartir::confirmer(&p, &c, &d.affectations);
     "/bureau/liste_eleves" => liste_eleves {
         texte: Option<String>, groupe: Option<coeur::vues::liste::Groupe>,
         classe: Option<ClasseId>, page: Option<usize>, le: Option<Date>,

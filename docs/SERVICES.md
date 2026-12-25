@@ -1837,3 +1837,14 @@ L'inscription fixe le niveau ; la classe vient à la répartition (D96) : aucun 
   `rattacher_tuteur_dans` (contact principal s'il n'y en a pas ; rien si déjà rattaché).
 - Erreurs : `ELEVE_A_PRECISER`, `ANNEE_A_OUVRIR`, celles d'`inscrire`.
 - [HYPOTHÈSE] sans téléphone, deux tuteurs homonymes ne sont jamais confondus (comme l'import).
+
+## Phase 10, B8 — répartir dans les classes (`coeur::vues::repartir`, D-066)
+Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
+- `tableau(ctx)` : niveaux (et séries) ayant des inscrits, attente, élèves sans contact
+  principal, classes (effectif, filles, garçons, capacité) ; les critères de D-019 rédigés.
+- `apercu(ctx, {niveau, serie?, criteres, effectif_max?, affectations?}, le)` : sans
+  `affectations`, `proposer_repartition` ; avec, la description des choix donnés (une classe
+  hors du niveau est ignorée). Lignes (nom, « Garçon · 11 ans · redoublant », classe, raison du
+  non-placement), classes avant/après, élèves mis à part (D146). N'écrit rien.
+- `confirmer(ctx, affectations)` : `placer_plusieurs` (succès partiel), compte rendu par classe,
+  refus nommés. Erreurs : `ANNEE_A_OUVRIR`, celles de la répartition.

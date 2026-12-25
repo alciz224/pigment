@@ -387,3 +387,28 @@ export interface InscriptionFaite {
   details: string[];
   avertissements: string[];
 }
+
+// « Répartir dans les classes » (B8, D-066)
+export interface ClasseDuNiveau { classe: string; nom: string; detail: string; salle: string | null; pleine: boolean }
+export interface NiveauARepartir {
+  niveau: string;
+  serie: string | null;
+  libelle: string;
+  attente: number;
+  detail: string;
+  sans_contact: string | null;
+  classes: ClasseDuNiveau[];
+}
+export interface CritereAChoisir { code: string; libelle: string; aide: string; contraire: string | null; propose: boolean }
+export interface TableauRepartition {
+  titre: string;
+  resume: string;
+  niveaux: NiveauARepartir[];
+  criteres: CritereAChoisir[];
+  regle: string;
+  bloque: string | null;
+}
+export interface LigneProposee { inscription: string; nom_affiche: string; detail: string; classe: string | null; raison: string | null }
+export interface ClasseApercu { classe: string; nom: string; avant: string; apres: string; ajout: string; depasse: string | null }
+export interface Apercu { resume: string; lignes: LigneProposee[]; classes: ClasseApercu[]; a_part: string[]; a_placer: number }
+export interface RepartitionFaite { titre: string; details: string[]; refus: string[]; avertissements: string[] }

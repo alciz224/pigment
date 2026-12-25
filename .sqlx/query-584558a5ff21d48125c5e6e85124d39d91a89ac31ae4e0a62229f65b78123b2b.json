@@ -1,0 +1,91 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.nom, c.niveau_id, c.serie_id AS \"serie_id?\", s.capacite AS \"capacite?\",\n                  count(i.id) FILTER (WHERE e.sexe = 'F') AS \"filles!\",\n                  count(i.id) FILTER (WHERE e.sexe = 'M') AS \"garcons!\"\n             FROM classe c\n             LEFT JOIN salle s ON s.id = c.salle_id\n             LEFT JOIN inscription i ON i.classe_id = c.id AND i.statut = 'inscrit'\n                                    AND i.deleted_at IS NULL\n             LEFT JOIN eleve e ON e.id = i.eleve_id\n            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL\n            GROUP BY c.id, c.nom, c.niveau_id, c.serie_id, s.capacite\n            ORDER BY lower(c.nom), c.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "niveau_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "niveau_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "serie_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "serie_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "capacite?",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "capacite"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "filles!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "garcons!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "584558a5ff21d48125c5e6e85124d39d91a89ac31ae4e0a62229f65b78123b2b"
+}
