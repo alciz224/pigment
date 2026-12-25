@@ -1780,7 +1780,7 @@ moins les jours sans cours, avec les changements et les séances déplacées ici
    grille d'une semaine ; une ligne par horaire où il y a cours (les pauses ne sont pas
    montrées).
 
-## D-078 · 2026-12-25 · PROPOSÉE — « Changements du jour » dans le bureau (B20)
+## D-078 · 2026-12-25 · VALIDÉE (porteur du projet) — « Changements du jour » dans le bureau (B20)
 Écran `edt.changements` (`vues/changements.rs`). Règles préalables (fiche écrite avant le code) :
 D105 et D-050 point 1 (annuler, remplacer avec activité facultative, déplacer sur les créneaux de
 la grille, changer de salle ; un changement par séance et par date ; motif ; retirer rend la

@@ -682,7 +682,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   (remplaçant proposé et choisi) ; deux contre-épreuves.
 
 ## Prochaine tâche
-D-078 à valider ; puis le prochain écran (ECRANS.md).
+D-078 validée. Prochain écran : « Construire l'emploi du temps » (`edt.construire`, ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions
