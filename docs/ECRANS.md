@@ -413,6 +413,10 @@ bouton « Inscrire » ; le compte rendu avec « Répartir dans les classes ».
 (critères numérotés par priorité, effectif maximum), puis « La proposition » (une liste de
 classe par élève) et « Confirmer la répartition ».
 
+### 5.7 Ma caisse (`argent.caisse`, B9, D-067)
+Quatre cartes (espèces attendues, autres modes, reçus, arrêté) ; à gauche les reçus du jour
+(voir, annuler avec un motif) ; à droite l'arrêté du soir (espèces comptées, commentaire).
+
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les
 maquettes dessinées (couleurs, polices, icônes) se feront avec l'application elle-même.

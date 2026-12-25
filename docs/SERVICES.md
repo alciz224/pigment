@@ -1848,3 +1848,11 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   non-placement), classes avant/après, élèves mis à part (D146). N'écrit rien.
 - `confirmer(ctx, affectations)` : `placer_plusieurs` (succès partiel), compte rendu par classe,
   refus nommés. Erreurs : `ANNEE_A_OUVRIR`, celles de la répartition.
+
+## Phase 10, B9 — ma caisse (`coeur::vues::ma_caisse`, D-067)
+- `ma_caisse(ctx, jour)` — `paiement.encaisser` ou `caisse.arreter` : ses reçus du jour et
+  ceux d'un jour précédent pas encore arrêtés ; cartes ; avec `caisse.arreter`, les totaux de
+  `caisse_du_jour` (rendus compris) et l'état de l'arrêté (à faire, remis, à refaire, validé).
+- `arreter(ctx, jour, especes_comptees, commentaire?)` — `arreter_caisse` sur l'année de
+  travail, puis relecture. Erreurs : celles d'`arreter_caisse`, `ANNEE_A_OUVRIR`.
+- `annuler(ctx, jour, paiement, version, motif)` — `annuler_paiement`, puis relecture.

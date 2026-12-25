@@ -165,6 +165,19 @@ bureau! {
     );
     "/bureau/caisse/recu" => caisse_recu { paiement: PaiementId, imprimer: Option<bool> }
         |p, c, d| coeur::vues::caisse::recu(&p, &c, d.paiement, d.imprimer.unwrap_or(false));
+    // B9 (D-067) : « Ma caisse ».
+    "/bureau/ma_caisse" => ma_caisse { jour: Option<Date> }
+        |p, c, d| coeur::vues::ma_caisse::ma_caisse(&p, &c, aujourd_hui(d.jour));
+    "/bureau/ma_caisse/arreter" => ma_caisse_arreter {
+        jour: Option<Date>, especes_comptees: i64, commentaire: Option<String>,
+    } |p, c, d| coeur::vues::ma_caisse::arreter(
+        &p, &c, aujourd_hui(d.jour), d.especes_comptees, d.commentaire.as_deref(),
+    );
+    "/bureau/ma_caisse/annuler" => ma_caisse_annuler {
+        jour: Option<Date>, paiement: PaiementId, version: i64, motif: String,
+    } |p, c, d| coeur::vues::ma_caisse::annuler(
+        &p, &c, aujourd_hui(d.jour), d.paiement, d.version, &d.motif,
+    );
     "/bureau/inscription/formulaire" => formulaire_inscription { le: Option<Date> }
         |p, c, d| coeur::scolarite::guichet::formulaire(&p, &c, aujourd_hui(d.le));
     "/bureau/inscription/semblables" => eleves_semblables { nom: String, prenom: String }

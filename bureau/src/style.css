@@ -585,3 +585,33 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .raison { font-size: 0.82rem; color: var(--attention); }
 .repartir .formulaire { max-width: none; }
 .critere .priorite { flex: none; padding: 0; line-height: 1; min-width: 1.3rem; }
+
+/* --- Ma caisse (B9, D-067) --- */
+.cartes-caisse { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+.carte-caisse {
+  display: flex; flex-direction: column; gap: 0.25rem; padding: 1rem 1.1rem; border-radius: 16px;
+  background: var(--surface); box-shadow: var(--ombre); border-top: 4px solid var(--educatif);
+}
+.carte-caisse.attention { border-top-color: var(--attention); }
+.carte-caisse.bon { border-top-color: var(--succes); }
+.carte-caisse-tete { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; font-weight: 600; color: var(--doux); }
+.carte-caisse-valeur { font-size: 1.6rem; font-weight: 750; color: var(--academique); white-space: nowrap; }
+.carte-caisse.attention .carte-caisse-valeur { color: var(--attention); }
+.carte-caisse.bon .carte-caisse-valeur { color: var(--succes); }
+.carte-caisse-detail { font-size: 0.85rem; color: var(--doux); }
+.caisse-jour { display: grid; grid-template-columns: 1.6fr 1fr; gap: 1.4rem; align-items: start; }
+.caisse-jour .formulaire { max-width: none; }
+.recu-jour { display: grid; grid-template-columns: 4.2rem 1fr auto auto; align-items: center; gap: 0.9rem; padding: 0.75rem 0.2rem; border-bottom: 1px solid var(--trait); }
+.recu-jour-quand { font-weight: 650; color: var(--educatif); font-variant-numeric: tabular-nums; }
+.recu-jour-montant { font-weight: 700; white-space: nowrap; }
+.recu-jour.annule .ev-titre, .recu-jour.annule .recu-jour-montant { text-decoration: line-through; color: var(--doux); }
+.recu-jour-annule { font-size: 0.85rem; color: var(--alerte); }
+.recu-jour-actions { display: flex; gap: 0.2rem; }
+.lien.danger { color: var(--alerte); }
+.annulation { display: flex; flex-direction: column; gap: 0.8rem; margin: 0.4rem 0 0.8rem; padding: 1rem; border-radius: 12px; background: var(--alerte-clair); }
+.annulation-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
+.principal.danger { background: linear-gradient(135deg, #9f1d1d, var(--alerte)); }
+.message-arrete { display: flex; align-items: flex-start; gap: 0.45rem; margin: 0; padding: 0.8rem 1rem; border-radius: 12px; }
+.message-arrete.bon { background: var(--succes-clair); color: var(--succes); }
+.message-arrete.attention { background: var(--attention-clair); color: var(--attention); }
+.unite { color: var(--doux); font-weight: 600; }

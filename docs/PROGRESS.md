@@ -621,8 +621,14 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - D-066 proposée : `vues/repartir.rs` (tableau, aperçu, confirmation) ; l'écran ; essai
   (depuis « Inscrire un élève » jusqu'à « 1 élève placé. ») et deux contre-épreuves.
 
+## Fait (phase 10, B9 : « Ma caisse ») — compilé et testé le 2026-12-25
+- D-066 validée.
+- D-067 proposée : `vues/ma_caisse.rs` (caisse du jour, arrêter, annuler) ; l'écran ; essai
+  (arrêté avec écart, commentaire exigé, annulation motivée, arrêté à refaire) ; deux
+  contre-épreuves.
+
 ## Prochaine tâche
-D-066 à valider ; puis le prochain écran (ECRANS.md).
+D-067 à valider ; puis le prochain écran (ECRANS.md), par exemple « Arrêtés à valider ».
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

@@ -1,0 +1,176 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.version, p.numero_recu, p.date_paiement, p.created_at, p.montant,\n                  p.payeur_nom, p.reference, p.statut, p.motif_annulation, p.arrete_caisse_id,\n                  m.libelle AS mode, m.code = 'ESPECES' AS \"especes!\",\n                  coalesce((SELECT array_agg(DISTINCT e.nom || ' ' || e.prenom)\n                              FROM paiement_ligne l JOIN frais_du f ON f.id = l.frais_du_id\n                              JOIN eleve e ON e.id = f.eleve_id\n                             WHERE l.paiement_id = p.id), '{}') AS \"eleves!\"\n             FROM paiement p JOIN mode_paiement m ON m.id = p.mode_paiement_id\n            WHERE p.ecole_id = $1 AND p.encaisse_par = $2\n              AND (p.date_paiement = $3\n                   OR (p.date_paiement < $3 AND p.statut = 'valide' AND p.arrete_caisse_id IS NULL))\n            ORDER BY p.date_paiement DESC, p.created_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "numero_recu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "numero_recu"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date_paiement",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "date_paiement"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "montant",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "montant"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "payeur_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "payeur_nom"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "reference",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "reference"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "motif_annulation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "motif_annulation"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "arrete_caisse_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "paiement",
+            "name": "arrete_caisse_id"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "mode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mode_paiement",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "especes!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "eleves!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "35e444b4c8debc1eaaef2e5e067757cc803551311c2478fdf14633c7e8d59646"
+}

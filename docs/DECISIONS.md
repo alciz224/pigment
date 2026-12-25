@@ -1507,7 +1507,7 @@ reçoit plus tard ; le tuteur suffit pour joindre la famille.
 Correction du 2026-12-24 (E-103) : la première version plaçait en classe à l'inscription,
 contre D96 ; signalé par le porteur du projet.
 
-## D-066 · 2026-12-25 · PROPOSÉE — « Répartir dans les classes » dans le bureau (B8)
+## D-066 · 2026-12-25 · VALIDÉE (porteur du projet) — « Répartir dans les classes » dans le bureau (B8)
 Écran `eleves.classes` (`vues/repartir.rs`), `repartition.gerer`. Règles préalables retrouvées
 (`/regles-prealables`) : D96 et D97 (deux étapes ; individuelle ou massive ; proposition
 ajustée puis confirmée ; salle trop petite signalée, jamais refusée ; refaisable tant qu'il n'y
@@ -1530,3 +1530,25 @@ avant de confirmer), D-018.
 pas encore à l'écran ; un choix imposé se fait en changeant la classe de l'élève dans la liste.
 Le changement de classe après des notes (D21) et le retrait d'une classe restent à venir (fiche
 de l'élève).
+
+## D-067 · 2026-12-25 · PROPOSÉE — « Ma caisse » dans le bureau (B9)
+Écran `argent.caisse` (`vues/ma_caisse.rs`). Règles préalables retrouvées (`/regles-prealables`) :
+D66 (un reçu n'est jamais modifié ni effacé ; l'annulation est motivée et reste lisible ; un
+duplicata à la réimpression), D69 et D150 (un arrêté par personne et par jour, écart enregistré
+et commenté, validé par `caisse.valider`, figé ensuite), D143 (annulation permise sur une année
+close), D-032 point 5 (au bureau seulement), D-062 (montants écrits « 50 000 GNF »).
+1. **Les cartes** : espèces attendues (« dont 10 000 GNF rendus » s'il y a lieu), autres modes
+   (lesquels), reçus (« dont 1 d'un jour précédent », « et 1 annulé »), arrêté du soir (« À
+   faire », « Remis », « Validé », « à refaire : la caisse a changé »).
+2. **Les reçus du jour** de la personne connectée, et ceux d'un jour précédent pas encore
+   arrêtés : heure (ou date), élèves, numéro, mode, payeur, montant ; voir le reçu (imprimer =
+   duplicata) ; « Annuler » avec un motif obligatoire, le reçu reste barré et lisible. Annuler
+   n'est proposé que si c'est permis (le sien pas encore arrêté, ou `paiement.annuler`).
+3. **L'arrêté du soir** (`caisse.arreter`) : « Compter les espèces : 150 000 GNF attendus » ;
+   espèces comptées et commentaire (exigé par le moteur s'il y a un écart) ; le message
+   « Manque de 5 000 GNF. » ou « La caisse tombe juste. » ; refaisable tant qu'il n'est pas
+   validé ; validé, il est figé.
+4. **[AMÉLIORATION]** un encaissement ou une annulation après l'arrêté remis est signalé tout de
+   suite (« recompter, puis le refaire »), au lieu d'attendre le refus à la validation.
+5. Les messages d'arrêté écrivent les montants comme partout (« 5 000 GNF ») ; l'ancien message
+   du domaine (« 5000 GNF ») reste celui de l'API.

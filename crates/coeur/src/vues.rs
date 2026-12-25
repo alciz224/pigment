@@ -5,6 +5,7 @@
 
 pub mod caisse;
 pub mod liste;
+pub mod ma_caisse;
 pub mod repartir;
 
 use domaine::annee::Centiemes;
@@ -252,7 +253,7 @@ pub async fn feuille_d_appel(
     })
 }
 
-fn heure(t: OffsetDateTime) -> String {
+pub(crate) fn heure(t: OffsetDateTime) -> String {
     format!("{:02}:{:02}", t.hour(), t.minute())
 }
 

@@ -412,3 +412,37 @@ export interface LigneProposee { inscription: string; nom_affiche: string; detai
 export interface ClasseApercu { classe: string; nom: string; avant: string; apres: string; ajout: string; depasse: string | null }
 export interface Apercu { resume: string; lignes: LigneProposee[]; classes: ClasseApercu[]; a_part: string[]; a_placer: number }
 export interface RepartitionFaite { titre: string; details: string[]; refus: string[]; avertissements: string[] }
+
+// « Ma caisse » (B9, D-067)
+export interface RecuDuJour {
+  paiement: string;
+  version: number;
+  numero: string;
+  quand: string;
+  payeur: string;
+  eleves: string;
+  montant: string;
+  mode: string;
+  annule: string | null;
+  peut_annuler: boolean;
+}
+export interface CarteCaisse { titre: string; valeur: string; detail: string; ton: "neutre" | "bon" | "attention" }
+export interface ArreteDuJour {
+  etat: "a_faire" | "remis" | "valide";
+  consigne: string;
+  message: string | null;
+  ton: "neutre" | "bon" | "attention";
+  especes_comptees: number | null;
+  commentaire: string | null;
+  modifiable: boolean;
+  a_refaire: boolean;
+}
+export interface MaCaisse {
+  titre: string;
+  resume: string;
+  cartes: CarteCaisse[];
+  recus: RecuDuJour[];
+  vide: string | null;
+  arrete: ArreteDuJour | null;
+  bloque: string | null;
+}

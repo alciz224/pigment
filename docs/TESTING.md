@@ -704,3 +704,15 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   la main (« +1 » sur CM2 A) ; « 1 élève placé. » ; puis « tous placés ». Pas d'identifiant.
 - Contre-épreuves (restaurées, `cmp`) : l'aperçu qui ignore les ajustements → le test échoue ;
   l'écran qui n'envoie pas la classe changée → le parcours échoue.
+
+### Phase 10, B9 (2026-12-25, D-067) — « Ma caisse »
+- `ma_caisse.rs` (2 tests) : titre du jour, caisse vide, trois reçus (dont un de la veille non
+  arrêté) en cartes et en lignes, Orange Money avec sa référence, refus du professeur ;
+  annulation (motif obligatoire, reçu barré et lisible, totaux), arrêté (commentaire exigé pour
+  un écart, « Manque de 5 000 GNF. », corrigé « La caisse tombe juste. »), arrêté à refaire après
+  un encaissement, validé puis figé (`ARRETE_VALIDE`).
+- Parcours : « Ma caisse » après la répartition ; quatre cartes ; arrêté avec écart refusé sans
+  commentaire puis remis ; annulation refusée sans motif puis faite ; « Aucun encaissement
+  valide : 1 reçu annulé. » ; l'arrêté remis est à refaire. Pas d'identifiant visible.
+- Contre-épreuves (restaurées, `cmp`) : sans la détection « caisse changée » → le test échoue ;
+  l'écran qui n'envoie pas le motif → le parcours échoue.

@@ -328,7 +328,37 @@ try {
   await page.getByRole("button", { name: "Continuer la répartition" }).click();
   await cm2.locator(".pastille", { hasText: "tous placés" }).waitFor();
 
-  // 11. Se déconnecter ramène à la connexion.
+  // 11. « Ma caisse » (D-067) : le reçu de la tenue, ce que la caisse doit contenir, un arrêté
+  //     avec un écart (commentaire exigé), puis une annulation motivée.
+  await menu.getByRole("button", { name: "Argent" }).click();
+  await menu.getByRole("button", { name: "Ma caisse" }).click();
+  await page.locator(".recu-jour").first().waitFor();
+  const attendu = (await page.locator(".carte-caisse-valeur").first().innerText()).replace(/\D/g, "");
+  assert.ok(Number(attendu) >= 50000, `espèces attendues : ${attendu}`);
+  assert.equal(await page.locator(".carte-caisse").count(), 4, "quatre cartes");
+  await page.locator("#comptees").fill(String(Number(attendu) - 5000));
+  await page.getByRole("button", { name: "Arrêter ma caisse" }).click();
+  await page.locator("form[aria-label='Arrêté de caisse'] .refus", { hasText: "commentaire" }).waitFor();
+  await page.locator("#commentaire").fill("Billet abîmé rendu au parent");
+  await page.getByRole("button", { name: "Arrêter ma caisse" }).click();
+  await page.locator(".message-arrete.attention", { hasText: /Manque de 5.000.GNF/ }).waitFor();
+  await page.locator(".carte-caisse.attention", { hasText: "Remis" }).waitFor();
+  etape(`arrêté : ${(await page.locator(".message-arrete").innerText()).trim()}`);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("21-ma-caisse");
+  await page.locator(".recu-jour").first().getByRole("button", { name: /^Annuler le reçu/ }).click();
+  await page.getByRole("button", { name: "Annuler le reçu", exact: true }).click();
+  await page.locator(".annulation .refus", { hasText: "pourquoi" }).waitFor();
+  await page.locator("#motif").fill("Erreur de montant");
+  await page.getByRole("button", { name: "Annuler le reçu", exact: true }).click();
+  await page.locator(".recu-jour.annule", { hasText: "Annulé : Erreur de montant" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.getByText("Aucun encaissement valide : 1 reçu annulé.").waitFor();
+  await page.locator("form[aria-label='Arrêté de caisse'] .entete", { hasText: "La caisse a changé depuis cet arrêté" }).waitFor();
+  etape("reçu annulé avec son motif, toujours lisible ; l'arrêté remis est à refaire");
+  await capture("22-recu-annule");
+
+  // 12. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

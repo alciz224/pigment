@@ -416,6 +416,9 @@ pub const ESPACES: &[Espace] = &[
                 "Les encaissements du jour, une annulation motivée, l'arrêté du soir.",
                 &["paiement.encaisser", "caisse.arreter", "paiement.annuler"],
                 &[
+                    "/bureau/ma_caisse",
+                    "/bureau/ma_caisse/arreter",
+                    "/bureau/ma_caisse/annuler",
                     "/bureau/finances/caisse_du_jour",
                     "/bureau/finances/paiements",
                     "/bureau/finances/annuler_paiement",
