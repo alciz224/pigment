@@ -254,6 +254,18 @@ bureau! {
     } |p, c, d| coeur::vues::ecrire_parents::envoyer(&p, &c, &d.message);
     "/bureau/ecrire_parents/annuler" => ecrire_parents_annuler { message: MessageId, version: i64 }
         |p, c, d| coeur::vues::ecrire_parents::annuler(&p, &c, d.message, d.version);
+    // B20 (D-078) : « Changements du jour ».
+    "/bureau/changements" => changements_ecran {
+        vue: Option<coeur::vues::changements::DemandeChangements>, le: Option<Date>,
+    } |p, c, d| coeur::vues::changements::ecran_changements(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/changements/options" => changements_options { seance: SeanceId, date: Date }
+        |p, c, d| coeur::vues::changements::options(&p, &c, d.seance, d.date);
+    "/bureau/changements/changer" => changements_changer {
+        vue: Option<coeur::vues::changements::DemandeChangements>, demande: coeur::vues::changements::DemandeChanger, le: Option<Date>,
+    } |p, c, d| coeur::vues::changements::changer(&p, &c, &d.vue.unwrap_or_default(), &d.demande, aujourd_hui(d.le));
+    "/bureau/changements/retirer" => changements_retirer {
+        vue: Option<coeur::vues::changements::DemandeChangements>, modification: ModificationSeanceId, le: Option<Date>,
+    } |p, c, d| coeur::vues::changements::retirer(&p, &c, &d.vue.unwrap_or_default(), d.modification, aujourd_hui(d.le));
     // B19 (D-077) : « Voir l'emploi du temps ».
     "/bureau/edt" => edt_ecran { vue: Option<coeur::vues::edt::DemandeEdt>, le: Option<Date> }
         |p, c, d| coeur::vues::edt::ecran_edt(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));

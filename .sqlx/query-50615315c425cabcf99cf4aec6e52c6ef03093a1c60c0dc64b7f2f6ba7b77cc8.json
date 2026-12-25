@@ -1,0 +1,125 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.annee_scolaire_id, s.classe_id, c.cycle_id, c.nom, s.enseignant_id,\n                  g.matiere_id, m.libelle, s.heure_debut, s.heure_fin\n             FROM seance s JOIN classe c ON c.id = s.classe_id\n             JOIN attribution a ON a.id = s.attribution_id\n             JOIN programme g ON g.id = a.programme_id\n             JOIN matiere m ON m.id = g.matiere_id\n            WHERE s.id = $1 AND s.ecole_id = $2 AND s.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "classe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "cycle_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "cycle_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "enseignant_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "enseignant_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "matiere_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "programme",
+            "name": "matiere_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "heure_debut",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "heure_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "heure_fin",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "heure_fin"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "50615315c425cabcf99cf4aec6e52c6ef03093a1c60c0dc64b7f2f6ba7b77cc8"
+}

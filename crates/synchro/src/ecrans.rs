@@ -594,6 +594,10 @@ pub const ESPACES: &[Espace] = &[
                 "Annuler, déplacer ou faire remplacer une séance ; un remplaçant est proposé.",
                 &["seance.modifier"],
                 &[
+                    "/bureau/changements",
+                    "/bureau/changements/options",
+                    "/bureau/changements/changer",
+                    "/bureau/changements/retirer",
                     "/bureau/emploi_du_temps/a_decider",
                     "/bureau/emploi_du_temps/modifier_seance",
                     "/bureau/emploi_du_temps/retirer_modification",

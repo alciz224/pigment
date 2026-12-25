@@ -660,7 +660,38 @@ try {
   assert.equal(await page.locator(".edt-seance", { hasText: "Mathématiques" }).count(), 0, "pas les maths de Sylla");
   etape("emploi du temps : semaine datée, séance annulée avec son motif, vue d'un enseignant");
 
-  // 22. Se déconnecter ramène à la connexion.
+  // 22. « Changements du jour » (D-078) : lundi prochain, Sylla est absent le matin ; ses deux
+  //     séances sont à décider. Le moteur propose Touré, libre à 8 h ; on le choisit.
+  const lundiProchain = new Date();
+  lundiProchain.setUTCDate(lundiProchain.getUTCDate() + 1);
+  while (lundiProchain.getUTCDay() !== 1) lundiProchain.setUTCDate(lundiProchain.getUTCDate() + 1);
+  await menu.getByRole("button", { name: "Changements du jour" }).click();
+  await page.locator(".changements-date input").waitFor();
+  await page.locator(".changements-date input").fill(lundiProchain.toISOString().slice(0, 10));
+  const aDecider = page.locator(".carte-filtre", { hasText: "À décider" });
+  await aDecider.locator(".carte-filtre-nombre", { hasText: "2" }).waitFor();
+  const maths = page.locator(".changement-ligne", { hasText: "Mathématiques · CM2 A" });
+  await maths.locator(".pastille.alerte", { hasText: "Sylla Fanta est absent(e) ce matin : à décider" }).waitFor();
+  await maths.getByRole("button", { name: "Décider" }).click();
+  const toure = maths.locator(".changement-remplacant", { hasText: "Touré Fanta" });
+  await toure.waitFor();
+  assert.match(await toure.innerText(), /Enseigne déjà en CM2 A/);
+  assert.equal(await maths.locator(".changement-remplacant", { hasText: "Sylla" }).count(), 0, "l'absent n'est pas proposé");
+  await maths.locator("#motif-changement").fill("Enseignant absent");
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("39-changements-du-jour");
+  await maths.getByRole("button", { name: "Valider le changement" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Remplaçant noté" }).waitFor();
+  await page
+    .locator(".changement-ligne", { hasText: "Mathématiques · CM2 A" })
+    .locator(".pastille", { hasText: "Remplacée : Touré Fanta remplace Sylla Fanta" })
+    .waitFor();
+  await aDecider.locator(".carte-filtre-nombre", { hasText: "1" }).waitFor();
+  await capture("40-changement-fait");
+  etape("changements du jour : séances à décider, remplaçant proposé, remplacement noté");
+
+  // 23. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

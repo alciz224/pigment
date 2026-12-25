@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, t.nom || ' ' || t.prenom AS \"nom!\",\n                  EXISTS (SELECT 1 FROM attribution a JOIN programme g ON g.id = a.programme_id\n                           WHERE a.enseignant_id = t.id AND g.matiere_id = $2\n                             AND a.deleted_at IS NULL) AS \"matiere!\",\n                  EXISTS (SELECT 1 FROM attribution a WHERE a.enseignant_id = t.id\n                             AND a.classe_id = $3 AND a.deleted_at IS NULL) AS \"classe!\"\n             FROM enseignant t\n            WHERE t.ecole_id = $1 AND t.actif AND t.deleted_at IS NULL AND t.id <> $4\n            ORDER BY t.nom, t.prenom, t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "matiere!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "classe!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a93de4fc0c3d357564d850688b31fe76ae287445beb6d003e010b0113b91d47d"
+}

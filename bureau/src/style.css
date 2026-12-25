@@ -869,3 +869,24 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .edt-detail { font-size: 0.82rem; overflow-wrap: break-word; color: var(--doux); }
 .edt-salle { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.82rem; color: var(--educatif); }
 .edt-seance .pastille { align-self: flex-start; font-size: 0.75rem; white-space: normal; }
+
+/* --- Changements du jour (B20, D-078) --- */
+.changements-jour { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 1rem; }
+.changements-jour .secondaire { width: auto; padding: 0.55rem 0.7rem; display: inline-flex; }
+.changements-jour .lien { width: auto; }
+.changements-date { max-width: 13rem; }
+.changement-heure { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.7rem; border-radius: 10px; background: var(--educatif-clair); color: var(--academique); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.changement-qui { display: inline-flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+.changement-qui svg:not(:first-child) { margin-left: 0.6rem; }
+.ev-titre.barre { text-decoration: line-through; color: var(--doux); }
+.changement-note { display: flex; align-items: center; gap: 0.35rem; margin: 0; font-size: 0.92rem; }
+.changement-actions { justify-content: flex-end; }
+.changement-actions .lien { margin-left: 0; margin-right: auto; }
+.incident-pastilles .pastille { display: inline-flex; align-items: center; gap: 0.3rem; }
+.panneau-changement { gap: 0.7rem; }
+.changement-etiquette { font-weight: 600; color: var(--academique); }
+.changement-remplacants { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.5rem; }
+.panneau-suivi .changement-remplacant { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.6rem 0.8rem; border: 1.5px solid var(--trait); border-radius: 12px; background: #fff; cursor: pointer; font-weight: 400; }
+.panneau-suivi .changement-remplacant input { width: auto; accent-color: var(--educatif); }
+.changement-remplacant.actif { border-color: var(--educatif); box-shadow: 0 0 0 3px rgb(37 99 235 / 0.12); }
+.changement-aucun { display: flex; align-items: center; gap: 0.4rem; margin: 0; color: var(--attention); }

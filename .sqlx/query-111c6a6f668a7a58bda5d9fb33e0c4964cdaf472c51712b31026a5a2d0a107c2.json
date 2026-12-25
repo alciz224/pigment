@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pas_de_cours($1, $2, edt_demi($3)) AS \"motif?\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "motif?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Time"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "111c6a6f668a7a58bda5d9fb33e0c4964cdaf472c51712b31026a5a2d0a107c2"
+}

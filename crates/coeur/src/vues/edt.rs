@@ -122,7 +122,7 @@ fn majuscule(s: &str) -> String {
         .unwrap_or_default()
 }
 
-fn jour_court(d: Date) -> String {
+pub(crate) fn jour_court(d: Date) -> String {
     format!(
         "{} {:02}/{:02}",
         majuscule(nom_du_jour(i16::from(d.weekday().number_from_monday()))),
@@ -137,6 +137,20 @@ fn case(s: &SeanceDuJour, voir: Voir) -> CaseSeance {
         Voir::Enseignant | Voir::Moi => s.classe.clone(),
         Voir::Salle => format!("{} · {}", s.classe, s.enseignant),
     };
+    let (etat, ton, note) = en_clair(s);
+    CaseSeance {
+        matiere: s.matiere.clone(),
+        detail,
+        salle: s.salle.clone(),
+        etat,
+        ton,
+        barree: !s.etat.a_lieu(),
+        note,
+    }
+}
+
+/// L'état d'une séance ce jour-là, en clair, avec son ton, et le motif ou l'activité.
+pub(crate) fn en_clair(s: &SeanceDuJour) -> (Option<String>, &'static str, Option<String>) {
     let (etat, ton) = match &s.etat {
         EtatSeance::Prevue => (None, "neutre"),
         EtatSeance::Annulee => (Some("Annulée".to_owned()), "alerte"),
@@ -175,15 +189,7 @@ fn case(s: &SeanceDuJour, voir: Voir) -> CaseSeance {
         (_, Some(m)) if !m.trim().is_empty() => Some(format!("Motif : {m}")),
         _ => None,
     };
-    CaseSeance {
-        matiere: s.matiere.clone(),
-        detail,
-        salle: s.salle.clone(),
-        etat,
-        ton,
-        barree: !s.etat.a_lieu(),
-        note,
-    }
+    (etat, ton, note)
 }
 
 /// L'écran « Voir l'emploi du temps ».

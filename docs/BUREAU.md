@@ -24,6 +24,7 @@
 | Liste des élèves | Cartes de filtre (inscrits, filles, garçons, sans classe, en retard, partis), recherche, classe, 25 par page, états vides (D-064). |
 | Inscrire un élève | L'élève, son niveau, son tuteur en une fois (la classe vient à la répartition, D96) ; « Déjà connu de l'école ? » ; compte rendu, « Répartir », « Encaisser » (D-065). |
 | Répartir dans les classes | Niveau par niveau : qui attend, critères par priorité, proposition ajustée puis confirmée (D-066). |
+| Changements du jour | Séances à décider, remplaçants et moments libres proposés, retirer (D-078). |
 | Voir l'emploi du temps | Semaine datée, changements, jours sans cours, regard par classe, enseignant, salle, soi (D-077). |
 | Notes de conduite | Activer, feuille par classe et période, rappel, refus par ligne (D-076). |
 | Conseils de discipline | Noter un conseil, sanction proposée, prononcer depuis Sanctions (D-075). |

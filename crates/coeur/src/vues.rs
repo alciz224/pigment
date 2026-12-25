@@ -6,6 +6,7 @@
 pub mod absences_suivi;
 pub mod arretes;
 pub mod caisse;
+pub mod changements;
 pub mod conduite;
 pub mod conseils;
 pub mod ecrire_parents;

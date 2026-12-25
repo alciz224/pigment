@@ -1760,7 +1760,7 @@ jamais un calcul).
 7. **Écart signalé** : le catalogue annonçait une note « proposée d'après les sanctions » ; cela
    contredisait D-043 point 2 (validé). La phrase devient « avec ses incidents en rappel ».
 
-## D-077 · 2026-12-25 · PROPOSÉE — « Voir l'emploi du temps » dans le bureau (B19)
+## D-077 · 2026-12-25 · VALIDÉE (porteur du projet) — « Voir l'emploi du temps » dans le bureau (B19)
 Écran `edt.voir` (`vues/edt.rs`). Règles préalables (`/regles-prealables`, fiche écrite avant le
 code) : D-049 points 2 et 6 (versions datées ; l'enseignant voit ses séances et ses classes,
 jamais un brouillon), D-050 points 1 et 3 (l'emploi du temps d'une date : version du jour,
@@ -1779,3 +1779,25 @@ moins les jours sans cours, avec les changements et les séances déplacées ici
 5. **[ADAPTATION]** Pas de cartes de filtre ni de pages : ce n'est pas une liste, c'est la
    grille d'une semaine ; une ligne par horaire où il y a cours (les pauses ne sont pas
    montrées).
+
+## D-078 · 2026-12-25 · PROPOSÉE — « Changements du jour » dans le bureau (B20)
+Écran `edt.changements` (`vues/changements.rs`). Règles préalables (fiche écrite avant le code) :
+D105 et D-050 point 1 (annuler, remplacer avec activité facultative, déplacer sur les créneaux de
+la grille, changer de salle ; un changement par séance et par date ; motif ; retirer rend la
+séance), D-050 point 2 (conflit du jour refusé, en clair), point 4 (séances d'un enseignant
+absent « à décider »), point 8 (message aux familles pour une annulation ou un déplacement).
+1. **Un jour** (aujourd'hui par défaut ; veille, lendemain, date au choix). Cartes de filtre
+   « À décider » (par défaut), « Changées », « Toutes » ; recherche, classe, pages (D-064).
+2. **Chaque séance** : horaire, matière, classe, enseignant, salle ; l'alerte « X est absent(e)
+   ce matin : à décider » ; l'état rédigé et le motif (comme « Voir l'emploi du temps »).
+3. **Décider** ouvre un panneau : faire remplacer, déplacer, changer de salle (s'il y a des
+   salles libres), annuler ; motif obligatoire. L'absence d'origine est jointe d'elle-même.
+4. **[AMÉLIORATION]** Le moteur **propose** : les remplaçants libres à cette heure (ni pris,
+   ni indisponibles, ni absents), la même matière d'abord, puis ceux de la classe, puis les
+   autres, les moins chargés ce jour-là d'abord, avec la raison ; les moments libres des quinze
+   jours qui suivent (même durée, classe et enseignant libres, jamais un jour sans cours) ;
+   les salles libres. Le moteur garde le dernier mot : un conflit reste refusé, en clair.
+5. Après un changement : la carte « Changées » et une phrase (« Remplaçant noté : il fait
+   aussi l'appel de la classe. » ; annulation et déplacement : « Les familles sont prévenues
+   selon les règles de l'école. » **[HYPOTHÈSE de texte]**).
+6. Un enseignant n'a pas accès à cet écran (`seance.modifier`).

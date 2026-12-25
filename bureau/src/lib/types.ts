@@ -860,3 +860,47 @@ export interface EcranEdt {
   vide: string | null;
   bloque: string | null;
 }
+
+// « Changements du jour » (B20, D-078).
+export type GroupeChangement = "a_decider" | "changees" | "toutes";
+export interface CarteChangement { groupe: GroupeChangement; titre: string; nombre: string; detail: string; ton: string; actif: boolean }
+export interface LigneChangement {
+  seance: string;
+  modification: string | null;
+  absence: string | null;
+  heures: string;
+  classe: string;
+  matiere: string;
+  enseignant: string;
+  salle: string | null;
+  alerte: string | null;
+  etat: string | null;
+  ton: string;
+  barree: boolean;
+  note: string | null;
+  peut_changer: boolean;
+  peut_retirer: boolean;
+}
+export interface EcranChangements {
+  titre: string;
+  resume: string;
+  date: string;
+  jour: string;
+  veille: string;
+  lendemain: string;
+  aujourd_hui: boolean;
+  cartes: CarteChangement[];
+  classes: ClasseFiltre[];
+  lignes: LigneChangement[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  fait: string | null;
+  bloque: string | null;
+}
+export interface Remplacant { enseignant: string; nom: string; raison: string }
+export interface MomentLibre { date: string; creneau_debut: string; creneau_fin: string | null; libelle: string }
+export interface SalleLibre { salle: string; libelle: string }
+export interface OptionsSeance { titre: string; remplacants: Remplacant[]; moments: MomentLibre[]; salles: SalleLibre[] }

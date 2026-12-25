@@ -104,5 +104,21 @@ async fn la_petite_ecole_de_l_essai() {
     )
     .await
     .expect("français annulé");
+    // B20 (D-078) : Sylla absent ce lundi matin ; ses deux séances sont à décider.
+    coeur::assiduite::enseignants::signaler_absence_enseignant(
+        &pool,
+        &m.ctx,
+        m.fiche_prof,
+        &coeur::assiduite::enseignants::DemandeAbsenceEnseignant {
+            date: lundi,
+            demi_journee: domaine::enums::DemiJourneeFermee::Matin,
+            genre: domaine::enums::TypeAbsenceEnseignant::Absence,
+            minutes_retard: None,
+            motif: None,
+            commentaire: None,
+        },
+    )
+    .await
+    .expect("Sylla absent");
     println!("petite école prête : CM2 A, {} élèves", m.eleves.len());
 }

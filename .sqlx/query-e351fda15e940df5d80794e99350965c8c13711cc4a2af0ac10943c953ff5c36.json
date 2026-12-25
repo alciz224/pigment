@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.enseignant_id AS \"id!\" FROM indisponibilite_enseignant i\n            WHERE i.annee_scolaire_id = $1 AND i.deleted_at IS NULL\n              AND i.jour = extract(isodow FROM $2::date)::smallint\n              AND i.heure_debut < $4 AND $3 < i.heure_fin\n              AND $2 BETWEEN coalesce(i.date_debut, '-infinity') AND coalesce(i.date_fin, 'infinity')\n           UNION\n           SELECT x.enseignant_id FROM absence_enseignant x\n            WHERE x.annee_scolaire_id = $1 AND x.deleted_at IS NULL AND x.type = 'absence'\n              AND x.date = $2 AND x.demi_journee = edt_demi($3)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Time",
+        "Time"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e351fda15e940df5d80794e99350965c8c13711cc4a2af0ac10943c953ff5c36"
+}

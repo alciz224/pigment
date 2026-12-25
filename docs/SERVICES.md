@@ -1955,3 +1955,11 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   salles (direction) ; jours de la semaine sans les jours de repos ; jours sans cours (école ou
   cycle de la classe) ; versions publiées ou remplacées qui touchent la semaine ; chaque jour
   `emploi_du_temps_du_jour` ; rangées par horaire ; état de chaque séance rédigé.
+
+## Phase 10, B20 — changements du jour (`coeur::vues::changements`, D-078)
+- `ecran_changements(ctx, demande, le)` — `seance.modifier`. Séances du jour
+  (`emploi_du_temps_du_jour`, tout), à décider (`a_decider`), cartes, filtres, pages.
+- `options(ctx, seance, date)` — remplaçants libres classés, moments libres (grille de la
+  classe, quinze jours, `pas_de_cours`, absences et indisponibilités), salles libres.
+- `changer(ctx, vue, demande, le)` — `modifier_seance` puis relit l'écran (« Changées »).
+- `retirer(ctx, vue, modification, le)` — `retirer_modification` puis relit l'écran.

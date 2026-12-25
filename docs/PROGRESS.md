@@ -676,8 +676,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   temps publié ; essai (séance annulée la semaine prochaine, vue d'un enseignant) ; deux
   contre-épreuves.
 
+## Fait (phase 10, B20 : « Changements du jour ») — compilé et testé le 2026-12-25
+- D-077 validée. D-078 proposée : `vues/changements.rs` (écran, propositions, changer,
+  retirer) ; l'écran ; l'école d'essai a un enseignant absent lundi prochain ; essai
+  (remplaçant proposé et choisi) ; deux contre-épreuves.
+
 ## Prochaine tâche
-D-077 à valider ; puis le prochain écran (ECRANS.md).
+D-078 à valider ; puis le prochain écran (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

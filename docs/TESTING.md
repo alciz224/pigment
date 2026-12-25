@@ -825,3 +825,15 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   regarde un collègue) → le test échoue ; l'écran n'envoie pas l'enseignant choisi → le
   parcours échoue. Une première version du parcours ne l'avait pas vu (Sylla enseigne aussi
   en CM2 A) : il vérifie désormais la matière.
+
+### Phase 10, B20 (2026-12-25, D-078) — « Changements du jour »
+- `changements_ecran.rs` (1 test) : rien à décider ; enseignant absent → deux séances à
+  décider (alerte rédigée, absence jointe) ; filtres classe et recherche ; propositions
+  (Touré seul remplaçant, raison ; premier moment libre mardi, jamais le lundi de l'absence) ;
+  un enseignant déplacé à 10 h 15 n'est plus proposé à 10 h 15 ; remplacement, conflit refusé
+  en clair, annulation, retrait ; jour sans séance ; enseignant refusé.
+- Parcours : lundi prochain, « À décider » 2, Touré proposé (pas l'absent), remplacement
+  noté, « À décider » 1.
+- Contre-épreuves (restaurées, `cmp`) : remplaçants non filtrés sur leurs séances → le test
+  échoue (une première vérification portait sur l'enseignant de la séance, toujours exclu :
+  elle passait à tort, remplacée) ; l'écran n'envoie plus le jour → le parcours échoue.
