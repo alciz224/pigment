@@ -663,8 +663,12 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - D-074 proposée : `vues/sanctions.rs` ; l'écran ; essai (exclusion à venir, tuteur informé,
   annulée avec motif) ; deux contre-épreuves.
 
+## Fait (phase 10, B17 : « Conseils de discipline ») — compilé et testé le 2026-12-25
+- D-074 validée. D-075 proposée : `vues/conseils.rs` ; l'écran ; essai (conseil noté, blâme
+  proposé, prononcé depuis Sanctions, suivi) ; deux contre-épreuves.
+
 ## Prochaine tâche
-D-074 à valider ; puis le prochain écran (ECRANS.md).
+D-075 à valider ; puis le prochain écran (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

@@ -1,0 +1,269 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT k.id, k.inscription_id, k.date, k.membres, k.tuteur_convoque_le,\n                  k.tuteur_present, k.eleve_entendu, k.avis,\n                  i.eleve_id, i.classe_id AS \"classe_id?\", i.suffixe_homonyme,\n                  e.nom, e.prenom, e.nom_recherche, c.nom AS \"classe?\",\n                  f.libelle AS \"faute?\", t.libelle AS \"propose?\", t.nature AS \"nature?\",\n                  s.libelle AS \"prononcee?\", s.date_debut, s.statut AS \"statut?\"\n             FROM conseil_discipline k\n             JOIN inscription i ON i.id = k.inscription_id\n             JOIN eleve e ON e.id = i.eleve_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN incident n ON n.id = k.incident_id\n             LEFT JOIN type_faute f ON f.id = n.type_faute_id\n             LEFT JOIN type_sanction t ON t.id = k.type_sanction_propose_id\n             LEFT JOIN LATERAL (\n                 SELECT ts.libelle, x.date_debut, x.statut\n                   FROM sanction x JOIN type_sanction ts ON ts.id = x.type_sanction_id\n                  WHERE x.conseil_discipline_id = k.id AND x.deleted_at IS NULL\n                  ORDER BY (x.statut = 'prononcee') DESC, x.date_decision DESC, x.id DESC\n                  LIMIT 1) s ON true\n            WHERE k.ecole_id = $1 AND k.annee_scolaire_id = $2 AND k.deleted_at IS NULL\n            ORDER BY k.date DESC, k.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "conseil_discipline",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "conseil_discipline",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "conseil_discipline",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "membres",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conseil_discipline",
+            "name": "membres"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "tuteur_convoque_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "conseil_discipline",
+            "name": "tuteur_convoque_le"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "tuteur_present",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "conseil_discipline",
+            "name": "tuteur_present"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "eleve_entendu",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "conseil_discipline",
+            "name": "eleve_entendu"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "avis",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conseil_discipline",
+            "name": "avis"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "classe_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "classe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "nom_recherche",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_recherche"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "faute?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_faute",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "propose?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "nature?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "nature"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "prononcee?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "statut?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "statut"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "813d5fbb2eb43cabd8ba8b2c7e7ac34f0690e2ca8ee841b394c65f294ab8ecb2"
+}

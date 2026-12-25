@@ -1932,3 +1932,12 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   relecture avec la phrase de ce qui est fait. `MOYEN_REQUIS` si la date d'information vient
   sans moyen ; sinon les erreurs de ces services (`TUTEUR_A_INFORMER`, `CONSEIL_REQUIS`,
   `EXCLUSIONS_CHEVAUCHEES`, `MOTIF_REQUIS`, `REPONSE_REQUISE`, `PAS_SA_CLASSE`…).
+
+## Phase 10, B17 — conseils de discipline (`coeur::vues::conseils`, D-075)
+- `ecran_conseils(ctx, demande, le)` — `conseil_discipline.gerer` ou `discipline.consulter`.
+  Cartes, filtres, pages ; chaque conseil avec sa sanction liée (la prononcée d'abord) ; droit
+  de prononcer selon le niveau de la sanction proposée ; types à proposer.
+- `chercher(ctx, texte)` — huit élèves, avec leurs incidents de l'année (auteur).
+- `tenir(ctx, demande, le)` — `tenir_conseil` (convocation le jour donné, à midi UTC), puis
+  relecture ; erreurs `CONSEIL_FUTUR`, `CONVOCATION_TARDIVE`, `INTERDIT`.
+- `vues::sanctions::pour_eleve(ctx, inscription)` — l'élève ouvert depuis un conseil.

@@ -47,11 +47,13 @@
     sessionFinie,
     ouvrir,
     visibles,
+    pour,
   }: {
     lire: <T>(chemin: string, corps?: object) => Promise<T | null>;
     sessionFinie: () => void;
     ouvrir: (ecran: string, inscription?: string, eleve?: string) => void;
     visibles: string[];
+    pour?: string;
   } = $props();
 
   type Quoi = "informer" | "annuler" | "refuser";
@@ -88,7 +90,14 @@
   const choisi = $derived(v?.types.find((t) => t.code === typeSanction) ?? null);
   const pret = $derived(eleve !== null && choisi !== null && motif.trim() !== "" && (!choisi.dates || debut !== ""));
 
-  onMount(relire);
+  onMount(async () => {
+    await relire();
+    // Ouvert depuis un autre écran (un conseil de discipline) : le formulaire, l'élève choisi.
+    if (pour && v?.peut_prononcer) {
+      const e = await lire<EleveTrouveSanction>("/bureau/sanctions/eleve", { inscription: pour });
+      if (e) ouvrirFormulaire(e);
+    }
+  });
 
   async function relire() {
     const n = ++lecture;
@@ -125,16 +134,16 @@
     relire();
   }
 
-  async function ouvrirFormulaire(pour?: EleveTrouveSanction) {
+  async function ouvrirFormulaire(choix?: EleveTrouveSanction) {
     formulaire = true;
     panneau = null;
     refus = "";
-    eleve = pour ?? null;
+    eleve = choix ?? null;
     recherche = "";
     trouves = [];
     typeSanction = "";
-    incident = "";
-    conseil = "";
+    incident = choix?.incidents[0]?.code ?? "";
+    conseil = choix?.conseils[0]?.code ?? "";
     motif = "";
     debut = "";
     fin = "";
@@ -142,7 +151,7 @@
     informeLe = v?.aujourd_hui ?? "";
     moyen = "appel";
     await tick();
-    document.querySelector<HTMLElement>(pour ? "#type-sanction" : "#eleve-sanction")?.focus();
+    document.querySelector<HTMLElement>(choix ? "#type-sanction" : "#eleve-sanction")?.focus();
   }
   function chercherEleve() {
     clearTimeout(minuterieEleve);
@@ -205,7 +214,7 @@
           date_fin: choisi.dates && !choisi.definitive ? fin || debut || null : null,
           informe_le: choisi.tuteur && informe ? informeLe || null : null,
           moyen: choisi.tuteur && informe ? moyen : null,
-          conseil: choisi.definitive ? conseil || null : null,
+          conseil: conseil || null,
         },
       });
       groupe = "toutes";
@@ -439,13 +448,13 @@
             </span>
           </span>
         {/if}
-        {#if choisi?.definitive && eleve}
+        {#if choisi && eleve && (choisi.definitive || eleve.conseils.length)}
           <span class="incident-large">
-            <label class="etiquette" for="conseil-sanction">Conseil de discipline</label>
+            <label class="etiquette" for="conseil-sanction">Suite au conseil de discipline{#if !choisi.definitive} <span class="doux">facultatif</span>{/if}</label>
             <span class="saisie">
               <Scale size={18} />
               <select id="conseil-sanction" bind:value={conseil}>
-                <option value="">Choisir…</option>
+                <option value="">{choisi.definitive ? "Choisir…" : "Aucun"}</option>
                 {#each eleve.conseils as c (c.code)}<option value={c.code}>{c.libelle}</option>{/each}
               </select>
             </span>

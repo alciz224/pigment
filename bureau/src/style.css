@@ -814,3 +814,15 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .sanction-aide { font-size: 0.88rem; }
 .sanction-informe { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; color: var(--academique); }
 .sanction-informe input { width: 1.1rem; height: 1.1rem; accent-color: var(--educatif); }
+
+/* --- Conseils de discipline (B17, D-075) --- */
+.conseil-membres { display: flex; align-items: center; gap: 0.4rem; margin: 0; }
+.conseil-faits { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+.conseil-fait { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+.conseil-fait.oui { background: var(--succes-clair); color: var(--succes); }
+.conseil-fait.non { background: var(--attention-clair); color: var(--attention); }
+.conseil-avis { display: flex; gap: 0.5rem; margin: 0; padding: 0.65rem 0.85rem; border-left: 3px solid var(--educatif); border-radius: 0 10px 10px 0; background: var(--educatif-clair); color: var(--academique); font-style: italic; }
+.conseil-avis svg { flex: none; margin-top: 0.15rem; }
+.conseil-proposition { display: inline-flex; align-items: center; gap: 0.35rem; margin-right: auto; font-weight: 600; color: var(--academique); }
+.conseil-cases { display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; }
+.conseil-ligne .suivi-actions { justify-content: flex-end; }

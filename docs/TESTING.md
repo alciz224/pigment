@@ -790,3 +790,15 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Parcours : exclusion à venir, tuteur informé, annulation sans motif refusée puis faite.
 - Contre-épreuves (restaurées, `cmp`) : « Annuler » offert sur une sanction exécutée → le
   test échoue ; l'écran qui n'envoie pas le motif → le parcours échoue.
+
+### Phase 10, B17 (2026-12-25, D-075) — « Conseils de discipline »
+- `conseils_ecran.rs` (1 test) : écran vide ; incident proposé à la recherche ; convocation le
+  jour même refusée, conseil d'avance refusé, surveillant refusé ; conseil noté (définitive
+  proposée) ; sans proposition (tuteur absent, élève non entendu) ; cartes ; le censeur ne
+  prononce pas la définitive ; prononcer depuis Sanctions (conseil requis puis lié) ; suivis ;
+  recherche, filtre ; comptable refusé.
+- Parcours : conseil noté, blâme proposé, « Prononcer » ouvre Sanctions avec l'élève et le
+  conseil, puis le conseil est suivi.
+- Contre-épreuves (restaurées, `cmp`) : un conseil dont la sanction est prononcée reste « à
+  prononcer » → le test échoue ; l'écran envoie le jour du conseil comme convocation → le
+  parcours échoue.

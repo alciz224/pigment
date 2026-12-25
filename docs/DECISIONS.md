@@ -1689,7 +1689,7 @@ l'enseignant voit ce qu'il a signalé ; types proposés pris d'un geste, jamais 
 7. **[AMÉLIORATION]** Les alertes de seuil en bandeau (« une alerte, pas une sanction »),
    les rôles en pastilles de couleur, les sanctions liées à côté de chaque élève.
 
-## D-074 · 2026-12-25 · PROPOSÉE — « Sanctions » dans le bureau (B16)
+## D-074 · 2026-12-25 · VALIDÉE (porteur du projet) — « Sanctions » dans le bureau (B16)
 Écran `conduite.sanctions` (`vues/sanctions.rs`). Règles préalables retrouvées
 (`/regles-prealables`, fiche écrite avant le code) : D116 et D-042 point 2 (trois niveaux, une
 permission par niveau, l'enseignant en mineure pour ses classes), D117 et D-042 point 3
@@ -1715,3 +1715,24 @@ D-043 point 9 (visible selon le type ; message automatique), D119 (alerte = lect
 6. **Sans type** : « Prendre la liste proposée » (`discipline.parametrer`).
 7. **[HYPOTHÈSE]** Pas de message manuel au tuteur ici : le message automatique « sanction »
    (D-043, point 9) le prévient déjà.
+
+## D-075 · 2026-12-25 · PROPOSÉE — « Conseils de discipline » dans le bureau (B17)
+Écran `conduite.conseils` (`vues/conseils.rs`). Règles préalables (`/regles-prealables`, fiche
+écrite avant le code) : D117 (tuteur convoqué, élève entendu), D124 et D-042 point 5 (conseil
+obligatoire avant une exclusion définitive ; tuteur convoqué au moins la veille), table
+ConseilDiscipline de la référence (membres, avis motivé obligatoires ; sanction proposée
+facultative ; « le conseil propose, une personne habilitée prononce » ; possible pour toute
+sanction), service `tenir_conseil` (jamais d'avance), D-074 (l'écran « Sanctions »).
+1. **Registre** : cartes « Sanction à prononcer » (proposée, pas encore prononcée), « Suivis »,
+   « Tous » ; recherche, classe, pages, états vides. Chaque conseil : élève, date, incident,
+   membres, tuteur convoqué (présent ou absent), élève entendu ou non, avis, sanction
+   proposée, suite (prononcée, annulée, pas encore).
+2. **Noter un conseil** : élève, incident (facultatif), tenu le (aujourd'hui), tuteur convoqué
+   le (la veille par défaut), membres, présent et entendu (cochés), avis, sanction proposée
+   (la plus lourde d'abord).
+3. **Prononcer** sur la ligne, pour qui a le droit du niveau proposé : ouvre « Sanctions » avec
+   l'élève et le conseil déjà choisis **[AMÉLIORATION]** (`/bureau/sanctions/eleve`).
+4. **[ADAPTATION]** Pas d'étape « convoquer » séparée : le jour de la convocation se note avec
+   le conseil (le moteur n'a qu'un fait, le conseil tenu).
+5. Dans « Sanctions », le conseil se choisit aussi pour une sanction non définitive (facultatif),
+   comme le permet la référence.

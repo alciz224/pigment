@@ -690,6 +690,33 @@ pub async fn chercher(
     if cle.len() < 2 && brut.is_empty() {
         return Ok(Vec::new());
     }
+    trouver(pool, ctx, &cle, brut, None).await
+}
+
+/// Un élève donné (ouvert depuis un autre écran, ex. un conseil de discipline), avec ses
+/// incidents à traiter et ses conseils sans sanction.
+pub async fn pour_eleve(
+    pool: &PgPool,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+) -> Result<EleveTrouve, Erreur> {
+    droits_de(pool, ctx).await?;
+    trouver(pool, ctx, "", "", Some(inscription.0))
+        .await?
+        .into_iter()
+        .next()
+        .ok_or(Erreur::Introuvable {
+            entite: "inscription",
+        })
+}
+
+async fn trouver(
+    pool: &PgPool,
+    ctx: &Contexte,
+    cle: &str,
+    brut: &str,
+    une: Option<Uuid>,
+) -> Result<Vec<EleveTrouve>, Erreur> {
     let annee = annee(pool, ctx).await?;
     let mut cx = pool.acquire().await?;
     let lignes = sqlx::query!(
@@ -700,13 +727,16 @@ pub async fn chercher(
              LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id
             WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.statut = 'inscrit'
               AND i.deleted_at IS NULL
-              AND (e.nom_recherche LIKE '%' || $3 || '%' OR upper(m.matricule) = upper($4))
+              AND (CASE WHEN $5::uuid IS NULL
+                        THEN e.nom_recherche LIKE '%' || $3 || '%' OR upper(m.matricule) = upper($4)
+                        ELSE i.id = $5 END)
             ORDER BY e.nom_recherche, i.id
             LIMIT 8"#,
         ctx.ecole_id.0,
         annee,
         cle,
-        brut
+        brut,
+        une
     )
     .fetch_all(&mut *cx)
     .await?;

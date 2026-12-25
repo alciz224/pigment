@@ -526,6 +526,7 @@ pub const ESPACES: &[Espace] = &[
                 ],
                 &[
                     "/bureau/sanctions",
+                    "/bureau/sanctions/eleve",
                     "/bureau/sanctions/chercher",
                     "/bureau/sanctions/prononcer",
                     "/bureau/sanctions/informer",
@@ -544,6 +545,9 @@ pub const ESPACES: &[Espace] = &[
                 "Convoquer, tenir le conseil, noter sa décision.",
                 &["conseil_discipline.gerer"],
                 &[
+                    "/bureau/conseils",
+                    "/bureau/conseils/chercher",
+                    "/bureau/conseils/tenir",
                     "/bureau/discipline/conseils",
                     "/bureau/discipline/tenir_conseil",
                 ],

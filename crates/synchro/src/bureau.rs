@@ -254,9 +254,19 @@ bureau! {
     } |p, c, d| coeur::vues::ecrire_parents::envoyer(&p, &c, &d.message);
     "/bureau/ecrire_parents/annuler" => ecrire_parents_annuler { message: MessageId, version: i64 }
         |p, c, d| coeur::vues::ecrire_parents::annuler(&p, &c, d.message, d.version);
+    // B17 (D-075) : « Conseils de discipline ».
+    "/bureau/conseils" => conseils_ecran {
+        vue: Option<coeur::vues::conseils::DemandeConseils>, le: Option<Date>,
+    } |p, c, d| coeur::vues::conseils::ecran_conseils(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/conseils/chercher" => conseils_chercher { texte: String }
+        |p, c, d| coeur::vues::conseils::chercher(&p, &c, &d.texte);
+    "/bureau/conseils/tenir" => conseils_tenir { demande: coeur::vues::conseils::DemandeTenir, le: Option<Date> }
+        |p, c, d| coeur::vues::conseils::tenir(&p, &c, &d.demande, aujourd_hui(d.le));
     // B16 (D-074) : « Sanctions ».
     "/bureau/sanctions" => sanctions_ecran { vue: Option<coeur::vues::sanctions::DemandeSanctions>, le: Option<Date> }
         |p, c, d| coeur::vues::sanctions::ecran_sanctions(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/sanctions/eleve" => sanctions_eleve { inscription: InscriptionId }
+        |p, c, d| coeur::vues::sanctions::pour_eleve(&p, &c, d.inscription);
     "/bureau/sanctions/chercher" => sanctions_chercher { texte: String }
         |p, c, d| coeur::vues::sanctions::chercher(&p, &c, &d.texte);
     "/bureau/sanctions/prononcer" => sanctions_prononcer {

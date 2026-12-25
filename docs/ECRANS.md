@@ -426,6 +426,9 @@ Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (m
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
 
+### 5.15 Conseils de discipline (`conduite.conseils`, B17, D-075)
+Noter un conseil tenu ; suivre la sanction proposée ; « Prononcer » ouvre « Sanctions ».
+
 ### 5.14 Sanctions (`conduite.sanctions`, B16, D-074)
 Prononcer selon son niveau ; tuteur informé ; annuler avec motif ; trancher un recours ;
 alertes de seuil.

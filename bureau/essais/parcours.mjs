@@ -584,7 +584,39 @@ try {
   await page.locator(".sanction-annulation", { hasText: "Erreur d'élève" }).waitFor();
   etape("sanctions : exclusion à venir, tuteur informé, annulée avec motif (sans motif refusé)");
 
-  // 19. Se déconnecter ramène à la connexion.
+  // 19. « Conseils de discipline » (D-075) : un conseil tenu (tuteur convoqué la veille,
+  //     élève entendu, avis), qui propose un blâme ; « Prononcer » ouvre « Sanctions » avec
+  //     l'élève ; le conseil passe en « Suivis ».
+  await menu.getByRole("button", { name: "Conseils de discipline" }).click();
+  await page.getByRole("button", { name: "Noter un conseil" }).click();
+  await page.locator("#eleve-conseil").fill("diallo");
+  await page.locator(".ecrire-trouves button").first().click();
+  await page.locator("#membres-conseil").fill("Directeur, censeur, titulaire de la classe");
+  await page.locator("#avis-conseil").fill("Insolences répétées envers les enseignants ; l'élève reconnaît les faits.");
+  await page.locator("#propose-conseil").selectOption("BLAME");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("35-conseil-noter");
+  await page.locator(".incident-form button.principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Conseil noté." }).waitFor();
+  const cons = page.locator(".conseil-ligne", { hasText: "Sanction proposée : Blâme" });
+  await cons.locator(".pastille", { hasText: "Pas encore prononcée." }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("36-conseils");
+  await cons.getByRole("button", { name: "Prononcer" }).click();
+  await page.locator(".incident-form .ecrire-eleve", { hasText: "DIALLO" }).waitFor();
+  await page.locator("#type-sanction").selectOption("BLAME");
+  await page.locator("#conseil-sanction option", { hasText: "Conseil du" }).first().waitFor({ state: "attached" });
+  await page.locator("#motif-sanction").fill("Blâme proposé par le conseil de discipline.");
+  await page.getByText("Le tuteur est déjà informé").click();
+  await page.locator(".incident-form button.principal").click();
+  await page.locator(".bandeau-fait", { hasText: "prononcée pour" }).waitFor();
+  await menu.getByRole("button", { name: "Conseils de discipline" }).click();
+  await page.locator(".carte-filtre", { hasText: "Suivis" }).click();
+  await page.locator(".conseil-ligne .pastille", { hasText: "Prononcée : Blâme" }).waitFor();
+  etape("conseils : conseil noté, blâme proposé, prononcé depuis Sanctions, suivi");
+
+  // 20. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

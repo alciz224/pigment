@@ -755,3 +755,45 @@ export interface EcranSanctions {
   bloque: string | null;
 }
 export interface EleveTrouveSanction { inscription: string; libelle: string; incidents: ChoixSanction[]; conseils: ChoixSanction[] }
+
+// --- « Conseils de discipline » (B17, D-075) ---
+export type GroupeConseil = "a_prononcer" | "suivis" | "tous";
+export interface CarteConseil { groupe: GroupeConseil; titre: string; nombre: string; detail: string; ton: string; actif: boolean }
+export interface ChoixConseil { code: string; libelle: string }
+export interface LigneConseil {
+  conseil: string;
+  inscription: string;
+  eleve: string;
+  nom_affiche: string;
+  classe: string;
+  titre: string;
+  membres: string;
+  tuteur: string;
+  tuteur_present: boolean;
+  eleve_entendu: string;
+  entendu: boolean;
+  avis: string;
+  proposition: string;
+  suite: string;
+  ton: string;
+  peut_prononcer: boolean;
+}
+export interface EcranConseils {
+  titre: string;
+  resume: string;
+  cartes: CarteConseil[];
+  classes: ClasseFiltre[];
+  types: ChoixConseil[];
+  peut_tenir: boolean;
+  aujourd_hui: string;
+  veille: string;
+  lignes: LigneConseil[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  fait: string | null;
+  bloque: string | null;
+}
+export interface EleveTrouveConseil { inscription: string; libelle: string; incidents: ChoixConseil[] }
