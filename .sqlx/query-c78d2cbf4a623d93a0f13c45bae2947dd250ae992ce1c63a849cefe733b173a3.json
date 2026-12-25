@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id, c.nom, edt_grille_de(c.id) AS grille FROM classe c\n             JOIN cycle cy ON cy.id = c.cycle_id JOIN niveau n ON n.id = c.niveau_id\n            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL\n            ORDER BY cy.ordre, n.ordre, c.nom",
+  "query": "SELECT c.id, c.nom, edt_grille_de(c.id) AS grille,\n                  (SELECT g.libelle FROM grille_horaire g\n                    WHERE g.id = edt_grille_de(c.id) AND NOT g.toute_l_ecole) AS \"horaire?\"\n             FROM classe c\n             JOIN cycle cy ON cy.id = c.cycle_id JOIN niveau n ON n.id = c.niveau_id\n            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL\n            ORDER BY cy.ordre, n.ordre, c.nom",
   "describe": {
     "columns": [
       {
@@ -30,6 +30,12 @@
         "name": "grille",
         "type_info": "Uuid",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "horaire?",
+        "type_info": "Text",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -41,8 +47,9 @@
     "nullable": [
       false,
       false,
+      null,
       null
     ]
   },
-  "hash": "10ce57c5df1c177281eaf1f9f8241a2a13f54d3e53eafdd491840c70c5153f4c"
+  "hash": "c78d2cbf4a623d93a0f13c45bae2947dd250ae992ce1c63a849cefe733b173a3"
 }

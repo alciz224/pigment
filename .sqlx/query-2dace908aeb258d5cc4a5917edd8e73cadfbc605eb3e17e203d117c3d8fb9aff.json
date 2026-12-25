@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT k.id, k.jour, k.heure_debut, k.heure_fin\n             FROM creneau k\n            WHERE k.deleted_at IS NULL AND k.type = 'cours'\n              AND k.grille_id = (SELECT g.id FROM grille_horaire g\n                                  WHERE g.annee_scolaire_id = $1 AND g.deleted_at IS NULL\n                                    AND (g.cycle_id = $2 OR g.cycle_id IS NULL)\n                                  ORDER BY g.cycle_id NULLS LAST LIMIT 1)\n            ORDER BY k.jour, k.heure_debut",
+  "query": "SELECT k.id, k.jour, k.heure_debut, k.heure_fin\n             FROM creneau k\n            WHERE k.deleted_at IS NULL AND k.type = 'cours'\n              AND k.grille_id = edt_grille_de($1)\n            ORDER BY k.jour, k.heure_debut",
   "describe": {
     "columns": [
       {
@@ -50,7 +50,6 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid",
         "Uuid"
       ]
     },
@@ -61,5 +60,5 @@
       false
     ]
   },
-  "hash": "779772fb1bc14733c19d8f4991523f64b18dbeb58d9ae67248ac211bba0703e5"
+  "hash": "2dace908aeb258d5cc4a5917edd8e73cadfbc605eb3e17e203d117c3d8fb9aff"
 }

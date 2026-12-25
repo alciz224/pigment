@@ -59,4 +59,8 @@ Avant le code, écrire dans le scratchpad une fiche courte :
   un reçu ne se modifie jamais (D66) ; un arrêté validé est figé (D69).
 - **Agir depuis une liste** : chaque ligne mène à ce qu'on fait ensuite (encaisser, fiche,
   écrire au tuteur), selon les permissions de la personne.
+- **Horaires et récréations : pas toujours communs** (D-080) : une classe, un niveau ou un cycle
+  peut avoir les siens, et les partager. Ne jamais supposer une seule grille.
+- **Primaire : un maître pour une classe toute l'année, plus des spécialistes** (EPS, anglais) ;
+  ailleurs, un enseignant par matière (D-080). Prévoir les deux.
 - **Deux systèmes d'exploitation** pour le serveur d'école (Windows et Linux).

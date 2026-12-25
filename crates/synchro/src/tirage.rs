@@ -167,6 +167,7 @@ fn filtre(table: &str) -> Option<Filtre> {
         | "releve_examen_national"
         | "note_examen_national" => Resultats,
         "grille_horaire"
+        | "grille_cible"
         | "creneau"
         | "version_emploi_du_temps"
         | "seance"

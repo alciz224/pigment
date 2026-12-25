@@ -1,13 +1,14 @@
-//! « Construire l'emploi du temps », étape 1 (B21, D-079) : les horaires (D98 à D100, D-049
-//! point 1), puis une version de la semaine type, générée (D-051) et retouchée à la main
+//! « Construire l'emploi du temps » (B21, D-079, D-080) : les horaires, communs ou partagés par
+//! des niveaux et des classes (D98 à D100) ; qui enseigne dans chaque classe, maître et
+//! spécialistes (D15) ; puis une version de la semaine type, générée (D-051) et retouchée à la main
 //! (D-049 points 2 à 4). La consultation des enseignants et la publication : étape 2.
 
 use std::collections::{BTreeMap, HashMap};
 
 use domaine::enums::{StatutVersionEdt, TypeCreneau};
 use domaine::id::{
-    AnneeScolaireId, AttributionId, ClasseId, CreneauId, GrilleHoraireId, SalleId, SeanceId,
-    VersionEmploiDuTempsId,
+    AnneeScolaireId, AttributionId, ClasseId, CreneauId, EnseignantId, GrilleHoraireId,
+    ProgrammeId, SalleId, SeanceId, VersionEmploiDuTempsId,
 };
 use sqlx::{PgConnection, PgPool};
 use time::{Date, Duration, Time};
@@ -17,21 +18,27 @@ use super::edt::majuscule;
 use crate::Erreur;
 use crate::acces::droits;
 use crate::accueil::{annee_de_travail, nombre};
+use crate::annee::classes::{
+    DemandeConfier, attribuer, confier_classe, organiser_par_matiere, semaine_depassee,
+};
 use crate::assiduite::date_fr;
 use crate::contexte::Contexte;
 use crate::emploi_du_temps::generation::{generer_version, h};
+use crate::emploi_du_temps::lecture::cibles_de;
 use crate::emploi_du_temps::seances::{
     Place, Placement, analyser, deplacer_seance, placer_seance, retirer_seance, verrouiller_seance,
 };
 use crate::emploi_du_temps::{
-    DemandeCreneau, DemandeGrille, DemandeVersion, GERER, ajouter_creneaux, creer_grille,
-    creer_version, heure, nom_du_jour, reconduire_grilles, retirer_creneaux, retirer_version,
+    CibleGrille, DemandeCreneau, DemandeGrille, DemandeVersion, GERER, SuiteHoraires,
+    ajouter_creneaux, changer_cibles, creer_grille, creer_version, heure, nom_du_jour,
+    reconduire_grilles, retirer_creneaux, retirer_grille, retirer_version,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Etape {
     Horaires,
+    Enseignants,
     Semaine,
 }
 
@@ -65,15 +72,39 @@ pub struct Jour {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct ChoixGrille {
     pub grille: GrilleHoraireId,
-    /// « Toute l'école », « Primaire ».
+    /// « Toute l'école », « Petites classes ».
     pub libelle: String,
+    pub toute_l_ecole: bool,
+    /// Qui le suit : « 1ère Année, 2ème Année », « toutes les autres classes ».
+    pub pour: String,
+    pub cibles: Vec<CibleGrille>,
+}
+
+/// Un cycle, un niveau ou une classe, et l'horaire qu'il suit en propre.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct ChoixCible {
+    pub cible: CibleGrille,
+    pub libelle: String,
+    pub suit: Option<GrilleHoraireId>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-pub struct CycleSansGrille {
-    /// Vide : toute l'école.
-    pub cycle: String,
-    pub libelle: String,
+pub struct GroupeCibles {
+    /// « Cycles », « Niveaux », « Classes ».
+    pub titre: &'static str,
+    pub choix: Vec<ChoixCible>,
+}
+
+/// La journée des horaires montrés, pour en décrire une autre qui n'en diffère que par une
+/// récréation ou une heure de début.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct JourneeModele {
+    pub jours: Vec<i16>,
+    pub debut: Time,
+    pub duree: i32,
+    pub nombre: i32,
+    pub pause_apres: i32,
+    pub duree_pause: i32,
 }
 
 /// Une heure de la journée, avec les jours où elle existe.
@@ -93,9 +124,58 @@ pub struct VueHoraires {
     pub grilles: Vec<ChoixGrille>,
     pub grille: Option<GrilleHoraireId>,
     pub lignes: Vec<LigneHoraire>,
-    pub a_creer: Vec<CycleSansGrille>,
+    /// L'école n'a pas encore d'horaire commun.
+    pub sans_commun: bool,
+    pub cibles: Vec<GroupeCibles>,
+    pub modele: Option<JourneeModele>,
+    /// « Sans horaires : CM2 A, CM2 B ».
+    pub manque: Option<String>,
     /// L'année précédente a des horaires, et cette année aucun.
     pub peut_reprendre: bool,
+    pub vide: Option<String>,
+}
+
+/// Une matière de la classe et qui l'enseigne.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct MatiereEnseignee {
+    pub matiere: ProgrammeId,
+    pub libelle: String,
+    /// « 4 h par semaine ».
+    pub heures: String,
+    pub enseignant: Option<EnseignantId>,
+    /// « Maître », « Spécialiste », « Sans enseignant » ; vide : rien à dire.
+    pub role: &'static str,
+    pub ton: &'static str,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct EnseignantAuChoix {
+    pub enseignant: EnseignantId,
+    /// « Sylla Fanta · maître de CM2 A », « Camara Aly · CM2 A, CM2 B ».
+    pub libelle: String,
+    /// À lire avant de lui confier cette classe : il est déjà pris ailleurs.
+    pub prevenir: Option<String>,
+}
+
+/// Qui enseigne dans chaque classe : un maître et des spécialistes, ou un enseignant par
+/// matière (D-080).
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
+pub struct VueEnseignants {
+    /// Il faut pouvoir gérer les classes.
+    pub modifiable: bool,
+    pub classes: Vec<ChoixClasse>,
+    pub classe: Option<ClasseId>,
+    /// À renvoyer avec « confier » (changée entre-temps : refusé).
+    pub numero: i64,
+    pub maitre: Option<EnseignantId>,
+    /// « Maître : Sylla Fanta », « Un enseignant par matière ».
+    pub organisation: String,
+    /// Ce que « confier la classe » va faire.
+    pub avant_confier: String,
+    pub matieres: Vec<MatiereEnseignee>,
+    pub enseignants: Vec<EnseignantAuChoix>,
+    /// « 3 matières sans enseignant » ; toutes classes.
+    pub manque: Option<String>,
     pub vide: Option<String>,
 }
 
@@ -162,6 +242,8 @@ pub struct MatiereAPlacer {
     pub attribution: AttributionId,
     pub matiere: String,
     pub enseignant: String,
+    /// Dans une classe confiée à un maître : un autre enseignant, à placer d'abord.
+    pub specialiste: bool,
     /// « 2 h sur 4 h ».
     pub avancement: String,
     /// « reste 2 h », « complet », « 1 h de trop ».
@@ -190,6 +272,8 @@ pub struct VueSemaine {
     pub avant_generer: String,
     pub classes: Vec<ChoixClasse>,
     pub classe: Option<ClasseId>,
+    /// Les horaires que suit la classe, s'ils ne sont pas ceux de l'école.
+    pub horaire: Option<String>,
     pub rangees: Vec<RangeeSemaine>,
     pub matieres: Vec<MatiereAPlacer>,
     pub salles: Vec<SalleChoix>,
@@ -216,6 +300,7 @@ pub struct EcranConstruire {
     pub etape: Etape,
     pub jours: Vec<Jour>,
     pub horaires: VueHoraires,
+    pub enseignants: VueEnseignants,
     pub semaine: VueSemaine,
     pub fait: Option<String>,
     /// Ce qui reste à régler après l'action.
@@ -242,8 +327,21 @@ pub struct JourneeType {
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ActionConstruire {
     CreerHoraires {
-        cycle: String,
+        /// Qui les suit ; vide : toute l'école.
+        #[serde(default)]
+        cibles: Vec<CibleGrille>,
+        /// Vide : le nom de ceux qui les suivent.
+        #[serde(default)]
+        libelle: String,
         journee: JourneeType,
+    },
+    /// La liste entière de ceux qui suivent ces horaires.
+    ChangerCibles {
+        grille: GrilleHoraireId,
+        cibles: Vec<CibleGrille>,
+    },
+    RetirerHoraires {
+        grille: GrilleHoraireId,
     },
     ReprendreHoraires,
     AjouterHeure {
@@ -252,6 +350,23 @@ pub enum ActionConstruire {
     },
     RetirerHeures {
         creneaux: Vec<CreneauId>,
+    },
+    /// Confier la classe à un maître : tout, sauf les matières déjà données à d'autres.
+    Confier {
+        classe: ClasseId,
+        numero: i64,
+        maitre: EnseignantId,
+        #[serde(default)]
+        malgre_autre_classe: bool,
+    },
+    ParMatiere {
+        classe: ClasseId,
+        numero: i64,
+    },
+    Attribuer {
+        classe: ClasseId,
+        matiere: ProgrammeId,
+        enseignant: EnseignantId,
     },
     CreerVersion {
         libelle: String,
@@ -399,7 +514,8 @@ pub async fn ecran_construire(
     le: Date,
 ) -> Result<EcranConstruire, Erreur> {
     let mut cx = pool.acquire().await?;
-    droits::de(&mut cx, ctx).await?.exiger(GERER)?;
+    let d_acces = droits::de(&mut cx, ctx).await?;
+    d_acces.exiger(GERER)?;
     let mut e = EcranConstruire {
         titre: "Construire l'emploi du temps".into(),
         resume: String::new(),
@@ -410,9 +526,16 @@ pub async fn ecran_construire(
             grilles: Vec::new(),
             grille: None,
             lignes: Vec::new(),
-            a_creer: Vec::new(),
+            sans_commun: true,
+            cibles: Vec::new(),
+            modele: None,
+            manque: None,
             peut_reprendre: false,
             vide: None,
+        },
+        enseignants: VueEnseignants {
+            modifiable: d_acces.exiger("classe.gerer").is_ok(),
+            ..Default::default()
         },
         semaine: VueSemaine {
             versions: Vec::new(),
@@ -425,6 +548,7 @@ pub async fn ecran_construire(
             avant_generer: String::new(),
             classes: Vec::new(),
             classe: None,
+            horaire: None,
             rangees: Vec::new(),
             matieres: Vec::new(),
             salles: Vec::new(),
@@ -464,6 +588,7 @@ pub async fn ecran_construire(
         .collect();
     let jours: Vec<i16> = e.jours.iter().map(|j| j.jour).collect();
     e.horaires = vue_horaires(&mut cx, ctx, annee, d.grille, &jours).await?;
+    vue_enseignants(&mut cx, ctx, annee, d.classe, &mut e.enseignants).await?;
     // Lundi prochain, dans l'année.
     let dans = 7 - i64::from(le.weekday().number_days_from_monday());
     let date = (le + Duration::days(dans)).clamp(a.date_debut, a.date_fin);
@@ -506,8 +631,19 @@ pub async fn ecran_construire(
                     .collect::<Vec<_>>()
                     .join(", ")
             },
-            faite: !sans_horaires,
+            faite: !sans_horaires && e.horaires.manque.is_none(),
             active: e.etape == Etape::Horaires,
+        },
+        EtapeVue {
+            etape: Etape::Enseignants,
+            titre: "Enseignants",
+            detail: match (&e.enseignants.manque, e.enseignants.classes.is_empty()) {
+                (_, true) => "Qui enseigne dans chaque classe".into(),
+                (Some(m), _) => m.clone(),
+                (None, _) => "Chaque matière a son enseignant".into(),
+            },
+            faite: !e.enseignants.classes.is_empty() && e.enseignants.manque.is_none(),
+            active: e.etape == Etape::Enseignants,
         },
         EtapeVue {
             etape: Etape::Semaine,
@@ -527,55 +663,118 @@ async fn vue_horaires(
     demandee: Option<GrilleHoraireId>,
     jours: &[i16],
 ) -> Result<VueHoraires, Erreur> {
-    let grilles = sqlx::query!(
-        r#"SELECT g.id, c.libelle AS "cycle?" FROM grille_horaire g
-             LEFT JOIN cycle c ON c.id = g.cycle_id
-            WHERE g.annee_scolaire_id = $1 AND g.ecole_id = $2 AND g.deleted_at IS NULL
-            ORDER BY c.ordre NULLS FIRST"#,
+    let lues = sqlx::query!(
+        "SELECT id, toute_l_ecole, libelle FROM grille_horaire
+          WHERE annee_scolaire_id = $1 AND ecole_id = $2 AND deleted_at IS NULL
+          ORDER BY toute_l_ecole DESC, created_at, id",
         annee.0,
         ctx.ecole_id.0
     )
     .fetch_all(&mut *cx)
     .await?;
-    let ecole = grilles.iter().any(|g| g.cycle.is_none());
-    let grilles: Vec<ChoixGrille> = grilles
-        .into_iter()
-        .map(|g| ChoixGrille {
+    let seule = lues.len() == 1;
+    let mut grilles = Vec::with_capacity(lues.len());
+    for g in lues {
+        let siennes = cibles_de(cx, g.id).await?;
+        let noms: Vec<&str> = siennes.iter().map(|(_, n)| n.as_str()).collect();
+        grilles.push(ChoixGrille {
             grille: GrilleHoraireId(g.id),
-            libelle: g.cycle.unwrap_or_else(|| "Toute l'école".into()),
-        })
-        .collect();
-    let mut a_creer = Vec::new();
-    if !ecole {
-        a_creer.push(CycleSansGrille {
-            cycle: String::new(),
-            libelle: "Toute l'école".into(),
+            pour: match (g.toute_l_ecole, seule, noms.is_empty()) {
+                (true, true, _) => "toutes les classes".into(),
+                (true, false, _) => "toutes les autres classes".into(),
+                (false, _, true) => "personne ne les suit".into(),
+                (false, _, false) => noms.join(", "),
+            },
+            libelle: if g.toute_l_ecole {
+                "Toute l'école".into()
+            } else {
+                g.libelle
+            },
+            toute_l_ecole: g.toute_l_ecole,
+            cibles: siennes.into_iter().map(|(c, _)| c).collect(),
         });
     }
-    a_creer.extend(
-        sqlx::query!(
-            "SELECT c.code, c.libelle FROM ecole_cycle ec JOIN cycle c ON c.id = ec.cycle_id
-              WHERE ec.ecole_id = $1 AND ec.deleted_at IS NULL
-                AND NOT EXISTS (SELECT 1 FROM grille_horaire g WHERE g.annee_scolaire_id = $2
-                                   AND g.cycle_id = c.id AND g.deleted_at IS NULL)
-              ORDER BY c.ordre",
-            ctx.ecole_id.0,
-            annee.0
-        )
-        .fetch_all(&mut *cx)
-        .await?
-        .into_iter()
-        .map(|c| CycleSansGrille {
-            cycle: c.code,
-            libelle: c.libelle,
-        }),
-    );
+    let suit = |c: &CibleGrille| {
+        grilles
+            .iter()
+            .find(|g| g.cibles.contains(c))
+            .map(|g| g.grille)
+    };
+    let choix = |cible: CibleGrille, libelle: String| ChoixCible {
+        suit: suit(&cible),
+        cible,
+        libelle,
+    };
+    let cycles = sqlx::query!(
+        "SELECT c.code, c.libelle FROM ecole_cycle ec JOIN cycle c ON c.id = ec.cycle_id
+          WHERE ec.ecole_id = $1 AND ec.deleted_at IS NULL ORDER BY c.ordre",
+        ctx.ecole_id.0
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    let classes = sqlx::query!(
+        r#"SELECT c.id, c.nom, n.code AS niveau, n.libelle AS niveau_nom,
+                  edt_grille_de(c.id) IS NULL AS "sans!"
+             FROM classe c JOIN cycle cy ON cy.id = c.cycle_id JOIN niveau n ON n.id = c.niveau_id
+            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL
+            ORDER BY cy.ordre, n.ordre, c.nom"#,
+        ctx.ecole_id.0,
+        annee.0
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    let mut niveaux: Vec<(String, String)> = classes
+        .iter()
+        .map(|c| (c.niveau.clone(), c.niveau_nom.clone()))
+        .collect();
+    niveaux.dedup();
+    let cibles = [
+        GroupeCibles {
+            titre: "Cycles",
+            choix: cycles
+                .into_iter()
+                .map(|c| choix(CibleGrille::Cycle { code: c.code }, c.libelle))
+                .collect(),
+        },
+        GroupeCibles {
+            titre: "Niveaux",
+            choix: niveaux
+                .into_iter()
+                .map(|(code, nom)| choix(CibleGrille::Niveau { code }, nom))
+                .collect(),
+        },
+        GroupeCibles {
+            titre: "Classes",
+            choix: classes
+                .iter()
+                .map(|c| {
+                    choix(
+                        CibleGrille::Classe {
+                            classe: ClasseId(c.id),
+                        },
+                        c.nom.clone(),
+                    )
+                })
+                .collect(),
+        },
+    ]
+    .into_iter()
+    .filter(|g| !g.choix.is_empty())
+    .collect();
+    let sans: Vec<&str> = classes
+        .iter()
+        .filter(|c| c.sans)
+        .map(|c| c.nom.as_str())
+        .collect();
     let grille = demandee
         .filter(|g| grilles.iter().any(|x| x.grille == *g))
         .or(grilles.first().map(|g| g.grille));
     let mut lignes: BTreeMap<(Time, Time, bool, String), Vec<Option<CreneauId>>> = BTreeMap::new();
+    let mut modele = None;
     if let Some(g) = grille {
-        for c in creneaux(cx, g.0).await? {
+        let lus = creneaux(cx, g.0).await?;
+        modele = journee_modele(&lus);
+        for c in lus {
             let libelle = c
                 .libelle
                 .unwrap_or_else(|| if c.pause { "Récréation" } else { "Cours" }.into());
@@ -608,6 +807,8 @@ async fn vue_horaires(
         } else {
             None
         },
+        manque: (!grilles.is_empty() && !sans.is_empty())
+            .then(|| format!("Sans horaires : {}", enumerer(&sans))),
         lignes: lignes
             .into_iter()
             .map(|((debut, fin, pause, libelle), jours)| LigneHoraire {
@@ -619,11 +820,253 @@ async fn vue_horaires(
                 jours,
             })
             .collect(),
+        sans_commun: !grilles.iter().any(|g| g.toute_l_ecole),
+        cibles,
+        modele,
         grilles,
         grille,
-        a_creer,
         peut_reprendre,
     })
+}
+
+/// « CM2 A, CM2 B, CM1 A et 4 autres ».
+fn enumerer(noms: &[&str]) -> String {
+    if noms.len() <= 4 {
+        return noms.join(", ");
+    }
+    format!("{} et {} autres", noms[..3].join(", "), noms.len() - 3)
+}
+
+/// La journée la plus tôt dans la semaine, résumée : sa première heure, la durée du premier
+/// cours, le nombre de cours et la première pause.
+fn journee_modele(creneaux: &[Creneau]) -> Option<JourneeModele> {
+    let jour = creneaux.iter().filter(|c| !c.pause).map(|c| c.jour).min()?;
+    // Déjà rangés par heure.
+    let du_jour: Vec<&Creneau> = creneaux.iter().filter(|c| c.jour == jour).collect();
+    let cours: Vec<&&Creneau> = du_jour.iter().filter(|c| !c.pause).collect();
+    let premier = cours.first()?;
+    let pause = du_jour.iter().find(|c| c.pause && c.debut >= premier.debut);
+    let mut jours: Vec<i16> = creneaux
+        .iter()
+        .filter(|c| !c.pause && c.debut == premier.debut)
+        .map(|c| c.jour)
+        .collect();
+    jours.sort_unstable();
+    Some(JourneeModele {
+        jours,
+        debut: premier.debut,
+        duree: minutes(premier.fin) - minutes(premier.debut),
+        nombre: cours.len() as i32,
+        pause_apres: pause
+            .map(|p| cours.iter().filter(|c| c.fin <= p.debut).count() as i32)
+            .unwrap_or_default(),
+        duree_pause: pause
+            .map(|p| minutes(p.fin) - minutes(p.debut))
+            .unwrap_or(15),
+    })
+}
+
+async fn vue_enseignants(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    demandee: Option<ClasseId>,
+    v: &mut VueEnseignants,
+) -> Result<(), Erreur> {
+    let classes = sqlx::query!(
+        r#"SELECT c.id, c.nom, c.version, c.titulaire_id, c.maitre_unique,
+                  t.nom || ' ' || t.prenom AS "titulaire?"
+             FROM classe c JOIN cycle cy ON cy.id = c.cycle_id JOIN niveau n ON n.id = c.niveau_id
+             LEFT JOIN enseignant t ON t.id = c.titulaire_id
+            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL
+            ORDER BY cy.ordre, n.ordre, c.nom"#,
+        ctx.ecole_id.0,
+        annee.0
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    // Le programme de chaque classe : la ligne de sa série l'emporte (D154).
+    let cours = sqlx::query!(
+        r#"SELECT x.classe_id AS "classe!", x.programme_id AS "programme!", x.matiere AS "matiere!",
+                  x.minutes AS "minutes!", a.enseignant_id AS "enseignant?"
+             FROM (SELECT DISTINCT ON (c.id, p.matiere_id) c.id AS classe_id, p.id AS programme_id,
+                          m.libelle AS matiere, round(p.heures_semaine * 60)::int4 AS minutes
+                     FROM classe c
+                     JOIN programme p ON p.annee_scolaire_id = c.annee_scolaire_id
+                                     AND p.niveau_id = c.niveau_id AND p.deleted_at IS NULL
+                                     AND (p.serie_id IS NULL OR p.serie_id = c.serie_id)
+                     JOIN matiere m ON m.id = p.matiere_id
+                    WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL
+                    ORDER BY c.id, p.matiere_id, p.serie_id NULLS LAST) x
+             LEFT JOIN attribution a ON a.classe_id = x.classe_id
+                                    AND a.programme_id = x.programme_id AND a.deleted_at IS NULL
+            ORDER BY x.matiere, x.programme_id"#,
+        ctx.ecole_id.0,
+        annee.0
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    let sans = |classe: Option<Uuid>| {
+        cours
+            .iter()
+            .filter(|x| x.enseignant.is_none() && classe.is_none_or(|c| x.classe == c))
+            .count()
+    };
+    let sans_enseignant = |n| pluriel(n, "matière sans enseignant", "matières sans enseignant");
+    v.manque = Some(sans(None)).filter(|n| *n > 0).map(sans_enseignant);
+    v.classes = classes
+        .iter()
+        .map(|c| ChoixClasse {
+            classe: ClasseId(c.id),
+            libelle: match (sans(Some(c.id)), c.titulaire.as_deref(), c.maitre_unique) {
+                (0, Some(t), true) => format!("{} · maître {t}", c.nom),
+                (0, ..) => format!("{} · un enseignant par matière", c.nom),
+                (n, ..) => format!("{} · {}", c.nom, sans_enseignant(n)),
+            },
+        })
+        .collect();
+    let Some(c) = demandee
+        .and_then(|k| classes.iter().find(|c| c.id == k.0))
+        .or(classes.first())
+    else {
+        v.vide = Some("Aucune classe cette année : les ouvrir d'abord.".into());
+        return Ok(());
+    };
+    v.classe = Some(ClasseId(c.id));
+    v.numero = c.version;
+    let maitre = c.titulaire_id.filter(|_| c.maitre_unique);
+    v.maitre = maitre.map(EnseignantId);
+    v.organisation = match c.titulaire.as_deref().filter(|_| c.maitre_unique) {
+        Some(t) => format!("Maître : {t}"),
+        None => "Un enseignant par matière".into(),
+    };
+    let siens: Vec<_> = cours.iter().filter(|x| x.classe == c.id).collect();
+    let laissees = siens
+        .iter()
+        .filter(|x| x.enseignant.is_some() && (maitre.is_none() || x.enseignant != maitre))
+        .count();
+    v.avant_confier = match laissees {
+        0 => "Le maître enseignera toutes les matières de la classe.".into(),
+        n => format!(
+            "Le maître enseignera toute la classe, sauf {} à un autre enseignant.",
+            pluriel(n, "matière déjà donnée", "matières déjà données")
+        ),
+    };
+    v.matieres = siens
+        .iter()
+        .map(|x| {
+            let (role, ton) = match x.enseignant {
+                None => ("Sans enseignant", "attention"),
+                Some(_) if maitre.is_none() => ("", "neutre"),
+                e if e == maitre => ("Maître", "bon"),
+                Some(_) => ("Spécialiste", "info"),
+            };
+            MatiereEnseignee {
+                matiere: ProgrammeId(x.programme),
+                libelle: x.matiere.clone(),
+                heures: if x.minutes > 0 {
+                    format!("{} par semaine", h(x.minutes))
+                } else {
+                    "heures non fixées".into()
+                },
+                enseignant: x.enseignant.map(EnseignantId),
+                role,
+                ton,
+            }
+        })
+        .collect();
+    if v.matieres.is_empty() {
+        v.vide = Some("Aucune matière au programme de cette classe : le fixer d'abord.".into());
+    }
+    v.enseignants = sqlx::query!(
+        r#"SELECT id, nom || ' ' || prenom AS "nom!" FROM enseignant
+            WHERE ecole_id = $1 AND actif AND deleted_at IS NULL ORDER BY nom, prenom, id"#,
+        ctx.ecole_id.0
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|t| {
+        let maitre_de: Vec<&str> = classes
+            .iter()
+            .filter(|k| k.maitre_unique && k.titulaire_id == Some(t.id))
+            .map(|k| k.nom.as_str())
+            .collect();
+        let enseigne: Vec<_> = classes
+            .iter()
+            .filter(|k| {
+                (k.maitre_unique && k.titulaire_id == Some(t.id))
+                    || cours
+                        .iter()
+                        .any(|x| x.classe == k.id && x.enseignant == Some(t.id))
+            })
+            .collect();
+        let noms: Vec<&str> = enseigne.iter().map(|k| k.nom.as_str()).collect();
+        let ailleurs: Vec<&str> = enseigne
+            .iter()
+            .filter(|k| k.id != c.id)
+            .map(|k| k.nom.as_str())
+            .collect();
+        EnseignantAuChoix {
+            enseignant: EnseignantId(t.id),
+            libelle: if !maitre_de.is_empty() {
+                format!("{} · maître de {}", t.nom, enumerer(&maitre_de))
+            } else if !noms.is_empty() {
+                format!("{} · {}", t.nom, enumerer(&noms))
+            } else {
+                t.nom.clone()
+            },
+            prevenir: (!ailleurs.is_empty()).then(|| {
+                format!(
+                    "{} a déjà des cours en {}. Un maître n'a d'habitude qu'une classe.",
+                    t.nom,
+                    enumerer(&ailleurs)
+                )
+            }),
+        }
+    })
+    .collect();
+    Ok(())
+}
+
+/// Ce qu'un changement d'horaires a fait des séances déjà placées.
+fn suite_en_clair(s: &SuiteHoraires) -> Vec<String> {
+    let mut v = Vec::new();
+    if s.deplacees > 0 {
+        v.push(format!(
+            "{} aux nouvelles heures : le premier cours reste le premier cours.",
+            pluriel(
+                s.deplacees as usize,
+                "séance du brouillon passe",
+                "séances du brouillon passent"
+            )
+        ));
+    }
+    if s.sans_place > 0 {
+        v.push(format!(
+            "{} d'heure équivalente : à déplacer dans la semaine type.",
+            pluriel(
+                s.sans_place as usize,
+                "séance du brouillon n'a pas",
+                "séances du brouillon n'ont pas"
+            )
+        ));
+    }
+    if s.publiees > 0 {
+        v.push(
+            "La semaine publiée garde ses anciennes heures : en créer une nouvelle à partir d'elle, ses séances suivront.".into(),
+        );
+    }
+    v
+}
+
+/// Dire que la semaine publiée ne montre plus les bons enseignants.
+fn semaine_a_refaire(oui: bool) -> Vec<String> {
+    if oui {
+        vec!["La semaine publiée montre encore l'ancien enseignant : en créer une nouvelle à partir d'elle.".into()]
+    } else {
+        Vec::new()
+    }
 }
 
 fn statut_en_clair(s: StatutVersionEdt) -> (&'static str, &'static str) {
@@ -725,6 +1168,7 @@ async fn vue_semaine(
             .unwrap_or_default(),
         classes: Vec::new(),
         classe: None,
+        horaire: None,
         rangees: Vec::new(),
         matieres: Vec::new(),
         salles: Vec::new(),
@@ -751,16 +1195,18 @@ async fn vue_semaine(
     // Les heures placées et prévues, attribution par attribution.
     let heures = sqlx::query!(
         r#"SELECT a.id, a.classe_id, m.libelle AS matiere, t.nom || ' ' || t.prenom AS "enseignant!",
+                  (k.maitre_unique AND k.titulaire_id <> a.enseignant_id) AS "specialiste!",
                   round(g.heures_semaine * 60)::int4 AS "prevues!",
                   coalesce((SELECT sum(extract(epoch FROM s.heure_fin - s.heure_debut)) / 60
                               FROM seance s WHERE s.version_id = $1 AND s.attribution_id = a.id
                                AND s.deleted_at IS NULL), 0)::int4 AS "placees!"
              FROM attribution a
+             JOIN classe k ON k.id = a.classe_id
              JOIN programme g ON g.id = a.programme_id
              JOIN matiere m ON m.id = g.matiere_id
              JOIN enseignant t ON t.id = a.enseignant_id
             WHERE a.annee_scolaire_id = $2 AND a.ecole_id = $3 AND a.deleted_at IS NULL
-            ORDER BY m.libelle, t.nom, a.id"#,
+            ORDER BY 5 DESC, m.libelle, t.nom, a.id"#,
         v.id,
         annee.0,
         ctx.ecole_id.0
@@ -774,7 +1220,10 @@ async fn vue_semaine(
         x.1 += l.prevues;
     }
     let classes = sqlx::query!(
-        r#"SELECT c.id, c.nom, edt_grille_de(c.id) AS grille FROM classe c
+        r#"SELECT c.id, c.nom, edt_grille_de(c.id) AS grille,
+                  (SELECT g.libelle FROM grille_horaire g
+                    WHERE g.id = edt_grille_de(c.id) AND NOT g.toute_l_ecole) AS "horaire?"
+             FROM classe c
              JOIN cycle cy ON cy.id = c.cycle_id JOIN niveau n ON n.id = c.niveau_id
             WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL
             ORDER BY cy.ordre, n.ordre, c.nom"#,
@@ -822,6 +1271,7 @@ async fn vue_semaine(
         return Ok(s);
     };
     s.classe = Some(ClasseId(c.id));
+    s.horaire = c.horaire.clone();
     let mut siennes = Vec::new();
     for l in heures.iter().filter(|l| l.classe_id == c.id) {
         siennes.push(l.id);
@@ -835,6 +1285,7 @@ async fn vue_semaine(
             attribution: AttributionId(l.id),
             matiere: l.matiere.clone(),
             enseignant: l.enseignant.clone(),
+            specialiste: l.specialiste,
             avancement: format!("{} sur {}", h(l.placees), h(l.prevues)),
             reste,
             ton,
@@ -961,7 +1412,8 @@ async fn vue_semaine(
     if s.rangees.is_empty() {
         s.vide = Some("Fixer d'abord les horaires de cette classe.".into());
     } else if s.matieres.is_empty() {
-        s.vide = Some("Attribuer d'abord les cours de cette classe à des enseignants.".into());
+        s.vide =
+            Some("Dire d'abord qui enseigne dans cette classe : étape « Enseignants ».".into());
     }
     Ok(s)
 }
@@ -1066,54 +1518,119 @@ pub async fn agir(
     };
     vue.etape = Some(match action {
         A::CreerHoraires { .. }
+        | A::ChangerCibles { .. }
+        | A::RetirerHoraires { .. }
         | A::ReprendreHoraires
         | A::AjouterHeure { .. }
         | A::RetirerHeures { .. } => Etape::Horaires,
+        A::Confier { .. } | A::ParMatiere { .. } | A::Attribuer { .. } => Etape::Enseignants,
         _ => Etape::Semaine,
     });
     let (fait, a_regler) = match action {
-        A::CreerHoraires { cycle, journee } => {
+        A::CreerHoraires {
+            cibles,
+            libelle,
+            journee,
+        } => {
             let creneaux = creneaux_de_la_journee(journee)?;
-            let cycle = Some(cycle.trim().to_owned()).filter(|c| !c.is_empty());
-            let id = creer_grille(
+            let libelle = match libelle.trim() {
+                "" if cibles.is_empty() => "Horaires de l'école".to_owned(),
+                "" => {
+                    let mut cx = pool.acquire().await?;
+                    let v = vue_horaires(&mut cx, ctx, annee, None, &[]).await?;
+                    let noms: Vec<&str> = v
+                        .cibles
+                        .iter()
+                        .flat_map(|g| &g.choix)
+                        .filter(|c| cibles.contains(&c.cible))
+                        .map(|c| c.libelle.as_str())
+                        .collect();
+                    if noms.is_empty() {
+                        "Autres horaires".into()
+                    } else {
+                        enumerer(&noms)
+                    }
+                }
+                l => l.to_owned(),
+            };
+            let g = creer_grille(
                 pool,
                 ctx,
                 &DemandeGrille {
                     annee,
-                    cycle: cycle.clone(),
-                    libelle: "Horaires".into(),
+                    cibles: cibles.clone(),
+                    libelle,
                     creneaux,
                 },
             )
             .await?;
-            vue.grille = Some(id);
-            // Une grille de cycle prend le pas sur celle de l'école (D98) : les séances déjà
-            // placées de ce cycle restent aux anciens horaires.
-            let anciennes = sqlx::query_scalar!(
-                r#"SELECT count(*) AS "n!" FROM seance s
-                     JOIN version_emploi_du_temps v ON v.id = s.version_id AND v.deleted_at IS NULL
-                     JOIN creneau k ON k.id = s.creneau_debut_id
-                    WHERE s.annee_scolaire_id = $1 AND s.deleted_at IS NULL
-                      AND v.statut <> 'remplacee'
-                      AND edt_grille_de(s.classe_id) = $2 AND k.grille_id <> $2"#,
-                annee.0,
-                id.0
+            vue.grille = Some(g.id);
+            ("Horaires créés.".into(), suite_en_clair(&g.suite))
+        }
+        A::ChangerCibles { grille, cibles } => {
+            let s = changer_cibles(pool, ctx, *grille, cibles).await?;
+            vue.grille = Some(*grille);
+            (
+                "C'est noté : ces classes suivent ces horaires.".into(),
+                suite_en_clair(&s),
             )
-            .fetch_one(pool)
+        }
+        A::RetirerHoraires { grille } => {
+            let s = retirer_grille(pool, ctx, *grille).await?;
+            vue.grille = None;
+            (
+                "Horaires retirés : leurs classes suivent les horaires communs.".into(),
+                suite_en_clair(&s),
+            )
+        }
+        A::Confier {
+            classe,
+            numero,
+            maitre,
+            malgre_autre_classe,
+        } => {
+            let c = confier_classe(
+                pool,
+                ctx,
+                &DemandeConfier {
+                    classe: *classe,
+                    version: *numero,
+                    maitre: *maitre,
+                    malgre_autre_classe: *malgre_autre_classe,
+                },
+            )
             .await?;
-            let suite = if anciennes > 0 {
-                vec![format!(
-                    "{} aux anciens horaires : créer une semaine type vide pour passer aux nouveaux.",
-                    pluriel(
-                        anciennes as usize,
-                        "séance déjà placée reste",
-                        "séances déjà placées restent"
-                    )
-                )]
-            } else {
-                Vec::new()
-            };
-            ("Horaires créés.".into(), suite)
+            vue.classe = Some(*classe);
+            let mut fait = format!(
+                "Classe confiée : {}",
+                pluriel(c.confiees, "matière au maître", "matières au maître")
+            );
+            if c.gardees > 0 {
+                fait.push_str(&format!(
+                    ", {}",
+                    pluriel(c.gardees, "à un spécialiste", "à des spécialistes")
+                ));
+            }
+            fait.push('.');
+            (fait, semaine_a_refaire(c.semaine_a_refaire))
+        }
+        A::ParMatiere { classe, numero } => {
+            organiser_par_matiere(pool, ctx, *classe, *numero).await?;
+            vue.classe = Some(*classe);
+            (
+                "Un enseignant par matière : les changer une à une.".into(),
+                Vec::new(),
+            )
+        }
+        A::Attribuer {
+            classe,
+            matiere,
+            enseignant,
+        } => {
+            attribuer(pool, ctx, *classe, *matiere, *enseignant).await?;
+            vue.classe = Some(*classe);
+            let depassee = semaine_depassee(&mut *pool.acquire().await?, *classe).await?;
+            ("Enseignant changé.".into(), semaine_a_refaire(depassee))
         }
         A::ReprendreHoraires => {
             reconduire_grilles(pool, ctx, annee).await?;
@@ -1153,13 +1670,22 @@ pub async fn agir(
                     pluriel(k as usize, "séance reprise", "séances reprises")
                 ),
             };
-            let ecartees = match n.seances_ecartees {
-                0 => Vec::new(),
-                k => vec![format!(
-                    "{} : le cours n'est plus attribué.",
+            let ecartees = [
+                (n.seances_ecartees, "le cours n'est plus attribué"),
+                (
+                    n.seances_sans_horaire,
+                    "pas d'heure équivalente dans les nouveaux horaires de la classe",
+                ),
+            ]
+            .into_iter()
+            .filter(|(k, _)| *k > 0)
+            .map(|(k, pourquoi)| {
+                format!(
+                    "{} : {pourquoi}.",
                     pluriel(k as usize, "séance non reprise", "séances non reprises")
-                )],
-            };
+                )
+            })
+            .collect();
             (fait, ecartees)
         }
         A::SupprimerVersion { version, numero } => {

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id FROM cycle c JOIN ecole_cycle e ON e.cycle_id = c.id\n                    AND e.ecole_id = $2 AND e.deleted_at IS NULL\n                  WHERE c.code = $1 AND c.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "378772ac678983551c9e359cd46523e0d46eba5a8b78ca50215d5bf1140070a8"
+}

@@ -685,8 +685,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - D-078 validée. D-079 proposée : `vues/construire.rs` ; l'écran (horaires, semaine type) ;
   essai (heure ajoutée, brouillon, conflit, déplacement, génération) ; deux contre-épreuves.
 
+## Fait (D-080 : horaires par niveau ou classe, maître de classe et spécialistes) — compilé et testé le 2026-12-25
+- D-079 validée. Migration `20270110090000` (`grille_cible`, `classe.maitre_unique`) ; services
+  `changer_cibles`, `retirer_grille`, `confier_classe`, `organiser_par_matiere` ; génération en
+  deux passes ; écran en trois étapes. E-106 corrigée.
+
 ## Prochaine tâche
-D-079 à valider ; puis l'étape 2 : consultation des enseignants, avis, publication.
+D-080 à valider ; puis l'étape 2 : consultation des enseignants, avis, publication.
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

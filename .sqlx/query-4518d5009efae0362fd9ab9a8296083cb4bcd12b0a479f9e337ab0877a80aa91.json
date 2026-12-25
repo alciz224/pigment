@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM seance s\n                           JOIN version_emploi_du_temps v ON v.id = s.version_id\n                                AND v.statut = 'publiee' AND v.deleted_at IS NULL\n                           JOIN attribution a ON a.id = s.attribution_id AND a.deleted_at IS NULL\n                          WHERE s.classe_id = $1 AND s.deleted_at IS NULL\n                            AND s.enseignant_id <> a.enseignant_id) AS \"oui!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oui!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "4518d5009efae0362fd9ab9a8296083cb4bcd12b0a479f9e337ab0877a80aa91"
+}

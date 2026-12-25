@@ -906,15 +906,33 @@ export interface SalleLibre { salle: string; libelle: string }
 export interface OptionsSeance { titre: string; remplacants: Remplacant[]; moments: MomentLibre[]; salles: SalleLibre[] }
 
 // « Construire l'emploi du temps », étape 1 (B21, D-079).
-export type EtapeConstruire = "horaires" | "semaine";
+export type EtapeConstruire = "horaires" | "enseignants" | "semaine";
 export interface EtapeVue { etape: EtapeConstruire; titre: string; detail: string; faite: boolean; active: boolean }
 export interface JourSemaine { jour: number; nom: string; court: string }
 export interface LigneHoraire { debut: string; fin: string; heures: string; libelle: string; pause: boolean; jours: (string | null)[] }
+export type CibleGrille = { genre: "cycle" | "niveau"; code: string } | { genre: "classe"; classe: string };
+export interface GroupeCibles { titre: string; choix: { cible: CibleGrille; libelle: string; suit: string | null }[] }
+export interface VueEnseignants {
+  modifiable: boolean;
+  classes: { classe: string; libelle: string }[];
+  classe: string | null;
+  numero: number;
+  maitre: string | null;
+  organisation: string;
+  avant_confier: string;
+  matieres: { matiere: string; libelle: string; heures: string; enseignant: string | null; role: string; ton: string }[];
+  enseignants: { enseignant: string; libelle: string; prevenir: string | null }[];
+  manque: string | null;
+  vide: string | null;
+}
 export interface VueHoraires {
-  grilles: { grille: string; libelle: string }[];
+  grilles: { grille: string; libelle: string; toute_l_ecole: boolean; pour: string; cibles: CibleGrille[] }[];
   grille: string | null;
   lignes: LigneHoraire[];
-  a_creer: { cycle: string; libelle: string }[];
+  sans_commun: boolean;
+  cibles: GroupeCibles[];
+  modele: { jours: number[]; debut: string; duree: number; nombre: number; pause_apres: number; duree_pause: number } | null;
+  manque: string | null;
   peut_reprendre: boolean;
   vide: string | null;
 }
@@ -937,7 +955,7 @@ export interface CaseSemaine {
   durees: { creneau_fin: string; libelle: string }[];
   seances: SeancePlacee[];
 }
-export interface MatiereAPlacer { attribution: string; matiere: string; enseignant: string; avancement: string; reste: string; ton: string }
+export interface MatiereAPlacer { attribution: string; matiere: string; enseignant: string; specialiste: boolean; avancement: string; reste: string; ton: string }
 export interface VueSemaine {
   versions: ChoixVersion[];
   version: string | null;
@@ -949,6 +967,7 @@ export interface VueSemaine {
   avant_generer: string;
   classes: { classe: string; libelle: string }[];
   classe: string | null;
+  horaire: string | null;
   rangees: { heures: string; pause: string | null; cases: CaseSemaine[] }[];
   matieres: MatiereAPlacer[];
   salles: { salle: string; libelle: string }[];
@@ -968,6 +987,7 @@ export interface EcranConstruire {
   etape: EtapeConstruire;
   jours: JourSemaine[];
   horaires: VueHoraires;
+  enseignants: VueEnseignants;
   semaine: VueSemaine;
   fait: string | null;
   a_regler: string[];

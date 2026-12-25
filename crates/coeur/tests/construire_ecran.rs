@@ -91,7 +91,7 @@ async fn des_horaires_a_la_semaine_type(pool: PgPool) {
     assert_eq!(e.jours.len(), 6, "le dimanche est jour de repos");
     assert_eq!(e.jours[0].court, "Lun");
     assert!(e.horaires.vide.is_some() && !e.etapes[0].faite);
-    assert_eq!(e.horaires.a_creer[0].libelle, "Toute l'école");
+    assert!(e.horaires.sans_commun);
     assert!(!e.horaires.peut_reprendre);
 
     // Une journée type ; une heure de plus le samedi ; on la retire.
@@ -100,7 +100,8 @@ async fn des_horaires_a_la_semaine_type(pool: PgPool) {
         &m.ctx,
         &vue,
         ActionConstruire::CreerHoraires {
-            cycle: String::new(),
+            cibles: vec![],
+            libelle: String::new(),
             journee: journee(),
         },
     )
@@ -290,7 +291,7 @@ async fn des_horaires_a_la_semaine_type(pool: PgPool) {
     assert!(e.a_regler.is_empty() && e.semaine.conflits.is_empty());
     assert_eq!(e.semaine.classes[0].libelle, "CM2 A · 8 h sur 8 h");
     assert!(e.semaine.matieres.iter().all(|x| x.reste == "complet"));
-    assert!(e.semaine.complete && e.etapes[1].faite);
+    assert!(e.semaine.complete && e.etapes[2].faite);
     let v = seances(&e);
     assert!(
         v.iter()
@@ -395,20 +396,21 @@ async fn une_semaine_publiee_ne_change_plus(pool: PgPool) {
         Some("Brouillon créé avec 3 séances reprises : les enseignants ne le voient pas.")
     );
     assert!(e.semaine.modifiable);
-    assert_eq!(e.etapes[1].detail, "Suite · brouillon");
-    assert!(!e.etapes[1].faite, "il manque des heures");
+    assert_eq!(e.etapes[2].detail, "Suite · brouillon");
+    assert!(!e.etapes[2].faite, "il manque des heures");
     assert_eq!(e.semaine.nom_propose, "Semaine type n° 3");
     assert_eq!(e.semaine.versions.len(), 2);
 
-    // Des horaires propres au cycle : les séances déjà placées restent aux anciens, c'est dit,
-    // et la semaine les montre encore.
-    let cycle = e.horaires.a_creer[0].cycle.clone();
+    // Des horaires propres au primaire, l'après-midi : le brouillon suit (le premier cours reste
+    // le premier cours), la semaine publiée garde ses heures et c'est dit (D-080).
+    let cycle = e.horaires.cibles[0].choix[0].cible.clone();
     let e = fait(
         &pool,
         &m.ctx,
         &vue,
         ActionConstruire::CreerHoraires {
-            cycle,
+            cibles: vec![cycle],
+            libelle: String::new(),
             journee: JourneeType {
                 debut: time!(14:00),
                 ..journee()
@@ -416,7 +418,12 @@ async fn une_semaine_publiee_ne_change_plus(pool: PgPool) {
         },
     )
     .await;
-    assert_eq!(e.a_regler.len(), 1);
-    assert!(e.a_regler[0].starts_with("6 séances déjà placées restent aux anciens horaires"));
+    assert_eq!(e.a_regler.len(), 2);
+    assert!(e.a_regler[0].starts_with("3 séances du brouillon passent aux nouvelles heures"));
+    assert!(e.a_regler[1].starts_with("La semaine publiée garde ses anciennes heures"));
+    assert_eq!(e.horaires.grilles[1].libelle, e.horaires.grilles[1].pour);
+    assert_eq!(e.horaires.grilles[0].pour, "toutes les autres classes");
+    assert_eq!(seances(&e)[0].1.quand, "Lundi 14:00 – 15:00");
+    assert!(e.semaine.remarques.is_empty(), "{:?}", e.semaine.remarques);
     assert_eq!(seances(&e).len(), 2, "maths et français de CM2 A");
 }

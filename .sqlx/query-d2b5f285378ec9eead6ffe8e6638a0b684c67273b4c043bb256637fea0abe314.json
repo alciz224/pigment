@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.id FROM niveau n JOIN ecole_cycle e ON e.cycle_id = n.cycle_id\n                    AND e.ecole_id = $2 AND e.deleted_at IS NULL\n                  WHERE n.code = $1 AND n.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d2b5f285378ec9eead6ffe8e6638a0b684c67273b4c043bb256637fea0abe314"
+}

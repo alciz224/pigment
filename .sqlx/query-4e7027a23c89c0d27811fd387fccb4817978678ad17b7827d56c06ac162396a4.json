@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT toute_l_ecole FROM grille_horaire WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "toute_l_ecole",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "grille_horaire",
+            "name": "toute_l_ecole"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4e7027a23c89c0d27811fd387fccb4817978678ad17b7827d56c06ac162396a4"
+}

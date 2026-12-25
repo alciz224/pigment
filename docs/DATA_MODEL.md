@@ -280,6 +280,7 @@ tirets, ex. `T03`, référence `appareils.py`), `type IN ('serveur_ecole','poste
 | `nom` | Unique dans l'année, sans tenir compte des majuscules ; proposé « 8ème Année A » (D177) | BD |
 | `salle_id` | Facultatif ; **même école** : `(salle_id, ecole_id) → salle` | BD |
 | `titulaire_id` | Facultatif ; **même école** : `(titulaire_id, ecole_id) → enseignant` ; actif (CŒUR) | BD + CŒUR |
+| `maitre_unique` | Faux par défaut ; vrai : la classe est confiée à son titulaire, **obligatoire** alors (D-080) | BD |
 
 - Un calendrier existe pour le cycle du niveau dans cette année : DÉCL.
 - UNIQUE `(id, ecole_id, annee_scolaire_id, niveau_id)` : cible des clés composites des
@@ -1325,7 +1326,9 @@ Migration `commun/20270103090000_examens_nationaux.sql` :
 
 ### Mise en œuvre de M9a (2026-12-23, D-049)
 Migration `commun/20270104090000_emploi_du_temps.sql` (portée école-année, tirée par tous) :
-- `grille_horaire` (année, cycle facultatif, libellé ; une par année et par cycle ou école).
+- `grille_horaire` (année, libellé, `toute_l_ecole` ; une seule pour l'école par année).
+- `grille_cible` (horaire, et un seul de : cycle, niveau, classe ; chacun ne suit qu'un horaire dans
+  l'année) : qui suit un horaire (D-080). La classe l'emporte sur le niveau, puis le cycle, puis l'école.
 - `creneau` (grille, jour 1–7, heures, cours ou pause ; EXCLUDE `creneau_chevauchement`) ;
   déclencheur : jour de repos refusé, créneau occupé figé.
 - `version_emploi_du_temps` (libellé, dates, statut, version précédente, motif, publiée par et

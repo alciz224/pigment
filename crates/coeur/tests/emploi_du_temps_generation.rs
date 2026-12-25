@@ -33,7 +33,7 @@ async fn ecole(pool: &PgPool, m: &Monde) {
         &m.ctx,
         &DemandeGrille {
             annee: m.annee,
-            cycle: None,
+            cibles: vec![],
             libelle: "Horaires".into(),
             creneaux: vec![
                 c(time!(8:00), time!(9:00), TypeCreneau::Cours),

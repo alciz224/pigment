@@ -848,3 +848,19 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   séance déplacée, génération.
 - Contre-épreuves (restaurées, `cmp`) : un bloc peut passer sur la récréation → le test échoue ;
   l'écran ne déplace plus la séance → le parcours échoue.
+
+### D-080 (2026-12-25) — horaires par niveau ou classe, maître de classe et spécialistes
+- `horaires_et_maitres.rs` (6 tests) : priorité classe > niveau > cycle > école, partage, retrait ;
+  récréation changée (brouillon suivi, bloc coupé dit, publiée figée, reprise aux nouvelles
+  heures, journée plus courte) ; classe confiée, spécialiste gardé, confirmation ; deux classes
+  à la fois pour un maître ; séances qui suivent l'enseignant ; lecture d'écran.
+- Domaine : `les_specialistes_passent_avant_les_maitres`.
+- Migration essayée sur une base à l'ancien schéma, avec un horaire d'école et un horaire de cycle
+  dans une année close : les deux repris, versions inchangées.
+- Contre-épreuves (restaurées, `cmp`) : génération en une passe, copie sans équivalence des
+  heures, maître non verrouillé → le test de chacune échoue.
+- Écran : parcours étape 23 (récréation propre à CM2 B, maître prévenu puis confié, spécialiste) ;
+  contre-épreuve (les classes choisies ne sont plus envoyées) → le parcours échoue, restauré.
+- Ensemble : 479 tests, 0 échec. Essais Windows, Linux et bureau réussis ; l'essai Linux échoue
+  s'il tourne en même temps que les autres (mot de passe du rôle `pigment`, sans doute partagé) et
+  réussit seul : le lancer seul.

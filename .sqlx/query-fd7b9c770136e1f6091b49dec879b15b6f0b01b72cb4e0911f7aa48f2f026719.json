@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO grille_cible (id, ecole_id, annee_scolaire_id, grille_id, cycle_id,\n                                           niveau_id, classe_id, modifie_par, appareil_id)\n                 SELECT gen_random_uuid(), t.ecole_id, $2, $3, t.cycle_id, t.niveau_id, n.id, $4, $5\n                   FROM grille_cible t\n                   LEFT JOIN classe c ON c.id = t.classe_id\n                   LEFT JOIN classe n ON n.annee_scolaire_id = $2 AND n.deleted_at IS NULL\n                                     AND lower(n.nom) = lower(c.nom)\n                   LEFT JOIN ecole_cycle ec ON ec.ecole_id = t.ecole_id AND ec.cycle_id = t.cycle_id\n                  WHERE t.grille_id = $1 AND t.deleted_at IS NULL\n                    AND (t.classe_id IS NULL OR n.id IS NOT NULL)\n                    AND (t.cycle_id IS NULL OR ec.deleted_at IS NULL)\n                 ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fd7b9c770136e1f6091b49dec879b15b6f0b01b72cb4e0911f7aa48f2f026719"
+}

@@ -1973,3 +1973,31 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
 - `creneaux_de_la_journee(journee)` — règle pure ; `JOURNEE_INCOHERENTE` (durées, minuit).
 - Déplacer garde le nombre de créneaux ; `PAS_ASSEZ_DE_PLACE` s'il n'y en a pas assez à la suite.
 - `emploi_du_temps::retirer_creneaux(creneaux)` — plusieurs créneaux, tous ou aucun.
+
+## Horaires partagés et classe confiée à un maître (D-080)
+**`emploi_du_temps` — `emploi_du_temps.gerer`, année ouverte**
+- `creer_grille(demande {annee, cibles, libelle, creneaux})` → `{id, suite}`. `cibles` vide : toute
+  l'école (`GRILLE_EXISTANTE` si elle en a déjà un). Cible : `{genre: cycle|niveau, code}` ou
+  `{genre: classe, classe}` ; elle quitte l'horaire qu'elle suivait.
+- `changer_cibles(grille, cibles)` → `suite` : la liste entière. `HORAIRE_DE_L_ECOLE`,
+  `CYCLE_INCONNU`, `NIVEAU_INCONNU`, `HORAIRE_DEJA_SUIVI` (deux changements simultanés).
+- `retirer_grille(grille)` → `suite`. `HORAIRE_DE_L_ECOLE` pour l'horaire commun.
+- `suite` = `{deplacees, sans_place, publiees}` : séances en préparation passées aux nouvelles
+  heures, sans équivalent, et séances publiées restées aux anciennes.
+- `reconduire_grilles` reprend aussi les cibles. `creer_version` à partir d'une autre prend les
+  heures actuelles (`seances_sans_horaire` : non reprises). Alerte `horaires` : séance hors des
+  horaires de sa classe.
+- Base : `edt_grille_de(classe)`, `edt_creneaux_equivalents(debut, fin, classe)`.
+
+**`annee::classes` — `classe.gerer`, année ouverte**
+- `confier_classe({classe, version, maitre, malgre_autre_classe})` → `{version, confiees, gardees,
+  semaine_a_refaire}`. Verrous : l'enseignant, puis la classe. `MAITRE_AUTRE_CLASSE` (à confirmer),
+  `ENSEIGNANT_INACTIF`, `MODIFIEE_ENTRE_TEMPS`.
+- `organiser_par_matiere(classe, version)` : titulaire et attributions restent.
+- `modifier_classe` : `CLASSE_CONFIEE` si le titulaire d'une classe confiée change par là.
+- `attribuer` : les séances des versions en préparation suivent le nouvel enseignant.
+- Lectures : `classes` (`maitre_unique`), `programme_de_la_classe` (`maitre`, `specialiste`).
+
+**`vues::construire`** : `horaires.cibles`, `modele`, `manque` ; `enseignants` ; `semaine.horaire`,
+`matieres[].specialiste`. Actions : `changer_cibles`, `retirer_horaires`, `confier`,
+`par_matiere`, `attribuer`.

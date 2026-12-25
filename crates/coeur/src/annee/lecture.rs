@@ -230,6 +230,8 @@ pub struct ClasseVue {
     pub titulaire: Option<EnseignantId>,
     /// « Prénom Nom » du titulaire.
     pub titulaire_nom: Option<String>,
+    /// La classe est confiée à son titulaire, le maître (D-080).
+    pub maitre_unique: bool,
     pub version: i64,
 }
 
@@ -243,7 +245,8 @@ pub async fn classes(
     exiger_membre(&mut cx, ctx).await?;
     Ok(sqlx::query!(
         r#"SELECT c.id, c.nom, n.code AS niveau, s.code AS "serie?", c.salle_id, sa.nom AS "salle_nom?",
-                  c.titulaire_id, e.prenom || ' ' || e.nom AS "titulaire_nom?", c.version
+                  c.titulaire_id, e.prenom || ' ' || e.nom AS "titulaire_nom?", c.maitre_unique,
+                  c.version
              FROM classe c
              JOIN niveau n ON n.id = c.niveau_id
              JOIN cycle cy ON cy.id = n.cycle_id
@@ -264,6 +267,7 @@ pub async fn classes(
         salle_nom: r.salle_nom,
         titulaire: r.titulaire_id.map(Into::into),
         titulaire_nom: r.titulaire_nom,
+        maitre_unique: r.maitre_unique,
         version: r.version,
     })
     .fetch_all(&mut *cx)
@@ -298,10 +302,14 @@ pub struct MatiereDeLaClasse {
     pub attribution_version: Option<i64>,
     pub enseignant: Option<EnseignantId>,
     pub enseignant_nom: Option<String>,
+    /// Classe confiée à un maître : la matière est à un autre enseignant (EPS, anglais…).
+    pub specialiste: bool,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct ProgrammeDeLaClasse {
+    /// Le maître à qui la classe est confiée ; vide : un enseignant par matière.
+    pub maitre: Option<EnseignantId>,
     /// Une ligne par matière ; celle de la série de la classe l'emporte (D154).
     pub matieres: Vec<MatiereDeLaClasse>,
     /// Ce que la direction doit voir avant la rentrée : une matière sans enseignant est une
@@ -317,7 +325,7 @@ pub async fn programme_de_la_classe_vue(
     let mut cx = pool.acquire().await?;
     exiger_membre(&mut cx, ctx).await?;
     let c = sqlx::query!(
-        "SELECT annee_scolaire_id, niveau_id, serie_id FROM classe
+        "SELECT annee_scolaire_id, niveau_id, serie_id, titulaire_id, maitre_unique FROM classe
           WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
         classe.0,
         ctx.ecole_id.0
@@ -354,6 +362,7 @@ pub async fn programme_de_la_classe_vue(
     )
     .fetch_all(&mut *cx)
     .await?;
+    let maitre = c.titulaire_id.filter(|_| c.maitre_unique);
     let attribuees: Vec<Uuid> = attributions.iter().map(|a| a.programme_id).collect();
     let sans_enseignant = matieres_sans_enseignant(&retenues, &attribuees)
         .into_iter()
@@ -375,10 +384,12 @@ pub async fn programme_de_la_classe_vue(
                 attribution_version: a.map(|a| a.version),
                 enseignant: a.map(|a| a.enseignant_id.into()),
                 enseignant_nom: a.map(|a| a.nom.clone()),
+                specialiste: maitre.is_some() && a.is_some_and(|a| Some(a.enseignant_id) != maitre),
             })
         })
         .collect();
     Ok(ProgrammeDeLaClasse {
+        maitre: maitre.map(Into::into),
         matieres,
         sans_enseignant,
     })

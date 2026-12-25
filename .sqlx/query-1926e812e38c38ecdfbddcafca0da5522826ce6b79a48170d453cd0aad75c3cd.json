@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT k.nom FROM classe k\n                  WHERE k.annee_scolaire_id = $1 AND k.id <> $2 AND k.deleted_at IS NULL\n                    AND ((k.maitre_unique AND k.titulaire_id = $3)\n                         OR EXISTS (SELECT 1 FROM attribution a WHERE a.classe_id = k.id\n                                       AND a.enseignant_id = $3 AND a.deleted_at IS NULL))\n                  ORDER BY k.nom",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1926e812e38c38ecdfbddcafca0da5522826ce6b79a48170d453cd0aad75c3cd"
+}

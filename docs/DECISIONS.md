@@ -1802,7 +1802,7 @@ absent « à décider »), point 8 (message aux familles pour une annulation ou 
    selon les règles de l'école. » **[HYPOTHÈSE de texte]**).
 6. Un enseignant n'a pas accès à cet écran (`seance.modifier`).
 
-## D-079 · 2026-12-25 · PROPOSÉE — « Construire l'emploi du temps » dans le bureau, étape 1 (B21)
+## D-079 · 2026-12-25 · VALIDÉE (porteur du projet, 2026-12-25 ; points 1 et 2 étendus par D-080) — « Construire l'emploi du temps » dans le bureau, étape 1 (B21)
 Écran `edt.construire` (`vues/construire.rs`). Règles préalables (fiche écrite avant le code) :
 D98 à D104, D106, D175 ; D-049 points 1 à 4 ; D-051. **Étape 1** : les horaires et la semaine
 type en brouillon. **Étape 2 (à faire)** : consultation des enseignants, avis, publication ;
@@ -1824,3 +1824,35 @@ l'écran n'a pas encore ces boutons.
 6. **Générer** : confirmation qui dit combien de séances fixées restent ; ce qui ne se place pas
    est listé (huit au plus, puis « et N autres »).
 7. **[ADAPTATION]** Pas de cartes de filtre ni de pages : c'est une grille, classe par classe.
+
+## D-080 · 2026-12-25 · PROPOSÉE — horaires propres à des niveaux ou des classes ; maître de classe et enseignants spécialisés
+Demande du porteur du projet : « des classes ou niveaux ne partagent pas les mêmes créneaux ou
+les mêmes heures de récréation » ; « les enseignants du primaire sont affectés uniquement à une
+seule classe pour toute l'année, et d'autres enseignants spéciaux (EPS, anglais…) dans la même
+classe ». Étend D98 et D-049 (point 1), D15 et D-051 (point 3) ; **remplace le point 2 de D-079**.
+1. **Un horaire, et qui le suit.** Celui de l'école vaut pour tous ; les autres sont suivis par
+   des cycles, des niveaux ou des classes, qui peuvent le **partager** (« Après-midi » pour six
+   classes : double vacation). Le plus précis l'emporte : classe, niveau, cycle, école. Un
+   niveau ou une classe ne suit qu'un horaire ; lui en donner un autre l'enlève au premier.
+2. **Changer d'horaires ne perd pas ce qui est placé.** Dans les semaines en préparation, **le
+   premier cours reste le premier cours** **[HYPOTHÈSE]** : les séances prennent les nouvelles
+   heures. Une séance sans équivalent (journée plus courte, bloc que la récréation couperait)
+   reste où elle est et c'est dit. La semaine publiée ne change jamais ; en repartir donne les
+   nouvelles heures.
+3. **Reconduction** : l'horaire revient l'année suivante avec ceux qui le suivent (les classes
+   par leur nom).
+4. **Classe confiée à un maître.** Le maître est le titulaire de la classe (`maitre_unique`). La
+   confier lui donne d'un coup toutes les matières sans enseignant, ou qu'enseignait le maître
+   d'avant. **Les matières données à un autre enseignant lui restent** : ce sont les
+   spécialistes. L'attribution (D15) reste la seule vérité : notes, appel, bulletins inchangés.
+5. **Un maître, une classe** : déjà pris ailleurs, on prévient et on demande de confirmer, sans
+   interdire **[HYPOTHÈSE : double vacation, classe sans maître]**. Deux classes confiées en
+   même temps au même maître : la seconde est prévenue (verrou).
+6. **Au choix, classe par classe** : « un enseignant par matière » reste possible partout.
+7. **Changer d'enseignant** : les séances en préparation suivent ; si la semaine publiée montre
+   encore l'ancien, c'est dit.
+8. **Génération** : les enseignants de plusieurs classes d'abord (EPS, anglais), puis ceux d'une
+   seule (les maîtres), qui prennent les créneaux restants.
+9. **Écran** : trois étapes, Horaires, Enseignants, Semaine type.
+10. **Plus tard [AMÉLIORATION possible]** : remplacer un maître absent pour toute la journée en
+    un seul geste (aujourd'hui, séance par séance).

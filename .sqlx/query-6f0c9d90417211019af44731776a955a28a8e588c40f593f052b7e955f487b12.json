@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE grille_cible SET deleted_at = now(), modifie_par = $5, appareil_id = $6\n              WHERE annee_scolaire_id = $1 AND deleted_at IS NULL\n                AND (cycle_id = $2 OR niveau_id = $3 OR classe_id = $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6f0c9d90417211019af44731776a955a28a8e588c40f593f052b7e955f487b12"
+}

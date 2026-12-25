@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE seance s SET creneau_debut_id = x.nouveau_debut, creneau_fin_id = x.nouveau_fin,\n                modifie_par = $2, appareil_id = $3\n           FROM (SELECT z.id, e.nouveau_debut, e.nouveau_fin\n                   FROM seance z\n                   JOIN version_emploi_du_temps v ON v.id = z.version_id AND v.deleted_at IS NULL\n                                                 AND v.statut IN ('brouillon', 'en_consultation')\n                   CROSS JOIN LATERAL edt_creneaux_equivalents(z.creneau_debut_id, z.creneau_fin_id,\n                                                               z.classe_id) e\n                  WHERE z.annee_scolaire_id = $1 AND z.deleted_at IS NULL\n                    AND e.nouveau_debut <> z.creneau_debut_id) x\n          WHERE s.id = x.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e24506044760dcd252f04139380f6bfd18024d4407deabf57f019e2b82601b56"
+}

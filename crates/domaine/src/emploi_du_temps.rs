@@ -7,12 +7,13 @@
 //!
 //! Méthode **[HYPOTHÈSE]** : gloutonne, par tours. À chaque tour, chaque besoin non comblé
 //! reçoit au plus un créneau, dans l'ordre : enseignants les plus chargés d'abord, puis les
-//! besoins les plus longs. Parmi les créneaux libres (classe, enseignant et salle non
+//! besoins les plus longs. Deux passes : les enseignants de plusieurs classes (EPS, anglais…),
+//! difficiles à placer, puis ceux d'une seule classe (les maîtres), qui prennent le reste (D-080). Parmi les créneaux libres (classe, enseignant et salle non
 //! partageable libres ; enseignant disponible) d'une durée qui ne dépasse pas le reste, on
 //! prend celui du jour où la matière a le moins de séances, puis où la classe a le moins de
 //! cours, puis le plus tôt. Le résultat est le même à entrée égale.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use uuid::Uuid;
 
@@ -107,7 +108,9 @@ pub fn generer(mut besoins: Vec<Besoin>, occupations: &[Occupation]) -> Plan {
         }
     }
     let mut charge: HashMap<Uuid, i32> = HashMap::new();
+    let mut classes: HashMap<Uuid, HashSet<Uuid>> = HashMap::new();
     for b in &besoins {
+        classes.entry(b.enseignant).or_default().insert(b.classe);
         *charge.entry(b.enseignant).or_default() += b.minutes.max(0);
     }
     besoins.sort_by(|a, b| {
@@ -121,9 +124,13 @@ pub fn generer(mut besoins: Vec<Besoin>, occupations: &[Occupation]) -> Plan {
         b.creneaux.sort_by_key(|c| (c.jour, c.debut, c.fin, c.id));
     }
     let mut plan = Plan::default();
+    let mut plusieurs = true;
     loop {
         let mut avance = false;
-        for b in besoins.iter_mut().filter(|b| b.minutes > 0) {
+        for b in besoins
+            .iter_mut()
+            .filter(|b| b.minutes > 0 && (classes[&b.enseignant].len() > 1) == plusieurs)
+        {
             let choix = b
                 .creneaux
                 .iter()
@@ -164,7 +171,10 @@ pub fn generer(mut besoins: Vec<Besoin>, occupations: &[Occupation]) -> Plan {
             avance = true;
         }
         if !avance {
-            break;
+            if !plusieurs {
+                break;
+            }
+            plusieurs = false;
         }
     }
     plan.manques = besoins
@@ -269,6 +279,20 @@ mod tests {
         sans_conflit(&plan, &besoins, &[]);
         assert_eq!(plan.placements.len(), 6);
         assert_eq!(plan.manques.iter().map(|m| m.minutes).sum::<i32>(), 120);
+    }
+
+    /// Deux classes, chacune un maître (cinq matières) et la même prof d'EPS, dans six créneaux :
+    /// si les maîtres se placent d'abord, il ne reste aux deux classes que le même créneau.
+    #[test]
+    fn les_specialistes_passent_avant_les_maitres() {
+        let mut b = vec![besoin(90, 1, 30, 1), besoin(91, 2, 30, 1)];
+        for i in 0..5 {
+            b.push(besoin(10 + i, 1, 10, 1));
+            b.push(besoin(20 + i, 2, 20, 1));
+        }
+        let plan = generer(b.clone(), &[]);
+        assert_eq!(plan.placements.len(), 12, "{:?}", plan.manques);
+        sans_conflit(&plan, &b, &[]);
     }
 
     #[test]

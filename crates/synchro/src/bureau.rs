@@ -582,6 +582,11 @@ bureau! {
     "/bureau/annee/attribuer" => attribuer {
         classe: ClasseId, ligne: ProgrammeId, enseignant: EnseignantId,
     } |p, c, d| an::classes::attribuer(&p, &c, d.classe, d.ligne, d.enseignant);
+    "/bureau/annee/confier_classe" => confier_classe { demande: an::classes::DemandeConfier }
+        |p, c, d| an::classes::confier_classe(&p, &c, &d.demande);
+    "/bureau/annee/organiser_par_matiere" => organiser_par_matiere {
+        classe: ClasseId, version: i64,
+    } |p, c, d| an::classes::organiser_par_matiere(&p, &c, d.classe, d.version);
     "/bureau/annee/retirer_attribution" => retirer_attribution {
         attribution: AttributionId, version: i64,
     } |p, c, d| an::classes::retirer_attribution(&p, &c, d.attribution, d.version);
@@ -960,6 +965,11 @@ bureau! {
         |p, c, d| en::releves(&p, &c, d.inscription);
     "/bureau/emploi_du_temps/creer_grille" => creer_grille { demande: edt::DemandeGrille }
         |p, c, d| edt::creer_grille(&p, &c, &d.demande);
+    "/bureau/emploi_du_temps/changer_cibles" => changer_cibles {
+        grille: GrilleHoraireId, cibles: Vec<edt::CibleGrille>,
+    } |p, c, d| edt::changer_cibles(&p, &c, d.grille, &d.cibles);
+    "/bureau/emploi_du_temps/retirer_grille" => retirer_grille { grille: GrilleHoraireId }
+        |p, c, d| edt::retirer_grille(&p, &c, d.grille);
     "/bureau/emploi_du_temps/ajouter_creneaux" => ajouter_creneaux {
         grille: GrilleHoraireId, creneaux: Vec<edt::DemandeCreneau>,
     } |p, c, d| edt::ajouter_creneaux(&p, &c, d.grille, &d.creneaux);

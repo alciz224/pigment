@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT annee_scolaire_id, niveau_id, serie_id FROM classe\n          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+  "query": "SELECT annee_scolaire_id, niveau_id, serie_id, titulaire_id, maitre_unique FROM classe\n          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,28 @@
             "name": "serie_id"
           }
         }
+      },
+      {
+        "ordinal": 3,
+        "name": "titulaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "titulaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "maitre_unique",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "maitre_unique"
+          }
+        }
       }
     ],
     "parameters": {
@@ -46,8 +68,10 @@
     "nullable": [
       false,
       false,
-      true
+      true,
+      true,
+      false
     ]
   },
-  "hash": "ac8a8964c613245456c6d0570c70f5e6f93d205414ecca3e519eeb77f75225dc"
+  "hash": "2f4d230115ba8adcd47a7bc34bd52f49741dbe323eeb5f806eecdb201fe20e53"
 }

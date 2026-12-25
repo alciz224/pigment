@@ -1,0 +1,72 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.classe_id AS \"classe!\", x.programme_id AS \"programme!\", x.matiere AS \"matiere!\",\n                  x.minutes AS \"minutes!\", a.enseignant_id AS \"enseignant?\"\n             FROM (SELECT DISTINCT ON (c.id, p.matiere_id) c.id AS classe_id, p.id AS programme_id,\n                          m.libelle AS matiere, round(p.heures_semaine * 60)::int4 AS minutes\n                     FROM classe c\n                     JOIN programme p ON p.annee_scolaire_id = c.annee_scolaire_id\n                                     AND p.niveau_id = c.niveau_id AND p.deleted_at IS NULL\n                                     AND (p.serie_id IS NULL OR p.serie_id = c.serie_id)\n                     JOIN matiere m ON m.id = p.matiere_id\n                    WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL\n                    ORDER BY c.id, p.matiere_id, p.serie_id NULLS LAST) x\n             LEFT JOIN attribution a ON a.classe_id = x.classe_id\n                                    AND a.programme_id = x.programme_id AND a.deleted_at IS NULL\n            ORDER BY x.matiere, x.programme_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "classe!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "programme!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "programme",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "matiere!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "minutes!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "enseignant?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "enseignant_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "1c7ce297a3d05c895de20a38c1124d751ac2d6c0d863ab47e71c836ce22876f2"
+}

@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, nom || ' ' || prenom AS \"nom!\" FROM enseignant\n            WHERE ecole_id = $1 AND actif AND deleted_at IS NULL ORDER BY nom, prenom, id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "309c69b8f196dfee53634fdfb0d36cfa5eccf82f04f3fcbe79f7c059500dd696"
+}

@@ -153,6 +153,7 @@ pub const TABLES: &[Table] = &[
     t("releve_examen_national", EcoleAnnee, Partout),
     t("note_examen_national", EcoleAnnee, Partout),
     t("grille_horaire", EcoleAnnee, Partout),
+    t("grille_cible", EcoleAnnee, Partout),
     t("creneau", EcoleAnnee, Partout),
     t("version_emploi_du_temps", EcoleAnnee, Partout),
     t("seance", EcoleAnnee, Partout),

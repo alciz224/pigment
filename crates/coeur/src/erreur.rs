@@ -544,6 +544,12 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "Clé composite.",
     ),
     exact(
+        "classe_maitre_requis",
+        Metier,
+        "MAITRE_REQUIS",
+        "Une classe confiée à un maître a toujours un maître.",
+    ),
+    exact(
         "classe_nom_unique",
         Metier,
         "CLASSE_NOM_DEJA_UTILISE",
@@ -2335,6 +2341,24 @@ pub const TRADUCTIONS: &[Traduction] = &[
         Conflit,
         "GRILLE_EXISTANTE",
         "Ces horaires existent déjà pour cette année : les modifier plutôt.",
+    ),
+    exact(
+        "grille_cible_cycle_unique",
+        Conflit,
+        "HORAIRE_DEJA_SUIVI",
+        "Ce cycle vient de recevoir d'autres horaires : relire, puis recommencer.",
+    ),
+    exact(
+        "grille_cible_niveau_unique",
+        Conflit,
+        "HORAIRE_DEJA_SUIVI",
+        "Ce niveau vient de recevoir d'autres horaires : relire, puis recommencer.",
+    ),
+    exact(
+        "grille_cible_classe_unique",
+        Conflit,
+        "HORAIRE_DEJA_SUIVI",
+        "Cette classe vient de recevoir d'autres horaires : relire, puis recommencer.",
     ),
     exact(
         "creneau_heures_ordre",

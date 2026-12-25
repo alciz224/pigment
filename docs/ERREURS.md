@@ -157,6 +157,7 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     Inscription ≠ répartition (D96). (E-103)
 78. Une heure envoyée par l'écran au moteur (`time::Time`) s'écrit `hh:mm:ss.0` ; un champ `<input type="time">` donne `hh:mm` : compléter avant l'envoi. (E-104)
 79. Une vérification du parcours doit distinguer la bonne réponse des valeurs par défaut du moteur : vérifier ce que seul le choix fait voir (la matière de l'enseignant choisi), pas un trait commun à plusieurs choix. (E-105)
+80. Quand un réglage change sous des données déjà posées (horaires, enseignant), essayer aussi l'opération suivante (recopier, publier, fixer), pas seulement l'affichage. (E-106)
 
 ## Journal
 
@@ -929,3 +930,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : le parcours vérifie le français (Touré) et l'absence des maths (Sylla) ; la
   contre-épreuve échoue désormais.
 - Parade : règle 79.
+
+### E-106 · 2026-12-25 · Emploi du temps · Repartir d'une semaine publiée refusé après un changement d'horaires
+- Symptôme : `CRENEAU_HORS_GRILLE` en créant une version à partir de la publiée, dès qu'une
+  classe avait reçu d'autres horaires. L'école ne pouvait que repartir d'une semaine vide.
+- Cause : les séances étaient recopiées avec leurs anciens créneaux, que la base refuse. D-079
+  l'avait contourné par un conseil (« créer une semaine vide ») au lieu de l'essayer.
+- Correction : chaque séance prend le créneau de même rang dans les horaires actuels (D-080).
+- Parade : règle 80.

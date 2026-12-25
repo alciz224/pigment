@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT cy.code AS \"cycle?\", n.code AS \"niveau?\", k.id AS \"classe?\",\n                  coalesce(cy.libelle, n.libelle, k.nom) AS \"nom!\"\n             FROM grille_cible t\n             LEFT JOIN cycle cy ON cy.id = t.cycle_id\n             LEFT JOIN niveau n ON n.id = t.niveau_id\n             LEFT JOIN classe k ON k.id = t.classe_id\n             LEFT JOIN niveau nk ON nk.id = k.niveau_id\n            WHERE t.grille_id = $1 AND t.deleted_at IS NULL\n            ORDER BY t.cycle_id IS NULL, t.niveau_id IS NULL, cy.ordre, n.ordre, nk.ordre, k.nom",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cycle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "niveau?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "classe?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "nom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "354d0469cb0a47d4ef89d003c6b74c6bf379acc931942576f4abbdabf0fee455"
+}

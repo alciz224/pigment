@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) FILTER (WHERE v.statut IN ('brouillon', 'en_consultation')) AS \"sans_place!\",\n                  count(*) FILTER (WHERE v.statut = 'publiee') AS \"publiees!\"\n             FROM seance s\n             JOIN version_emploi_du_temps v ON v.id = s.version_id AND v.deleted_at IS NULL\n             JOIN creneau k ON k.id = s.creneau_debut_id\n            WHERE s.annee_scolaire_id = $1 AND s.deleted_at IS NULL\n              AND k.grille_id IS DISTINCT FROM edt_grille_de(s.classe_id)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sans_place!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "publiees!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "d624cb69989c3089fba66b18f6b7acb41bbfc34e69349d9ae41cb9744c0dc964"
+}

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.classe_id, m.libelle AS matiere, t.nom || ' ' || t.prenom AS \"enseignant!\",\n                  round(g.heures_semaine * 60)::int4 AS \"prevues!\",\n                  coalesce((SELECT sum(extract(epoch FROM s.heure_fin - s.heure_debut)) / 60\n                              FROM seance s WHERE s.version_id = $1 AND s.attribution_id = a.id\n                               AND s.deleted_at IS NULL), 0)::int4 AS \"placees!\"\n             FROM attribution a\n             JOIN programme g ON g.id = a.programme_id\n             JOIN matiere m ON m.id = g.matiere_id\n             JOIN enseignant t ON t.id = a.enseignant_id\n            WHERE a.annee_scolaire_id = $2 AND a.ecole_id = $3 AND a.deleted_at IS NULL\n            ORDER BY m.libelle, t.nom, a.id",
+  "query": "SELECT a.id, a.classe_id, m.libelle AS matiere, t.nom || ' ' || t.prenom AS \"enseignant!\",\n                  (k.maitre_unique AND k.titulaire_id <> a.enseignant_id) AS \"specialiste!\",\n                  round(g.heures_semaine * 60)::int4 AS \"prevues!\",\n                  coalesce((SELECT sum(extract(epoch FROM s.heure_fin - s.heure_debut)) / 60\n                              FROM seance s WHERE s.version_id = $1 AND s.attribution_id = a.id\n                               AND s.deleted_at IS NULL), 0)::int4 AS \"placees!\"\n             FROM attribution a\n             JOIN classe k ON k.id = a.classe_id\n             JOIN programme g ON g.id = a.programme_id\n             JOIN matiere m ON m.id = g.matiere_id\n             JOIN enseignant t ON t.id = a.enseignant_id\n            WHERE a.annee_scolaire_id = $2 AND a.ecole_id = $3 AND a.deleted_at IS NULL\n            ORDER BY 5 DESC, m.libelle, t.nom, a.id",
   "describe": {
     "columns": [
       {
@@ -44,12 +44,18 @@
       },
       {
         "ordinal": 4,
+        "name": "specialiste!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
         "name": "prevues!",
         "type_info": "Int4",
         "origin": "Expression"
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "placees!",
         "type_info": "Int4",
         "origin": "Expression"
@@ -68,8 +74,9 @@
       false,
       null,
       null,
+      null,
       null
     ]
   },
-  "hash": "be972076e1856bebf6b6342e5259255df43387f3137fabeb315c7093c8b29dd0"
+  "hash": "27976e3c82975ab9298c4e246fcbfa48f1b72854701d45585267213b9f615783"
 }

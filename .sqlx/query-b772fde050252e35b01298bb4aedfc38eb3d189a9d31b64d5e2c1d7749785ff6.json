@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT g.id, c.code AS \"cycle?\", g.libelle FROM grille_horaire g\n             LEFT JOIN cycle c ON c.id = g.cycle_id\n            WHERE g.annee_scolaire_id = $1 AND g.ecole_id = $2 AND g.deleted_at IS NULL\n            ORDER BY c.ordre NULLS FIRST",
+  "query": "SELECT id, toute_l_ecole, libelle FROM grille_horaire\n          WHERE annee_scolaire_id = $1 AND ecole_id = $2 AND deleted_at IS NULL\n          ORDER BY toute_l_ecole DESC, created_at, id",
   "describe": {
     "columns": [
       {
@@ -16,12 +16,12 @@
       },
       {
         "ordinal": 1,
-        "name": "cycle?",
-        "type_info": "Text",
+        "name": "toute_l_ecole",
+        "type_info": "Bool",
         "origin": {
           "Table": {
-            "table": "cycle",
-            "name": "code"
+            "table": "grille_horaire",
+            "name": "toute_l_ecole"
           }
         }
       },
@@ -49,5 +49,5 @@
       false
     ]
   },
-  "hash": "5ddb87967419336b25a9f7ad5277a1621265228e8bbd8aa0451f3d1f81de9512"
+  "hash": "b772fde050252e35b01298bb4aedfc38eb3d189a9d31b64d5e2c1d7749785ff6"
 }

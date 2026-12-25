@@ -1,0 +1,84 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.nom, c.version, c.titulaire_id, c.maitre_unique,\n                  t.nom || ' ' || t.prenom AS \"titulaire?\"\n             FROM classe c JOIN cycle cy ON cy.id = c.cycle_id JOIN niveau n ON n.id = c.niveau_id\n             LEFT JOIN enseignant t ON t.id = c.titulaire_id\n            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL\n            ORDER BY cy.ordre, n.ordre, c.nom",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "titulaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "titulaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "maitre_unique",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "maitre_unique"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "titulaire?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "e72cfe5176da1d25eed33f8e29505a6059a1b22a9ce7c0011322df069badb14e"
+}

@@ -12,7 +12,7 @@ use time::{Date, Time};
 use uuid::Uuid;
 
 use super::enseignants::ma_fiche;
-use super::{CONSULTER, CONSULTER_SIENNES, GERER};
+use super::{CONSULTER, CONSULTER_SIENNES, CibleGrille, GERER};
 use crate::Erreur;
 use crate::acces::droits;
 use crate::contexte::Contexte;
@@ -237,9 +237,46 @@ pub struct CreneauVue {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct GrilleVue {
     pub id: GrilleHoraireId,
-    pub cycle: Option<String>,
+    /// Vaut pour toutes les classes qui n'en suivent pas d'autre.
+    pub toute_l_ecole: bool,
+    /// Qui le suit : cycles, puis niveaux, puis classes.
+    pub cibles: Vec<CibleGrille>,
     pub libelle: String,
     pub creneaux: Vec<CreneauVue>,
+}
+
+/// Ce qui suit un horaire, avec son nom : cycles, puis niveaux, puis classes.
+pub(crate) async fn cibles_de(
+    cx: &mut PgConnection,
+    grille: Uuid,
+) -> Result<Vec<(CibleGrille, String)>, Erreur> {
+    Ok(sqlx::query!(
+        r#"SELECT cy.code AS "cycle?", n.code AS "niveau?", k.id AS "classe?",
+                  coalesce(cy.libelle, n.libelle, k.nom) AS "nom!"
+             FROM grille_cible t
+             LEFT JOIN cycle cy ON cy.id = t.cycle_id
+             LEFT JOIN niveau n ON n.id = t.niveau_id
+             LEFT JOIN classe k ON k.id = t.classe_id
+             LEFT JOIN niveau nk ON nk.id = k.niveau_id
+            WHERE t.grille_id = $1 AND t.deleted_at IS NULL
+            ORDER BY t.cycle_id IS NULL, t.niveau_id IS NULL, cy.ordre, n.ordre, nk.ordre, k.nom"#,
+        grille
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .filter_map(|t| {
+        let cible = match (t.cycle, t.niveau, t.classe) {
+            (Some(code), _, _) => CibleGrille::Cycle { code },
+            (_, Some(code), _) => CibleGrille::Niveau { code },
+            (_, _, Some(id)) => CibleGrille::Classe {
+                classe: ClasseId(id),
+            },
+            _ => return None,
+        };
+        Some((cible, t.nom))
+    })
+    .collect())
 }
 
 /// Les grilles horaires de l'année et leurs créneaux.
@@ -251,10 +288,9 @@ pub async fn grilles(
     let mut cx = pool.acquire().await?;
     regard(&mut cx, ctx).await?;
     let lignes = sqlx::query!(
-        r#"SELECT g.id, c.code AS "cycle?", g.libelle FROM grille_horaire g
-             LEFT JOIN cycle c ON c.id = g.cycle_id
-            WHERE g.annee_scolaire_id = $1 AND g.ecole_id = $2 AND g.deleted_at IS NULL
-            ORDER BY c.ordre NULLS FIRST"#,
+        "SELECT id, toute_l_ecole, libelle FROM grille_horaire
+          WHERE annee_scolaire_id = $1 AND ecole_id = $2 AND deleted_at IS NULL
+          ORDER BY toute_l_ecole DESC, created_at, id",
         annee.0,
         ctx.ecole_id.0
     )
@@ -281,9 +317,15 @@ pub async fn grilles(
             })
         })
         .collect::<Result<Vec<_>, Erreur>>()?;
+        let cibles = cibles_de(&mut cx, g.id)
+            .await?
+            .into_iter()
+            .map(|(c, _)| c)
+            .collect();
         vues.push(GrilleVue {
             id: GrilleHoraireId(g.id),
-            cycle: g.cycle,
+            toute_l_ecole: g.toute_l_ecole,
+            cibles,
             libelle: g.libelle,
             creneaux,
         });

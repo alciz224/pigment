@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.id, x.attribution_id, x.jour, x.heure_debut, x.heure_fin, c.nom AS classe,\n                m.libelle AS matiere\n           FROM seance x\n           JOIN creneau k ON k.id = x.creneau_debut_id\n           JOIN classe c ON c.id = x.classe_id\n           JOIN attribution a ON a.id = x.attribution_id\n           JOIN programme g ON g.id = a.programme_id\n           JOIN matiere m ON m.id = g.matiere_id\n          WHERE x.version_id = $1 AND x.deleted_at IS NULL\n            AND k.grille_id IS DISTINCT FROM edt_grille_de(x.classe_id)\n          ORDER BY x.jour, x.heure_debut, x.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "attribution_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "attribution_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "jour",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "jour"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "heure_debut",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "heure_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "heure_fin",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "seance",
+            "name": "heure_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "classe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "3b5cb752b84101cb8f4b589a47567df6a5b9d2c626468e6b66f91511ff23fc97"
+}

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT titulaire_id FROM classe\n              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL AND maitre_unique FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "titulaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "titulaire_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "080bc3e46a77d7a7bfe6e207ffd89bba4c706a32787f88d3b991288e8c68b52f"
+}

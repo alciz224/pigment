@@ -1,10 +1,11 @@
 <script lang="ts">
-  // « Construire l'emploi du temps », étape 1 (B21, D-079) : les horaires, puis une semaine
+  // « Construire l'emploi du temps » (B21, D-079, D-080) : les horaires, communs ou propres à
+  // des niveaux et des classes ; qui enseigne (un maître, des spécialistes) ; puis une semaine
   // type. On choisit une matière et on touche une case libre ; toucher une séance la déplace,
   // la fixe ou la retire. Le moteur calcule les heures, les durées possibles et les conflits.
   import { onMount, tick } from "svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
-  import type { CaseSemaine, EcranConstruire, EtapeConstruire, LigneHoraire, SeancePlacee } from "../lib/types";
+  import type { CaseSemaine, CibleGrille, EcranConstruire, EtapeConstruire, LigneHoraire, SeancePlacee } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
   import CalendarCog from "@lucide/svelte/icons/calendar-cog";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
@@ -30,6 +31,9 @@
   import PenLine from "@lucide/svelte/icons/pen-line";
   import Hash from "@lucide/svelte/icons/hash";
   import Timer from "@lucide/svelte/icons/timer";
+  import Users from "@lucide/svelte/icons/users";
+  import UserCheck from "@lucide/svelte/icons/user-check";
+  import Star from "@lucide/svelte/icons/star";
   import Layers from "@lucide/svelte/icons/layers";
 
   let {
@@ -40,7 +44,7 @@
     sessionFinie: () => void;
   } = $props();
 
-  type Ouvert = "" | "journee" | "heure" | "version" | "generer" | "supprimer";
+  type Ouvert = "" | "journee" | "cibles" | "retirer" | "maitre" | "heure" | "version" | "generer" | "supprimer";
 
   let v = $state<EcranConstruire | null>(null);
   let etape = $state<EtapeConstruire | null>(null);
@@ -53,7 +57,10 @@
   let lecture = 0;
 
   // Journée type et heure ajoutée.
-  let cycle = $state("");
+  let titre = $state("");
+  let commun = $state(true);
+  let cibles = $state<CibleGrille[]>([]);
+  let groupe = $state("");
   let jours = $state<number[]>([]);
   let debut = $state("08:00");
   let duree = $state(60);
@@ -63,6 +70,8 @@
   let hDebut = $state("");
   let hFin = $state("");
   let hPause = $state(false);
+  // Le maître à qui confier la classe.
+  let maitre = $state("");
   // Nouvelle semaine type.
   let nom = $state("");
   let des = $state("");
@@ -78,6 +87,9 @@
   const vue = () => ({ etape, grille, version, classe });
   const s = $derived(v?.semaine);
   const h = $derived(v?.horaires);
+  const t = $derived(v?.enseignants);
+  const horaire = $derived(h?.grilles.find((g) => g.grille === grille));
+  const choisi = $derived(t?.enseignants.find((x) => x.enseignant === maitre));
   const pretVersion = $derived(nom.trim() !== "" && des !== "" && (depart === "" || motif.trim() !== ""));
 
   onMount(relire);
@@ -93,7 +105,7 @@
     etape = e.etape;
     grille = e.horaires.grille;
     version = e.semaine.version;
-    classe = e.semaine.classe;
+    classe = e.semaine.classe ?? e.enseignants.classe;
     ouvert = "";
     choisie = null;
     deplace = false;
@@ -121,7 +133,27 @@
     refus = "";
     if (!ouvert || !v) return;
     jours = v.jours.map((j) => j.jour);
-    if (quoi === "journee") cycle = v.horaires.a_creer[0]?.cycle ?? "";
+    if (quoi === "journee") {
+      // On part de la journée montrée : souvent, seule la récréation change.
+      const m = v.horaires.modele;
+      if (m) {
+        jours = [...m.jours];
+        debut = m.debut.slice(0, 5);
+        duree = m.duree;
+        nombre = m.nombre;
+        pauseApres = m.pause_apres;
+        dureePause = m.duree_pause;
+      }
+      commun = v.horaires.sans_commun;
+      titre = "";
+      cibles = [];
+      groupe = "Niveaux";
+    }
+    if (quoi === "cibles") {
+      cibles = [...(horaire?.cibles ?? [])];
+      groupe = "Niveaux";
+    }
+    if (quoi === "maitre") maitre = v.enseignants.maitre ?? "";
     if (quoi === "heure") {
       hDebut = "";
       hFin = "";
@@ -140,10 +172,16 @@
   const heure = (t: string) => `${t}:00.0`;
   const basculer = (j: number) => (jours = jours.includes(j) ? jours.filter((x) => x !== j) : [...jours, j]);
 
+  const cle = (c: CibleGrille) => JSON.stringify(c);
+  const visee = (c: CibleGrille) => cibles.some((x) => cle(x) === cle(c));
+  const viser = (c: CibleGrille) => (cibles = visee(c) ? cibles.filter((x) => cle(x) !== cle(c)) : [...cibles, c]);
+  const autresHoraires = (suit: string | null) => (suit && suit !== grille ? h!.grilles.find((g) => g.grille === suit)?.libelle : "");
+
   const creerHoraires = () =>
     agir({
       type: "creer_horaires",
-      cycle,
+      cibles: commun ? [] : cibles,
+      libelle: commun ? "" : titre,
       journee: { jours, debut: heure(debut), duree, nombre, pause_apres: pauseApres, duree_pause: dureePause },
     });
   const ajouterHeure = () =>
@@ -220,7 +258,7 @@
     {/if}
     {#if refus}<Refus message={refus} />{/if}
 
-    {#if v.etape === "horaires"}{@render horaires()}{:else}{@render semaine()}{/if}
+    {#if v.etape === "horaires"}{@render horaires()}{:else if v.etape === "enseignants"}{@render enseignants()}{:else}{@render semaine()}{/if}
   {/if}
 {/if}
 
@@ -229,6 +267,23 @@
     {#each v!.jours as j (j.jour)}
       <button type="button" class={["construire-jour", jours.includes(j.jour) && "actif"]} aria-pressed={jours.includes(j.jour)} aria-label={j.nom} onclick={() => basculer(j.jour)}>{j.court}</button>
     {/each}
+  </div>
+{/snippet}
+
+{#snippet choixCibles()}
+  <div class="construire-cibles">
+    <div class="ecrire-publics" role="group" aria-label="Choisir par">
+      {#each h!.cibles as g (g.titre)}
+        <button type="button" class={["ecrire-public", groupe === g.titre && "actif"]} aria-pressed={groupe === g.titre} onclick={() => (groupe = g.titre)}>{g.titre}</button>
+      {/each}
+    </div>
+    <div class="construire-jours" role="group" aria-label="Qui suit ces horaires">
+      {#each h!.cibles.find((g) => g.titre === groupe)?.choix ?? [] as c (cle(c.cible))}
+        <button type="button" class={["construire-jour", visee(c.cible) && "actif"]} aria-pressed={visee(c.cible)} onclick={() => viser(c.cible)}>
+          {c.libelle}{#if autresHoraires(c.suit)}<small class="construire-deja">{autresHoraires(c.suit)}</small>{/if}
+        </button>
+      {/each}
+    </div>
   </div>
 {/snippet}
 
@@ -248,32 +303,41 @@
       {#if h!.grille}
         <button class="secondaire" onclick={() => ouvrir("heure", "#heure-debut")}><Plus size={17} /> Ajouter une heure</button>
       {/if}
-      {#if h!.a_creer.length}
-        <button class={h!.grille ? "secondaire" : "principal"} onclick={() => ouvrir("journee", "#journee-debut")}>
-          <CalendarPlus size={17} /> {h!.grille ? "Horaires d'un cycle" : "Décrire une journée"}
-        </button>
-      {/if}
+      <button class={h!.grille ? "secondaire" : "principal"} onclick={() => ouvrir("journee", "#journee-debut")}>
+        <CalendarPlus size={17} /> {h!.grille ? "Autres horaires" : "Décrire une journée"}
+      </button>
     </span>
   </div>
+  {#if h!.manque}<p class="info-suivi"><TriangleAlert size={18} /> {h!.manque}</p>{/if}
 
   {#if ouvert === "journee"}
     <form class="formulaire incident-form" onsubmit={(e) => { e.preventDefault(); creerHoraires(); }}>
       <header class="entete">
         <span class="pastille-icone"><Clock size={24} /></span>
         <div>
-          <h1>Une journée de cours</h1>
-          <p>Tous les jours choisis reçoivent les mêmes heures ; on ajuste ensuite.</p>
+          <h1>{commun ? "Une journée de cours" : "D'autres horaires"}</h1>
+          <p>{commun ? "Tous les jours choisis reçoivent les mêmes heures ; on ajuste ensuite." : "Pour des classes qui n'ont pas les mêmes heures, ou pas la même récréation."}</p>
         </div>
         <button type="button" class="lien incident-fermer" aria-label="Fermer" onclick={() => (ouvert = "")}><X size={20} /></button>
       </header>
       <div class="corps incident-corps">
+        {#if h!.sans_commun}
+          <div class="ecrire-publics" role="group" aria-label="Pour">
+            <button type="button" class={["ecrire-public", commun && "actif"]} aria-pressed={commun} onclick={() => (commun = true)}><School size={15} /> Toute l'école</button>
+            <button type="button" class={["ecrire-public", !commun && "actif"]} aria-pressed={!commun} onclick={() => (commun = false)}><Users size={15} /> Certaines classes</button>
+          </div>
+        {/if}
+        {#if !commun}
+          <span class="etiquette"><Users size={16} /> Pour qui ?</span>
+          {@render choixCibles()}
+        {/if}
         <div class="construire-champs">
-          <span>
-            <label class="etiquette" for="journee-cycle">Pour</label>
-            <span class="saisie"><School size={18} />
-              <select id="journee-cycle" bind:value={cycle}>{#each h!.a_creer as c (c.cycle)}<option value={c.cycle}>{c.libelle}</option>{/each}</select>
+          {#if !commun}
+            <span>
+              <label class="etiquette" for="journee-titre">Nom <span class="doux">facultatif</span></label>
+              <span class="saisie"><BookOpen size={18} /><input id="journee-titre" bind:value={titre} autocomplete="off" placeholder="Petites classes" /></span>
             </span>
-          </span>
+          {/if}
           <span>
             <label class="etiquette" for="journee-debut">Premier cours à</label>
             <span class="saisie"><Clock size={18} /><input id="journee-debut" type="time" bind:value={debut} required /></span>
@@ -304,7 +368,7 @@
         </div>
         <span class="etiquette"><CalendarDays size={16} /> Jours</span>
         {@render choixJours()}
-        <button class="principal" disabled={envoi || !jours.length || !debut}>{envoi ? "…" : "Créer les horaires"}</button>
+        <button class="principal" disabled={envoi || !jours.length || !debut || (!commun && !cibles.length)}>{envoi ? "…" : "Créer les horaires"}</button>
       </div>
     </form>
   {:else if ouvert === "heure"}
@@ -321,6 +385,33 @@
         <button class="principal" disabled={envoi || !jours.length || !hDebut || !hFin}>{envoi ? "…" : "Ajouter"}</button>
       </div>
     </form>
+  {/if}
+
+  {#if horaire && h!.grilles.length > 1}
+    <div class="construire-suivi">
+      <Users size={16} /> <span>Suivis par <strong>{horaire.pour}</strong></span>
+      {#if !horaire.toute_l_ecole}
+        <button class="lien" onclick={() => ouvrir("cibles")}><PenLine size={15} /> Changer</button>
+        <button class="lien construire-supprimer" onclick={() => ouvrir("retirer")}><Trash size={15} /> Retirer</button>
+      {/if}
+    </div>
+  {/if}
+  {#if ouvert === "cibles"}
+    <div class="panneau-suivi construire-panneau">
+      {@render choixCibles()}
+      <div class="suivi-actions construire-fin">
+        <button class="secondaire" onclick={() => (ouvert = "")}>Annuler</button>
+        <button class="principal" disabled={envoi} onclick={() => agir({ type: "changer_cibles", grille, cibles })}>{envoi ? "…" : "Enregistrer"}</button>
+      </div>
+    </div>
+  {:else if ouvert === "retirer"}
+    <div class="panneau-suivi construire-panneau">
+      <p class="construire-confirmer"><Trash size={18} /> Retirer ces horaires ? Leurs classes suivront les horaires communs.</p>
+      <div class="suivi-actions construire-fin">
+        <button class="secondaire" onclick={() => (ouvert = "")}>Garder</button>
+        <button class="principal" disabled={envoi} onclick={() => agir({ type: "retirer_horaires", grille })}>Retirer les horaires</button>
+      </div>
+    </div>
   {/if}
 
   <section class="feuille">
@@ -342,6 +433,75 @@
         {/each}
       </ul>
       <p class="doux construire-aide"><Info size={15} /> Toucher un jour l'ajoute ou le retire pour cette heure.</p>
+    {/if}
+  </section>
+{/snippet}
+
+{#snippet enseignants()}
+  {#if t!.classes.length}
+    <div class="construire-barre">
+      <label class="saisie construire-version">
+        <School size={18} />
+        <select id="classe-enseignants" bind:value={classe} onchange={relire} aria-label="Classe">
+          {#each t!.classes as c (c.classe)}<option value={c.classe}>{c.libelle}</option>{/each}
+        </select>
+      </label>
+      {#if t!.modifiable && t!.matieres.length}
+        <span class="construire-actions">
+          {#if t!.maitre}
+            <button class="lien construire-supprimer" disabled={envoi} onclick={() => agir({ type: "par_matiere", classe, numero: t!.numero })}><Users size={16} /> Un enseignant par matière</button>
+          {/if}
+          <button class="secondaire" onclick={() => ouvrir("maitre", "#maitre")}><UserCheck size={17} /> {t!.maitre ? "Changer de maître" : "Confier à un maître"}</button>
+        </span>
+      {/if}
+    </div>
+  {/if}
+
+  {#if ouvert === "maitre"}
+    <form class="formulaire incident-form" onsubmit={(e) => {
+      e.preventDefault();
+      if (maitre) agir({ type: "confier", classe, numero: t!.numero, maitre, malgre_autre_classe: !!choisi?.prevenir });
+    }}>
+      <header class="entete">
+        <span class="pastille-icone"><UserCheck size={24} /></span>
+        <div>
+          <h1>Le maître de la classe</h1>
+          <p>{t!.avant_confier}</p>
+        </div>
+        <button type="button" class="lien incident-fermer" aria-label="Fermer" onclick={() => (ouvert = "")}><X size={20} /></button>
+      </header>
+      <div class="corps incident-corps">
+        <label class="etiquette" for="maitre">Maître ou maîtresse</label>
+        <span class="saisie"><UserCheck size={18} />
+          <select id="maitre" bind:value={maitre}>
+            <option value="" disabled>Choisir</option>
+            {#each t!.enseignants as x (x.enseignant)}<option value={x.enseignant}>{x.libelle}</option>{/each}
+          </select>
+        </span>
+        {#if choisi?.prevenir}<p class="info-suivi construire-prevenir"><TriangleAlert size={18} /> {choisi.prevenir}</p>{/if}
+        <button class="principal" disabled={!maitre || envoi}>{envoi ? "…" : choisi?.prevenir ? "Confier quand même" : "Confier la classe"}</button>
+      </div>
+    </form>
+  {/if}
+
+  <section class="feuille">
+    {#if t!.vide}
+      <div class="vide-liste"><Users size={34} /><p>{t!.vide}</p></div>
+    {:else}
+      <p class="construire-organisation">{#if t!.maitre}<UserCheck size={18} />{:else}<Users size={18} />{/if} {t!.organisation}</p>
+      <ul class="construire-heures" aria-label="Matières de la classe">
+        {#each t!.matieres as m (m.matiere)}
+          <li class="construire-cours">
+            <BookOpen size={18} />
+            <span class="ev-texte"><span class="ev-titre">{m.libelle}</span><span class="doux">{m.heures}</span></span>
+            {#if m.role}<span class={["pastille", m.ton]}>{m.role}</span>{:else}<span></span>{/if}
+            <select aria-label={`Enseignant de ${m.libelle}`} disabled={!t!.modifiable || envoi} value={m.enseignant ?? ""} onchange={(e) => agir({ type: "attribuer", classe, matiere: m.matiere, enseignant: e.currentTarget.value })}>
+              <option value="" disabled>Choisir</option>
+              {#each t!.enseignants as x (x.enseignant)}<option value={x.enseignant}>{x.libelle}</option>{/each}
+            </select>
+          </li>
+        {/each}
+      </ul>
     {/if}
   </section>
 {/snippet}
@@ -432,6 +592,7 @@
             {#each s!.classes as c (c.classe)}<option value={c.classe}>{c.libelle}</option>{/each}
           </select>
         </label>
+        {#if s!.horaire}<span class="pastille info"><Clock size={14} /> Horaires : {s!.horaire}</span>{/if}
         {#if s!.conflits.length}
           <details class="construire-conflits">
             <summary class="pastille alerte"><TriangleAlert size={14} /> {s!.etat_conflits}</summary>
@@ -492,7 +653,7 @@
             {#each s!.matieres as m (m.attribution)}
               <button class={["construire-matiere", matiere === m.attribution && "actif"]} aria-pressed={matiere === m.attribution} onclick={() => (matiere = m.attribution)}>
                 <span class="construire-reste"><strong>{m.matiere}</strong><span class={["pastille", m.ton]}>{m.reste}</span></span>
-                <span class="doux">{m.enseignant} · {m.avancement}</span>
+                <span class="doux">{#if m.specialiste}<Star class="construire-etoile" size={13} aria-label="Spécialiste" />{/if} {m.enseignant} · {m.avancement}</span>
               </button>
             {/each}
           </div>

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id, c.nom, n.code AS niveau, s.code AS \"serie?\", c.salle_id, sa.nom AS \"salle_nom?\",\n                  c.titulaire_id, e.prenom || ' ' || e.nom AS \"titulaire_nom?\", c.version\n             FROM classe c\n             JOIN niveau n ON n.id = c.niveau_id\n             JOIN cycle cy ON cy.id = n.cycle_id\n             LEFT JOIN serie s ON s.id = c.serie_id\n             LEFT JOIN salle sa ON sa.id = c.salle_id\n             LEFT JOIN enseignant e ON e.id = c.titulaire_id\n            WHERE c.annee_scolaire_id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL\n            ORDER BY cy.ordre, n.ordre, lower(c.nom)",
+  "query": "SELECT c.id, c.nom, n.code AS niveau, s.code AS \"serie?\", c.salle_id, sa.nom AS \"salle_nom?\",\n                  c.titulaire_id, e.prenom || ' ' || e.nom AS \"titulaire_nom?\", c.maitre_unique,\n                  c.version\n             FROM classe c\n             JOIN niveau n ON n.id = c.niveau_id\n             JOIN cycle cy ON cy.id = n.cycle_id\n             LEFT JOIN serie s ON s.id = c.serie_id\n             LEFT JOIN salle sa ON sa.id = c.salle_id\n             LEFT JOIN enseignant e ON e.id = c.titulaire_id\n            WHERE c.annee_scolaire_id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL\n            ORDER BY cy.ordre, n.ordre, lower(c.nom)",
   "describe": {
     "columns": [
       {
@@ -88,6 +88,17 @@
       },
       {
         "ordinal": 8,
+        "name": "maitre_unique",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "maitre_unique"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
         "name": "version",
         "type_info": "Int8",
         "origin": {
@@ -113,8 +124,9 @@
       false,
       true,
       null,
+      false,
       false
     ]
   },
-  "hash": "954496e4941a3844d5448bcdd2babb2d24fd2f89b6eb5755587b1993443e5dd4"
+  "hash": "3b6b48b6cb545895c0e73cf287788f9c7d3c9b6e326025d15cd4c7b836332629"
 }

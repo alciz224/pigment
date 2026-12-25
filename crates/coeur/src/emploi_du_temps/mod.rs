@@ -9,7 +9,7 @@ pub mod lecture;
 pub mod seances;
 
 use domaine::enums::{StatutVersionEdt, TypeCreneau};
-use domaine::id::{AnneeScolaireId, CreneauId, GrilleHoraireId, VersionEmploiDuTempsId};
+use domaine::id::{AnneeScolaireId, ClasseId, CreneauId, GrilleHoraireId, VersionEmploiDuTempsId};
 use domaine::valeurs::Texte;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
@@ -73,13 +73,23 @@ fn cours() -> TypeCreneau {
     TypeCreneau::Cours
 }
 
+/// Ce qui suit un horaire. Pour une classe, le plus précis l'emporte : elle-même, puis son
+/// niveau, puis son cycle, puis l'horaire de l'école (D-080).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "genre", rename_all = "snake_case", deny_unknown_fields)]
+pub enum CibleGrille {
+    Cycle { code: String },
+    Niveau { code: String },
+    Classe { classe: ClasseId },
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DemandeGrille {
     pub annee: AnneeScolaireId,
-    /// Code du cycle ; vide : les horaires de toute l'école.
+    /// Qui suit cet horaire ; vide : toute l'école.
     #[serde(default)]
-    pub cycle: Option<String>,
+    pub cibles: Vec<CibleGrille>,
     pub libelle: String,
     #[serde(default)]
     pub creneaux: Vec<DemandeCreneau>,
@@ -138,39 +148,183 @@ async fn ecrire_creneaux(
     Ok(ids)
 }
 
-/// Les horaires d'une année, pour l'école ou pour un de ses cycles (D98) ; une classe prend
-/// la grille de son cycle, sinon celle de l'école.
+/// Ce que devient ce qui est déjà placé quand des classes changent d'horaires.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct SuiteHoraires {
+    /// Séances de versions en préparation passées aux nouvelles heures, à la même place dans
+    /// la journée (le premier cours reste le premier cours).
+    pub deplacees: u64,
+    /// Séances de versions en préparation sans heure équivalente : à déplacer à la main.
+    pub sans_place: i64,
+    /// Séances de la version publiée, qui ne change jamais : elle garde ses anciennes heures.
+    pub publiees: i64,
+}
+
+/// Une cible en clair : (cycle, niveau, classe), un seul renseigné.
+async fn cible_resolue(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: Uuid,
+    c: &CibleGrille,
+) -> Result<(Option<Uuid>, Option<Uuid>, Option<Uuid>), Erreur> {
+    Ok(match c {
+        CibleGrille::Cycle { code } => {
+            let id = sqlx::query_scalar!(
+                "SELECT c.id FROM cycle c JOIN ecole_cycle e ON e.cycle_id = c.id
+                    AND e.ecole_id = $2 AND e.deleted_at IS NULL
+                  WHERE c.code = $1 AND c.deleted_at IS NULL",
+                code.trim(),
+                ctx.ecole_id.0
+            )
+            .fetch_optional(&mut *cx)
+            .await?
+            .ok_or_else(|| inconnu("CYCLE_INCONNU", "Cycle", code))?;
+            (Some(id), None, None)
+        }
+        CibleGrille::Niveau { code } => {
+            let id = sqlx::query_scalar!(
+                "SELECT n.id FROM niveau n JOIN ecole_cycle e ON e.cycle_id = n.cycle_id
+                    AND e.ecole_id = $2 AND e.deleted_at IS NULL
+                  WHERE n.code = $1 AND n.deleted_at IS NULL",
+                code.trim(),
+                ctx.ecole_id.0
+            )
+            .fetch_optional(&mut *cx)
+            .await?
+            .ok_or_else(|| inconnu("NIVEAU_INCONNU", "Niveau", code))?;
+            (None, Some(id), None)
+        }
+        CibleGrille::Classe { classe } => {
+            let id = sqlx::query_scalar!(
+                "SELECT id FROM classe WHERE id = $1 AND ecole_id = $2 AND annee_scolaire_id = $3
+                    AND deleted_at IS NULL",
+                classe.0,
+                ctx.ecole_id.0,
+                annee
+            )
+            .fetch_optional(&mut *cx)
+            .await?
+            .ok_or(Erreur::Introuvable { entite: "classe" })?;
+            (None, None, Some(id))
+        }
+    })
+}
+
+/// Fait suivre l'horaire par ces cibles ; celles qui en suivaient un autre le quittent.
+async fn ecrire_cibles(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: Uuid,
+    grille: Uuid,
+    cibles: &[CibleGrille],
+) -> Result<(), Erreur> {
+    for c in cibles {
+        let (cycle, niveau, classe) = cible_resolue(tx, ctx, annee, c).await?;
+        sqlx::query!(
+            "UPDATE grille_cible SET deleted_at = now(), modifie_par = $5, appareil_id = $6
+              WHERE annee_scolaire_id = $1 AND deleted_at IS NULL
+                AND (cycle_id = $2 OR niveau_id = $3 OR classe_id = $4)",
+            annee,
+            cycle,
+            niveau,
+            classe,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query!(
+            "INSERT INTO grille_cible (id, ecole_id, annee_scolaire_id, grille_id, cycle_id,
+                                       niveau_id, classe_id, modifie_par, appareil_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+            Uuid::now_v7(),
+            ctx.ecole_id.0,
+            annee,
+            grille,
+            cycle,
+            niveau,
+            classe,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    Ok(())
+}
+
+/// Après un changement d'horaires : les versions en préparation suivent, à la même place dans
+/// la journée ; la version publiée ne bouge pas (D101).
+async fn realigner(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: Uuid,
+) -> Result<SuiteHoraires, Erreur> {
+    let deplacees = sqlx::query!(
+        "UPDATE seance s SET creneau_debut_id = x.nouveau_debut, creneau_fin_id = x.nouveau_fin,
+                modifie_par = $2, appareil_id = $3
+           FROM (SELECT z.id, e.nouveau_debut, e.nouveau_fin
+                   FROM seance z
+                   JOIN version_emploi_du_temps v ON v.id = z.version_id AND v.deleted_at IS NULL
+                                                 AND v.statut IN ('brouillon', 'en_consultation')
+                   CROSS JOIN LATERAL edt_creneaux_equivalents(z.creneau_debut_id, z.creneau_fin_id,
+                                                               z.classe_id) e
+                  WHERE z.annee_scolaire_id = $1 AND z.deleted_at IS NULL
+                    AND e.nouveau_debut <> z.creneau_debut_id) x
+          WHERE s.id = x.id",
+        annee,
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    let restes = sqlx::query!(
+        r#"SELECT count(*) FILTER (WHERE v.statut IN ('brouillon', 'en_consultation')) AS "sans_place!",
+                  count(*) FILTER (WHERE v.statut = 'publiee') AS "publiees!"
+             FROM seance s
+             JOIN version_emploi_du_temps v ON v.id = s.version_id AND v.deleted_at IS NULL
+             JOIN creneau k ON k.id = s.creneau_debut_id
+            WHERE s.annee_scolaire_id = $1 AND s.deleted_at IS NULL
+              AND k.grille_id IS DISTINCT FROM edt_grille_de(s.classe_id)"#,
+        annee
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    Ok(SuiteHoraires {
+        deplacees,
+        sans_place: restes.sans_place,
+        publiees: restes.publiees,
+    })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct NouvelleGrille {
+    pub id: GrilleHoraireId,
+    pub suite: SuiteHoraires,
+}
+
+/// Les horaires d'une année, pour toute l'école, ou pour des cycles, des niveaux et des classes
+/// qui les partagent (D98, D-080).
 pub async fn creer_grille(
     pool: &PgPool,
     ctx: &Contexte,
     d: &DemandeGrille,
-) -> Result<GrilleHoraireId, Erreur> {
+) -> Result<NouvelleGrille, Erreur> {
     let libelle = Texte::nouveau("libellé", &d.libelle)?;
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger(GERER)?;
         annee_ouverte(&mut tx, ctx, d.annee.0).await?;
-        let cycle = match d.cycle.as_deref().map(str::trim).filter(|c| !c.is_empty()) {
-            None => None,
-            Some(code) => Some(
-                sqlx::query_scalar!(
-                    "SELECT id FROM cycle WHERE code = $1 AND deleted_at IS NULL",
-                    code
-                )
-                .fetch_optional(&mut *tx)
-                .await?
-                .ok_or_else(|| inconnu("CYCLE_INCONNU", "Cycle", code))?,
-            ),
-        };
         let id = GrilleHoraireId::nouveau();
         sqlx::query!(
-            "INSERT INTO grille_horaire (id, ecole_id, annee_scolaire_id, cycle_id, libelle,
+            "INSERT INTO grille_horaire (id, ecole_id, annee_scolaire_id, toute_l_ecole, libelle,
                                          modifie_par, appareil_id)
              VALUES ($1, $2, $3, $4, $5, $6, $7)",
             id.0,
             ctx.ecole_id.0,
             d.annee.0,
-            cycle,
+            d.cibles.is_empty(),
             libelle.as_str(),
             ctx.utilisateur_id.0,
             ctx.appareil_id.0
@@ -178,8 +332,93 @@ pub async fn creer_grille(
         .execute(&mut *tx)
         .await?;
         ecrire_creneaux(&mut tx, ctx, d.annee.0, id.0, &d.creneaux).await?;
+        ecrire_cibles(&mut tx, ctx, d.annee.0, id.0, &d.cibles).await?;
+        let suite = realigner(&mut tx, ctx, d.annee.0).await?;
         tx.commit().await?;
-        Ok(id)
+        Ok(NouvelleGrille { id, suite })
+    })
+    .await
+}
+
+/// L'horaire de l'école vaut pour toutes les classes qui n'en suivent pas d'autre : il n'a pas
+/// de liste, et ne se retire pas.
+async fn exiger_horaire_particulier(cx: &mut PgConnection, grille: Uuid) -> Result<(), Erreur> {
+    if sqlx::query_scalar!(
+        "SELECT toute_l_ecole FROM grille_horaire WHERE id = $1",
+        grille
+    )
+    .fetch_one(&mut *cx)
+    .await?
+    {
+        return Err(Erreur::metier(
+            "HORAIRE_DE_L_ECOLE",
+            "Ces horaires sont ceux de l'école : ils valent pour toutes les classes qui n'en suivent pas d'autres.",
+        ));
+    }
+    Ok(())
+}
+
+async fn liberer_cibles(tx: &mut PgConnection, ctx: &Contexte, grille: Uuid) -> Result<(), Erreur> {
+    sqlx::query!(
+        "UPDATE grille_cible SET deleted_at = now(), modifie_par = $2, appareil_id = $3
+          WHERE grille_id = $1 AND deleted_at IS NULL",
+        grille,
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .execute(&mut *tx)
+    .await?;
+    Ok(())
+}
+
+/// Change qui suit un horaire (la liste entière) ; ce qui en sort revient au suivant dans
+/// l'ordre : niveau, cycle, école.
+pub async fn changer_cibles(
+    pool: &PgPool,
+    ctx: &Contexte,
+    grille: GrilleHoraireId,
+    cibles: &[CibleGrille],
+) -> Result<SuiteHoraires, Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(GERER)?;
+        let annee = grille_verrouillee(&mut tx, ctx, grille.0).await?;
+        annee_ouverte(&mut tx, ctx, annee).await?;
+        exiger_horaire_particulier(&mut tx, grille.0).await?;
+        liberer_cibles(&mut tx, ctx, grille.0).await?;
+        ecrire_cibles(&mut tx, ctx, annee, grille.0, cibles).await?;
+        let suite = realigner(&mut tx, ctx, annee).await?;
+        tx.commit().await?;
+        Ok(suite)
+    })
+    .await
+}
+
+/// Retire un horaire particulier : ses classes reviennent au suivant. Les créneaux qu'une
+/// séance occupe encore restent en base, l'historique aussi.
+pub async fn retirer_grille(
+    pool: &PgPool,
+    ctx: &Contexte,
+    grille: GrilleHoraireId,
+) -> Result<SuiteHoraires, Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(GERER)?;
+        let annee = grille_verrouillee(&mut tx, ctx, grille.0).await?;
+        annee_ouverte(&mut tx, ctx, annee).await?;
+        exiger_horaire_particulier(&mut tx, grille.0).await?;
+        liberer_cibles(&mut tx, ctx, grille.0).await?;
+        let suite = realigner(&mut tx, ctx, annee).await?;
+        sqlx::query!(
+            "UPDATE grille_horaire SET deleted_at = now(), modifie_par = $2, appareil_id = $3 WHERE id = $1",
+            grille.0,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(suite)
     })
     .await
 }
@@ -264,8 +503,10 @@ pub async fn retirer_creneaux(
     .await
 }
 
-/// Reprend les grilles de l'année précédente de l'école, avec leurs créneaux, pour chaque
-/// cycle (ou l'école) qui n'en a pas encore cette année. Renvoie le nombre de grilles reprises.
+/// Reprend les horaires de l'année précédente, avec leurs créneaux et ceux qui les suivent
+/// (les classes par leur nom) : celui de l'école s'il manque, les autres s'il n'y en a pas déjà
+/// un du même nom. Ce qui suit déjà un horaire cette année n'en change pas. Renvoie le nombre
+/// d'horaires repris.
 pub async fn reconduire_grilles(
     pool: &PgPool,
     ctx: &Contexte,
@@ -276,15 +517,17 @@ pub async fn reconduire_grilles(
         droits::de(&mut tx, ctx).await?.exiger(GERER)?;
         let a = annee_ouverte(&mut tx, ctx, annee.0).await?;
         let grilles = sqlx::query!(
-            "SELECT g.id, g.cycle_id, g.libelle FROM grille_horaire g
+            "SELECT g.id, g.toute_l_ecole, g.libelle FROM grille_horaire g
                JOIN annee_scolaire y ON y.id = g.annee_scolaire_id
               WHERE g.ecole_id = $1 AND g.deleted_at IS NULL
                 AND y.id = (SELECT id FROM annee_scolaire WHERE ecole_id = $1 AND deleted_at IS NULL
                                AND date_fin < $2 ORDER BY date_fin DESC LIMIT 1)
                 AND NOT EXISTS (SELECT 1 FROM grille_horaire x
                                  WHERE x.annee_scolaire_id = $3 AND x.deleted_at IS NULL
-                                   AND x.cycle_id IS NOT DISTINCT FROM g.cycle_id)
-              ORDER BY g.cycle_id NULLS FIRST",
+                                   AND ((g.toute_l_ecole AND x.toute_l_ecole)
+                                     OR (NOT g.toute_l_ecole AND NOT x.toute_l_ecole
+                                         AND lower(x.libelle) = lower(g.libelle))))
+              ORDER BY g.toute_l_ecole DESC, g.created_at, g.id",
             ctx.ecole_id.0,
             a.debut,
             annee.0
@@ -301,13 +544,13 @@ pub async fn reconduire_grilles(
         for g in grilles {
             let id = Uuid::now_v7();
             sqlx::query!(
-                "INSERT INTO grille_horaire (id, ecole_id, annee_scolaire_id, cycle_id, libelle,
+                "INSERT INTO grille_horaire (id, ecole_id, annee_scolaire_id, toute_l_ecole, libelle,
                                              modifie_par, appareil_id)
                  VALUES ($1, $2, $3, $4, $5, $6, $7)",
                 id,
                 ctx.ecole_id.0,
                 annee.0,
-                g.cycle_id,
+                g.toute_l_ecole,
                 g.libelle,
                 ctx.utilisateur_id.0,
                 ctx.appareil_id.0
@@ -327,6 +570,27 @@ pub async fn reconduire_grilles(
                 ctx.utilisateur_id.0,
                 ctx.appareil_id.0,
                 &repos
+            )
+            .execute(&mut *tx)
+            .await?;
+            sqlx::query!(
+                "INSERT INTO grille_cible (id, ecole_id, annee_scolaire_id, grille_id, cycle_id,
+                                           niveau_id, classe_id, modifie_par, appareil_id)
+                 SELECT gen_random_uuid(), t.ecole_id, $2, $3, t.cycle_id, t.niveau_id, n.id, $4, $5
+                   FROM grille_cible t
+                   LEFT JOIN classe c ON c.id = t.classe_id
+                   LEFT JOIN classe n ON n.annee_scolaire_id = $2 AND n.deleted_at IS NULL
+                                     AND lower(n.nom) = lower(c.nom)
+                   LEFT JOIN ecole_cycle ec ON ec.ecole_id = t.ecole_id AND ec.cycle_id = t.cycle_id
+                  WHERE t.grille_id = $1 AND t.deleted_at IS NULL
+                    AND (t.classe_id IS NULL OR n.id IS NOT NULL)
+                    AND (t.cycle_id IS NULL OR ec.deleted_at IS NULL)
+                 ON CONFLICT DO NOTHING",
+                g.id,
+                annee.0,
+                id,
+                ctx.utilisateur_id.0,
+                ctx.appareil_id.0
             )
             .execute(&mut *tx)
             .await?;
@@ -361,6 +625,8 @@ pub struct NouvelleVersion {
     pub seances_copiees: u64,
     /// Séances d'attributions retirées depuis, non reprises.
     pub seances_ecartees: i64,
+    /// Séances sans heure équivalente dans les horaires actuels de leur classe, non reprises.
+    pub seances_sans_horaire: i64,
 }
 
 pub async fn creer_version(
@@ -417,8 +683,9 @@ pub async fn creer_version(
         )
         .execute(&mut *tx)
         .await?;
-        let (copiees, ecartees) = match d.copier_de {
-            None => (0, 0),
+        // Une classe qui a changé d'horaires depuis : ses séances prennent les nouvelles heures.
+        let (copiees, ecartees, sans_horaire) = match d.copier_de {
+            None => (0, 0, 0),
             Some(source) => {
                 let copiees = sqlx::query!(
                     "INSERT INTO seance (id, ecole_id, annee_scolaire_id, version_id, attribution_id,
@@ -426,12 +693,15 @@ pub async fn creer_version(
                                          creneau_fin_id, heure_debut, heure_fin, salle_id,
                                          verrouillee, modifie_par, appareil_id)
                      SELECT gen_random_uuid(), s.ecole_id, s.annee_scolaire_id, $2, s.attribution_id,
-                            s.classe_id, a.enseignant_id, s.jour, s.creneau_debut_id,
-                            s.creneau_fin_id, s.heure_debut, s.heure_fin, s.salle_id,
+                            s.classe_id, a.enseignant_id, s.jour, e.nouveau_debut,
+                            e.nouveau_fin, s.heure_debut, s.heure_fin, s.salle_id,
                             s.verrouillee, $3, $4
                        FROM seance s JOIN attribution a ON a.id = s.attribution_id
                                      AND a.deleted_at IS NULL
-                      WHERE s.version_id = $1 AND s.deleted_at IS NULL",
+                       CROSS JOIN LATERAL edt_creneaux_equivalents(s.creneau_debut_id,
+                                                                   s.creneau_fin_id, s.classe_id) e
+                      WHERE s.version_id = $1 AND s.deleted_at IS NULL
+                        AND e.nouveau_debut IS NOT NULL",
                     source.0,
                     id.0,
                     ctx.utilisateur_id.0,
@@ -447,7 +717,13 @@ pub async fn creer_version(
                 )
                 .fetch_one(&mut *tx)
                 .await?;
-                (copiees, ecartees)
+                let total = sqlx::query_scalar!(
+                    r#"SELECT count(*) AS "n!" FROM seance WHERE version_id = $1 AND deleted_at IS NULL"#,
+                    source.0
+                )
+                .fetch_one(&mut *tx)
+                .await?;
+                (copiees, ecartees, total - ecartees - copiees as i64)
             }
         };
         tx.commit().await?;
@@ -455,6 +731,7 @@ pub async fn creer_version(
             id,
             seances_copiees: copiees,
             seances_ecartees: ecartees,
+            seances_sans_horaire: sans_horaire,
         })
     })
     .await

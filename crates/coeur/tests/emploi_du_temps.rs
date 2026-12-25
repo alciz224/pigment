@@ -15,9 +15,9 @@ use coeur::emploi_du_temps::seances::{
     NatureAlerte, NatureConflit, Place, conflits, deplacer_seance, placer_seance, retirer_seance,
 };
 use coeur::emploi_du_temps::{
-    DemandeCreneau, DemandeGrille, DemandeVersion, ajouter_creneaux, consulter_enseignants,
-    creer_grille, creer_version, publier_version, reconduire_grilles, retirer_creneau,
-    retirer_version,
+    CibleGrille, DemandeCreneau, DemandeGrille, DemandeVersion, ajouter_creneaux,
+    consulter_enseignants, creer_grille, creer_version, publier_version, reconduire_grilles,
+    retirer_creneau, retirer_version,
 };
 use coeur::etablissement::structure::{DemandeSalle, creer_salle};
 use commun::notes::{Monde, code, enseignant, preparer};
@@ -48,7 +48,7 @@ async fn horaires(pool: &PgPool, m: &Monde) -> GrilleHoraireId {
         &m.ctx,
         &DemandeGrille {
             annee: m.annee,
-            cycle: None,
+            cibles: vec![],
             libelle: "Horaires de l'école".into(),
             creneaux: vec![
                 creneau(&SEMAINE, time!(8:00), time!(9:00), TypeCreneau::Cours),
@@ -60,6 +60,7 @@ async fn horaires(pool: &PgPool, m: &Monde) -> GrilleHoraireId {
     )
     .await
     .expect("grille")
+    .id
 }
 
 async fn le_creneau(pool: &PgPool, jour: i16, debut: &str) -> CreneauId {
@@ -172,7 +173,7 @@ async fn horaires_de_l_ecole(pool: PgPool) {
         &m.ctx,
         &DemandeGrille {
             annee: m.annee,
-            cycle: None,
+            cibles: vec![],
             libelle: "Autres horaires".into(),
             creneaux: vec![],
         },
@@ -184,7 +185,9 @@ async fn horaires_de_l_ecole(pool: PgPool) {
         &m.ctx,
         &DemandeGrille {
             annee: m.annee,
-            cycle: Some("PRIMAIRE".into()),
+            cibles: vec![CibleGrille::Cycle {
+                code: "PRIMAIRE".into(),
+            }],
             libelle: "Horaires du primaire".into(),
             creneaux: vec![creneau(&[1], time!(7:30), time!(9:00), TypeCreneau::Cours)],
         },
@@ -193,9 +196,12 @@ async fn horaires_de_l_ecole(pool: PgPool) {
     .expect("grille du primaire");
     let vues = grilles(&pool, &m.ctx, m.annee).await.expect("grilles");
     assert_eq!(vues.len(), 2);
-    assert_eq!(vues[0].cycle, None);
+    assert!(vues[0].toute_l_ecole && vues[0].cibles.is_empty());
     assert_eq!(vues[0].creneaux.len(), 21);
-    assert_eq!(vues[1].cycle.as_deref(), Some("PRIMAIRE"));
+    let primaire = [CibleGrille::Cycle {
+        code: "PRIMAIRE".into(),
+    }];
+    assert_eq!(vues[1].cibles, primaire);
     // Le samedi est retiré ; l'enseignant ne gère pas les horaires.
     retirer_creneau(&pool, &m.ctx, ids[0])
         .await
@@ -230,6 +236,7 @@ async fn horaires_de_l_ecole(pool: PgPool) {
     let reprises = grilles(&pool, &m.ctx, suivante).await.expect("reprises");
     assert_eq!(reprises[0].creneaux.len(), 20);
     assert_eq!(reprises[1].creneaux.len(), 1);
+    assert_eq!(reprises[1].cibles, primaire, "qui suit est repris aussi");
     assert_eq!(reprises[0].creneaux[0].heure_debut, time!(8:00));
 }
 

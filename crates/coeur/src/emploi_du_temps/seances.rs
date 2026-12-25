@@ -57,6 +57,8 @@ pub enum NatureAlerte {
     TypeSalle,
     /// La classe compte plus d'élèves que la salle n'a de places.
     Capacite,
+    /// La séance est à une heure qui n'est plus dans les horaires de sa classe.
+    Horaires,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -224,6 +226,35 @@ pub(crate) async fn analyser(cx: &mut PgConnection, version: Uuid) -> Result<Ana
                 l.matiere,
                 h(l.placees),
                 h(l.attendues)
+            ),
+        });
+    }
+    let hors_horaires = sqlx::query!(
+        "SELECT x.id, x.attribution_id, x.jour, x.heure_debut, x.heure_fin, c.nom AS classe,
+                m.libelle AS matiere
+           FROM seance x
+           JOIN creneau k ON k.id = x.creneau_debut_id
+           JOIN classe c ON c.id = x.classe_id
+           JOIN attribution a ON a.id = x.attribution_id
+           JOIN programme g ON g.id = a.programme_id
+           JOIN matiere m ON m.id = g.matiere_id
+          WHERE x.version_id = $1 AND x.deleted_at IS NULL
+            AND k.grille_id IS DISTINCT FROM edt_grille_de(x.classe_id)
+          ORDER BY x.jour, x.heure_debut, x.id",
+        version
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    for s in hors_horaires {
+        a.alertes.push(Alerte {
+            nature: NatureAlerte::Horaires,
+            attribution: AttributionId(s.attribution_id),
+            seance: Some(SeanceId(s.id)),
+            libelle: format!(
+                "{} — {} : {} n'est plus dans les horaires de la classe",
+                s.classe,
+                s.matiere,
+                quand(s.jour, s.heure_debut, s.heure_fin)
             ),
         });
     }

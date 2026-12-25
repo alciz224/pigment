@@ -359,7 +359,6 @@ pub async fn ecran_changements(
 struct LaSeance {
     annee: Uuid,
     classe: Uuid,
-    cycle: Uuid,
     enseignant: Uuid,
     matiere: Uuid,
     matiere_libelle: String,
@@ -390,7 +389,6 @@ async fn la_seance(
     Ok(LaSeance {
         annee: s.annee_scolaire_id,
         classe: s.classe_id,
-        cycle: s.cycle_id,
         enseignant: s.enseignant_id,
         matiere: s.matiere_id,
         matiere_libelle: s.libelle,
@@ -553,20 +551,15 @@ pub async fn options(
     })
     .collect();
 
-    // Moments : les créneaux de cours de la grille de la classe (celle du cycle, sinon celle
-    // de l'école), de même durée (un créneau ou deux qui se suivent), dans les quinze jours
+    // Moments : les créneaux de cours de la grille de la classe (la plus précise, D-080), de même durée (un créneau ou deux qui se suivent), dans les quinze jours
     // qui suivent, où la classe et l'enseignant sont libres ; jamais un jour sans cours.
     let grille = sqlx::query!(
         r#"SELECT k.id, k.jour, k.heure_debut, k.heure_fin
              FROM creneau k
             WHERE k.deleted_at IS NULL AND k.type = 'cours'
-              AND k.grille_id = (SELECT g.id FROM grille_horaire g
-                                  WHERE g.annee_scolaire_id = $1 AND g.deleted_at IS NULL
-                                    AND (g.cycle_id = $2 OR g.cycle_id IS NULL)
-                                  ORDER BY g.cycle_id NULLS LAST LIMIT 1)
+              AND k.grille_id = edt_grille_de($1)
             ORDER BY k.jour, k.heure_debut"#,
-        s.annee,
-        s.cycle
+        s.classe
     )
     .fetch_all(&mut *cx)
     .await?;

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE grille_cible SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n          WHERE grille_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "78c5fa594cf859335d5ed789b65caa38943d0b38c89371704ba8212a82ca8806"
+}

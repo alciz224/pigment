@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO seance (id, ecole_id, annee_scolaire_id, version_id, attribution_id,\n                                         classe_id, enseignant_id, jour, creneau_debut_id,\n                                         creneau_fin_id, heure_debut, heure_fin, salle_id,\n                                         verrouillee, modifie_par, appareil_id)\n                     SELECT gen_random_uuid(), s.ecole_id, s.annee_scolaire_id, $2, s.attribution_id,\n                            s.classe_id, a.enseignant_id, s.jour, e.nouveau_debut,\n                            e.nouveau_fin, s.heure_debut, s.heure_fin, s.salle_id,\n                            s.verrouillee, $3, $4\n                       FROM seance s JOIN attribution a ON a.id = s.attribution_id\n                                     AND a.deleted_at IS NULL\n                       CROSS JOIN LATERAL edt_creneaux_equivalents(s.creneau_debut_id,\n                                                                   s.creneau_fin_id, s.classe_id) e\n                      WHERE s.version_id = $1 AND s.deleted_at IS NULL\n                        AND e.nouveau_debut IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d790640e0fa5b385f343ef13d1d0d99b085e4fe63d94c8186d78f3d7f7ea14d5"
+}
