@@ -644,8 +644,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   impayés ; essai (réduction refusée sans motif puis accordée, échéancier en deux fois,
   cantine ajoutée puis annulée) ; deux contre-épreuves.
 
+## Fait (phase 10, B13 : « Absences à suivre ») — compilé et testé le 2026-12-25
+- D-070 validée.
+- D-071 proposée : `vues/absences_suivi.rs` ; l'écran ; essai (justification refusée sans
+  motif puis acceptée, message au tuteur du retard, absences décidées) ; deux contre-épreuves.
+
 ## Prochaine tâche
-D-070 à valider ; puis le prochain écran (ECRANS.md).
+D-071 à valider ; puis le prochain écran (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

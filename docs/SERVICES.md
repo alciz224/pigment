@@ -1885,3 +1885,14 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   `annuler` (`annuler_frais`), `echeancier` (`poser_echeancier_eleve`), `reduire`
   (`accorder_reduction`), `retirer_reduction` (`annuler_reduction`), `rattraper`
   (`rattraper_frais`). Erreurs : celles des services repris.
+
+## Phase 10, B13 — absences à suivre (`coeur::vues::absences_suivi`, D-071)
+- `ecran_suivi(ctx, demande{groupe, classe, texte, page}, le)` — `absence.justifier` ou
+  `absence.saisir`. Les absences de l'année de travail, groupées par élève, jour et type
+  (hors jours déclarés sans cours, D172) ; cartes, seuil (`compteurs_absences` sur la période
+  du jour), classes sans appel (`classes_sans_appel`), motifs (« Autre » en dernier),
+  justificatifs ; droits par ligne (délai D51, `absence.justifier_hors_delai`).
+- `decider(ctx, vue, absence, version, DemandeJustification, le)` — `justifier` puis relecture
+  avec ce qui a été fait et les notes à revoir (D53). Erreurs : celles de `justifier`.
+- `ecrire(ctx, vue, inscription, contenu, le)` — `message.envoyer` ; le dépôt est commun avec
+  les impayés (`impayes::ecrire_aux_tuteurs`).

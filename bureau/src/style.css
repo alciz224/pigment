@@ -690,3 +690,30 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .ajout-frais select { font: inherit; padding: 0.6rem 0.8rem; border: 1px solid var(--trait); border-radius: 10px; min-width: 16rem; }
 .ajout-frais .saisie { min-width: 14rem; }
 .ajout-frais button { width: auto; display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* --- Absences à suivre (B13, D-071) --- */
+.info-suivi { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0 0 1rem; padding: 0.8rem 1rem; border-radius: 12px; background: var(--educatif-clair); color: var(--academique); }
+.cartes-suivi { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.suivi-seuil { display: flex; align-items: center; gap: 0.35rem; margin: 0 0 0.8rem; }
+.suivi-lignes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.suivi-ligne { padding: 0.9rem 1.1rem; border: 1px solid var(--trait); border-radius: 14px; background: var(--surface); display: grid; gap: 0.55rem; }
+.suivi-tete { display: grid; grid-template-columns: auto 1fr auto; gap: 0.9rem; align-items: center; }
+.suivi-contact { display: inline-flex; align-items: center; gap: 0.3rem; }
+.suivi-quand { display: grid; justify-items: end; gap: 0.15rem; text-align: right; }
+.suivi-quand .doux, .suivi-delai { display: inline-flex; align-items: center; gap: 0.3rem; }
+.suivi-quoi { font-size: 1.1rem; font-weight: 700; color: var(--academique); }
+.suivi-delai { font-size: 0.9rem; color: var(--educatif); font-weight: 600; }
+.suivi-delai.depasse { color: var(--attention); }
+.suivi-etat { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.suivi-motif { display: inline-flex; align-items: center; gap: 0.3rem; }
+.suivi-demande { display: flex; align-items: center; gap: 0.4rem; margin: 0; padding: 0.45rem 0.75rem; border-radius: 10px; background: var(--educatif-clair); color: var(--academique); font-size: 0.92rem; }
+.suivi-pourquoi { display: flex; align-items: center; gap: 0.35rem; margin: 0; font-size: 0.9rem; }
+.suivi-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.suivi-actions button { display: inline-flex; align-items: center; gap: 0.4rem; }
+.suivi-actions .principal, .suivi-actions .secondaire { width: auto; padding: 0.5rem 0.95rem; font-size: 0.95rem; }
+.suivi-actions .lien { margin-left: auto; }
+.panneau-suivi { display: grid; gap: 0.5rem; padding: 1rem; border-radius: 12px; background: var(--educatif-clair); }
+.panneau-suivi h3 { margin: 0 0 0.2rem; font-size: 1rem; color: var(--academique); }
+.panneau-suivi label { font-weight: 600; color: var(--academique); display: block; margin-bottom: 0.3rem; }
+.panneau-suivi textarea, .panneau-suivi input, .panneau-suivi select { font: inherit; padding: 0.6rem 0.8rem; border: 1px solid var(--trait); border-radius: 10px; background: #fff; width: 100%; box-sizing: border-box; }
+.suivi-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }

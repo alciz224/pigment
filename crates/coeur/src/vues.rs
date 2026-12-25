@@ -3,6 +3,7 @@
 //! Les écritures restent les services existants (`faire_l_appel`, `saisir_notes`,
 //! `encaisser`…), qui gardent toutes leurs vérifications.
 
+pub mod absences_suivi;
 pub mod arretes;
 pub mod caisse;
 pub mod frais_eleve;

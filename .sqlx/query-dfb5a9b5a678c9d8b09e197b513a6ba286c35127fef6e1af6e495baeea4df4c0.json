@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id\n                 FROM inscription i\n                 CROSS JOIN LATERAL compteurs_absences(i.id, $3, $4) k\n                WHERE i.annee_scolaire_id = $1 AND i.ecole_id = $2 AND i.statut = 'inscrit'\n                  AND i.deleted_at IS NULL AND k.absences_non_justifiees >= $5",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "dfb5a9b5a678c9d8b09e197b513a6ba286c35127fef6e1af6e495baeea4df4c0"
+}

@@ -747,3 +747,14 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   fois ; cantine ajoutée puis annulée ; pas d'identifiant visible.
 - Contre-épreuves (restaurées, `cmp`) : l'annulation proposée même payé → le test échoue ;
   l'écran qui n'envoie pas le motif de la réduction → le parcours échoue.
+
+### Phase 10, B13 (2026-12-25, D-071) — « Absences à suivre »
+- `absences_suivi.rs` (1 test) : écran vide, classes sans appel (une classe sans élève n'est
+  pas citée), seuil ; journée entière en une ligne, retard, délai restant et dépassé ; le
+  directeur tranche hors délai, le surveillant non (raison donnée) ; refus du professeur ;
+  recherche, classe, groupe du seuil ; justifier sans motif refusé, puis toute la journée
+  justifiée ; justificatif déposé puis refusé ; message au tuteur.
+- Parcours : justification refusée sans motif puis acceptée ; message au tuteur du retard ;
+  carte « Décidées » ; pas d'identifiant visible.
+- Contre-épreuves (restaurées, `cmp`) : les boutons offerts hors délai sans le droit → le test
+  échoue ; l'écran qui n'envoie pas le motif → le parcours échoue.

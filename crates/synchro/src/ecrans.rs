@@ -247,6 +247,9 @@ pub const ESPACES: &[Espace] = &[
                     "absence.saisir",
                 ],
                 &[
+                    "/bureau/absences_suivi",
+                    "/bureau/absences_suivi/decider",
+                    "/bureau/absences_suivi/ecrire",
                     "/bureau/assiduite/classes_sans_appel",
                     "/bureau/assiduite/eleves_au_dessus_du_seuil",
                     "/bureau/assiduite/compteurs_eleve",

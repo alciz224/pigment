@@ -1,0 +1,291 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH j AS (\n             SELECT a.inscription_id, a.date, a.type, a.classe_id,\n                    (array_agg(a.id ORDER BY a.created_at, a.id))[1] AS id,\n                    (array_agg(a.version ORDER BY a.created_at, a.id))[1] AS version,\n                    (array_agg(a.statut ORDER BY a.created_at, a.id))[1] AS statut,\n                    array_agg(DISTINCT a.demi_journee) AS demis,\n                    count(a.attribution_id) AS cours,\n                    max(a.minutes_retard) AS minutes, min(a.heure_depart) AS heure,\n                    (array_agg(a.motif_absence_id) FILTER (WHERE a.motif_absence_id IS NOT NULL))[1] AS motif,\n                    (array_agg(a.justificatif) FILTER (WHERE a.justificatif IS NOT NULL))[1] AS justificatif,\n                    (array_agg(a.commentaire) FILTER (WHERE a.commentaire IS NOT NULL))[1] AS commentaire,\n                    array_agg(a.id) AS ids\n               FROM absence a\n              WHERE a.ecole_id = $1 AND a.annee_scolaire_id = $2 AND a.deleted_at IS NULL\n                AND pas_de_cours(a.classe_id, a.date, a.demi_journee) IS NULL\n              GROUP BY a.inscription_id, a.date, a.type, a.classe_id)\n           SELECT j.id AS \"id!\", j.version AS \"version!\", j.statut AS \"statut!\", j.demis AS \"demis!\",\n                  j.cours AS \"cours!\", j.minutes, j.heure, j.date,\n                  j.type AS \"type!\", j.justificatif, j.commentaire,\n                  i.id AS inscription, i.eleve_id, i.suffixe_homonyme, e.nom, e.prenom, e.sexe,\n                  e.nom_recherche, m.matricule AS \"matricule?\", c.id AS classe_id, c.nom AS classe,\n                  mo.code AS \"motif_code?\", mo.libelle AS \"motif_libelle?\",\n                  t.nom AS \"t_nom?\", t.prenom AS \"t_prenom?\", t.telephone AS \"t_telephone?\",\n                  dp.libelle AS \"demande?\"\n             FROM j\n             JOIN inscription i ON i.id = j.inscription_id\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN classe c ON c.id = j.classe_id\n             LEFT JOIN motif_absence mo ON mo.id = j.motif\n             LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id\n             LEFT JOIN LATERAL (SELECT x.nom, x.prenom, x.telephone\n                                  FROM tutelle u JOIN tuteur x ON x.id = u.tuteur_id\n                                 WHERE u.inscription_id = i.id AND u.contact_principal\n                                   AND u.deleted_at IS NULL AND x.deleted_at IS NULL\n                                 LIMIT 1) t ON true\n             LEFT JOIN LATERAL (SELECT coalesce(mp.libelle, 'sans motif') AS libelle\n                                  FROM demande_portail q\n                                  LEFT JOIN motif_absence mp ON mp.id = q.motif_absence_id\n                                 WHERE q.absence_id = ANY(j.ids) AND q.retiree_le IS NULL\n                                   AND q.deleted_at IS NULL\n                                   AND NOT EXISTS (SELECT 1 FROM reponse_demande r\n                                                    WHERE r.demande_portail_id = q.id\n                                                      AND r.statut IN ('acceptee', 'refusee')\n                                                      AND r.deleted_at IS NULL)\n                                 ORDER BY q.envoyee_le DESC LIMIT 1) dp ON true\n            WHERE i.deleted_at IS NULL\n            ORDER BY j.date DESC, e.nom_recherche, j.type",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "version!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "statut!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "demis!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "cours!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "minutes",
+        "type_info": "Int2",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "heure",
+        "type_info": "Time",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "type!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "justificatif",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "commentaire",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "inscription",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "nom_recherche",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_recherche"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "matricule?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matricule_ecole",
+            "name": "matricule"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "classe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "motif_code?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "motif_absence",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "motif_libelle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "motif_absence",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "t_nom?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "t_prenom?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 25,
+        "name": "t_telephone?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      },
+      {
+        "ordinal": 26,
+        "name": "demande?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      false,
+      false,
+      null,
+      null,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "5aeb0e91498d1b9cb7eb0094a837326659db5ea40a7f7b69d05a4019fdc6ddc8"
+}

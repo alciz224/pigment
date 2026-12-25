@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT delai_justification_jours, seuil_alerte_absences, date_debut\n           FROM annee_scolaire WHERE id = $1 AND ecole_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "delai_justification_jours",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "delai_justification_jours"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "seuil_alerte_absences",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "seuil_alerte_absences"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "date_debut"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "c5b139e2bc4db3ee20513ca31c73615a9ef99574e097e9228bfae008111fc9dd"
+}

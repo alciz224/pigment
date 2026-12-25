@@ -688,6 +688,21 @@ pub async fn ecrire(
     contenu: &str,
     le: Date,
 ) -> Result<EcranImpayes, Erreur> {
+    let fait = ecrire_aux_tuteurs(pool, ctx, inscription, "Paiement en retard", contenu).await?;
+    let mut e = ecran_impayes(pool, ctx, &vue, le).await?;
+    e.fait = Some(fait);
+    Ok(e)
+}
+
+/// Dépose un message pour les tuteurs d'un élève (boîte de réception, et les canaux allumés de
+/// l'école) et rédige ce qui a été fait : « Message déposé pour 1 tuteur. » `message.envoyer`.
+pub(crate) async fn ecrire_aux_tuteurs(
+    pool: &PgPool,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+    objet: &str,
+    contenu: &str,
+) -> Result<String, Erreur> {
     let mut cx = pool.acquire().await?;
     let annee: Uuid = sqlx::query_scalar!(
         "SELECT annee_scolaire_id FROM inscription
@@ -710,7 +725,7 @@ pub async fn ecrire(
             classe: None,
             niveau: None,
             cycle: None,
-            objet: Some("Paiement en retard".into()),
+            objet: Some(objet.into()),
             contenu: contenu.to_owned(),
             canaux_externes: canaux,
             forme_externe: None,
@@ -718,7 +733,6 @@ pub async fn ecrire(
         },
     )
     .await?;
-    let mut e = ecran_impayes(pool, ctx, &vue, le).await?;
     let mut fait = format!(
         "Message déposé pour {}",
         pluriel(m.destinataires as i64, "tuteur", "tuteurs")
@@ -736,6 +750,5 @@ pub async fn ecrire(
         ));
     }
     fait.push('.');
-    e.fait = Some(fait);
-    Ok(e)
+    Ok(fait)
 }

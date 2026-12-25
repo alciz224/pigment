@@ -564,3 +564,57 @@ export interface FraisEleve {
   fait: string | null;
   bloque: string | null;
 }
+
+// --- « Absences à suivre » (B13, D-071) ---
+export type GroupeSuivi = "a_traiter" | "deposes" | "seuil" | "decidees";
+export type StatutAbsence = "non_justifiee" | "en_attente" | "justifiee" | "refusee";
+export interface CarteSuivi { groupe: GroupeSuivi; titre: string; nombre: string; detail: string; ton: string; actif: boolean }
+export interface ChoixSuivi { code: string; libelle: string }
+export interface LigneSuivi {
+  absence: string;
+  version: number;
+  inscription: string;
+  eleve: string;
+  nom_affiche: string;
+  matricule: string | null;
+  classe: string;
+  quand: string;
+  quoi: string;
+  statut: StatutAbsence;
+  etat: string;
+  ton: string;
+  motif: string | null;
+  motif_code: string | null;
+  justificatif: string | null;
+  delai: string | null;
+  delai_depasse: boolean;
+  peut_justifier: boolean;
+  peut_deposer: boolean;
+  peut_refuser: boolean;
+  pourquoi_pas: string | null;
+  au_dessus_du_seuil: boolean;
+  demande_parent: string | null;
+  contact: string | null;
+  ecrire_a: string | null;
+  message: string | null;
+}
+export interface EcranSuivi {
+  titre: string;
+  resume: string;
+  sans_appel: string | null;
+  seuil: string | null;
+  cartes: CarteSuivi[];
+  classes: ClasseFiltre[];
+  motifs: ChoixSuivi[];
+  justificatifs: ChoixSuivi[];
+  lignes: LigneSuivi[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  peut_justifier: boolean;
+  peut_ecrire: boolean;
+  fait: string | null;
+  bloque: string | null;
+}

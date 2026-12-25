@@ -1595,7 +1595,7 @@ recherche, classe, pages, états vides), D-034 (messages aux tuteurs).
 6. **[HYPOTHÈSE]** le message au tuteur part aussi par les canaux externes allumés par l'école
    (SMS, WhatsApp) : un retard de paiement vaut d'être su ; l'école peut éteindre ses canaux.
 
-## D-070 · 2026-12-25 · PROPOSÉE — « Frais d'un élève » dans le bureau (B12)
+## D-070 · 2026-12-25 · VALIDÉE (porteur du projet) — « Frais d'un élève » dans le bureau (B12)
 Écran `argent.frais_eleve` (`vues/frais_eleve.rs`, `frais.gerer` ou `reduction.accorder`).
 Règles préalables retrouvées (`/regles-prealables`, fiche écrite avant le code) : D61 (tarif
 le plus précis, montant figé), D62 (échéancier copié du tarif, ajustable par élève), D63
@@ -1619,3 +1619,26 @@ pas recréé), D71.
    peut être accordée ; rien n'est appliqué d'office » (D64).
 6. **[AMÉLIORATION]** les frais obligatoires manquants de l'école sont signalés en haut, avec
    « Créer les frais manquants ».
+
+## D-071 · 2026-12-25 · PROPOSÉE — « Absences à suivre » dans le bureau (B13)
+Écran `appel.suivi` (`vues/absences_suivi.rs`, `absence.justifier` ou `absence.saisir`).
+Règles préalables retrouvées (`/regles-prealables`, fiche écrite avant le code) : D50 (quatre
+statuts ; motif et pièce pour justifier ; en attente et refusée comptent comme non
+justifiées), D51 (délai de l'école ; au-delà `absence.justifier_hors_delai`), D52 (seuil
+facultatif, demi-journées non justifiées, par période), D53 (notes requalifiées proposées,
+jamais changées d'office), D58 (une journée en une action), D172 (jour déclaré sans cours :
+ne compte plus), D-028 point 5, D-030 point 2 (classes sans appel : une information), D78.
+1. **Quatre cartes de filtre** : à traiter (non justifiées et justificatifs déposés),
+   justificatif déposé, au-dessus du seuil, décidées. Recherche, classe, pages (D-064).
+2. **Une ligne par élève, jour et type** (« lundi 02/11/2026 · matin et après-midi »,
+   « Retard de 15 min »), avec l'état, le motif et la pièce, le délai (« Encore 4 jours pour
+   justifier », « Délai dépassé depuis 3 jours »), « Au-dessus du seuil ».
+3. **Agir** : « Justifier » (motif national, pièce), « Justificatif déposé » (motif, pièce
+   facultative), « Refuser » (commentaire facultatif), « Écrire au tuteur » (message proposé),
+   « Fiche ». Hors délai sans le droit : les boutons disparaissent et la ligne dit pourquoi.
+4. **Classes sans appel du jour** en bandeau neutre : « C'est une information, pas une faute. »
+5. Après une décision, les notes de ce jour à revoir sont nommées ; rien n'est changé (D53).
+6. **[HYPOTHÈSE]** le seuil se compte sur la période qui contient la date (sinon depuis la
+   rentrée).
+7. **[AMÉLIORATION]** une justification envoyée par le parent depuis le portail, pas encore
+   tranchée, est signalée sur la ligne (« à traiter dans Demandes des parents »).

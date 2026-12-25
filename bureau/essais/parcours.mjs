@@ -445,7 +445,36 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("26-frais-eleve");
 
-  // 15. Se déconnecter ramène à la connexion.
+  // 15. « Absences à suivre » (D-071) : l'absente et le retard de l'appel du jour ; justifier
+  //     sans motif est refusé, puis accepté avec motif et pièce ; écrire au tuteur du retard.
+  await menu.getByRole("button", { name: "Appel" }).click();
+  await menu.getByRole("button", { name: "Absences à suivre" }).click();
+  await page.locator(".suivi-ligne").first().waitFor();
+  const aTraiter = (await page.locator(".carte-filtre", { hasText: "À traiter" }).locator(".carte-filtre-nombre").innerText()).trim();
+  assert.equal(String(await page.locator(".suivi-ligne").count()), aTraiter, "une ligne par absence à traiter");
+  const abs = page.locator(".suivi-ligne", { has: page.locator(".suivi-quoi", { hasText: /^Absence$/ }) }).first();
+  await abs.locator(".suivi-delai", { hasText: "pour justifier" }).waitFor();
+  await abs.getByRole("button", { name: "Justifier" }).click();
+  await page.locator(".panneau-suivi button.principal").click();
+  await page.locator(".panneau-suivi .refus").waitFor();
+  await page.locator("#motif-absence").selectOption("MALADIE");
+  await page.locator("#piece-absence").selectOption("certificat_medical");
+  await page.locator(".panneau-suivi button.principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Absence justifiée." }).waitFor();
+  const retard = page.locator(".suivi-ligne", { has: page.locator(".suivi-quoi", { hasText: "Retard" }) }).first();
+  await retard.getByRole("button", { name: "Écrire au tuteur" }).click();
+  assert.match(await page.locator("#message-absence").inputValue(), /en retard le /);
+  await page.locator(".panneau-suivi button.principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Message déposé" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("absences : justification refusée sans motif puis acceptée, message au tuteur du retard");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("27-absences-a-suivre");
+  await page.locator(".carte-filtre", { hasText: "Décidées" }).click();
+  await page.locator(".suivi-ligne .pastille", { hasText: "Justifiée" }).waitFor();
+  await capture("28-absences-decidees");
+
+  // 16. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

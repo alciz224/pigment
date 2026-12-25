@@ -241,6 +241,24 @@ bureau! {
     } |p, c, d| coeur::vues::impayes::ecrire(
         &p, &c, d.vue.unwrap_or_default(), d.inscription, &d.contenu, aujourd_hui(d.le),
     );
+    // B13 (D-071) : « Absences à suivre ».
+    "/bureau/absences_suivi" => absences_suivi {
+        vue: Option<coeur::vues::absences_suivi::DemandeSuivi>, le: Option<Date>,
+    } |p, c, d| coeur::vues::absences_suivi::ecran_suivi(
+        &p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le),
+    );
+    "/bureau/absences_suivi/decider" => absences_suivi_decider {
+        vue: Option<coeur::vues::absences_suivi::DemandeSuivi>, absence: AbsenceId, version: i64,
+        demande: coeur::assiduite::justification::DemandeJustification, le: Option<Date>,
+    } |p, c, d| coeur::vues::absences_suivi::decider(
+        &p, &c, d.vue.unwrap_or_default(), d.absence, d.version, &d.demande, aujourd_hui(d.le),
+    );
+    "/bureau/absences_suivi/ecrire" => absences_suivi_ecrire {
+        vue: Option<coeur::vues::absences_suivi::DemandeSuivi>, inscription: InscriptionId,
+        contenu: String, le: Option<Date>,
+    } |p, c, d| coeur::vues::absences_suivi::ecrire(
+        &p, &c, d.vue.unwrap_or_default(), d.inscription, &d.contenu, aujourd_hui(d.le),
+    );
     // B10 (D-068) : « Arrêtés à valider ».
     "/bureau/arretes" => arretes_a_valider {}
         |p, c, _d| coeur::vues::arretes::arretes_a_valider(&p, &c);
