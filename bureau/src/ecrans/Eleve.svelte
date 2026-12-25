@@ -12,6 +12,7 @@
   import History from "@lucide/svelte/icons/history";
   import IdCard from "@lucide/svelte/icons/id-card";
   import Wallet from "@lucide/svelte/icons/wallet";
+  import Receipt from "@lucide/svelte/icons/receipt";
   import CalendarX from "@lucide/svelte/icons/calendar-x";
   import ShieldAlert from "@lucide/svelte/icons/shield-alert";
   import Star from "@lucide/svelte/icons/star";
@@ -212,11 +213,18 @@
     </section>
   </div>
 
-  {#if visibles.includes("argent.encaisser")}
+  {#if visibles.includes("argent.encaisser") || visibles.includes("argent.frais_eleve")}
     <div class="actions-fiche">
-      <button class="principal" onclick={() => ouvrir("argent.encaisser", fiche?.inscription)}>
-        <Wallet size={18} /> Encaisser pour cet élève
-      </button>
+      {#if visibles.includes("argent.encaisser")}
+        <button class="principal" onclick={() => ouvrir("argent.encaisser", fiche?.inscription)}>
+          <Wallet size={18} /> Encaisser pour cet élève
+        </button>
+      {/if}
+      {#if visibles.includes("argent.frais_eleve")}
+        <button class="secondaire" onclick={() => ouvrir("argent.frais_eleve", fiche?.inscription)}>
+          <Receipt size={18} /> Frais de l'élève
+        </button>
+      {/if}
     </div>
   {/if}
 {:else if liste}

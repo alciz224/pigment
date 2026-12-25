@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.code, t.libelle,\n                      (SELECT r.montant FROM tarif r\n                        WHERE r.annee_scolaire_id = $2 AND r.type_frais_id = t.id\n                          AND r.deleted_at IS NULL\n                          AND (r.niveau_id = $3\n                               OR (r.niveau_id IS NULL AND (r.cycle_id = $4 OR r.cycle_id IS NULL)))\n                        ORDER BY r.niveau_id IS NULL, r.cycle_id IS NULL LIMIT 1) AS montant\n                 FROM type_frais t\n                WHERE t.ecole_id = $1 AND t.actif AND t.deleted_at IS NULL\n                ORDER BY t.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_frais",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_frais",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "montant",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "457a2d8cbd649e016ad018e71f05d42f058cf13d1d71c9cff71760a4134606ee"
+}

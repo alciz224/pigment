@@ -410,7 +410,42 @@ try {
   await page.locator(".fiche-grille").waitFor();
   etape("impayés : dérogation retirée, fiche de l'élève ouverte");
 
-  // 14. Se déconnecter ramène à la connexion.
+  // 14. « Frais d'un élève » (D-070), depuis la fiche : réduction (motif exigé), échéancier
+  //     ajusté (deux échéances au lieu de trois), cantine ajoutée puis annulée.
+  await page.getByRole("button", { name: "Frais de l'élève" }).click();
+  const scol = page.locator("article.frais-carte", { hasText: "Scolarité" });
+  await scol.waitFor();
+  await scol.getByRole("button", { name: "Accorder une réduction" }).click();
+  await page.getByRole("button", { name: "Accorder", exact: true }).click();
+  await scol.locator(".panneau-frais .refus").waitFor();
+  await page.locator("#motif-frais").fill("Deux enfants dans l'école");
+  await page.getByRole("button", { name: "Accorder", exact: true }).click();
+  await scol.locator(".frais-reduction", { hasText: "Fratrie 10 %" }).waitFor();
+  await page.locator(".bandeau-fait", { hasText: "Réduction accordée" }).waitFor();
+  await scol.getByRole("button", { name: "Ajuster l'échéancier" }).click();
+  const montants = scol.locator(".ligne-echeance input[aria-label='Montant en GNF']");
+  assert.equal(await montants.count(), 3, "trois échéances copiées du tarif");
+  const m2 = Number(await montants.nth(1).inputValue());
+  const m3 = Number(await montants.nth(2).inputValue());
+  await montants.nth(1).fill(String(m2 + m3));
+  await scol.getByRole("button", { name: "Retirer cette échéance" }).nth(2).click();
+  await page.getByRole("button", { name: "Enregistrer l'échéancier" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Échéancier ajusté : 2 échéances." }).waitFor();
+  assert.equal(await scol.locator(".echeances-frais li").count(), 2);
+  await page.locator(".ajout-frais select").selectOption("CANTINE");
+  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  const cantine = page.locator("article.frais-carte", { hasText: "Cantine" });
+  await cantine.waitFor();
+  await cantine.getByRole("button", { name: "Annuler ce frais" }).click();
+  await page.locator("#motif-frais").fill("Mange à la maison");
+  await page.getByRole("button", { name: "Annuler le frais" }).click();
+  await page.locator("article.frais-annule", { hasText: "Annulé : Mange à la maison" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("frais : réduction accordée, échéancier en deux fois, cantine ajoutée puis annulée");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("26-frais-eleve");
+
+  // 15. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

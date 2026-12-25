@@ -521,3 +521,46 @@ export interface EcranImpayes {
   fait: string | null;
   bloque: string | null;
 }
+
+// « Frais d'un élève » (B12, D-070)
+export interface EleveAFrais { inscription: string; nom_affiche: string; detail: string }
+export interface CarteFrais { titre: string; valeur: string; detail: string; ton: string }
+export interface ReductionLigne { reduction: string; version: number; texte: string; annulee: string | null }
+export interface EcheanceLigne { libelle: string; date: string; date_limite: string; montant: string; valeur: number; etat: string; ton: string }
+export interface FraisLigne {
+  frais: string;
+  version: number;
+  libelle: string;
+  categorie: string;
+  montant: string;
+  resume: string;
+  reductions: ReductionLigne[];
+  echeances: EcheanceLigne[];
+  sans_echeancier: string | null;
+  cible: string;
+  annule: string | null;
+  peut_annuler: boolean;
+  annulation_impossible: string | null;
+  peut_reduire: boolean;
+  peut_echeancier: boolean;
+}
+export interface FraisAAjouter { code: string; libelle: string }
+export interface TypeReductionChoix { code: string; libelle: string; unite: string; valeur_defaut: number | null }
+export interface FraisEleve {
+  titre: string;
+  manquants: string | null;
+  inscription: string | null;
+  eleve: string | null;
+  detail: string | null;
+  cartes: CarteFrais[];
+  frais: FraisLigne[];
+  a_ajouter: FraisAAjouter[];
+  types_reduction: TypeReductionChoix[];
+  fratrie: string | null;
+  peut_gerer: boolean;
+  peut_reduire: boolean;
+  peut_encaisser: boolean;
+  vide: string | null;
+  fait: string | null;
+  bloque: string | null;
+}

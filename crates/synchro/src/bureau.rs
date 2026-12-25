@@ -165,6 +165,47 @@ bureau! {
     );
     "/bureau/caisse/recu" => caisse_recu { paiement: PaiementId, imprimer: Option<bool> }
         |p, c, d| coeur::vues::caisse::recu(&p, &c, d.paiement, d.imprimer.unwrap_or(false));
+    // B12 (D-070) : « Frais d'un élève ».
+    "/bureau/frais_eleve" => frais_eleve { inscription: Option<InscriptionId>, le: Option<Date> }
+        |p, c, d| coeur::vues::frais_eleve::frais_eleve(&p, &c, d.inscription, aujourd_hui(d.le));
+    "/bureau/frais_eleve/chercher" => frais_eleve_chercher { texte: String }
+        |p, c, d| coeur::vues::frais_eleve::chercher(&p, &c, &d.texte);
+    "/bureau/frais_eleve/ajouter" => frais_eleve_ajouter {
+        inscription: InscriptionId, type_frais: String, montant: Option<i64>, le: Option<Date>,
+    } |p, c, d| coeur::vues::frais_eleve::ajouter(
+        &p, &c, d.inscription, &d.type_frais, d.montant, aujourd_hui(d.le),
+    );
+    "/bureau/frais_eleve/annuler" => frais_eleve_annuler {
+        inscription: InscriptionId, frais: FraisId, version: i64, motif: String, le: Option<Date>,
+    } |p, c, d| coeur::vues::frais_eleve::annuler(
+        &p, &c, d.inscription, d.frais, d.version, &d.motif, aujourd_hui(d.le),
+    );
+    "/bureau/frais_eleve/echeancier" => frais_eleve_echeancier {
+        inscription: InscriptionId, frais: FraisId, version: i64, echeances: Vec<Echeance>,
+        le: Option<Date>,
+    } |p, c, d| coeur::vues::frais_eleve::echeancier(
+        &p, &c, d.inscription, d.frais, d.version, &d.echeances, aujourd_hui(d.le),
+    );
+    "/bureau/frais_eleve/reduire" => frais_eleve_reduire {
+        inscription: InscriptionId, frais: FraisId, version: i64, type_reduction: String,
+        valeur: Option<i64>, motif: String, le: Option<Date>,
+    } |p, c, d| coeur::vues::frais_eleve::reduire(
+        &p, &c, d.inscription,
+        &fi::eleves::DemandeReduction {
+            frais: d.frais, version: d.version, type_reduction: d.type_reduction,
+            valeur: d.valeur, motif: d.motif,
+        },
+        aujourd_hui(d.le),
+    );
+    "/bureau/frais_eleve/retirer_reduction" => frais_eleve_retirer_reduction {
+        inscription: InscriptionId, reduction: ReductionId, version: i64, motif: String,
+        le: Option<Date>,
+    } |p, c, d| coeur::vues::frais_eleve::retirer_reduction(
+        &p, &c, d.inscription, d.reduction, d.version, &d.motif, aujourd_hui(d.le),
+    );
+    "/bureau/frais_eleve/rattraper" => frais_eleve_rattraper {
+        inscription: Option<InscriptionId>, le: Option<Date>,
+    } |p, c, d| coeur::vues::frais_eleve::rattraper(&p, &c, d.inscription, aujourd_hui(d.le));
     // B11 (D-069) : « Impayés ».
     "/bureau/impayes" => impayes_ecran {
         annee: Option<AnneeScolaireId>, groupe: Option<coeur::vues::impayes::GroupeImpaye>,

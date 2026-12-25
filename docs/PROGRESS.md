@@ -638,8 +638,14 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   de l'élève s'ouvre depuis une autre page ; essai (message, dérogation refusée sans motif puis
   accordée et retirée, fiche) ; deux contre-épreuves.
 
+## Fait (phase 10, B12 : « Frais d'un élève ») — compilé et testé le 2026-12-25
+- D-069 validée.
+- D-070 proposée : `vues/frais_eleve.rs` ; l'écran, ouvert aussi depuis la fiche et les
+  impayés ; essai (réduction refusée sans motif puis accordée, échéancier en deux fois,
+  cantine ajoutée puis annulée) ; deux contre-épreuves.
+
 ## Prochaine tâche
-D-069 à valider ; puis le prochain écran (ECRANS.md), par exemple « Frais d'un élève ».
+D-070 à valider ; puis le prochain écran (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

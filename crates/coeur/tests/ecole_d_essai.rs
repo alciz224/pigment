@@ -31,5 +31,43 @@ async fn la_petite_ecole_de_l_essai() {
     )
     .await
     .expect("politique");
+    // B12 (D-070) : un type de réduction et un frais facultatif, pour « Frais d'un élève ».
+    coeur::finances::eleves::declarer_type_reduction(
+        &pool,
+        &m.ctx,
+        &coeur::finances::eleves::DemandeTypeReduction {
+            code: "FRATRIE".into(),
+            libelle: "Fratrie".into(),
+            mode: domaine::enums::ModeReduction::Pourcentage,
+            valeur_defaut: Some(10),
+        },
+    )
+    .await
+    .expect("type de réduction");
+    coeur::finances::declarer_type_frais(
+        &pool,
+        &m.ctx,
+        &coeur::finances::DemandeTypeFrais {
+            code: "CANTINE".into(),
+            libelle: "Cantine".into(),
+            categorie: domaine::enums::CategorieFrais::Cantine,
+            obligatoire: false,
+        },
+    )
+    .await
+    .expect("cantine");
+    coeur::finances::poser_tarif(
+        &pool,
+        &m.ctx,
+        &coeur::finances::DemandeTarif {
+            annee: m.annee,
+            type_frais: "CANTINE".into(),
+            cycle: None,
+            niveau: None,
+            montant: 150_000,
+        },
+    )
+    .await
+    .expect("tarif de cantine");
     println!("petite école prête : CM2 A, {} élèves", m.eleves.len());
 }

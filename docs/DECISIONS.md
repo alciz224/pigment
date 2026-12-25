@@ -1566,7 +1566,7 @@ par un responsable puis figé), `ARRETE_A_REFAIRE` (la caisse a changé depuis l
 4. **Déjà validés** : les dix derniers, « Validé le 25/12/2026 par … », pour mémoire.
 5. Après une validation : « Arrêté de Mamadou Bah du vendredi 25/12/2026 validé. »
 
-## D-069 · 2026-12-25 · PROPOSÉE — « Impayés » dans le bureau (B11)
+## D-069 · 2026-12-25 · VALIDÉE (porteur du projet) — « Impayés » dans le bureau (B11)
 Écran `argent.impayes` (`vues/impayes.rs`, `impaye.consulter`). Règles préalables retrouvées
 (`/regles-prealables`, fiche écrite avant le code) : D68 (conséquences choisies par l'école,
 jamais d'effet sur les notes, exclusion jamais automatique, dérogation par élève), D143 et
@@ -1594,3 +1594,28 @@ recherche, classe, pages, états vides), D-034 (messages aux tuteurs).
    l'inscription de l'année en cours.
 6. **[HYPOTHÈSE]** le message au tuteur part aussi par les canaux externes allumés par l'école
    (SMS, WhatsApp) : un retard de paiement vaut d'être su ; l'école peut éteindre ses canaux.
+
+## D-070 · 2026-12-25 · PROPOSÉE — « Frais d'un élève » dans le bureau (B12)
+Écran `argent.frais_eleve` (`vues/frais_eleve.rs`, `frais.gerer` ou `reduction.accorder`).
+Règles préalables retrouvées (`/regles-prealables`, fiche écrite avant le code) : D61 (tarif
+le plus précis, montant figé), D62 (échéancier copié du tarif, ajustable par élève), D63
+(frais sur toute la chaîne de l'année ; annulation refusée s'il est payé), D64 (réductions
+facultatives, motivées, réparties sur les échéances non payées ; fratrie proposée, jamais
+automatique), D142 (réduction ≤ restant), D-032 points 1 à 3 (rien d'imposé ; sans échéancier,
+dû en fin d'année ; rattrapage des frais manquants), F2 (un frais obligatoire annulé n'est
+pas recréé), D71.
+1. **Ouvrir** : chercher l'élève (nom sans accents ou matricule), ou venir de sa fiche
+   (« Frais de l'élève ») ou des impayés (« Frais »).
+2. **Quatre cartes** : dû, réductions, versé, reste à payer (« dont 180 000 GNF en retard »).
+3. **Une carte par frais** : libellé et montant, versé et reste, réductions (« Fratrie 10 % :
+   −60 000 GNF · motif », « Retirer »), échéances (date, montant, « Réglée », « En retard »,
+   « À venir »), ou « Dû en une fois, le 30/06/2027 ». Un frais annulé reste lisible, barré.
+4. **Agir** : « Accorder une réduction » (type, valeur facultative, motif) ; « Ajuster
+   l'échéancier » (lignes libellé, date, montant ; ajouter, retirer ; le moteur dit la somme
+   attendue et refuse un compte faux) ; « Annuler ce frais » (motif ; pas proposé s'il est déjà
+   payé : « annuler d'abord ses reçus ») ; « Ajouter un frais » (les types actifs que l'élève
+   ne doit pas encore, avec le montant de son tarif) ; « Encaisser ».
+5. **Fratrie** : « BAH Mariama a 2 enfants inscrits (aussi CAMARA Aïssatou) : une réduction
+   peut être accordée ; rien n'est appliqué d'office » (D64).
+6. **[AMÉLIORATION]** les frais obligatoires manquants de l'école sont signalés en haut, avec
+   « Créer les frais manquants ».

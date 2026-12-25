@@ -1874,3 +1874,14 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
 - `retirer(ctx, vue, derogation, version, le)` — `retirer_derogation`, puis relecture.
 - `ecrire(ctx, vue, inscription, contenu, le)` — `ecrire_message` aux tuteurs de l'élève
   (objet « Paiement en retard », canaux allumés), puis relecture avec le compte rendu.
+
+## Phase 10, B12 — frais d'un élève (`coeur::vues::frais_eleve`, D-070)
+- `chercher(ctx, texte)` — les élèves inscrits de l'année de travail (nom sans accents ou
+  matricule exact), huit au plus. `frais.gerer` ou `reduction.accorder`.
+- `frais_eleve(ctx, inscription?, le)` — le compte de la chaîne (`compte`), mis en cartes et
+  en lignes ; les frais à ajouter (types actifs non dus avec un tarif) ; les types de
+  réduction ; la fratrie (`fratries`, proposée) ; les frais manquants (`frais_manquants`).
+- Actions, chacune suivie d'une relecture avec son message : `ajouter` (`souscrire`),
+  `annuler` (`annuler_frais`), `echeancier` (`poser_echeancier_eleve`), `reduire`
+  (`accorder_reduction`), `retirer_reduction` (`annuler_reduction`), `rattraper`
+  (`rattraper_frais`). Erreurs : celles des services repris.

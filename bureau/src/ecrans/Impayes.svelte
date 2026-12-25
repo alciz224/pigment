@@ -18,6 +18,7 @@
   import MessageSquare from "@lucide/svelte/icons/message-square";
   import ShieldCheck from "@lucide/svelte/icons/shield-check";
   import IdCard from "@lucide/svelte/icons/id-card";
+  import Receipt from "@lucide/svelte/icons/receipt";
   import FileLock from "@lucide/svelte/icons/file-lock";
   import UserLock from "@lucide/svelte/icons/user-lock";
   import Scale from "@lucide/svelte/icons/scale";
@@ -237,6 +238,9 @@
                 {/if}
                 {#if l.a_deroger.length}
                   <button class="secondaire" onclick={() => ouvrirPanneau(l, "deroger")}><ShieldCheck size={17} /> Accorder une dérogation</button>
+                {/if}
+                {#if visibles.includes("argent.frais_eleve")}
+                  <button class="lien" onclick={() => ouvrir("argent.frais_eleve", l.inscription)}><Receipt size={16} /> Frais</button>
                 {/if}
                 {#if visibles.includes("eleves.fiche") || visibles.includes("eleves.trouver")}
                   <button class="lien" onclick={() => ouvrir("eleves.fiche", undefined, l.eleve)}><IdCard size={16} /> Fiche</button>

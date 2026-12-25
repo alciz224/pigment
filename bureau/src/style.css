@@ -655,3 +655,38 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .impaye-actions .principal, .impaye-actions .secondaire { width: auto; padding: 0.5rem 0.95rem; font-size: 0.95rem; }
 .impaye-actions .lien { margin-left: auto; }
 .impaye-ligne { gap: 0.55rem; padding: 0.9rem 1.1rem; }
+
+/* --- Frais d'un élève (B12, D-070) --- */
+.bandeau-bouton { width: auto; display: inline-flex; align-items: center; gap: 0.4rem; background: #fff; color: var(--academique); }
+.info-frais { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin: 0 0 1rem; padding: 0.8rem 1rem; border-radius: 12px; background: var(--educatif-clair); color: var(--academique); }
+.info-frais span { flex: 1; min-width: 16rem; }
+.info-frais button { width: auto; display: inline-flex; align-items: center; gap: 0.35rem; }
+.recherche-frais { position: relative; margin-bottom: 1.2rem; max-width: 34rem; }
+.trouves-frais { position: absolute; z-index: 5; left: 0; right: 0; list-style: none; margin: 0.3rem 0 0; padding: 0.4rem; background: var(--surface); border-radius: 12px; box-shadow: var(--ombre-haute); }
+.trouves-frais button { width: 100%; display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0.7rem; border: none; background: none; border-radius: 8px; text-align: left; cursor: pointer; }
+.trouves-frais button:hover { background: var(--educatif-clair); }
+.trouves-frais li.doux { padding: 0.55rem 0.7rem; }
+.frais-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); gap: 1.2rem; align-items: start; }
+.frais-liste .formulaire { max-width: none; }
+.frais-annule { opacity: 0.7; }
+.frais-motif { margin: 0; color: var(--alerte); }
+.frais-reduction { display: flex; align-items: center; gap: 0.45rem; margin: 0; padding: 0.45rem 0.75rem; border-radius: 10px; background: var(--succes-clair); color: var(--succes); }
+.frais-reduction span { flex: 1; }
+.frais-reduction.retiree { background: var(--fond); color: var(--doux); text-decoration: line-through; }
+.echeances-frais { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.echeances-frais li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 0.8rem; align-items: center; padding: 0.45rem 0.2rem; border-bottom: 1px solid var(--trait); }
+.echeance-montant { font-weight: 650; white-space: nowrap; }
+.actions-frais { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.actions-frais button { width: auto; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.5rem 0.9rem; }
+.actions-frais .lien { margin-left: auto; }
+.panneau-frais { display: grid; gap: 0.5rem; padding: 1rem; border-radius: 12px; background: var(--educatif-clair); }
+.panneau-frais label { font-weight: 600; color: var(--academique); }
+.panneau-frais input, .panneau-frais select { font: inherit; padding: 0.55rem 0.75rem; border: 1px solid var(--trait); border-radius: 10px; background: #fff; }
+.panneau-frais .saisie input { border: none; padding: 0; }
+.panneau-frais .lien { width: auto; display: inline-flex; align-items: center; gap: 0.35rem; justify-self: start; }
+.ligne-echeance { display: grid; grid-template-columns: 1fr 10rem 9rem auto; gap: 0.5rem; align-items: center; }
+.ajout-frais { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; margin-top: 1.5rem; padding: 1rem 1.2rem; background: var(--surface); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.ajout-frais h2 { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-size: 1.05rem; color: var(--academique); flex-basis: 100%; }
+.ajout-frais select { font: inherit; padding: 0.6rem 0.8rem; border: 1px solid var(--trait); border-radius: 10px; min-width: 16rem; }
+.ajout-frais .saisie { min-width: 14rem; }
+.ajout-frais button { width: auto; display: inline-flex; align-items: center; gap: 0.35rem; }

@@ -14,6 +14,7 @@
   import MaCaisse from "./MaCaisse.svelte";
   import Arretes from "./Arretes.svelte";
   import Impayes from "./Impayes.svelte";
+  import FraisEleve from "./FraisEleve.svelte";
   import Refus from "../composants/Refus.svelte";
   import { iconeEspace } from "../lib/icones";
   import LogOut from "@lucide/svelte/icons/log-out";
@@ -122,6 +123,8 @@
       {#key pour}<Encaisser {lire} {sessionFinie} {pour} />{/key}
     {:else if courant === "eleves.trouver" || courant === "eleves.fiche"}
       {#key eleve}<Eleve {lire} {ouvrir} {visibles} {eleve} />{/key}
+    {:else if courant === "argent.frais_eleve"}
+      {#key pour}<FraisEleve {lire} {sessionFinie} {ouvrir} {visibles} {pour} />{/key}
     {:else if courant === "argent.impayes"}
       <Impayes {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if courant === "argent.arretes"}

@@ -5,6 +5,7 @@
 
 pub mod arretes;
 pub mod caisse;
+pub mod frais_eleve;
 pub mod impayes;
 pub mod liste;
 pub mod ma_caisse;

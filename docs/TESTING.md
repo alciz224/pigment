@@ -736,3 +736,14 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   Pas d'identifiant visible.
 - Contre-épreuves (restaurées, `cmp`) : la carte « Bulletin retenu » qui compte aussi les
   dérogés → le test échoue ; l'écran qui n'envoie pas le motif → le parcours échoue.
+
+### Phase 10, B12 (2026-12-25, D-070) — « Frais d'un élève »
+- `frais_eleve.rs` (1 test) : accueil et recherche ; titre, « inscrite le … », cartes,
+  échéances ; frais obligatoire manquant puis rattrapé ; cantine proposée avec son tarif,
+  ajoutée, annulée (motif exigé) ; payé en partie : annulation non proposée ; réduction 10 %,
+  somme attendue, échéancier faux refusé puis juste, réduction retirée (revient sur la
+  dernière échéance) ; fratrie proposée ; refus du professeur.
+- Parcours : depuis la fiche, réduction refusée sans motif puis accordée ; échéancier en deux
+  fois ; cantine ajoutée puis annulée ; pas d'identifiant visible.
+- Contre-épreuves (restaurées, `cmp`) : l'annulation proposée même payé → le test échoue ;
+  l'écran qui n'envoie pas le motif de la réduction → le parcours échoue.
