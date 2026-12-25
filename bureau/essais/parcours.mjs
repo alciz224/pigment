@@ -474,7 +474,38 @@ try {
   await page.locator(".suivi-ligne .pastille", { hasText: "Justifiée" }).waitFor();
   await capture("28-absences-decidees");
 
-  // 16. Se déconnecter ramène à la connexion.
+  // 16. « Écrire aux parents » (D-072) : une classe, un modèle, l'aperçu rempli ; un champ
+  //     individuel dans un message collectif est refusé ; envoyer, puis annuler.
+  await menu.getByRole("button", { name: "Messages" }).click();
+  await menu.getByRole("button", { name: "Écrire aux parents" }).click();
+  await page.locator(".ecrire-form").waitFor();
+  await page.getByRole("radio", { name: "Une classe" }).click();
+  await page.locator("#modele-message").selectOption({ label: "Réunion des parents" });
+  await page.getByRole("button", { name: "Voir l'aperçu" }).click();
+  await page.locator(".ecrire-bulle", { hasText: "Les parents de la CM2 A" }).waitFor();
+  assert.match(await page.locator(".ecrire-apercu").innerText(), /tuteurs? le recevr/);
+  await page.locator(".ecrire-champ", { hasText: "Classe" }).waitFor();
+  assert.equal(await page.locator(".ecrire-champ", { hasText: "Prénom de l'élève" }).count(), 0, "pas de champ individuel pour une classe");
+  await page.locator("#texte-message").fill("Bonjour, {prenom_eleve} est attendu.");
+  await page.getByRole("button", { name: "Voir l'aperçu" }).click();
+  await page.locator(".ecrire-form .refus").waitFor();
+  await page.locator("#modele-message").selectOption("");
+  await page.locator("#modele-message").selectOption({ label: "Réunion des parents" });
+  await page.getByRole("button", { name: "Voir l'aperçu" }).click();
+  await page.locator(".ecrire-bulle").waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("29-ecrire-apercu");
+  await page.getByRole("button", { name: "Envoyer" }).click();
+  await page.locator(".bandeau-fait", { hasText: /Message déposé pour [0-9]+ tuteurs?\./ }).waitFor();
+  await page.locator(".ecrire-derniers li", { hasText: "Réunion des parents" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("30-ecrire-envoye");
+  await page.locator(".ecrire-derniers li", { hasText: "Réunion des parents" }).getByRole("button", { name: "Annuler" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Message annulé" }).waitFor();
+  etape("message : aperçu rempli, champ individuel refusé, envoyé puis annulé");
+
+  // 17. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

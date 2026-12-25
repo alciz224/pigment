@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.nom\n             FROM classe c\n             JOIN cycle cy ON cy.id = c.cycle_id\n             JOIN niveau n ON n.id = c.niveau_id\n            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL\n              AND ($3 OR EXISTS (SELECT 1 FROM attribution a JOIN enseignant e ON e.id = a.enseignant_id\n                                  WHERE a.classe_id = c.id AND e.utilisateur_id = $4\n                                    AND a.deleted_at IS NULL AND e.deleted_at IS NULL))\n            ORDER BY cy.ordre, n.ordre, c.nom",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "fc6a11de6e46dc8bfc03c329b7ac946655a0b183c519ce3579b3b5a10909548f"
+}

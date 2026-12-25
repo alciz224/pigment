@@ -649,8 +649,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - D-071 proposée : `vues/absences_suivi.rs` ; l'écran ; essai (justification refusée sans
   motif puis acceptée, message au tuteur du retard, absences décidées) ; deux contre-épreuves.
 
+## Fait (phase 10, B14 : « Écrire aux parents ») — compilé et testé le 2026-12-25
+- D-071 validée.
+- D-072 proposée : `vues/ecrire_parents.rs` ; l'écran ; un modèle dans l'école d'essai ;
+  essai (aperçu rempli, champ individuel refusé, envoi, annulation) ; deux contre-épreuves.
+
 ## Prochaine tâche
-D-071 à valider ; puis le prochain écran (ECRANS.md).
+D-072 à valider ; puis le prochain écran (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

@@ -6,6 +6,7 @@
 pub mod absences_suivi;
 pub mod arretes;
 pub mod caisse;
+pub mod ecrire_parents;
 pub mod frais_eleve;
 pub mod impayes;
 pub mod liste;

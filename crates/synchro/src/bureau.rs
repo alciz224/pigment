@@ -241,6 +241,19 @@ bureau! {
     } |p, c, d| coeur::vues::impayes::ecrire(
         &p, &c, d.vue.unwrap_or_default(), d.inscription, &d.contenu, aujourd_hui(d.le),
     );
+    // B14 (D-072) : « Écrire aux parents ».
+    "/bureau/ecrire_parents" => ecrire_parents {}
+        |p, c, _d| coeur::vues::ecrire_parents::ecran_ecrire(&p, &c);
+    "/bureau/ecrire_parents/chercher" => ecrire_parents_chercher { texte: String }
+        |p, c, d| coeur::vues::ecrire_parents::chercher(&p, &c, &d.texte);
+    "/bureau/ecrire_parents/apercu" => ecrire_parents_apercu {
+        message: coeur::vues::ecrire_parents::DemandeMessage,
+    } |p, c, d| coeur::vues::ecrire_parents::apercu(&p, &c, &d.message);
+    "/bureau/ecrire_parents/envoyer" => ecrire_parents_envoyer {
+        message: coeur::vues::ecrire_parents::DemandeMessage,
+    } |p, c, d| coeur::vues::ecrire_parents::envoyer(&p, &c, &d.message);
+    "/bureau/ecrire_parents/annuler" => ecrire_parents_annuler { message: MessageId, version: i64 }
+        |p, c, d| coeur::vues::ecrire_parents::annuler(&p, &c, d.message, d.version);
     // B13 (D-071) : « Absences à suivre ».
     "/bureau/absences_suivi" => absences_suivi {
         vue: Option<coeur::vues::absences_suivi::DemandeSuivi>, le: Option<Date>,

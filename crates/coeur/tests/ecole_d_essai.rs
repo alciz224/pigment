@@ -69,5 +69,20 @@ async fn la_petite_ecole_de_l_essai() {
     )
     .await
     .expect("tarif de cantine");
+    // B14 (D-072) : un modèle pour « Écrire aux parents ».
+    coeur::messages::reglages::creer_modele(
+        &pool,
+        &m.ctx,
+        &coeur::messages::reglages::FicheModele {
+            nom: "Réunion des parents".into(),
+            evenement: None,
+            canal: domaine::enums::Canal::Portail,
+            objet: Some("Réunion des parents".into()),
+            contenu: "Bonjour. Les parents de la {classe} sont invités à une réunion samedi à 9 h, à l'école. La direction.".into(),
+            actif: true,
+        },
+    )
+    .await
+    .expect("modèle de message");
     println!("petite école prête : CM2 A, {} élèves", m.eleves.len());
 }

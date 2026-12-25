@@ -15,6 +15,7 @@
   import Arretes from "./Arretes.svelte";
   import Impayes from "./Impayes.svelte";
   import AbsencesSuivi from "./AbsencesSuivi.svelte";
+  import EcrireParents from "./EcrireParents.svelte";
   import FraisEleve from "./FraisEleve.svelte";
   import Refus from "../composants/Refus.svelte";
   import { iconeEspace } from "../lib/icones";
@@ -126,6 +127,8 @@
       {#key eleve}<Eleve {lire} {ouvrir} {visibles} {eleve} />{/key}
     {:else if courant === "argent.frais_eleve"}
       {#key pour}<FraisEleve {lire} {sessionFinie} {ouvrir} {visibles} {pour} />{/key}
+    {:else if courant === "messages.ecrire"}
+      <EcrireParents {lire} {sessionFinie} />
     {:else if courant === "appel.suivi"}
       <AbsencesSuivi {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if courant === "argent.impayes"}

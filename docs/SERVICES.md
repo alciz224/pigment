@@ -1896,3 +1896,14 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   avec ce qui a été fait et les notes à revoir (D53). Erreurs : celles de `justifier`.
 - `ecrire(ctx, vue, inscription, contenu, le)` — `message.envoyer` ; le dépôt est commun avec
   les impayés (`impayes::ecrire_aux_tuteurs`).
+
+## Phase 10, B14 — écrire aux parents (`coeur::vues::ecrire_parents`, D-072)
+- `ecran_ecrire(ctx)` — `message.envoyer` (sept publics) ou `message.envoyer_siennes` (un
+  élève, une classe ; ses classes seulement). Classes, niveaux, cycles, modèles sans
+  événement et actifs, canaux allumés, ses cinq derniers messages écrits à la main.
+- `chercher(ctx, texte)` — huit élèves inscrits au plus (nom sans accents ou matricule) ;
+  ceux de ses classes avec `envoyer_siennes`.
+- `apercu(ctx, demande)` — `apercu_message`, rédigé en phrases. `envoyer(ctx, demande)` —
+  `ecrire_message` puis relecture. `annuler(ctx, message, version)` — `annuler_message` puis
+  relecture. Erreurs : celles des services de messages (`CIBLE_REQUISE`,
+  `MESSAGE_COLLECTIF_INDIVIDUEL`, `CHAMP_NON_REMPLI`, `PUBLIC_NON_PERMIS`, `PAS_SA_CLASSE`…).

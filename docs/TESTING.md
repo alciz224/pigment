@@ -758,3 +758,14 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   carte « Décidées » ; pas d'identifiant visible.
 - Contre-épreuves (restaurées, `cmp`) : les boutons offerts hors délai sans le droit → le test
   échoue ; l'écran qui n'envoie pas le motif → le parcours échoue.
+
+### Phase 10, B14 (2026-12-25, D-072) — « Écrire aux parents »
+- `ecrire_parents.rs` (1 test) : publics, champs par public, classes, niveaux, cycles,
+  modèle, sans canal ; recherche ; aperçu rempli sans rien écrire ; champ individuel et
+  cible manquante refusés ; envoi, derniers messages, annulation ; un élève ; le personnel ;
+  l'enseignant (deux publics, sa classe, l'école refusée, ses propres messages) ; refus du
+  comptable.
+- Parcours : une classe, un modèle, l'aperçu ; le prénom de l'élève refusé pour une classe ;
+  envoi puis annulation ; pas d'identifiant visible.
+- Contre-épreuves (restaurées, `cmp`) : tous les publics offerts à l'enseignant → le test
+  échoue ; l'écran qui n'envoie pas la classe → le parcours échoue.

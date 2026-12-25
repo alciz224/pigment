@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.id, n.libelle FROM niveau n\n               JOIN cycle cy ON cy.id = n.cycle_id\n               JOIN ecole_cycle e ON e.cycle_id = n.cycle_id\n              WHERE e.ecole_id = $1 AND e.deleted_at IS NULL AND n.deleted_at IS NULL\n              ORDER BY cy.ordre, n.ordre",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "7898452b14636fdd20a37f0da1b301ac88b01d61d7fe91758257c9aac1e4ad3b"
+}

@@ -426,6 +426,10 @@ Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (m
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
 
+### 5.12 Écrire aux parents (`messages.ecrire`, B14, D-072)
+À qui (sept publics) ; modèle, objet, message, champs à insérer ; canaux ; aperçu ; envoyer ;
+derniers messages à annuler.
+
 ### 5.11 Absences à suivre (`appel.suivi`, B13, D-071)
 Cartes (à traiter, déposés, seuil, décidées) ; une ligne par élève et jour ; justifier,
 justificatif déposé, refuser, écrire au tuteur ; classes sans appel en information.

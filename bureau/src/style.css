@@ -717,3 +717,39 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .panneau-suivi label { font-weight: 600; color: var(--academique); display: block; margin-bottom: 0.3rem; }
 .panneau-suivi textarea, .panneau-suivi input, .panneau-suivi select { font: inherit; padding: 0.6rem 0.8rem; border: 1px solid var(--trait); border-radius: 10px; background: #fff; width: 100%; box-sizing: border-box; }
 .suivi-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+
+/* --- Écrire aux parents (B14, D-072) --- */
+.ecrire-grille { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.ecrire-form { max-width: none; }
+.ecrire-form .saisie select { flex: 1; border: 0; outline: 0; background: none; font: inherit; color: var(--texte); padding: 0.6rem 0; min-width: 0; }
+.ecrire-publics { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.ecrire-public { width: auto; padding: 0.5rem 0.85rem; border-radius: 999px; border: 1.5px solid var(--trait); background: #fbfcff; color: var(--academique); font: inherit; font-size: 0.92rem; cursor: pointer; }
+.ecrire-public.actif { background: var(--degrade); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgb(37 99 235 / 0.25); }
+.ecrire-recherche { position: relative; }
+.ecrire-trouves { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; list-style: none; margin: 0.3rem 0 0; padding: 0.4rem; background: var(--surface); border-radius: 12px; box-shadow: var(--ombre-haute); }
+.ecrire-trouves button { width: 100%; padding: 0.55rem 0.7rem; border: none; background: none; border-radius: 8px; text-align: left; font: inherit; cursor: pointer; }
+.ecrire-trouves button:hover { background: var(--educatif-clair); }
+.ecrire-eleve { display: flex; align-items: center; gap: 0.5rem; padding: 0.65rem 0.85rem; border-radius: 10px; background: var(--educatif-clair); color: var(--academique); font-weight: 600; }
+.ecrire-eleve span { flex: 1; }
+.ecrire-eleve .lien { width: auto; }
+.ecrire-texte { font: inherit; padding: 0.75rem 0.85rem; border: 1.5px solid var(--trait); border-radius: 10px; background: #fbfcff; resize: vertical; }
+.ecrire-texte:focus { outline: 0; border-color: var(--educatif); background: #fff; box-shadow: 0 0 0 4px rgb(37 99 235 / 0.14); }
+.ecrire-champs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.ecrire-champ { width: auto; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.3rem 0.65rem; border-radius: 999px; border: 1px dashed var(--educatif); background: var(--educatif-clair); color: var(--educatif); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.ecrire-canaux { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ecrire-canal { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.75rem; border-radius: 10px; border: 1px solid var(--trait); color: var(--texte); font-size: 0.93rem; width: fit-content; }
+.ecrire-canal.fixe { background: var(--succes-clair); color: var(--succes); border-color: transparent; }
+.ecrire-sans-canal { display: flex; align-items: flex-start; gap: 0.35rem; }
+.ecrire-boutons { display: flex; justify-content: flex-end; gap: 0.6rem; }
+.ecrire-boutons button { width: auto; display: inline-flex; align-items: center; gap: 0.4rem; }
+.ecrire-cote { display: grid; gap: 1.2rem; }
+.ecrire-apercu, .ecrire-derniers { padding: 1.2rem 1.3rem; background: var(--surface); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.ecrire-apercu h2, .ecrire-derniers h2 { display: flex; align-items: center; gap: 0.45rem; margin: 0 0 0.8rem; font-size: 1.05rem; color: var(--academique); }
+.ecrire-objet { margin: 0 0 0.4rem; font-weight: 650; }
+.ecrire-bulle { margin: 0 0 0.8rem; padding: 0.85rem 1rem; border-radius: 4px 14px 14px 14px; background: var(--educatif-clair); color: var(--texte); white-space: pre-wrap; }
+.ecrire-apercu ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; color: var(--doux); font-size: 0.93rem; }
+.ecrire-derniers ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.ecrire-derniers li { display: flex; align-items: center; gap: 0.6rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--trait); }
+.ecrire-derniers li .ev-texte { flex: 1; }
+.ecrire-derniers li.annule { opacity: 0.6; }
+.ecrire-derniers .lien { width: auto; display: inline-flex; align-items: center; gap: 0.3rem; }

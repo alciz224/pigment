@@ -24,6 +24,7 @@
 | Liste des élèves | Cartes de filtre (inscrits, filles, garçons, sans classe, en retard, partis), recherche, classe, 25 par page, états vides (D-064). |
 | Inscrire un élève | L'élève, son niveau, son tuteur en une fois (la classe vient à la répartition, D96) ; « Déjà connu de l'école ? » ; compte rendu, « Répartir », « Encaisser » (D-065). |
 | Répartir dans les classes | Niveau par niveau : qui attend, critères par priorité, proposition ajustée puis confirmée (D-066). |
+| Écrire aux parents | Public, modèle, champs, canaux, aperçu, envoi, annulation (D-072). |
 | Absences à suivre | Justifier, refuser, justificatif déposé, seuil, classes sans appel, message au tuteur (D-071). |
 | Frais d'un élève | Frais, réductions, échéancier, ajout et annulation, fratrie proposée, rattrapage (D-070). |
 | Impayés | Élèves en retard, règles qui s'appliquent, dérogations, message au tuteur, arriérés (D-069). |

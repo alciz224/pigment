@@ -618,3 +618,29 @@ export interface EcranSuivi {
   fait: string | null;
   bloque: string | null;
 }
+
+// --- « Écrire aux parents » (B14, D-072) ---
+export type PublicMessage = "tuteurs_eleve" | "classe" | "niveau" | "cycle" | "ecole" | "enseignants" | "personnel";
+export type CanalExterne = "sms" | "whatsapp" | "email";
+export interface ChampChoix { code: string; libelle: string }
+export interface PublicChoix { public: PublicMessage; libelle: string; aide: string; champs: ChampChoix[] }
+export interface ModeleChoix { nom: string; objet: string | null; contenu: string }
+export interface CanalChoix { canal: CanalExterne; libelle: string }
+export interface CibleChoix { id: string; libelle: string }
+export interface EleveTrouveMessage { inscription: string; libelle: string }
+export interface MessageLigne { message: string; version: number; titre: string; detail: string; annule: boolean }
+export interface ApercuMessage { objet: string | null; contenu: string; lignes: string[] }
+export interface EcranEcrire {
+  titre: string;
+  aide: string;
+  publics: PublicChoix[];
+  classes: ClasseFiltre[];
+  niveaux: CibleChoix[];
+  cycles: CibleChoix[];
+  modeles: ModeleChoix[];
+  canaux: CanalChoix[];
+  sans_canal: string | null;
+  derniers: MessageLigne[];
+  fait: string | null;
+  bloque: string | null;
+}

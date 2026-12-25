@@ -1620,7 +1620,7 @@ pas recréé), D71.
 6. **[AMÉLIORATION]** les frais obligatoires manquants de l'école sont signalés en haut, avec
    « Créer les frais manquants ».
 
-## D-071 · 2026-12-25 · PROPOSÉE — « Absences à suivre » dans le bureau (B13)
+## D-071 · 2026-12-25 · VALIDÉE (porteur du projet) — « Absences à suivre » dans le bureau (B13)
 Écran `appel.suivi` (`vues/absences_suivi.rs`, `absence.justifier` ou `absence.saisir`).
 Règles préalables retrouvées (`/regles-prealables`, fiche écrite avant le code) : D50 (quatre
 statuts ; motif et pièce pour justifier ; en attente et refusée comptent comme non
@@ -1642,3 +1642,25 @@ ne compte plus), D-028 point 5, D-030 point 2 (classes sans appel : une informat
    rentrée).
 7. **[AMÉLIORATION]** une justification envoyée par le parent depuis le portail, pas encore
    tranchée, est signalée sur la ligne (« à traiter dans Demandes des parents »).
+
+## D-072 · 2026-12-25 · PROPOSÉE — « Écrire aux parents » dans le bureau (B14)
+Écran `messages.ecrire` (`vues/ecrire_parents.rs`, `message.envoyer` ou
+`message.envoyer_siennes`). Règles préalables retrouvées (`/regles-prealables`, fiche écrite
+avant le code) : D128 (tous les publics), D129 (sens unique : les parents répondent par
+leurs demandes du portail), D130 et D132 (toujours la boîte de réception ; SMS, WhatsApp,
+e-mail ne font que prévenir ; l'école paie), D131 (message de groupe sans donnée
+individuelle, silence de nuit, enseignant vers les familles de ses classes), D-038 points 2
+et 5 (pas de brouillon, annulation, aperçu, champ inconnu refusé).
+1. **À qui** : les tuteurs d'un élève (recherche par nom ou matricule), une classe, un
+   niveau, un cycle, toute l'école, les enseignants, tout le personnel ; un enseignant ne
+   voit que « un élève » et « une classe », limités à ses classes.
+2. **Le texte** : objet facultatif, message, modèle à reprendre ; les champs que ce public
+   sait remplir s'insèrent d'un clic (« Classe », « École », « Date du jour » pour une classe ;
+   le prénom de l'élève seulement pour un élève).
+3. **Prévenir aussi par** les canaux allumés de l'école (cochés au départ, comme les messages
+   des impayés et des absences) **[HYPOTHÈSE]** ; « seulement le contact principal ».
+4. **Aperçu** du moteur, rien d'écrit : le texte rempli, combien le recevront, combien n'ont
+   pas de compte, le coût en SMS, l'envoi différé par le silence de nuit.
+5. **Mes derniers messages** (cinq) avec « Annuler » : le message quitte les boîtes.
+6. **[AMÉLIORATION]** les champs en pastilles à insérer, l'aperçu en bulle à côté du
+   formulaire.

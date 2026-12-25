@@ -633,6 +633,11 @@ pub const ESPACES: &[Espace] = &[
                 "Choisir à qui (un tuteur, une classe), écrire ou prendre un modèle, voir l'aperçu, envoyer.",
                 &["message.envoyer", "message.envoyer_siennes"],
                 &[
+                    "/bureau/ecrire_parents",
+                    "/bureau/ecrire_parents/chercher",
+                    "/bureau/ecrire_parents/apercu",
+                    "/bureau/ecrire_parents/envoyer",
+                    "/bureau/ecrire_parents/annuler",
                     "/bureau/messages/ecrire",
                     "/bureau/messages/apercu",
                     "/bureau/messages/modeles",
