@@ -378,7 +378,39 @@ try {
   etape(`arrêté : ${(await page.locator(".bandeau-fait").innerText()).trim()}`);
   await capture("24-arrete-valide");
 
-  // 13. Se déconnecter ramène à la connexion.
+  // 13. « Impayés » (D-069) : les élèves en retard, la règle qui s'applique ; écrire au
+  //     tuteur ; une dérogation refusée sans motif, puis accordée et retirée ; la fiche.
+  await menu.getByRole("button", { name: "Impayés" }).click();
+  await page.locator(".impaye-ligne").first().waitFor();
+  const nbImpayes = await page.locator(".impaye-ligne").count();
+  const carteRetard = (await page.locator(".carte-filtre", { hasText: "En retard" }).locator(".carte-filtre-nombre").innerText()).trim();
+  assert.equal(String(nbImpayes), carteRetard, "une ligne par élève en retard");
+  const premier = page.locator(".impaye-ligne").first();
+  await premier.locator(".pastille", { hasText: "Bulletin retenu" }).waitFor();
+  assert.match(await premier.locator(".impaye-somme").innerText(), /GNF en retard/);
+  await premier.getByRole("button", { name: "Écrire au tuteur" }).click();
+  assert.match(await page.locator("#message-tuteur").inputValue(), /retard de paiement de [0-9 \u00a0]+GNF/);
+  await page.getByRole("button", { name: "Envoyer" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Message déposé pour 1 tuteur" }).waitFor();
+  await premier.getByRole("button", { name: "Accorder une dérogation" }).click();
+  await page.getByRole("button", { name: "Accorder", exact: true }).click();
+  await page.locator(".panneau-impaye .refus").waitFor();
+  await page.locator("#motif-derogation").fill("Promesse de paiement du père");
+  await page.getByRole("button", { name: "Accorder", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "Dérogation accordée" }).waitFor();
+  await page.locator(".impaye-derogation", { hasText: "Promesse de paiement du père" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape(`impayés : ${nbImpayes} en retard, message au tuteur, dérogation accordée`);
+  await page.evaluate(() => document.querySelector(".contenu")?.scrollTo(0, 0) ?? window.scrollTo(0, 0));
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("25-impayes");
+  await page.locator(".impaye-derogation").getByRole("button", { name: "Retirer" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Dérogation retirée" }).waitFor();
+  await page.locator(".impaye-ligne").first().getByRole("button", { name: "Fiche" }).click();
+  await page.locator(".fiche-grille").waitFor();
+  etape("impayés : dérogation retirée, fiche de l'élève ouverte");
+
+  // 14. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

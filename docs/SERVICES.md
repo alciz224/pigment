@@ -1863,3 +1863,14 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   refaire ; les dix derniers validés ; cartes. Sans année : « Ouvrir l'année scolaire d'abord. »
 - `valider(ctx, arrete, version)` — `valider_arrete`, puis relecture avec le message « fait ».
   Erreurs : celles de `valider_arrete` (`ARRETE_A_REFAIRE`, `ARRETE_VALIDE`, version).
+
+## Phase 10, B11 — impayés (`coeur::vues::impayes`, D-069)
+- `ecran_impayes(ctx, DemandeImpayes{annee?, groupe?, classe?, texte?, page?}, le)` —
+  `impaye.consulter` : les élèves inscrits de l'année dont le compte a un impayé (même tri
+  préalable que D-054, puis `situation`), conséquences et dérogations actives, cartes, choix de
+  l'année (l'année de travail et les précédentes), droits d'agir (`paiement.encaisser`,
+  `impaye.deroger`, `message.envoyer`).
+- `deroger(ctx, vue, DemandeDerogation, le)` — `accorder_derogation`, puis relecture (« fait »).
+- `retirer(ctx, vue, derogation, version, le)` — `retirer_derogation`, puis relecture.
+- `ecrire(ctx, vue, inscription, contenu, le)` — `ecrire_message` aux tuteurs de l'élève
+  (objet « Paiement en retard », canaux allumés), puis relecture avec le compte rendu.

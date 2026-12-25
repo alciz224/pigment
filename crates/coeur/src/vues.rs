@@ -5,6 +5,7 @@
 
 pub mod arretes;
 pub mod caisse;
+pub mod impayes;
 pub mod liste;
 pub mod ma_caisse;
 pub mod repartir;

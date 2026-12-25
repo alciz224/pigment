@@ -632,8 +632,14 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - D-068 proposée : `vues/arretes.rs` (liste, valider) ; l'écran ; essai (arrêté à refaire,
   refait dans « Ma caisse », validé) ; deux contre-épreuves.
 
+## Fait (phase 10, B11 : « Impayés ») — compilé et testé le 2026-12-25
+- D-068 validée.
+- D-069 proposée : `vues/impayes.rs` (écran, déroger, retirer, écrire) ; l'écran ; la fiche
+  de l'élève s'ouvre depuis une autre page ; essai (message, dérogation refusée sans motif puis
+  accordée et retirée, fiche) ; deux contre-épreuves.
+
 ## Prochaine tâche
-D-068 validée. Prochain écran proposé : « Impayés » (ECRANS.md).
+D-069 à valider ; puis le prochain écran (ECRANS.md), par exemple « Frais d'un élève ».
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

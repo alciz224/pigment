@@ -1565,3 +1565,32 @@ par un responsable puis figé), `ARRETE_A_REFAIRE` (la caisse a changé depuis l
    est inactif : le responsable sait qui doit recompter, au lieu d'un refus après le clic.
 4. **Déjà validés** : les dix derniers, « Validé le 25/12/2026 par … », pour mémoire.
 5. Après une validation : « Arrêté de Mamadou Bah du vendredi 25/12/2026 validé. »
+
+## D-069 · 2026-12-25 · PROPOSÉE — « Impayés » dans le bureau (B11)
+Écran `argent.impayes` (`vues/impayes.rs`, `impaye.consulter`). Règles préalables retrouvées
+(`/regles-prealables`, fiche écrite avant le code) : D68 (conséquences choisies par l'école,
+jamais d'effet sur les notes, exclusion jamais automatique, dérogation par élève), D143 et
+D-033 (la dette d'une année passée bloque la réinscription et se paie après sa fin), D-032
+point 1 (sans règle, rien n'est bloqué), dérogations de F4 (motif obligatoire, date de fin
+facultative, une nouvelle remplace l'active), D71 (permissions), D-064 (cartes de filtre,
+recherche, classe, pages, états vides), D-034 (messages aux tuteurs).
+1. **Tous les élèves en retard sont montrés**, chacun avec ce qui s'applique en pastille
+   (« Bulletin retenu », « Réinscription bloquée », « Exclusion à examiner », « Alerte »).
+   **[ADAPTATION]** de F4 (`impayes` ne listait que les élèves sous une règle, vide sans
+   règle) : l'écran reste cohérent avec la carte « En retard » de la liste des élèves (D-064).
+   Le sens de F4 est gardé par la carte « Sous une règle » ; la carte « Impayés » d'Aujourd'hui
+   ne change pas. Sans règle, un bandeau dit « rien n'est bloqué » et renvoie aux Réglages.
+2. **Cartes de filtre** : en retard (avec le total), sous une règle, bulletin retenu,
+   réinscription bloquée, avec dérogation ; recherche, classe, 25 par page, états vides.
+3. **Chaque ligne** : élève, classe, matricule, contact principal ; « 200 000 GNF en retard »,
+   « depuis le 31/10/2026 · 55 jours », « reste 650 000 GNF sur l'année » ; dérogations actives
+   (« Bulletin remis malgré l'impayé, jusqu'au … (qui) : motif », « Retirer »).
+4. **Agir sur la ligne** : « Encaisser » (la caisse s'ouvre sur l'élève), « Fiche », « Écrire
+   au tuteur » (texte proposé par le moteur, modifiable ; boîte de réception et canaux allumés
+   de l'école), « Accorder une dérogation » (seulement aux règles fixées ; motif exigé, date de
+   fin facultative). Chaque bouton n'apparaît qu'avec sa permission.
+5. **[AMÉLIORATION] Arriérés** : le choix de l'année montre les années passées
+   (« 2025-2026 · arriérés ») ; leur dette s'encaisse (D-033) et le message part par
+   l'inscription de l'année en cours.
+6. **[HYPOTHÈSE]** le message au tuteur part aussi par les canaux externes allumés par l'école
+   (SMS, WhatsApp) : un retard de paiement vaut d'être su ; l'école peut éteindre ses canaux.

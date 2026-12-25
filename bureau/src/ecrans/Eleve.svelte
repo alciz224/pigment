@@ -31,12 +31,15 @@
     lire,
     ouvrir,
     visibles,
+    eleve,
   }: {
     lire: <T>(chemin: string, corps?: object) => Promise<T | null>;
     // Ouvrir un autre écran, avec l'inscription de l'élève quand il en a besoin (la caisse).
     ouvrir: (ecran: string, inscription?: string) => void;
     // Les écrans du menu de la personne : une pastille n'ouvre que ceux-là (D-056).
     visibles: string[];
+    // Ouvert depuis un autre écran (les impayés) : la fiche de cet élève s'ouvre aussitôt.
+    eleve?: string;
   } = $props();
 
   let texte = $state("");
@@ -50,6 +53,7 @@
   let minuterie: ReturnType<typeof setTimeout> | undefined;
 
   onMount(async () => {
+    if (eleve) await choisir(eleve);
     await relire();
     document.querySelector<HTMLInputElement>("#chercher")?.focus();
   });

@@ -165,6 +165,41 @@ bureau! {
     );
     "/bureau/caisse/recu" => caisse_recu { paiement: PaiementId, imprimer: Option<bool> }
         |p, c, d| coeur::vues::caisse::recu(&p, &c, d.paiement, d.imprimer.unwrap_or(false));
+    // B11 (D-069) : « Impayés ».
+    "/bureau/impayes" => impayes_ecran {
+        annee: Option<AnneeScolaireId>, groupe: Option<coeur::vues::impayes::GroupeImpaye>,
+        classe: Option<ClasseId>, texte: Option<String>, page: Option<usize>, le: Option<Date>,
+    } |p, c, d| coeur::vues::impayes::ecran_impayes(
+        &p, &c,
+        &coeur::vues::impayes::DemandeImpayes {
+            annee: d.annee, groupe: d.groupe, classe: d.classe, texte: d.texte, page: d.page,
+        },
+        aujourd_hui(d.le),
+    );
+    "/bureau/impayes/deroger" => impayes_deroger {
+        vue: Option<coeur::vues::impayes::DemandeImpayes>, inscription: InscriptionId,
+        consequence: domaine::enums::Consequence, motif: String, date_fin: Option<Date>,
+        le: Option<Date>,
+    } |p, c, d| coeur::vues::impayes::deroger(
+        &p, &c, d.vue.unwrap_or_default(),
+        &fi::impayes::DemandeDerogation {
+            inscription: d.inscription, consequence: d.consequence, motif: d.motif,
+            date_fin: d.date_fin,
+        },
+        aujourd_hui(d.le),
+    );
+    "/bureau/impayes/retirer" => impayes_retirer {
+        vue: Option<coeur::vues::impayes::DemandeImpayes>, derogation: DerogationId,
+        version: i64, le: Option<Date>,
+    } |p, c, d| coeur::vues::impayes::retirer(
+        &p, &c, d.vue.unwrap_or_default(), d.derogation, d.version, aujourd_hui(d.le),
+    );
+    "/bureau/impayes/ecrire" => impayes_ecrire {
+        vue: Option<coeur::vues::impayes::DemandeImpayes>, inscription: InscriptionId,
+        contenu: String, le: Option<Date>,
+    } |p, c, d| coeur::vues::impayes::ecrire(
+        &p, &c, d.vue.unwrap_or_default(), d.inscription, &d.contenu, aujourd_hui(d.le),
+    );
     // B10 (D-068) : « Arrêtés à valider ».
     "/bureau/arretes" => arretes_a_valider {}
         |p, c, _d| coeur::vues::arretes::arretes_a_valider(&p, &c);

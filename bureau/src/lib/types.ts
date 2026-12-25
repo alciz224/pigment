@@ -475,3 +475,49 @@ export interface ArretesAValider {
   fait: string | null;
   bloque: string | null;
 }
+
+// « Impayés » (B11, D-069)
+export type GroupeImpaye = "tous" | "poursuivis" | "bulletin" | "reinscription" | "derogation";
+export type Consequence = "alerte" | "bloquer_delivrance_bulletin" | "bloquer_reinscription" | "signaler_exclusion";
+export interface AnneeChoix { annee: string; libelle: string; choisie: boolean }
+export interface CarteImpaye { groupe: GroupeImpaye; titre: string; nombre: string; detail: string; ton: string; actif: boolean }
+export interface PastilleImpaye { texte: string; ton: string }
+export interface DerogationLigne { derogation: string; version: number; texte: string }
+export interface ChoixDerogation { consequence: Consequence; libelle: string }
+export interface LigneImpaye {
+  inscription: string;
+  eleve: string;
+  nom_affiche: string;
+  matricule: string | null;
+  classe: string;
+  contact: string | null;
+  impaye: string;
+  restant: string;
+  depuis: string | null;
+  consequences: PastilleImpaye[];
+  derogations: DerogationLigne[];
+  a_deroger: ChoixDerogation[];
+  ecrire_a: string | null;
+  message: string | null;
+}
+export interface EcranImpayes {
+  titre: string;
+  resume: string;
+  annees: AnneeChoix[];
+  annee: string | null;
+  sans_regle: string | null;
+  arrieres: string | null;
+  cartes: CarteImpaye[];
+  classes: { classe: string; libelle: string }[];
+  lignes: LigneImpaye[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  peut_encaisser: boolean;
+  peut_deroger: boolean;
+  peut_ecrire: boolean;
+  fait: string | null;
+  bloque: string | null;
+}

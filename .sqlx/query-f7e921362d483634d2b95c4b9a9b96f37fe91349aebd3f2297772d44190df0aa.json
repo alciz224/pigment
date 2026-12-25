@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT consequence FROM politique_impaye\n          WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND actif AND deleted_at IS NULL\n          ORDER BY consequence",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "consequence",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "politique_impaye",
+            "name": "consequence"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f7e921362d483634d2b95c4b9a9b96f37fe91349aebd3f2297772d44190df0aa"
+}

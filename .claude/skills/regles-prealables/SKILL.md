@@ -54,4 +54,9 @@ Avant le code, écrire dans le scratchpad une fiche courte :
 - **Les examens nationaux ne relèvent pas du système** : on attend leurs résultats.
 - **Aller au-delà de la référence**, marqué **[AMÉLIORATION]**.
 - **Tout le texte vient du moteur, en français** ; l'écran ne calcule rien.
+- **Argent** : sans règle d'impayé rien n'est bloqué (D-032) ; une dette d'une année passée se
+  paie toujours (arriérés, D-033) et bloque la réinscription (D143) ; dérogation motivée (D68) ;
+  un reçu ne se modifie jamais (D66) ; un arrêté validé est figé (D69).
+- **Agir depuis une liste** : chaque ligne mène à ce qu'on fait ensuite (encaisser, fiche,
+  écrire au tuteur), selon les permissions de la personne.
 - **Deux systèmes d'exploitation** pour le serveur d'école (Windows et Linux).

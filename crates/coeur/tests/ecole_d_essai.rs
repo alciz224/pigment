@@ -17,5 +17,19 @@ async fn la_petite_ecole_de_l_essai() {
     // B4 (D-062) : la caisse, pour « Encaisser ».
     commun::notes::ouvrir_la_caisse(&pool, &m).await;
     commun::notes::ajouter_un_frais(&pool, &m, "TENUE", "Tenue", 50_000).await;
+    // B11 (D-069) : une règle d'impayé, pour « Impayés » (bulletin retenu 30 jours après).
+    coeur::finances::impayes::poser_politique(
+        &pool,
+        &m.ctx,
+        &coeur::finances::impayes::DemandePolitique {
+            annee: m.annee,
+            consequence: domaine::enums::Consequence::BloquerDelivranceBulletin,
+            type_frais: None,
+            jours_apres_echeance: 30,
+            montant_minimum: None,
+        },
+    )
+    .await
+    .expect("politique");
     println!("petite école prête : CM2 A, {} élèves", m.eleves.len());
 }

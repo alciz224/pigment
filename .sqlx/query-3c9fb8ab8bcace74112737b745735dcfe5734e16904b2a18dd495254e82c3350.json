@@ -1,0 +1,162 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT i.id AS \"id!\", i.eleve_id AS \"eleve!\", e.nom AS \"nom!\",\n                  e.prenom AS \"prenom!\", i.suffixe_homonyme, e.nom_recherche AS \"nom_recherche!\",\n                  m.matricule AS \"matricule?\", i.classe_id AS \"classe_id?\", c.nom AS \"classe?\",\n                  t.nom AS \"t_nom?\", t.prenom AS \"t_prenom?\", t.telephone AS \"t_telephone?\"\n             FROM frais_du f\n             JOIN annee_scolaire y ON y.id = f.annee_scolaire_id\n             JOIN inscription i ON i.eleve_id = f.eleve_id\n              AND i.annee_scolaire_id = f.annee_scolaire_id AND i.ecole_id = f.ecole_id\n              AND i.deleted_at IS NULL AND i.statut = 'inscrit'\n             JOIN eleve e ON e.id = i.eleve_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id\n             LEFT JOIN LATERAL (SELECT x.nom, x.prenom, x.telephone\n                                  FROM tutelle u JOIN tuteur x ON x.id = u.tuteur_id\n                                 WHERE u.inscription_id = i.id AND u.contact_principal\n                                   AND u.deleted_at IS NULL AND x.deleted_at IS NULL\n                                 LIMIT 1) t ON true\n            WHERE f.ecole_id = $1 AND f.annee_scolaire_id = $2 AND f.statut = 'actif'\n              AND f.deleted_at IS NULL\n              AND CASE WHEN EXISTS (SELECT 1 FROM echeance_eleve x\n                                     WHERE x.frais_du_id = f.id AND x.deleted_at IS NULL)\n                       THEN (SELECT coalesce(sum(x.montant), 0) FROM echeance_eleve x\n                              WHERE x.frais_du_id = f.id AND x.deleted_at IS NULL\n                                AND x.date_limite < $3)\n                       WHEN y.date_fin < $3 THEN f.montant_initial\n                       ELSE 0 END\n                  > (SELECT coalesce(sum(l.montant), 0) FROM paiement_ligne l\n                       JOIN paiement p ON p.id = l.paiement_id\n                      WHERE l.frais_du_id = f.id AND p.statut = 'valide' AND l.deleted_at IS NULL)\n            ORDER BY 6",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "eleve!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nom!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "prenom!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "nom_recherche!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_recherche"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "matricule?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matricule_ecole",
+            "name": "matricule"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "classe_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "classe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "t_nom?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "t_prenom?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "t_telephone?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "3c9fb8ab8bcace74112737b745735dcfe5734e16904b2a18dd495254e82c3350"
+}

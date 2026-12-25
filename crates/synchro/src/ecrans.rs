@@ -443,6 +443,10 @@ pub const ESPACES: &[Espace] = &[
                 "Qui est en retard, de combien, et ce qui s'applique ; une dérogation si besoin.",
                 &["impaye.consulter", "impaye.deroger"],
                 &[
+                    "/bureau/impayes",
+                    "/bureau/impayes/deroger",
+                    "/bureau/impayes/retirer",
+                    "/bureau/impayes/ecrire",
                     "/bureau/finances/impayes",
                     "/bureau/finances/derogations",
                     "/bureau/finances/accorder_derogation",

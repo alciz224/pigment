@@ -629,3 +629,29 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .valides { margin-top: 1.8rem; }
 .valides h2 { font-size: 1.05rem; color: var(--academique); margin: 0 0 0.6rem; }
 .valide-ligne { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 1rem; background: var(--surface); border-radius: 12px; box-shadow: var(--ombre); margin-bottom: 0.5rem; }
+
+/* --- Impayés (B11, D-069) --- */
+.choix-annee { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.9rem; border-radius: 12px; background: rgba(255, 255, 255, 0.16); color: #fff; }
+.choix-annee select { background: transparent; border: none; color: #fff; font: inherit; font-weight: 600; }
+.choix-annee option { color: var(--texte); }
+.info-impayes { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0 0 1rem; padding: 0.8rem 1rem; border-radius: 12px; background: var(--educatif-clair); color: var(--academique); }
+.cartes-impayes { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.impayes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.impaye-ligne { padding: 1rem 1.1rem; border: 1px solid var(--trait); border-radius: 14px; background: var(--surface); display: grid; gap: 0.7rem; }
+.impaye-tete { display: grid; grid-template-columns: auto 1fr auto; gap: 0.9rem; align-items: center; }
+.impaye-contact { display: inline-flex; align-items: center; gap: 0.3rem; }
+.impaye-montant { display: grid; justify-items: end; gap: 0.15rem; text-align: right; }
+.impaye-montant .doux { display: inline-flex; align-items: center; gap: 0.3rem; }
+.impaye-somme { font-size: 1.2rem; font-weight: 750; color: var(--attention); white-space: nowrap; }
+.impaye-etat { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.impaye-derogation { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.7rem; border-radius: 999px; background: var(--succes-clair); color: var(--succes); font-size: 0.88rem; }
+.impaye-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.impaye-actions button { display: inline-flex; align-items: center; gap: 0.4rem; }
+.panneau-impaye { display: grid; gap: 0.5rem; padding: 1rem; border-radius: 12px; background: var(--educatif-clair); }
+.panneau-impaye label { font-weight: 600; color: var(--academique); }
+.panneau-impaye textarea, .panneau-impaye input, .panneau-impaye select { font: inherit; padding: 0.6rem 0.8rem; border: 1px solid var(--trait); border-radius: 10px; background: #fff; }
+.panneau-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
+.panneau-actions button { display: inline-flex; align-items: center; gap: 0.35rem; }
+.impaye-actions .principal, .impaye-actions .secondaire { width: auto; padding: 0.5rem 0.95rem; font-size: 0.95rem; }
+.impaye-actions .lien { margin-left: auto; }
+.impaye-ligne { gap: 0.55rem; padding: 0.9rem 1.1rem; }

@@ -13,6 +13,7 @@
   import Repartir from "./Repartir.svelte";
   import MaCaisse from "./MaCaisse.svelte";
   import Arretes from "./Arretes.svelte";
+  import Impayes from "./Impayes.svelte";
   import Refus from "../composants/Refus.svelte";
   import { iconeEspace } from "../lib/icones";
   import LogOut from "@lucide/svelte/icons/log-out";
@@ -49,8 +50,11 @@
 
   // L'élève passé d'un écran à l'autre (de la fiche à la caisse) ; jamais affiché.
   let pour = $state<string | undefined>(undefined);
-  function ouvrir(code: string, inscription?: string) {
+  // L'élève dont ouvrir la fiche (depuis les impayés) ; jamais affiché.
+  let eleve = $state<string | undefined>(undefined);
+  function ouvrir(code: string, inscription?: string, choisi?: string) {
     pour = inscription;
+    eleve = choisi;
     courant = code;
   }
   const visibles = $derived(espaces.flatMap((e) => e.ecrans.map((x) => x.code)));
@@ -117,7 +121,9 @@
     {:else if courant === "argent.encaisser"}
       {#key pour}<Encaisser {lire} {sessionFinie} {pour} />{/key}
     {:else if courant === "eleves.trouver" || courant === "eleves.fiche"}
-      <Eleve {lire} {ouvrir} {visibles} />
+      {#key eleve}<Eleve {lire} {ouvrir} {visibles} {eleve} />{/key}
+    {:else if courant === "argent.impayes"}
+      <Impayes {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if courant === "argent.arretes"}
       <Arretes {lire} {sessionFinie} />
     {:else if courant === "argent.caisse"}

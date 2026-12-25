@@ -725,3 +725,14 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   validé ; « Déjà validés » ; pas d'identifiant visible.
 - Contre-épreuves (restaurées, `cmp`) : sans la comparaison à la caisse du jour → le test
   échoue ; l'écran qui envoie une mauvaise version → le parcours échoue.
+
+### Phase 10, B11 (2026-12-25, D-069) — « Impayés »
+- `impayes_ecran.rs` (1 test) : écran vide ; sans règle (tous montrés, bandeau, montants,
+  « depuis le 31/10/2026 · 40 jours », texte du message) ; une règle (cartes, pastille, choix de
+  dérogation) ; recherche ; dérogation (motif exigé, accordée, carte « Avec dérogation »,
+  texte, retirée) ; message au tuteur (compte rendu) ; refus du professeur.
+- Parcours : « Impayés » après les arrêtés ; une ligne par élève en retard ; bulletin retenu ;
+  message au tuteur ; dérogation refusée sans motif puis accordée et retirée ; la fiche s'ouvre.
+  Pas d'identifiant visible.
+- Contre-épreuves (restaurées, `cmp`) : la carte « Bulletin retenu » qui compte aussi les
+  dérogés → le test échoue ; l'écran qui n'envoie pas le motif → le parcours échoue.

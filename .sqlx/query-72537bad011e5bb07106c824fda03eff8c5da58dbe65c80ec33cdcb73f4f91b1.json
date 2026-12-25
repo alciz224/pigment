@@ -1,0 +1,97 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.version, d.eleve_id, d.consequence, d.motif, d.date_fin,\n                  u.prenom || ' ' || u.nom AS \"par!\"\n             FROM derogation_impaye d JOIN utilisateur u ON u.id = d.accordee_par\n            WHERE d.ecole_id = $1 AND d.annee_scolaire_id = $2 AND d.statut = 'active'\n              AND d.deleted_at IS NULL AND (d.date_fin IS NULL OR d.date_fin >= $3)\n            ORDER BY d.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "consequence",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "consequence"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "motif",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "motif"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "par!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "72537bad011e5bb07106c824fda03eff8c5da58dbe65c80ec33cdcb73f4f91b1"
+}

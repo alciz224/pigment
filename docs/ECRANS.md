@@ -421,6 +421,11 @@ Quatre cartes (espèces attendues, autres modes, reçus, arrêté) ; à gauche l
 Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, commentaire, à refaire) ;
 « Valider l'arrêté » ; les derniers validés.
 
+### 5.9 Impayés (`argent.impayes`, B11, D-069)
+Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
+reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
+le choix de l'année montre les arriérés.
+
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les
 maquettes dessinées (couleurs, polices, icônes) se feront avec l'application elle-même.
