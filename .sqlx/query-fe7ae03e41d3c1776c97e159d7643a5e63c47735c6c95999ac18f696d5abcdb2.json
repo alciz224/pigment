@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(sum(especes_comptees), 0)::int8 AS \"n!\" FROM arrete_caisse\n            WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND statut = 'brouillon'\n              AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "fe7ae03e41d3c1776c97e159d7643a5e63c47735c6c95999ac18f696d5abcdb2"
+}

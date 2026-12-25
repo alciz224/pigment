@@ -716,3 +716,12 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   valide : 1 reçu annulé. » ; l'arrêté remis est à refaire. Pas d'identifiant visible.
 - Contre-épreuves (restaurées, `cmp`) : sans la détection « caisse changée » → le test échoue ;
   l'écran qui n'envoie pas le motif → le parcours échoue.
+
+### Phase 10, B10 (2026-12-25, D-068) — « Arrêtés à valider »
+- `arretes.rs` (1 test) : liste vide, arrêté remis avec écart (montants, reçus, commentaire,
+  cartes), encaissement après l'arrêté → à refaire et `ARRETE_A_REFAIRE`, refait juste puis
+  validé (message, rangé dans les validés), refus du professeur.
+- Parcours : l'arrêté remis est à refaire (bouton inactif) ; refait dans « Ma caisse » ;
+  validé ; « Déjà validés » ; pas d'identifiant visible.
+- Contre-épreuves (restaurées, `cmp`) : sans la comparaison à la caisse du jour → le test
+  échoue ; l'écran qui envoie une mauvaise version → le parcours échoue.

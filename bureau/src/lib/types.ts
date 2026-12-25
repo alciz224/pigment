@@ -446,3 +446,32 @@ export interface MaCaisse {
   arrete: ArreteDuJour | null;
   bloque: string | null;
 }
+
+// « Arrêtés à valider » (B10, D-068)
+export interface ArreteAValider {
+  arrete: string;
+  version: number;
+  caissier: string;
+  jour: string;
+  attendues: string;
+  comptees: string;
+  autres: string | null;
+  recus: string;
+  ecart: string;
+  ton: "bon" | "attention";
+  commentaire: string | null;
+  a_refaire: string | null;
+  valide: boolean;
+  validation: string | null;
+}
+export interface CarteArretes { titre: string; valeur: string; detail: string; ton: "neutre" | "bon" | "attention" }
+export interface ArretesAValider {
+  titre: string;
+  resume: string;
+  cartes: CarteArretes[];
+  a_valider: ArreteAValider[];
+  valides: ArreteAValider[];
+  vide: string | null;
+  fait: string | null;
+  bloque: string | null;
+}

@@ -24,6 +24,7 @@
 | Liste des élèves | Cartes de filtre (inscrits, filles, garçons, sans classe, en retard, partis), recherche, classe, 25 par page, états vides (D-064). |
 | Inscrire un élève | L'élève, son niveau, son tuteur en une fois (la classe vient à la répartition, D96) ; « Déjà connu de l'école ? » ; compte rendu, « Répartir », « Encaisser » (D-065). |
 | Répartir dans les classes | Niveau par niveau : qui attend, critères par priorité, proposition ajustée puis confirmée (D-066). |
+| Arrêtés à valider | Arrêtés remis, écart et commentaire, à refaire signalé, validation (D-068). |
 | Ma caisse | Reçus du jour, annulation motivée, arrêté du soir avec son écart (D-067). |
 | Fiche de l'élève | Depuis la liste : ce qui demande attention, tuteurs, état civil, années dans l'école, « Encaisser pour cet élève » (D-063). |
 | (les autres) | Leur titre, leur but, « Cet écran arrive bientôt ». |

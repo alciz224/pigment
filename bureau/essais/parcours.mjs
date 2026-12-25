@@ -358,7 +358,27 @@ try {
   etape("reçu annulé avec son motif, toujours lisible ; l'arrêté remis est à refaire");
   await capture("22-recu-annule");
 
-  // 12. Se déconnecter ramène à la connexion.
+  // 12. « Arrêtés à valider » (D-068) : l'arrêté remis est à refaire (la caisse a changé) ;
+  //     refait juste dans « Ma caisse », puis validé.
+  await menu.getByRole("button", { name: "Arrêtés à valider" }).click();
+  const arrete = page.locator("article.arrete").first();
+  await arrete.locator(".arrete-refaire", { hasText: "La caisse a changé" }).waitFor();
+  assert.equal(await arrete.getByRole("button", { name: "Valider l'arrêté" }).isDisabled(), true, "à refaire : pas de validation");
+  await capture("23-arretes-a-refaire");
+  await menu.getByRole("button", { name: "Ma caisse" }).click();
+  await page.locator("#comptees").fill("0");
+  await page.getByRole("button", { name: "Refaire l'arrêté" }).click();
+  await page.locator(".message-arrete.bon", { hasText: "La caisse tombe juste." }).waitFor();
+  await menu.getByRole("button", { name: "Arrêtés à valider" }).click();
+  await arrete.locator(".message-arrete.bon", { hasText: "La caisse tombe juste." }).waitFor();
+  await arrete.getByRole("button", { name: "Valider l'arrêté" }).click();
+  await page.locator(".bandeau-fait", { hasText: /^.*Arrêté de .* validé\.$/ }).waitFor();
+  await page.locator(".valides .valide-ligne", { hasText: "Validé le" }).first().waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape(`arrêté : ${(await page.locator(".bandeau-fait").innerText()).trim()}`);
+  await capture("24-arrete-valide");
+
+  // 13. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

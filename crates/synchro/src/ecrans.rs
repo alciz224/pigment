@@ -431,6 +431,8 @@ pub const ESPACES: &[Espace] = &[
                 "Les arrêtés de caisse remis, à valider (écart commenté s'il y en a un).",
                 &["caisse.valider"],
                 &[
+                    "/bureau/arretes",
+                    "/bureau/arretes/valider",
                     "/bureau/finances/arretes",
                     "/bureau/finances/valider_arrete",
                 ],

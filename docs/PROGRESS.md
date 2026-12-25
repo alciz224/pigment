@@ -627,8 +627,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   (arrêté avec écart, commentaire exigé, annulation motivée, arrêté à refaire) ; deux
   contre-épreuves.
 
+## Fait (phase 10, B10 : « Arrêtés à valider ») — compilé et testé le 2026-12-25
+- D-067 validée.
+- D-068 proposée : `vues/arretes.rs` (liste, valider) ; l'écran ; essai (arrêté à refaire,
+  refait dans « Ma caisse », validé) ; deux contre-épreuves.
+
 ## Prochaine tâche
-D-067 validée. Prochain écran proposé : « Arrêtés à valider » (ECRANS.md).
+D-068 à valider ; puis le prochain écran (ECRANS.md), par exemple « Impayés ».
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

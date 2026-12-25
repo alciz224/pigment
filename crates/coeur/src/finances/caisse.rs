@@ -630,7 +630,7 @@ impl Totaux {
 
 /// Encaissés par `utilisateur`, valides, jusqu'à `jour`, pas encore arrêtés : (montant,
 /// espèces, d'un jour précédent).
-async fn recus_a_arreter(
+pub(crate) async fn recus_a_arreter(
     cx: &mut PgConnection,
     ctx: &Contexte,
     utilisateur: Uuid,

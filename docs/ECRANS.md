@@ -417,6 +417,10 @@ classe par élève) et « Confirmer la répartition ».
 Quatre cartes (espèces attendues, autres modes, reçus, arrêté) ; à gauche les reçus du jour
 (voir, annuler avec un motif) ; à droite l'arrêté du soir (espèces comptées, commentaire).
 
+### 5.8 Arrêtés à valider (`argent.arretes`, B10, D-068)
+Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, commentaire, à refaire) ;
+« Valider l'arrêté » ; les derniers validés.
+
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les
 maquettes dessinées (couleurs, polices, icônes) se feront avec l'application elle-même.

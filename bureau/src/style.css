@@ -615,3 +615,17 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .message-arrete.bon { background: var(--succes-clair); color: var(--succes); }
 .message-arrete.attention { background: var(--attention-clair); color: var(--attention); }
 .unite { color: var(--doux); font-weight: 600; }
+
+/* --- Arrêtés à valider (B10, D-068) --- */
+.arretes { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: 1.2rem; align-items: start; }
+.arretes .formulaire { max-width: none; }
+.arrete-chiffres { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin: 0; }
+.arrete-chiffres div { padding: 0.7rem 0.9rem; border-radius: 12px; background: var(--educatif-clair); }
+.arrete-chiffres dt { font-size: 0.82rem; font-weight: 600; color: var(--doux); }
+.arrete-chiffres dd { margin: 0.15rem 0 0; font-size: 1.25rem; font-weight: 750; color: var(--academique); white-space: nowrap; }
+.arrete-commentaire { display: flex; align-items: flex-start; gap: 0.45rem; margin: 0; font-style: italic; color: var(--texte); }
+.arrete-refaire { display: flex; align-items: flex-start; gap: 0.45rem; margin: 0; padding: 0.7rem 0.9rem; border-radius: 12px; background: var(--alerte-clair); color: var(--alerte); }
+.bandeau-fait { display: flex; align-items: center; gap: 0.45rem; margin: 0 0 1.2rem; padding: 0.8rem 1rem; border-radius: 12px; background: var(--succes-clair); color: var(--succes); font-weight: 600; }
+.valides { margin-top: 1.8rem; }
+.valides h2 { font-size: 1.05rem; color: var(--academique); margin: 0 0 0.6rem; }
+.valide-ligne { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 1rem; background: var(--surface); border-radius: 12px; box-shadow: var(--ombre); margin-bottom: 0.5rem; }

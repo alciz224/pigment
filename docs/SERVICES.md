@@ -1856,3 +1856,10 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
 - `arreter(ctx, jour, especes_comptees, commentaire?)` — `arreter_caisse` sur l'année de
   travail, puis relecture. Erreurs : celles d'`arreter_caisse`, `ANNEE_A_OUVRIR`.
 - `annuler(ctx, jour, paiement, version, motif)` — `annuler_paiement`, puis relecture.
+
+## Phase 10, B10 — arrêtés à valider (`coeur::vues::arretes`, D-068)
+- `arretes_a_valider(ctx)` — `caisse.valider` : les arrêtés remis (brouillon) de l'année de
+  travail, chacun comparé à la caisse d'aujourd'hui (`recus_a_arreter`) pour dire s'il est à
+  refaire ; les dix derniers validés ; cartes. Sans année : « Ouvrir l'année scolaire d'abord. »
+- `valider(ctx, arrete, version)` — `valider_arrete`, puis relecture avec le message « fait ».
+  Erreurs : celles de `valider_arrete` (`ARRETE_A_REFAIRE`, `ARRETE_VALIDE`, version).

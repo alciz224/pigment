@@ -165,6 +165,11 @@ bureau! {
     );
     "/bureau/caisse/recu" => caisse_recu { paiement: PaiementId, imprimer: Option<bool> }
         |p, c, d| coeur::vues::caisse::recu(&p, &c, d.paiement, d.imprimer.unwrap_or(false));
+    // B10 (D-068) : « Arrêtés à valider ».
+    "/bureau/arretes" => arretes_a_valider {}
+        |p, c, _d| coeur::vues::arretes::arretes_a_valider(&p, &c);
+    "/bureau/arretes/valider" => arretes_valider { arrete: ArreteId, version: i64 }
+        |p, c, d| coeur::vues::arretes::valider(&p, &c, d.arrete, d.version);
     // B9 (D-067) : « Ma caisse ».
     "/bureau/ma_caisse" => ma_caisse { jour: Option<Date> }
         |p, c, d| coeur::vues::ma_caisse::ma_caisse(&p, &c, aujourd_hui(d.jour));
