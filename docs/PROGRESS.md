@@ -628,7 +628,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   contre-épreuves.
 
 ## Prochaine tâche
-D-067 à valider ; puis le prochain écran (ECRANS.md), par exemple « Arrêtés à valider ».
+D-067 validée. Prochain écran proposé : « Arrêtés à valider » (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

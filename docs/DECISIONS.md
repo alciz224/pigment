@@ -1531,7 +1531,7 @@ pas encore à l'écran ; un choix imposé se fait en changeant la classe de l'é
 Le changement de classe après des notes (D21) et le retrait d'une classe restent à venir (fiche
 de l'élève).
 
-## D-067 · 2026-12-25 · PROPOSÉE — « Ma caisse » dans le bureau (B9)
+## D-067 · 2026-12-25 · VALIDÉE (porteur du projet) — « Ma caisse » dans le bureau (B9)
 Écran `argent.caisse` (`vues/ma_caisse.rs`). Règles préalables retrouvées (`/regles-prealables`) :
 D66 (un reçu n'est jamais modifié ni effacé ; l'annulation est motivée et reste lisible ; un
 duplicata à la réimpression), D69 et D150 (un arrêté par personne et par jour, écart enregistré
