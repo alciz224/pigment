@@ -254,6 +254,34 @@ bureau! {
     } |p, c, d| coeur::vues::ecrire_parents::envoyer(&p, &c, &d.message);
     "/bureau/ecrire_parents/annuler" => ecrire_parents_annuler { message: MessageId, version: i64 }
         |p, c, d| coeur::vues::ecrire_parents::annuler(&p, &c, d.message, d.version);
+    // B16 (D-074) : « Sanctions ».
+    "/bureau/sanctions" => sanctions_ecran { vue: Option<coeur::vues::sanctions::DemandeSanctions>, le: Option<Date> }
+        |p, c, d| coeur::vues::sanctions::ecran_sanctions(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/sanctions/chercher" => sanctions_chercher { texte: String }
+        |p, c, d| coeur::vues::sanctions::chercher(&p, &c, &d.texte);
+    "/bureau/sanctions/prononcer" => sanctions_prononcer {
+        demande: coeur::vues::sanctions::DemandePrononcer, le: Option<Date>,
+    } |p, c, d| coeur::vues::sanctions::prononcer(&p, &c, &d.demande, aujourd_hui(d.le));
+    "/bureau/sanctions/informer" => sanctions_informer {
+        vue: Option<coeur::vues::sanctions::DemandeSanctions>, sanction: SanctionId, version: i64, information: coeur::vues::sanctions::InformationJour,
+        le: Option<Date>,
+    } |p, c, d| coeur::vues::sanctions::informer(
+        &p, &c, d.vue.unwrap_or_default(), d.sanction, d.version, &d.information,
+        aujourd_hui(d.le),
+    );
+    "/bureau/sanctions/annuler" => sanctions_annuler {
+        vue: Option<coeur::vues::sanctions::DemandeSanctions>, sanction: SanctionId, version: i64, motif: String, le: Option<Date>,
+    } |p, c, d| coeur::vues::sanctions::annuler(
+        &p, &c, d.vue.unwrap_or_default(), d.sanction, d.version, &d.motif, aujourd_hui(d.le),
+    );
+    "/bureau/sanctions/trancher" => sanctions_trancher {
+        vue: Option<coeur::vues::sanctions::DemandeSanctions>, demande: DemandePortailId, accepter: bool, reponse: Option<String>,
+        le: Option<Date>,
+    } |p, c, d| coeur::vues::sanctions::trancher(
+        &p, &c, d.vue.unwrap_or_default(), d.demande, d.accepter, d.reponse, aujourd_hui(d.le),
+    );
+    "/bureau/sanctions/adopter" => sanctions_adopter { le: Option<Date> }
+        |p, c, d| coeur::vues::sanctions::adopter(&p, &c, aujourd_hui(d.le));
     // B15 (D-073) : « Incidents ».
     "/bureau/incidents" => incidents_ecran { vue: Option<coeur::vues::incidents::DemandeIncidents>, le: Option<Date> }
         |p, c, d| coeur::vues::incidents::ecran_incidents(

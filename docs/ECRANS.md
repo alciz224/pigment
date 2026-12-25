@@ -426,6 +426,10 @@ Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (m
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
 
+### 5.14 Sanctions (`conduite.sanctions`, B16, D-074)
+Prononcer selon son niveau ; tuteur informé ; annuler avec motif ; trancher un recours ;
+alertes de seuil.
+
 ### 5.13 Incidents (`conduite.incidents`, B15, D-073)
 Signaler (faute, date, lieu, récit, qui était là) ; registre en cartes ; compléter ; classer ;
 écrire au tuteur sans le récit.

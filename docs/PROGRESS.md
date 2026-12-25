@@ -659,8 +659,12 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - D-073 proposée : `vues/incidents.rs` ; l'écran ; essai (types pris, bagarre signalée avec
   auteur et victime, message sans le récit, traité) ; deux contre-épreuves.
 
+## Fait (phase 10, B16 : « Sanctions ») — compilé et testé le 2026-12-25
+- D-074 proposée : `vues/sanctions.rs` ; l'écran ; essai (exclusion à venir, tuteur informé,
+  annulée avec motif) ; deux contre-épreuves.
+
 ## Prochaine tâche
-D-073 validée ; le prochain écran (ECRANS.md).
+D-074 à valider ; puis le prochain écran (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

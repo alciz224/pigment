@@ -13,6 +13,7 @@ pub mod incidents;
 pub mod liste;
 pub mod ma_caisse;
 pub mod repartir;
+pub mod sanctions;
 
 use domaine::annee::Centiemes;
 use domaine::enums::StatutNote;

@@ -795,3 +795,22 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .incident-role.victime { background: var(--attention-clair); color: var(--attention); }
 .incident-retirer { color: var(--doux); }
 .incident-retirer:hover { color: var(--alerte); }
+
+/* --- Sanctions (B16, D-074) --- */
+.sanction-alerte { align-items: center; }
+.sanction-alerte span { flex: 1; }
+.sanction-alerte .lien { width: auto; display: inline-flex; align-items: center; gap: 0.3rem; color: var(--attention); font-weight: 700; }
+.sanction-quoi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 0; color: var(--academique); }
+.sanction-quoi .doux { display: inline-flex; align-items: center; gap: 0.3rem; }
+.sanction-infos { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; margin: -0.3rem 0 0; font-size: 0.88rem; }
+.sanction-visible { display: inline-flex; align-items: center; gap: 0.3rem; }
+.sanction-tuteur { display: flex; align-items: center; gap: 0.4rem; margin: 0; padding: 0.45rem 0.75rem; border-radius: 10px; background: var(--succes-clair); color: var(--succes); font-size: 0.92rem; font-weight: 600; }
+.sanction-tuteur.a-informer { background: var(--attention-clair); color: var(--attention); }
+.sanction-annulation { display: flex; align-items: center; gap: 0.35rem; margin: 0; font-style: italic; }
+.sanction-recours { display: grid; gap: 0.55rem; padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px dashed var(--educatif); background: var(--educatif-clair); }
+.sanction-recours p { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0; color: var(--academique); }
+.sanction-champs { grid-template-columns: 1fr 1fr; }
+.sanction-champs .incident-large { grid-column: 1 / -1; }
+.sanction-aide { font-size: 0.88rem; }
+.sanction-informe { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; color: var(--academique); }
+.sanction-informe input { width: 1.1rem; height: 1.1rem; accent-color: var(--educatif); }

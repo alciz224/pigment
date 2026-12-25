@@ -1919,3 +1919,16 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   `classer_incident`, `ecrire_aux_tuteurs`, `adopter_types_proposes`), puis relecture avec
   la phrase de ce qui est fait. Erreurs : celles de ces services (`INCIDENT_FUTUR`,
   `TYPE_FAUTE_INCONNU`, `ELEVE_SANCTIONNE`, version périmée, `INTERDIT`…).
+
+## Phase 10, B16 — sanctions (`coeur::vues::sanctions`, D-074)
+- `ecran_sanctions(ctx, demande, le)` — une permission de prononcer, d'annuler ou de
+  consulter. Cartes, filtres, pages ; sanctions (`discipline::lecture::sanctions`) avec
+  incident, tuteur, recours ouvert (`demande_portail` sans réponse finale) ; droits par ligne ;
+  types que la personne peut prononcer, avec leur aide ; alertes de seuil.
+- `chercher(ctx, texte)` — huit élèves, avec leurs incidents à traiter (auteur) et leurs
+  conseils sans sanction.
+- `prononcer`, `informer`, `annuler`, `trancher`, `adopter` — `prononcer_sanction`,
+  `informer_tuteur`, `annuler_sanction`, `traiter_demande`, `adopter_types_proposes`, puis
+  relecture avec la phrase de ce qui est fait. `MOYEN_REQUIS` si la date d'information vient
+  sans moyen ; sinon les erreurs de ces services (`TUTEUR_A_INFORMER`, `CONSEIL_REQUIS`,
+  `EXCLUSIONS_CHEVAUCHEES`, `MOTIF_REQUIS`, `REPONSE_REQUISE`, `PAS_SA_CLASSE`…).

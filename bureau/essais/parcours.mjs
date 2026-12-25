@@ -544,7 +544,47 @@ try {
   await page.locator(".incident-ligne .pastille", { hasText: "Traité" }).waitFor();
   etape("incidents : types pris, bagarre signalée, message sans les faits, traité");
 
-  // 18. Se déconnecter ramène à la connexion.
+  // 18. « Sanctions » (D-074) : une exclusion qui commence plus tard, le tuteur reste à
+  //     informer (D117) ; noter l'information ; annuler avec un motif (D123).
+  await menu.getByRole("button", { name: "Sanctions" }).click();
+  await page.getByRole("button", { name: "Prononcer une sanction" }).click();
+  await page.locator("#eleve-sanction").fill("camara");
+  await page.locator(".ecrire-trouves button").first().click();
+  await page.locator("#type-sanction").selectOption("EXCL_3J");
+  const lundi = new Date();
+  lundi.setDate(lundi.getDate() + 14);
+  while (lundi.getDay() !== 1) lundi.setDate(lundi.getDate() + 1);
+  const mardi = new Date(lundi);
+  mardi.setDate(mardi.getDate() + 1);
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  await page.locator("#debut-sanction").fill(iso(lundi));
+  await page.locator("#fin-sanction").fill(iso(mardi));
+  await page.locator("#motif-sanction").fill("Bagarre répétée dans la cour malgré deux avertissements.");
+  await page.locator(".sanction-aide", { hasText: "La famille la verra" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("33-sanction-prononcer");
+  await page.locator(".incident-form button.principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Le tuteur reste à informer avant le début." }).waitFor();
+  const excl = page.locator(".sanction-ligne", { hasText: "Exclusion de 3 jours" });
+  await excl.locator(".sanction-tuteur.a-informer").waitFor();
+  await excl.getByRole("button", { name: "Tuteur informé" }).click();
+  await page.locator("#moyen-ligne").selectOption("convocation");
+  await page.locator(".panneau-suivi button.principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Tuteur informé le" }).waitFor();
+  await excl.locator(".sanction-tuteur:not(.a-informer)").waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("34-sanctions");
+  await excl.getByRole("button", { name: "Annuler" }).click();
+  await page.locator(".panneau-suivi button.principal").click();
+  await page.locator(".panneau-suivi .refus").waitFor();
+  await page.locator("#texte-ligne").fill("Erreur d'élève");
+  await page.locator(".panneau-suivi button.principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Sanction annulée" }).waitFor();
+  await page.locator(".sanction-annulation", { hasText: "Erreur d'élève" }).waitFor();
+  etape("sanctions : exclusion à venir, tuteur informé, annulée avec motif (sans motif refusé)");
+
+  // 19. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

@@ -525,6 +525,13 @@ pub const ESPACES: &[Espace] = &[
                     "sanction.annuler",
                 ],
                 &[
+                    "/bureau/sanctions",
+                    "/bureau/sanctions/chercher",
+                    "/bureau/sanctions/prononcer",
+                    "/bureau/sanctions/informer",
+                    "/bureau/sanctions/annuler",
+                    "/bureau/sanctions/trancher",
+                    "/bureau/sanctions/adopter",
                     "/bureau/discipline/sanctions",
                     "/bureau/discipline/prononcer_sanction",
                     "/bureau/discipline/annuler_sanction",

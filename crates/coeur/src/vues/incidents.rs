@@ -182,7 +182,7 @@ fn etat(s: StatutIncident) -> (&'static str, &'static str) {
     }
 }
 
-fn jour_fr(d: Date) -> String {
+pub(crate) fn jour_fr(d: Date) -> String {
     format!(
         "{} {}",
         nom_du_jour(i16::from(d.weekday().number_from_monday())),

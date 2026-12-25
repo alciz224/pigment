@@ -779,3 +779,14 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Parcours : types pris, bagarre signalée (auteur, victime), message sans le récit, traité.
 - Contre-épreuves (restaurées, `cmp`) : le récit glissé dans le message → le test échoue ;
   l'écran qui n'envoie pas les élèves → le parcours échoue.
+
+### Phase 10, B16 (2026-12-25, D-074) — « Sanctions »
+- `sanctions_ecran.rs` (1 test) : types pris (refus au surveillant) ; types par niveau
+  (directeur, surveillant, enseignant) ; incident de l'élève proposé puis traité ; retenue à
+  venir ; blâme sans tuteur informé refusé, sans moyen refusé, puis exécuté (non annulable) ;
+  exclusion à venir « à informer », puis informée ; annuler sans motif refusé, puis annulée ;
+  recours refusé (réponse obligatoire), recours accepté (annule) ; surveillant sans droit de
+  trancher ; recherche, filtre ; l'enseignant lit sans annuler ; comptable refusé.
+- Parcours : exclusion à venir, tuteur informé, annulation sans motif refusée puis faite.
+- Contre-épreuves (restaurées, `cmp`) : « Annuler » offert sur une sanction exécutée → le
+  test échoue ; l'écran qui n'envoie pas le motif → le parcours échoue.

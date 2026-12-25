@@ -1688,3 +1688,30 @@ l'enseignant voit ce qu'il a signalé ; types proposés pris d'un geste, jamais 
    une phrase qui renvoie à la direction.
 7. **[AMÉLIORATION]** Les alertes de seuil en bandeau (« une alerte, pas une sanction »),
    les rôles en pastilles de couleur, les sanctions liées à côté de chaque élève.
+
+## D-074 · 2026-12-25 · PROPOSÉE — « Sanctions » dans le bureau (B16)
+Écran `conduite.sanctions` (`vues/sanctions.rs`). Règles préalables retrouvées
+(`/regles-prealables`, fiche écrite avant le code) : D116 et D-042 point 2 (trois niveaux, une
+permission par niveau, l'enseignant en mineure pour ses classes), D117 et D-042 point 3
+(tuteur informé avant le début d'une sanction majeure ; plus tard : « à informer »), D122 et
+D-042 point 4 (exclusion en jours de cours, absences retirées), D124 et D-042 point 5
+(définitive après un conseil, l'élève part), D123 et D-042 point 6 (jamais effacée ; annulée
+avec motif ; exécutée : seul un recours), D-042 point 7 (recours par le portail, tranché par
+qui annule), D-042 point 9 (sanction liée à un incident dont l'élève est auteur), D120 et
+D-043 point 9 (visible selon le type ; message automatique), D119 (alerte = lecture).
+1. **Registre** : cartes À suivre (tuteur à informer, recours ouverts), En cours ou à venir,
+   Exécutées, Annulées, Toutes ; recherche, filtre de classe, pages, états vides. Chaque
+   sanction : élève, niveau, état, dates, motif, qui l'a décidée, l'incident, visible ou non
+   par la famille, le tuteur informé, l'annulation.
+2. **Prononcer** : l'élève (recherche), la sanction parmi celles de son niveau, l'aide du
+   moteur (visible ou non, durée maximale, conseil), l'incident à traiter dont il est
+   l'auteur, le conseil tenu (définitive), les dates, le motif, « le tuteur est déjà informé »
+   (date et moyen) pour une sanction majeure.
+3. **Tuteur informé** sur la ligne (date, moyen) ; **Annuler** avec un motif tant qu'elle
+   n'est pas exécutée.
+4. **Recours** : le texte du parent sur la sanction ; « Accepter (annule la sanction) »,
+   « Refuser » avec une réponse obligatoire, par qui peut annuler et traiter les demandes.
+5. **Alertes de seuil** en bandeau, avec « Prononcer » prérempli pour l'élève **[AMÉLIORATION]**.
+6. **Sans type** : « Prendre la liste proposée » (`discipline.parametrer`).
+7. **[HYPOTHÈSE]** Pas de message manuel au tuteur ici : le message automatique « sanction »
+   (D-043, point 9) le prévient déjà.

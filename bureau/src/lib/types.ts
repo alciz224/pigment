@@ -702,3 +702,56 @@ export interface EcranIncidents {
   bloque: string | null;
 }
 export interface EleveTrouveIncident { inscription: string; libelle: string }
+
+// --- « Sanctions » (B16, D-074) ---
+export type GroupeSanction = "a_suivre" | "en_cours" | "executees" | "annulees" | "toutes";
+export type MoyenInformation = "convocation" | "appel" | "courrier" | "portail" | "autre";
+export interface CarteSanction { groupe: GroupeSanction; titre: string; nombre: string; detail: string; ton: string; actif: boolean }
+export interface TypeChoixSanction { code: string; libelle: string; dates: boolean; definitive: boolean; tuteur: boolean; aide: string }
+export interface ChoixSanction { code: string; libelle: string }
+export interface AlerteLigne { inscription: string; texte: string; libelle: string }
+export interface RecoursLigne { demande: string; texte: string; peut_trancher: boolean }
+export interface LigneSanction {
+  sanction: string;
+  version: number;
+  eleve: string;
+  nom_affiche: string;
+  classe: string;
+  titre: string;
+  niveau: string;
+  ton_niveau: string;
+  quand: string | null;
+  motif: string;
+  decidee: string;
+  etat: string;
+  ton: string;
+  tuteur: string | null;
+  tuteur_a_informer: boolean;
+  visible: string;
+  annulation: string | null;
+  recours: RecoursLigne | null;
+  peut_informer: boolean;
+  peut_annuler: boolean;
+}
+export interface EcranSanctions {
+  titre: string;
+  resume: string;
+  alertes: AlerteLigne[];
+  cartes: CarteSanction[];
+  classes: ClasseFiltre[];
+  types: TypeChoixSanction[];
+  moyens: ChoixSanction[];
+  sans_type: string | null;
+  peut_adopter: boolean;
+  peut_prononcer: boolean;
+  aujourd_hui: string;
+  lignes: LigneSanction[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  fait: string | null;
+  bloque: string | null;
+}
+export interface EleveTrouveSanction { inscription: string; libelle: string; incidents: ChoixSanction[]; conseils: ChoixSanction[] }

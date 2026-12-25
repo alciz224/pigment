@@ -16,6 +16,7 @@
   import Impayes from "./Impayes.svelte";
   import AbsencesSuivi from "./AbsencesSuivi.svelte";
   import Incidents from "./Incidents.svelte";
+  import Sanctions from "./Sanctions.svelte";
   import EcrireParents from "./EcrireParents.svelte";
   import FraisEleve from "./FraisEleve.svelte";
   import Refus from "../composants/Refus.svelte";
@@ -130,6 +131,8 @@
       {#key pour}<FraisEleve {lire} {sessionFinie} {ouvrir} {visibles} {pour} />{/key}
     {:else if courant === "messages.ecrire"}
       <EcrireParents {lire} {sessionFinie} />
+    {:else if courant === "conduite.sanctions"}
+      <Sanctions {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if courant === "conduite.incidents"}
       <Incidents {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if courant === "appel.suivi"}
