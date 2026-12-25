@@ -671,8 +671,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - D-075 validée. D-076 proposée : `vues/conduite.rs` ; l'écran ; essai (activée, note hors
   barème refusée sans bloquer l'autre, corrigée) ; deux contre-épreuves.
 
+## Fait (phase 10, B19 : « Voir l'emploi du temps ») — compilé et testé le 2026-12-25
+- D-076 validée. D-077 proposée : `vues/edt.rs` ; l'écran ; l'école d'essai a un emploi du
+  temps publié ; essai (séance annulée la semaine prochaine, vue d'un enseignant) ; deux
+  contre-épreuves.
+
 ## Prochaine tâche
-D-076 à valider ; puis le prochain écran (ECRANS.md).
+D-077 à valider ; puis le prochain écran (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

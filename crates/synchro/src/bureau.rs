@@ -254,6 +254,9 @@ bureau! {
     } |p, c, d| coeur::vues::ecrire_parents::envoyer(&p, &c, &d.message);
     "/bureau/ecrire_parents/annuler" => ecrire_parents_annuler { message: MessageId, version: i64 }
         |p, c, d| coeur::vues::ecrire_parents::annuler(&p, &c, d.message, d.version);
+    // B19 (D-077) : « Voir l'emploi du temps ».
+    "/bureau/edt" => edt_ecran { vue: Option<coeur::vues::edt::DemandeEdt>, le: Option<Date> }
+        |p, c, d| coeur::vues::edt::ecran_edt(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
     // B18 (D-076) : « Notes de conduite ».
     "/bureau/conduite" => conduite_ecran {
         vue: Option<coeur::vues::conduite::DemandeConduite>, le: Option<Date>,

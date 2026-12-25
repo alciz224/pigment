@@ -639,7 +639,28 @@ try {
   await page.locator(".conduite-refus").waitFor({ state: "detached" });
   etape("conduite : activée, hors barème refusé sans bloquer l'autre, corrigé");
 
-  // 21. Se déconnecter ramène à la connexion.
+  // 21. « Voir l'emploi du temps » (D-077) : la semaine prochaine de CM2 A, avec le français
+  //     annulé ce lundi-là (D-050) ; puis la semaine de l'enseignant Touré.
+  await menu.getByRole("button", { name: "Emploi du temps" }).click();
+  await menu.getByRole("button", { name: "Voir l'emploi du temps" }).click();
+  await page.locator(".edt-grille").waitFor();
+  await page.getByRole("button", { name: "Semaine suivante" }).click();
+  const annule = page.locator(".edt-seance", { hasText: "Français" });
+  await annule.locator(".pastille", { hasText: "Annulée" }).waitFor();
+  await annule.locator("small", { hasText: "Motif : Formation des enseignants" }).waitFor();
+  await page.locator(".edt-seance", { hasText: "Mathématiques" }).first().waitFor();
+  await page.locator(".edt-infos", { hasText: "1 changement cette semaine" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("38-emploi-du-temps");
+  await page.getByRole("button", { name: "Un enseignant" }).click();
+  await page.locator("#cible-edt").selectOption({ label: "Touré Fanta" });
+  // Touré enseigne le français (Sylla, les maths) : c'est bien sa semaine.
+  await page.locator(".edt-seance", { hasText: "Français" }).locator(".edt-detail", { hasText: "CM2 A" }).waitFor();
+  assert.equal(await page.locator(".edt-seance", { hasText: "Mathématiques" }).count(), 0, "pas les maths de Sylla");
+  etape("emploi du temps : semaine datée, séance annulée avec son motif, vue d'un enseignant");
+
+  // 22. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

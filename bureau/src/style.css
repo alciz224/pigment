@@ -840,3 +840,32 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .conduite-refus ul { margin: 0; padding: 0; list-style: none; }
 .conduite-inactive .corps p { margin: 0; color: var(--academique); }
 .cartes-filtre.conduite-cartes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* --- Voir l'emploi du temps (B19, D-077) --- */
+.edt-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 0.9rem; }
+.edt-cible { flex: 1 1 14rem; max-width: 22rem; }
+.edt-semaine { display: flex; gap: 0.4rem; margin-left: auto; }
+.edt-semaine .secondaire { width: auto; display: inline-flex; align-items: center; }
+.edt-infos { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 0.9rem; }
+.edt-infos .doux, .edt-infos .pastille { display: inline-flex; align-items: center; gap: 0.35rem; }
+.feuille.edt { min-width: 0; }
+.edt-grille { display: grid; grid-template-columns: 4.6rem repeat(var(--jours), minmax(0, 1fr)); }
+.edt-coin, .edt-jour { min-width: 0; padding: 0.75rem 0.5rem; background: var(--educatif-clair); color: var(--academique); border-bottom: 1px solid var(--trait); }
+.edt-coin { display: flex; align-items: center; justify-content: center; }
+.edt-jour { display: flex; flex-direction: column; gap: 0.25rem; }
+.edt-jour small { color: var(--attention); font-weight: 600; }
+.edt-jour.aujourdhui { background: #dbe8ff; }
+.edt-jour .pastille { align-self: flex-start; font-size: 0.75rem; }
+.edt-heures { padding: 0.75rem 0.5rem; font-variant-numeric: tabular-nums; color: var(--academique); font-weight: 600; border-bottom: 1px solid var(--trait); font-size: 0.9rem; }
+.edt-case { min-width: 0; padding: 0.3rem; border-bottom: 1px solid var(--trait); border-left: 1px solid var(--trait); display: flex; flex-direction: column; gap: 0.35rem; }
+.edt-case.aujourdhui { background: #f6f9ff; }
+.edt-case.ferme { background: repeating-linear-gradient(135deg, #f8fafc 0 8px, #f1f4f9 8px 16px); }
+.edt-seance { min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.45rem 0.5rem; border-radius: 10px; background: #fff; border: 1px solid var(--trait); border-left: 4px solid var(--educatif); box-shadow: 0 1px 2px rgb(20 48 107 / 0.06); }
+.edt-seance.attention { border-left-color: var(--attention); }
+.edt-seance.alerte { border-left-color: var(--alerte); background: #fff8f8; }
+.edt-seance.bon { border-left-color: var(--succes); }
+.edt-seance.barree .edt-matiere, .edt-seance.barree .edt-detail { text-decoration: line-through; opacity: 0.7; }
+.edt-matiere { color: var(--academique); font-size: 0.88rem; overflow-wrap: break-word; }
+.edt-detail { font-size: 0.82rem; overflow-wrap: break-word; color: var(--doux); }
+.edt-salle { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.82rem; color: var(--educatif); }
+.edt-seance .pastille { align-self: flex-start; font-size: 0.75rem; white-space: normal; }

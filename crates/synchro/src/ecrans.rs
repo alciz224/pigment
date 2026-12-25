@@ -581,6 +581,7 @@ pub const ESPACES: &[Espace] = &[
                     "emploi_du_temps.gerer",
                 ],
                 &[
+                    "/bureau/edt",
                     "/bureau/emploi_du_temps/semaine",
                     "/bureau/emploi_du_temps/jour",
                     "/bureau/emploi_du_temps/version_a_la_date",

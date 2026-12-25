@@ -834,3 +834,29 @@ export interface EcranConduite {
   refus: { nom_affiche: string; message: string }[];
   bloque: string | null;
 }
+
+// --- « Voir l'emploi du temps » (B19, D-077) ---
+export type VoirEdt = "classe" | "enseignant" | "salle" | "moi";
+export interface CaseSeance { matiere: string; detail: string; salle: string | null; etat: string | null; ton: string; barree: boolean; note: string | null }
+export interface EcranEdt {
+  titre: string;
+  resume: string;
+  voir: VoirEdt;
+  choix_voir: { voir: VoirEdt; libelle: string }[];
+  classes: { id: string; libelle: string }[];
+  enseignants: { id: string; libelle: string }[];
+  salles: { id: string; libelle: string }[];
+  classe: string | null;
+  enseignant: string | null;
+  salle: string | null;
+  lundi: string;
+  precedente: string;
+  suivante: string;
+  cette_semaine: boolean;
+  version: string | null;
+  changements: string | null;
+  jours: { date: string; libelle: string; aujourd_hui: boolean; sans_cours: string | null }[];
+  rangees: { heures: string; cases: CaseSeance[][] }[];
+  vide: string | null;
+  bloque: string | null;
+}

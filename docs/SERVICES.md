@@ -1948,3 +1948,10 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   `feuille_de_conduite`, sanctions non annulées décidées dans la période ; cartes, recherche.
 - `enregistrer(ctx, envoi, le)` — `saisir_conduite`, puis relecture ; refus par ligne nommés.
 - `activer(ctx, le)` — `regler_discipline` avec `note_conduite_active` (version lue).
+
+## Phase 10, B19 — voir l'emploi du temps (`coeur::vues::edt`, D-077)
+- `ecran_edt(ctx, demande, le)` — `emploi_du_temps.gerer`, `…consulter` ou `…consulter_siennes`
+  (regard de `lecture::regard`). Classes (toutes, ou celles de l'enseignant), enseignants et
+  salles (direction) ; jours de la semaine sans les jours de repos ; jours sans cours (école ou
+  cycle de la classe) ; versions publiées ou remplacées qui touchent la semaine ; chaque jour
+  `emploi_du_temps_du_jour` ; rangées par horaire ; état de chaque séance rédigé.

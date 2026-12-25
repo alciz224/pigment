@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.libelle, v.date_debut FROM version_emploi_du_temps v\n             JOIN annee_scolaire y ON y.id = v.annee_scolaire_id\n            WHERE v.annee_scolaire_id = $1 AND v.deleted_at IS NULL\n              AND v.statut IN ('publiee', 'remplacee')\n              AND v.date_debut <= $3 AND coalesce(v.date_fin, y.date_fin) >= $2\n            ORDER BY v.date_debut",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "date_debut"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "f047b5153b550a713953a39afc8b6b4251f439ee3adb8f3461a2a7d59414b8c3"
+}

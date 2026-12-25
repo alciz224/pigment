@@ -812,3 +812,16 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Parcours : activée, hors barème refusé (la ligne reste tapée), l'autre enregistrée, corrigée.
 - Contre-épreuves (restaurées, `cmp`) : toutes les classes offertes à l'enseignant → le test
   échoue ; l'écran envoie l'ancienne valeur → le parcours échoue.
+
+### Phase 10, B19 (2026-12-25, D-077) — « Voir l'emploi du temps »
+- `edt_ecran.rs` (1 test) : semaine datée (lundi à samedi), version en vigueur, séances par
+  horaire ; jour sans cours ; séance annulée ce jour-là (barrée, motif) et revenue la semaine
+  suivante ; vue d'un enseignant avec un remplacement rédigé ; l'enseignant voit son emploi du
+  temps et ses classes, jamais celui d'un collègue ; avant la version, hors de l'année ;
+  comptable refusé.
+- Parcours : semaine suivante de CM2 A avec le français annulé et son motif, puis la semaine
+  de Touré (le français, pas les maths de Sylla).
+- Contre-épreuves (restaurées, `cmp`) : le regard demandé n'est plus filtré (un enseignant
+  regarde un collègue) → le test échoue ; l'écran n'envoie pas l'enseignant choisi → le
+  parcours échoue. Une première version du parcours ne l'avait pas vu (Sylla enseigne aussi
+  en CM2 A) : il vérifie désormais la matière.

@@ -156,6 +156,7 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     la référence chaque notion de la tâche (avec ses synonymes) ; le plan les respecte ou le dit.
     Inscription ≠ répartition (D96). (E-103)
 78. Une heure envoyée par l'écran au moteur (`time::Time`) s'écrit `hh:mm:ss.0` ; un champ `<input type="time">` donne `hh:mm` : compléter avant l'envoi. (E-104)
+79. Une vérification du parcours doit distinguer la bonne réponse des valeurs par défaut du moteur : vérifier ce que seul le choix fait voir (la matière de l'enseignant choisi), pas un trait commun à plusieurs choix. (E-105)
 
 ## Journal
 
@@ -920,3 +921,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : l'heure part en `hh:mm:00.0` ; l'appel « adopter » n'envoie plus `vue`.
 - Parade : règle 78 ; l'essai du bureau couvre le formulaire avec une heure.
 
+### E-105 · 2026-12-25 · Essai · Contre-épreuve de l'écran passée à tort (B19)
+- Symptôme : l'écran « Voir l'emploi du temps » cassé exprès (l'enseignant choisi n'était plus
+  envoyé) passait quand même le parcours.
+- Cause : le moteur montrait alors le premier enseignant (Sylla), qui enseigne lui aussi en
+  CM2 A ; le parcours ne vérifiait que « CM2 A ».
+- Correction : le parcours vérifie le français (Touré) et l'absence des maths (Sylla) ; la
+  contre-épreuve échoue désormais.
+- Parade : règle 79.

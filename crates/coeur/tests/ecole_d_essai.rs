@@ -84,5 +84,25 @@ async fn la_petite_ecole_de_l_essai() {
     )
     .await
     .expect("modèle de message");
+    // B19 (D-077) : un emploi du temps publié (les lundis), et le français de CM2 A annulé
+    // lundi prochain, pour « Voir l'emploi du temps ».
+    let p = commun::edt::publiee(&pool, &m).await;
+    let mut lundi = time::OffsetDateTime::now_utc().date() + time::Duration::days(1);
+    while lundi.weekday() != time::Weekday::Monday {
+        lundi += time::Duration::days(1);
+    }
+    coeur::emploi_du_temps::jour::modifier_seance(
+        &pool,
+        &m.ctx,
+        &coeur::emploi_du_temps::jour::DemandeModification {
+            seance: p.francais_a,
+            date: lundi,
+            changement: coeur::emploi_du_temps::jour::Changement::Annulation,
+            motif: "Formation des enseignants".into(),
+            absence: None,
+        },
+    )
+    .await
+    .expect("français annulé");
     println!("petite école prête : CM2 A, {} élèves", m.eleves.len());
 }

@@ -19,6 +19,7 @@
   import Sanctions from "./Sanctions.svelte";
   import Conseils from "./Conseils.svelte";
   import Conduite from "./Conduite.svelte";
+  import Edt from "./Edt.svelte";
   import EcrireParents from "./EcrireParents.svelte";
   import FraisEleve from "./FraisEleve.svelte";
   import Refus from "../composants/Refus.svelte";
@@ -135,6 +136,8 @@
       <EcrireParents {lire} {sessionFinie} />
     {:else if courant === "conduite.sanctions"}
       {#key pour}<Sanctions {lire} {sessionFinie} {ouvrir} {visibles} {pour} />{/key}
+    {:else if courant === "edt.voir"}
+      <Edt {lire} />
     {:else if courant === "conduite.notes"}
       <Conduite {lire} {sessionFinie} />
     {:else if courant === "conduite.conseils"}

@@ -1,0 +1,475 @@
+//! « Voir l'emploi du temps » (B19, D-077) : une semaine **datée** (lundi au dernier jour de
+//! cours), pour une classe, un enseignant, une salle ou soi. Chaque jour vient de l'emploi du
+//! temps de cette date (D-050 point 3) : la version qui vaut ce jour-là, moins les jours sans
+//! cours, avec les changements du jour et les séances déplacées vers ce jour. Le moteur rédige.
+
+use std::collections::BTreeSet;
+
+use domaine::id::{ClasseId, EnseignantId, SalleId};
+use sqlx::PgPool;
+use time::{Date, Duration, Time};
+use uuid::Uuid;
+
+use crate::Erreur;
+use crate::accueil::annee_de_travail;
+use crate::assiduite::date_fr;
+use crate::contexte::Contexte;
+use crate::emploi_du_temps::enseignants::ma_fiche;
+use crate::emploi_du_temps::jour::{EtatSeance, SeanceDuJour, emploi_du_temps_du_jour};
+use crate::emploi_du_temps::lecture::{Regard, Vue, regard};
+use crate::emploi_du_temps::{heure, nom_du_jour};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Voir {
+    Classe,
+    Enseignant,
+    Salle,
+    Moi,
+}
+
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct DemandeEdt {
+    pub voir: Option<Voir>,
+    pub classe: Option<ClasseId>,
+    pub enseignant: Option<EnseignantId>,
+    pub salle: Option<SalleId>,
+    /// Un jour de la semaine voulue ; vide : cette semaine.
+    pub semaine: Option<Date>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct VoirChoix {
+    pub voir: Voir,
+    pub libelle: &'static str,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Choix {
+    pub id: Uuid,
+    pub libelle: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct JourEdt {
+    pub date: Date,
+    /// « Lundi 02/11 ».
+    pub libelle: String,
+    pub aujourd_hui: bool,
+    /// « Pas de cours : Fête de l'indépendance » ; « Pas de cours le matin : … ».
+    pub sans_cours: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct CaseSeance {
+    pub matiere: String,
+    /// Selon le regard : l'enseignant (classe), la classe (enseignant, soi), les deux (salle).
+    pub detail: String,
+    pub salle: Option<String>,
+    /// « Annulée », « Remplacée : … remplace … », « Salle changée », « Déplacée au … »,
+    /// « Déplacée ici, prévue le … à … » ; vide : prévue.
+    pub etat: Option<String>,
+    pub ton: &'static str,
+    /// Elle n'a pas lieu à cette heure (annulée, partie ailleurs).
+    pub barree: bool,
+    /// « Motif : … » ; « Activité : … ».
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct RangeeEdt {
+    /// « 08:00 – 09:00 ».
+    pub heures: String,
+    /// Une case par jour, dans l'ordre des jours ; vide : rien à cette heure.
+    pub cases: Vec<Vec<CaseSeance>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct EcranEdt {
+    pub titre: String,
+    /// « Semaine du lundi 02/11/2026 au samedi 07/11/2026 ».
+    pub resume: String,
+    pub voir: Voir,
+    pub choix_voir: Vec<VoirChoix>,
+    pub classes: Vec<Choix>,
+    pub enseignants: Vec<Choix>,
+    pub salles: Vec<Choix>,
+    pub classe: Option<ClasseId>,
+    pub enseignant: Option<EnseignantId>,
+    pub salle: Option<SalleId>,
+    pub lundi: Date,
+    pub precedente: Date,
+    pub suivante: Date,
+    pub cette_semaine: bool,
+    /// « Emploi du temps en vigueur : Semaine type (depuis le 05/10/2026) ».
+    pub version: Option<String>,
+    /// « 2 changements cette semaine » ; vide : aucun.
+    pub changements: Option<String>,
+    pub jours: Vec<JourEdt>,
+    pub rangees: Vec<RangeeEdt>,
+    pub vide: Option<String>,
+    pub bloque: Option<String>,
+}
+
+fn lundi_de(d: Date) -> Date {
+    d - Duration::days(i64::from(d.weekday().number_days_from_monday()))
+}
+
+fn majuscule(s: &str) -> String {
+    let mut c = s.chars();
+    c.next()
+        .map(|p| p.to_uppercase().chain(c).collect())
+        .unwrap_or_default()
+}
+
+fn jour_court(d: Date) -> String {
+    format!(
+        "{} {:02}/{:02}",
+        majuscule(nom_du_jour(i16::from(d.weekday().number_from_monday()))),
+        d.day(),
+        u8::from(d.month())
+    )
+}
+
+fn case(s: &SeanceDuJour, voir: Voir) -> CaseSeance {
+    let detail = match voir {
+        Voir::Classe => s.enseignant.clone(),
+        Voir::Enseignant | Voir::Moi => s.classe.clone(),
+        Voir::Salle => format!("{} · {}", s.classe, s.enseignant),
+    };
+    let (etat, ton) = match &s.etat {
+        EtatSeance::Prevue => (None, "neutre"),
+        EtatSeance::Annulee => (Some("Annulée".to_owned()), "alerte"),
+        EtatSeance::Remplacee => (
+            Some(match &s.enseignant_remplace {
+                Some(p) => format!("Remplacée : {} remplace {p}", s.enseignant),
+                None => "Remplacée".to_owned(),
+            }),
+            "attention",
+        ),
+        EtatSeance::SalleChangee => (Some("Salle changée".to_owned()), "attention"),
+        EtatSeance::DeplaceeAilleurs {
+            date, heure_debut, ..
+        } => (
+            Some(format!(
+                "Déplacée au {} à {}",
+                jour_court(*date).to_lowercase(),
+                heure(*heure_debut)
+            )),
+            "alerte",
+        ),
+        EtatSeance::DeplaceeIci {
+            depuis,
+            heure_prevue,
+        } => (
+            Some(format!(
+                "Déplacée ici, prévue le {} à {}",
+                jour_court(*depuis).to_lowercase(),
+                heure(*heure_prevue)
+            )),
+            "bon",
+        ),
+    };
+    let note = match (&s.activite, &s.motif) {
+        (Some(a), _) if !a.trim().is_empty() => Some(format!("Activité : {a}")),
+        (_, Some(m)) if !m.trim().is_empty() => Some(format!("Motif : {m}")),
+        _ => None,
+    };
+    CaseSeance {
+        matiere: s.matiere.clone(),
+        detail,
+        salle: s.salle.clone(),
+        etat,
+        ton,
+        barree: !s.etat.a_lieu(),
+        note,
+    }
+}
+
+/// L'écran « Voir l'emploi du temps ».
+pub async fn ecran_edt(
+    pool: &PgPool,
+    ctx: &Contexte,
+    d: &DemandeEdt,
+    le: Date,
+) -> Result<EcranEdt, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let r = regard(&mut cx, ctx).await?;
+    let lundi = lundi_de(d.semaine.unwrap_or(le));
+    let mut e = EcranEdt {
+        titre: "Emploi du temps".into(),
+        resume: String::new(),
+        voir: Voir::Classe,
+        choix_voir: Vec::new(),
+        classes: Vec::new(),
+        enseignants: Vec::new(),
+        salles: Vec::new(),
+        classe: None,
+        enseignant: None,
+        salle: None,
+        lundi,
+        precedente: lundi - Duration::days(7),
+        suivante: lundi + Duration::days(7),
+        cette_semaine: lundi == lundi_de(le),
+        version: None,
+        changements: None,
+        jours: Vec::new(),
+        rangees: Vec::new(),
+        vide: None,
+        bloque: None,
+    };
+    let Some((annee, _, _)) = annee_de_travail(&mut cx, ctx.ecole_id).await? else {
+        e.bloque = Some("Ouvrir l'année scolaire d'abord.".into());
+        return Ok(e);
+    };
+    let moi = ma_fiche(&mut cx, ctx).await?;
+    let tout = matches!(r, Regard::Tout);
+
+    // Ce que la personne peut regarder (un enseignant : soi et ses classes, D-049 point 6).
+    e.classes = sqlx::query!(
+        r#"SELECT c.id, c.nom
+             FROM classe c
+             JOIN cycle cy ON cy.id = c.cycle_id
+             JOIN niveau n ON n.id = c.niveau_id
+            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL
+              AND ($3 OR EXISTS (SELECT 1 FROM attribution a WHERE a.classe_id = c.id
+                                  AND a.enseignant_id = $4 AND a.deleted_at IS NULL))
+            ORDER BY cy.ordre, n.ordre, c.nom"#,
+        ctx.ecole_id.0,
+        annee.0,
+        tout,
+        moi.unwrap_or_default()
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|c| Choix {
+        id: c.id,
+        libelle: c.nom,
+    })
+    .collect();
+    if tout {
+        e.enseignants = sqlx::query!(
+            r#"SELECT id, nom, prenom FROM enseignant
+                WHERE ecole_id = $1 AND actif AND deleted_at IS NULL
+                ORDER BY nom, prenom, id"#,
+            ctx.ecole_id.0
+        )
+        .fetch_all(&mut *cx)
+        .await?
+        .into_iter()
+        .map(|t| Choix {
+            id: t.id,
+            libelle: format!("{} {}", t.nom, t.prenom),
+        })
+        .collect();
+        e.salles = sqlx::query!(
+            "SELECT id, nom FROM salle WHERE ecole_id = $1 AND deleted_at IS NULL ORDER BY nom, id",
+            ctx.ecole_id.0
+        )
+        .fetch_all(&mut *cx)
+        .await?
+        .into_iter()
+        .map(|s| Choix {
+            id: s.id,
+            libelle: s.nom,
+        })
+        .collect();
+    }
+    let mut choix = Vec::new();
+    if moi.is_some() {
+        choix.push(VoirChoix {
+            voir: Voir::Moi,
+            libelle: "Mon emploi du temps",
+        });
+    }
+    choix.push(VoirChoix {
+        voir: Voir::Classe,
+        libelle: "Une classe",
+    });
+    if tout {
+        choix.push(VoirChoix {
+            voir: Voir::Enseignant,
+            libelle: "Un enseignant",
+        });
+        if !e.salles.is_empty() {
+            choix.push(VoirChoix {
+                voir: Voir::Salle,
+                libelle: "Une salle",
+            });
+        }
+    }
+    let defaut = if moi.is_some() {
+        Voir::Moi
+    } else {
+        Voir::Classe
+    };
+    e.voir = d
+        .voir
+        .filter(|v| choix.iter().any(|c| c.voir == *v))
+        .unwrap_or(defaut);
+    e.choix_voir = choix;
+    let premier = |l: &[Choix], voulu: Option<Uuid>| {
+        voulu
+            .filter(|v| l.iter().any(|c| c.id == *v))
+            .or_else(|| l.first().map(|c| c.id))
+    };
+    let vue = match e.voir {
+        Voir::Moi => Some(Vue::Moi),
+        Voir::Classe => {
+            e.classe = premier(&e.classes, d.classe.map(|c| c.0)).map(ClasseId);
+            e.classe.map(Vue::Classe)
+        }
+        Voir::Enseignant => {
+            e.enseignant = premier(&e.enseignants, d.enseignant.map(|c| c.0)).map(EnseignantId);
+            e.enseignant.map(Vue::Enseignant)
+        }
+        Voir::Salle => {
+            e.salle = premier(&e.salles, d.salle.map(|c| c.0)).map(SalleId);
+            e.salle.map(Vue::Salle)
+        }
+    };
+
+    // Les jours de cours de l'année (sans les jours de repos, D175), dans l'année.
+    let a = sqlx::query!(
+        r#"SELECT date_debut, date_fin, jours_de_repos FROM annee_scolaire WHERE id = $1"#,
+        annee.0
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    let repos: BTreeSet<i16> = a.jours_de_repos.into_iter().collect();
+    let dates: Vec<Date> = (0..7)
+        .map(|i| lundi + Duration::days(i))
+        .filter(|j| !repos.contains(&i16::from(j.weekday().number_from_monday())))
+        .collect();
+    let dernier = *dates.last().unwrap_or(&lundi);
+    e.resume = format!(
+        "Semaine du {} {} au {} {}",
+        nom_du_jour(1),
+        date_fr(lundi),
+        nom_du_jour(i16::from(dernier.weekday().number_from_monday())),
+        date_fr(dernier)
+    );
+    let cycle = match e.classe {
+        Some(c) => {
+            sqlx::query_scalar!("SELECT cycle_id FROM classe WHERE id = $1", c.0)
+                .fetch_optional(&mut *cx)
+                .await?
+        }
+        None => None,
+    };
+    let fermes = sqlx::query!(
+        r#"SELECT date_debut, date_fin, demi_journee, libelle FROM jour_sans_cours
+            WHERE annee_scolaire_id = $1 AND deleted_at IS NULL
+              AND date_fin >= $2 AND date_debut <= $3
+              AND (cycle_id IS NULL OR cycle_id = $4)
+            ORDER BY date_debut"#,
+        annee.0,
+        lundi,
+        dernier,
+        cycle
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    let versions = sqlx::query!(
+        r#"SELECT v.libelle, v.date_debut FROM version_emploi_du_temps v
+             JOIN annee_scolaire y ON y.id = v.annee_scolaire_id
+            WHERE v.annee_scolaire_id = $1 AND v.deleted_at IS NULL
+              AND v.statut IN ('publiee', 'remplacee')
+              AND v.date_debut <= $3 AND coalesce(v.date_fin, y.date_fin) >= $2
+            ORDER BY v.date_debut"#,
+        annee.0,
+        lundi,
+        dernier
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    drop(cx);
+    e.version = (!versions.is_empty()).then(|| {
+        let l: Vec<String> = versions
+            .iter()
+            .map(|v| format!("{} (depuis le {})", v.libelle, date_fr(v.date_debut)))
+            .collect();
+        format!("Emploi du temps en vigueur : {}", l.join(", puis "))
+    });
+
+    // Chaque jour : l'emploi du temps de cette date.
+    let mut par_jour: Vec<Vec<SeanceDuJour>> = Vec::new();
+    for j in &dates {
+        let ferme = fermes
+            .iter()
+            .find(|f| (f.date_debut..=f.date_fin).contains(j));
+        let dans_l_annee = (a.date_debut..=a.date_fin).contains(j);
+        e.jours.push(JourEdt {
+            date: *j,
+            libelle: jour_court(*j),
+            aujourd_hui: *j == le,
+            sans_cours: if !dans_l_annee {
+                Some("Hors de l'année scolaire".into())
+            } else {
+                ferme.map(|f| match f.demi_journee.as_deref() {
+                    Some("matin") => format!("Pas de cours le matin : {}", f.libelle),
+                    Some(_) => format!("Pas de cours l'après-midi : {}", f.libelle),
+                    None => format!("Pas de cours : {}", f.libelle),
+                })
+            },
+        });
+        par_jour.push(match vue {
+            Some(v) if dans_l_annee => emploi_du_temps_du_jour(pool, ctx, annee, *j, v).await?,
+            _ => Vec::new(),
+        });
+    }
+    let changes = par_jour
+        .iter()
+        .flatten()
+        .filter(|s| s.etat != EtatSeance::Prevue)
+        .count() as i64;
+    e.changements = (changes > 0).then(|| {
+        format!(
+            "{} {} cette semaine",
+            crate::accueil::nombre(changes),
+            if changes > 1 {
+                "changements"
+            } else {
+                "changement"
+            }
+        )
+    });
+    let mut moments: Vec<(Time, Time)> = par_jour
+        .iter()
+        .flatten()
+        .map(|s| (s.heure_debut, s.heure_fin))
+        .collect();
+    moments.sort();
+    moments.dedup();
+    e.rangees = moments
+        .into_iter()
+        .map(|(debut, fin)| RangeeEdt {
+            heures: format!("{} – {}", heure(debut), heure(fin)),
+            cases: par_jour
+                .iter()
+                .map(|j| {
+                    j.iter()
+                        .filter(|s| s.heure_debut == debut && s.heure_fin == fin)
+                        .map(|s| case(s, e.voir))
+                        .collect()
+                })
+                .collect(),
+        })
+        .collect();
+    if e.rangees.is_empty() {
+        e.vide = Some(if vue.is_none() {
+            match e.voir {
+                Voir::Classe if !tout => "Vous n'enseignez dans aucune classe cette année.".into(),
+                Voir::Classe => "Aucune classe cette année.".into(),
+                Voir::Enseignant => "Aucun enseignant enregistré.".into(),
+                _ => "Rien à montrer.".into(),
+            }
+        } else if versions.is_empty() {
+            "Aucun emploi du temps publié pour cette semaine.".into()
+        } else {
+            "Aucune séance cette semaine.".into()
+        });
+    }
+    Ok(e)
+}

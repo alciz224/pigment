@@ -1737,7 +1737,7 @@ sanction), service `tenir_conseil` (jamais d'avance), D-074 (l'écran « Sanctio
 5. Dans « Sanctions », le conseil se choisit aussi pour une sanction non définitive (facultatif),
    comme le permet la référence.
 
-## D-076 · 2026-12-25 · PROPOSÉE — « Notes de conduite » dans le bureau (B18)
+## D-076 · 2026-12-25 · VALIDÉE (porteur du projet) — « Notes de conduite » dans le bureau (B18)
 Écran `conduite.notes` (`vues/conduite.rs`). Règles préalables (`/regles-prealables`, fiche
 écrite avant le code) : D118 et D-043 points 1 à 3 (facultative, affichée ou comptée ; une
 par élève et par période ; saisie par la direction, le censeur, le surveillant, ou le
@@ -1759,3 +1759,23 @@ jamais un calcul).
 6. **[ADAPTATION]** Pas de pages : une classe se saisit d'un coup, comme les notes (B3).
 7. **Écart signalé** : le catalogue annonçait une note « proposée d'après les sanctions » ; cela
    contredisait D-043 point 2 (validé). La phrase devient « avec ses incidents en rappel ».
+
+## D-077 · 2026-12-25 · PROPOSÉE — « Voir l'emploi du temps » dans le bureau (B19)
+Écran `edt.voir` (`vues/edt.rs`). Règles préalables (`/regles-prealables`, fiche écrite avant le
+code) : D-049 points 2 et 6 (versions datées ; l'enseignant voit ses séances et ses classes,
+jamais un brouillon), D-050 points 1 et 3 (l'emploi du temps d'une date : version du jour,
+moins les jours sans cours, avec les changements et les séances déplacées ici ; motif), D175
+(jours de repos de l'année).
+1. **Une semaine datée** (pas la semaine type abstraite) **[AMÉLIORATION]** : du lundi au
+   dernier jour de cours de l'année ; chaque jour est l'emploi du temps de cette date. On
+   navigue d'une semaine à l'autre ; « Cette semaine » revient à aujourd'hui, mis en avant.
+2. **Regarder** : son emploi du temps (si on a une fiche d'enseignant, par défaut), une
+   classe, un enseignant, une salle (s'il y en a). Un enseignant : soi et ses classes.
+3. **Chaque séance** : matière, enseignant ou classe selon le regard, salle ; son état en clair
+   (annulée et barrée, remplacée par qui, salle changée, déplacée au…, déplacée ici depuis…)
+   et le motif ou l'activité.
+4. **En tête** : la version en vigueur (nom, depuis quand) et le nombre de changements de la
+   semaine ; les jours sans cours (motif) et hors de l'année sont dits dans leur colonne.
+5. **[ADAPTATION]** Pas de cartes de filtre ni de pages : ce n'est pas une liste, c'est la
+   grille d'une semaine ; une ligne par horaire où il y a cours (les pauses ne sont pas
+   montrées).
