@@ -155,6 +155,7 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 77. Avant tout écran ou service, `/regles-prealables` : chercher dans les décisions validées et
     la référence chaque notion de la tâche (avec ses synonymes) ; le plan les respecte ou le dit.
     Inscription ≠ répartition (D96). (E-103)
+78. Une heure envoyée par l'écran au moteur (`time::Time`) s'écrit `hh:mm:ss.0` ; un champ `<input type="time">` donne `hh:mm` : compléter avant l'envoi. (E-104)
 
 ## Journal
 
@@ -910,3 +911,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   classe ni de `repartition.gerer` ; le compte rendu dit « La classe se choisit à la
   répartition » et propose « Répartir dans les classes ». Le parcours vérifie l'absence du champ.
 - Parade : règle 77 et skill `/regles-prealables` (mémo des oublis).
+
+### E-104 · 2026-12-25 · Écran · Heure d'incident refusée par le moteur (B15)
+- Symptôme : l'essai bloquait après « Signaler » ; refus « a character literal was not valid
+  (ligne 1, colonne 73) ».
+- Cause : l'écran envoyait `10:15:00` ; `time::Time` (format lisible) attend `10:15:00.0`.
+  Aussi : la route « adopter » refusait le champ `vue` que l'écran ajoutait à tout appel.
+- Correction : l'heure part en `hh:mm:00.0` ; l'appel « adopter » n'envoie plus `vue`.
+- Parade : règle 78 ; l'essai du bureau couvre le formulaire avec une heure.
+

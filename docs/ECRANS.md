@@ -426,6 +426,10 @@ Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (m
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
 
+### 5.13 Incidents (`conduite.incidents`, B15, D-073)
+Signaler (faute, date, lieu, récit, qui était là) ; registre en cartes ; compléter ; classer ;
+écrire au tuteur sans le récit.
+
 ### 5.12 Écrire aux parents (`messages.ecrire`, B14, D-072)
 À qui (sept publics) ; modèle, objet, message, champs à insérer ; canaux ; aperçu ; envoyer ;
 derniers messages à annuler.

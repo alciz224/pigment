@@ -9,6 +9,7 @@ pub mod caisse;
 pub mod ecrire_parents;
 pub mod frais_eleve;
 pub mod impayes;
+pub mod incidents;
 pub mod liste;
 pub mod ma_caisse;
 pub mod repartir;

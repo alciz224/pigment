@@ -254,6 +254,38 @@ bureau! {
     } |p, c, d| coeur::vues::ecrire_parents::envoyer(&p, &c, &d.message);
     "/bureau/ecrire_parents/annuler" => ecrire_parents_annuler { message: MessageId, version: i64 }
         |p, c, d| coeur::vues::ecrire_parents::annuler(&p, &c, d.message, d.version);
+    // B15 (D-073) : « Incidents ».
+    "/bureau/incidents" => incidents_ecran { vue: Option<coeur::vues::incidents::DemandeIncidents>, le: Option<Date> }
+        |p, c, d| coeur::vues::incidents::ecran_incidents(
+            &p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le),
+        );
+    "/bureau/incidents/chercher" => incidents_chercher { texte: String }
+        |p, c, d| coeur::vues::incidents::chercher(&p, &c, &d.texte);
+    "/bureau/incidents/signaler" => incidents_signaler {
+        demande: coeur::vues::incidents::DemandeSignalement, le: Option<Date>,
+    } |p, c, d| coeur::vues::incidents::signaler(&p, &c, &d.demande, aujourd_hui(d.le));
+    "/bureau/incidents/ajouter" => incidents_ajouter {
+        vue: Option<coeur::vues::incidents::DemandeIncidents>, incident: IncidentId, implique: di::incidents::Impliquer, le: Option<Date>,
+    } |p, c, d| coeur::vues::incidents::ajouter(
+        &p, &c, d.vue.unwrap_or_default(), d.incident, &d.implique, aujourd_hui(d.le),
+    );
+    "/bureau/incidents/retirer" => incidents_retirer {
+        vue: Option<coeur::vues::incidents::DemandeIncidents>, incident: IncidentId, inscription: InscriptionId, le: Option<Date>,
+    } |p, c, d| coeur::vues::incidents::retirer(
+        &p, &c, d.vue.unwrap_or_default(), d.incident, d.inscription, aujourd_hui(d.le),
+    );
+    "/bureau/incidents/classer" => incidents_classer {
+        vue: Option<coeur::vues::incidents::DemandeIncidents>, incident: IncidentId, version: i64, statut: StatutIncident, le: Option<Date>,
+    } |p, c, d| coeur::vues::incidents::classer(
+        &p, &c, d.vue.unwrap_or_default(), d.incident, d.version, d.statut, aujourd_hui(d.le),
+    );
+    "/bureau/incidents/ecrire" => incidents_ecrire {
+        vue: Option<coeur::vues::incidents::DemandeIncidents>, inscription: InscriptionId, contenu: String, le: Option<Date>,
+    } |p, c, d| coeur::vues::incidents::ecrire(
+        &p, &c, d.vue.unwrap_or_default(), d.inscription, &d.contenu, aujourd_hui(d.le),
+    );
+    "/bureau/incidents/adopter" => incidents_adopter { le: Option<Date> }
+        |p, c, d| coeur::vues::incidents::adopter(&p, &c, aujourd_hui(d.le));
     // B13 (D-071) : « Absences à suivre ».
     "/bureau/absences_suivi" => absences_suivi {
         vue: Option<coeur::vues::absences_suivi::DemandeSuivi>, le: Option<Date>,

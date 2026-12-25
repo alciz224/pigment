@@ -644,3 +644,61 @@ export interface EcranEcrire {
   fait: string | null;
   bloque: string | null;
 }
+
+// --- « Incidents » (B15, D-073) ---
+export type GroupeIncident = "a_traiter" | "traites" | "sans_suite" | "tous";
+export type RoleImplication = "auteur" | "victime" | "temoin";
+export type StatutIncident = "signale" | "traite" | "classe_sans_suite";
+export interface CarteIncident { groupe: GroupeIncident; titre: string; nombre: string; detail: string; ton: string; actif: boolean }
+export interface ChoixIncident { code: string; libelle: string }
+export interface ImpliqueLigne {
+  inscription: string;
+  eleve: string;
+  nom_affiche: string;
+  classe: string;
+  role: RoleImplication;
+  role_libelle: string;
+  commentaire: string | null;
+  sanctions: string[];
+  peut_retirer: boolean;
+  ecrire_a: string | null;
+  message: string | null;
+}
+export interface LigneIncident {
+  incident: string;
+  version: number;
+  titre: string;
+  gravite: string;
+  ton_gravite: string;
+  quand: string;
+  description: string;
+  signale: string;
+  etat: string;
+  ton: string;
+  impliques: ImpliqueLigne[];
+  sans_eleve: string | null;
+  peut_classer: boolean;
+  peut_completer: boolean;
+}
+export interface EcranIncidents {
+  titre: string;
+  resume: string;
+  alertes: string[];
+  cartes: CarteIncident[];
+  classes: ClasseFiltre[];
+  types: ChoixIncident[];
+  roles: ChoixIncident[];
+  sans_type: string | null;
+  peut_adopter: boolean;
+  peut_signaler: boolean;
+  aujourd_hui: string;
+  lignes: LigneIncident[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  fait: string | null;
+  bloque: string | null;
+}
+export interface EleveTrouveIncident { inscription: string; libelle: string }

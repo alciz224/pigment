@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.incident_id AS \"incident!\", s.inscription_id, t.libelle, s.statut\n             FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id\n            WHERE s.ecole_id = $1 AND s.annee_scolaire_id = $2 AND s.incident_id IS NOT NULL\n              AND s.deleted_at IS NULL\n            ORDER BY s.date_decision, s.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "incident!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "incident_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "statut"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "0852285e133864ce6099a1ab6fb3a070c6472d39a209e2424554ee3a4651d95d"
+}

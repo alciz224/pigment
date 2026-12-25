@@ -1643,7 +1643,7 @@ ne compte plus), D-028 point 5, D-030 point 2 (classes sans appel : une informat
 7. **[AMÉLIORATION]** une justification envoyée par le parent depuis le portail, pas encore
    tranchée, est signalée sur la ligne (« à traiter dans Demandes des parents »).
 
-## D-072 · 2026-12-25 · PROPOSÉE — « Écrire aux parents » dans le bureau (B14)
+## D-072 · 2026-12-25 · VALIDÉE (porteur du projet) — « Écrire aux parents » dans le bureau (B14)
 Écran `messages.ecrire` (`vues/ecrire_parents.rs`, `message.envoyer` ou
 `message.envoyer_siennes`). Règles préalables retrouvées (`/regles-prealables`, fiche écrite
 avant le code) : D128 (tous les publics), D129 (sens unique : les parents répondent par
@@ -1664,3 +1664,27 @@ et 5 (pas de brouillon, annulation, aperçu, champ inconnu refusé).
 5. **Mes derniers messages** (cinq) avec « Annuler » : le message quitte les boîtes.
 6. **[AMÉLIORATION]** les champs en pastilles à insérer, l'aperçu en bulle à côté du
    formulaire.
+
+## D-073 · 2026-12-25 · PROPOSÉE — « Incidents » dans le bureau (B15)
+Écran `conduite.incidents` (`vues/incidents.rs`). Règles préalables retrouvées
+(`/regles-prealables`, fiche écrite avant le code) : D114 (le fait est signalé, une personne
+décide ensuite), D-042 points 9 et 10 (incident sans élève possible ; qui sanctionne classe ;
+l'enseignant voit ce qu'il a signalé ; types proposés pris d'un geste, jamais imposés), D120
+(jamais le récit ni les autres élèves vers une famille), D-043 points 7 et 8 (alerte de seuil
+= lecture, jamais sanction automatique ; archivage), D-064 (listes).
+1. **Registre** : cartes À traiter, Traités, Classés sans suite, Tous ; recherche (élève ou
+   faute), filtre de classe, pages, états vides. Chaque incident : faute, gravité, quand et
+   où, récit, qui l'a signalé, les élèves avec leur rôle et leurs sanctions liées.
+2. **Signaler** (`incident.signaler`) : type de faute, date (jamais d'avance), heure et lieu
+   facultatifs, ce qui s'est passé, qui était là (auteur, victime, témoin) facultatif.
+3. **Compléter** tant que l'incident est à traiter : ajouter un élève, retirer celui nommé
+   par erreur (pas s'il est sanctionné pour l'incident).
+4. **Classer** (qui sanctionne en mineur ou majeur) : « Marquer traité », « Classer sans suite ».
+5. **Écrire au tuteur** d'un auteur ou d'une victime (pas d'un témoin) **[HYPOTHÈSE]** : le
+   message proposé dit le type et la date, demande de passer voir la direction, jamais le
+   récit ni les autres élèves (D120). Avec `message.envoyer_siennes`, seulement les élèves de
+   ses classes.
+6. **Sans type de faute** : « Prendre la liste proposée » (`discipline.parametrer`), sinon
+   une phrase qui renvoie à la direction.
+7. **[AMÉLIORATION]** Les alertes de seuil en bandeau (« une alerte, pas une sanction »),
+   les rôles en pastilles de couleur, les sanctions liées à côté de chaque élève.

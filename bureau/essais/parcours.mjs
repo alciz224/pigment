@@ -505,7 +505,46 @@ try {
   await page.locator(".bandeau-fait", { hasText: "Message annulé" }).waitFor();
   etape("message : aperçu rempli, champ individuel refusé, envoyé puis annulé");
 
-  // 17. Se déconnecter ramène à la connexion.
+  // 17. « Incidents » (D-073) : prendre les types proposés ; signaler une bagarre avec un
+  //     auteur et une victime ; le message au tuteur ne dit ni les faits ni les autres élèves
+  //     (D120) ; marquer traité.
+  await menu.getByRole("button", { name: "Conduite" }).click();
+  await menu.getByRole("button", { name: "Incidents" }).click();
+  await page.getByRole("button", { name: "Prendre la liste proposée" }).click();
+  await page.locator(".bandeau-fait", { hasText: "types de faute pris" }).waitFor();
+  await page.getByRole("button", { name: "Signaler un incident" }).click();
+  await page.locator("#type-incident").selectOption("BAGARRE");
+  await page.locator("#heure-incident").fill("10:15");
+  await page.locator("#lieu-incident").fill("Cour de récréation");
+  await page.locator("#texte-incident").fill("Bousculade pendant la récréation ; une élève est tombée.");
+  await page.locator("#eleve-incident").fill("bah");
+  await page.locator(".ecrire-trouves button").first().click();
+  await page.getByRole("radio", { name: "Victime" }).click();
+  await page.locator("#eleve-incident").fill("diallo");
+  await page.locator(".ecrire-trouves button").first().click();
+  await page.locator(".incident-choisis li").nth(1).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("31-incident-signaler");
+  await page.locator(".incident-form button.principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Incident signalé avec 2 élèves." }).waitFor();
+  const ligne = page.locator(".incident-ligne", { hasText: "Bagarre" });
+  const auteur = ligne.locator(".incident-implique", { has: page.locator(".incident-role.auteur") });
+  await auteur.getByRole("button", { name: "Écrire" }).click();
+  const mot = await page.locator("#message-incident").inputValue();
+  assert.match(mot, /à un incident à l'école le .*\(bagarre\)/);
+  assert.doesNotMatch(mot, /Bousculade|DIALLO/, "ni les faits ni les autres élèves");
+  await page.locator(".panneau-suivi button.principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Message déposé" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("32-incidents");
+  await ligne.getByRole("button", { name: "Marquer traité" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Incident marqué traité." }).waitFor();
+  await page.locator(".carte-filtre", { hasText: "Traités" }).click();
+  await page.locator(".incident-ligne .pastille", { hasText: "Traité" }).waitFor();
+  etape("incidents : types pris, bagarre signalée, message sans les faits, traité");
+
+  // 18. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

@@ -769,3 +769,13 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   envoi puis annulation ; pas d'identifiant visible.
 - Contre-épreuves (restaurées, `cmp`) : tous les publics offerts à l'enseignant → le test
   échoue ; l'écran qui n'envoie pas la classe → le parcours échoue.
+
+### Phase 10, B15 (2026-12-25, D-073) — « Incidents »
+- `incidents_ecran.rs` (1 test) : sans type puis types pris (refus au surveillant) ;
+  signalement avec trois rôles ; droits du surveillant (classe, n'écrit pas) ; message sans
+  récit ni autre élève, pas de message à un témoin ; écrire ; retirer puis rajouter ;
+  l'enseignant (sans élève, ne voit que le sien, complète, écrit à son élève) ; traité,
+  version périmée refusée ; recherche, filtre, état vide ; jamais d'avance ; comptable refusé.
+- Parcours : types pris, bagarre signalée (auteur, victime), message sans le récit, traité.
+- Contre-épreuves (restaurées, `cmp`) : le récit glissé dans le message → le test échoue ;
+  l'écran qui n'envoie pas les élèves → le parcours échoue.

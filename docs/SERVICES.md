@@ -1907,3 +1907,15 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   `ecrire_message` puis relecture. `annuler(ctx, message, version)` — `annuler_message` puis
   relecture. Erreurs : celles des services de messages (`CIBLE_REQUISE`,
   `MESSAGE_COLLECTIF_INDIVIDUEL`, `CHAMP_NON_REMPLI`, `PUBLIC_NON_PERMIS`, `PAS_SA_CLASSE`…).
+
+## Phase 10, B15 — incidents (`coeur::vues::incidents`, D-073)
+- `ecran_incidents(ctx, demande, le)` — `incident.signaler`, `discipline.consulter` ou
+  `…_siennes`. Cartes, filtres, pages ; incidents (`discipline::lecture::incidents`) avec
+  élèves, rôles, sanctions liées ; droits par ligne (classer, compléter, retirer, écrire) ;
+  alertes de seuil (`alertes_discipline`, avec `discipline.consulter`) ; types actifs.
+- `chercher(ctx, texte)` — huit élèves inscrits au plus (nom sans accents ou matricule).
+- `signaler`, `ajouter`, `retirer`, `classer`, `ecrire`, `adopter` — les services de
+  discipline et de messages (`signaler_incident`, `impliquer`, `retirer_implication`,
+  `classer_incident`, `ecrire_aux_tuteurs`, `adopter_types_proposes`), puis relecture avec
+  la phrase de ce qui est fait. Erreurs : celles de ces services (`INCIDENT_FUTUR`,
+  `TYPE_FAUTE_INCONNU`, `ELEVE_SANCTIONNE`, version périmée, `INTERDIT`…).

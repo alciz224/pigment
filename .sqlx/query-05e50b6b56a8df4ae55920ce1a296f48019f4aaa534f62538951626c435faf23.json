@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT a.classe_id FROM attribution a\n               JOIN enseignant e ON e.id = a.enseignant_id\n              WHERE a.ecole_id = $1 AND e.utilisateur_id = $2\n                AND a.deleted_at IS NULL AND e.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "classe_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "05e50b6b56a8df4ae55920ce1a296f48019f4aaa534f62538951626c435faf23"
+}

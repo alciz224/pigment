@@ -654,8 +654,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - D-072 proposée : `vues/ecrire_parents.rs` ; l'écran ; un modèle dans l'école d'essai ;
   essai (aperçu rempli, champ individuel refusé, envoi, annulation) ; deux contre-épreuves.
 
+## Fait (phase 10, B15 : « Incidents ») — compilé et testé le 2026-12-25
+- D-072 validée.
+- D-073 proposée : `vues/incidents.rs` ; l'écran ; essai (types pris, bagarre signalée avec
+  auteur et victime, message sans le récit, traité) ; deux contre-épreuves.
+
 ## Prochaine tâche
-D-072 à valider ; puis le prochain écran (ECRANS.md).
+D-073 à valider ; puis le prochain écran (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions
