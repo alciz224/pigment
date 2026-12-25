@@ -660,7 +660,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   auteur et victime, message sans le récit, traité) ; deux contre-épreuves.
 
 ## Prochaine tâche
-D-073 à valider ; puis le prochain écran (ECRANS.md).
+D-073 validée ; le prochain écran (ECRANS.md).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

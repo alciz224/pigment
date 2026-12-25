@@ -1665,7 +1665,7 @@ et 5 (pas de brouillon, annulation, aperçu, champ inconnu refusé).
 6. **[AMÉLIORATION]** les champs en pastilles à insérer, l'aperçu en bulle à côté du
    formulaire.
 
-## D-073 · 2026-12-25 · PROPOSÉE — « Incidents » dans le bureau (B15)
+## D-073 · 2026-12-25 · VALIDÉE (porteur du projet) — « Incidents » dans le bureau (B15)
 Écran `conduite.incidents` (`vues/incidents.rs`). Règles préalables retrouvées
 (`/regles-prealables`, fiche écrite avant le code) : D114 (le fait est signalé, une personne
 décide ensuite), D-042 points 9 et 10 (incident sans élève possible ; qui sanctionne classe ;
