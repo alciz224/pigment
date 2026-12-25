@@ -404,8 +404,9 @@ zéro, chacune ouvre son écran), `contact` (le contact principal, son lien, son
 
 ### 5.5 Inscrire un élève (`eleves.inscrire`, B7, D-065)
 Trois cartes à en-tête en dégradé : l'élève (nom, prénom, « Déjà connu de l'école ? », sexe,
-naissance), la classe (niveau, série, classe, date d'entrée, redoublant), le tuteur (lien, nom,
-prénom, téléphone) ; un bouton « Inscrire » ; le compte rendu.
+naissance), le niveau (niveau et son effectif, série, date d'entrée, redoublant ; **pas de
+classe** : elle vient à la répartition, D96), le tuteur (lien, nom, prénom, téléphone) ; un
+bouton « Inscrire » ; le compte rendu avec « Répartir dans les classes ».
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

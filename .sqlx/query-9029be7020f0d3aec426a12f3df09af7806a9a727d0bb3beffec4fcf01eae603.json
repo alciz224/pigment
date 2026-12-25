@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.id,\n                  (SELECT count(*) FROM inscription i\n                    WHERE i.niveau_id = n.id AND i.ecole_id = $1 AND i.annee_scolaire_id = $2\n                      AND i.statut = 'inscrit' AND i.deleted_at IS NULL) AS \"inscrits!\",\n                  (SELECT count(*) FROM classe c\n                    WHERE c.niveau_id = n.id AND c.ecole_id = $1 AND c.annee_scolaire_id = $2\n                      AND c.deleted_at IS NULL) AS \"classes!\"\n             FROM niveau n WHERE n.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inscrits!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "classes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "9029be7020f0d3aec426a12f3df09af7806a9a727d0bb3beffec4fcf01eae603"
+}

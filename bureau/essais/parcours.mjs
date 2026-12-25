@@ -265,7 +265,7 @@ try {
   etape("« Encaisser pour cet élève » ouvre son compte à la caisse");
 
   // 9. « Inscrire un élève » (D-065) : un nom déjà connu est signalé, puis un nouvel élève
-  //    inscrit, placé et rattaché à son tuteur en une fois.
+  //    inscrit à son niveau et rattaché à son tuteur ; la classe vient à la répartition (D96).
   await menu.getByRole("button", { name: "Élèves" }).click();
   await menu.getByRole("button", { name: "Inscrire un élève" }).click();
   await page.getByRole("heading", { name: /^Inscrire un élève · / }).waitFor();
@@ -280,8 +280,9 @@ try {
   await page.getByRole("radio", { name: "Garçon" }).click();
   await page.getByLabel("Date de naissance").fill("2015-06-10");
   await page.locator("#niveau").selectOption("CM2");
-  const cm2a = await page.locator("#classe option", { hasText: /^CM2 A/ }).getAttribute("value");
-  await page.locator("#classe").selectOption(cm2a ?? "");
+  await page.locator(".aide-niveau", { hasText: /inscrits · 2 classes/ }).waitFor();
+  // La classe ne se choisit pas ici : elle vient à la répartition (D96).
+  assert.equal(await page.locator("#classe").count(), 0, "pas de classe à l'inscription");
   await page.locator("#tuteur-nom").fill("Sow");
   await page.locator("#tuteur-prenom").fill("Kadiatou");
   await page.locator("#telephone").fill("622 11 22 33");
@@ -292,7 +293,7 @@ try {
   await page.getByRole("button", { name: "Inscrire", exact: true }).click();
   await page.getByRole("heading", { name: "SOW Mamadou est inscrit." }).waitFor();
   const details = (await page.locator(".details-inscrit").innerText()).replace(/\s+/g, " ");
-  assert.match(details, /Matricule .*Contact : SOW Kadiatou, mère.*En CM2 A/, details);
+  assert.match(details, /Matricule .*Niveau CM2.*Contact : SOW Kadiatou, mère.*La classe se choisit à la répartition/, details);
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape(`inscrit : ${details.trim()}`);
   await capture("18-inscrit");

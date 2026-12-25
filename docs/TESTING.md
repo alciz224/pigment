@@ -678,15 +678,16 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   transmet pas son groupe → le parcours échoue.
 
 ### Phase 10, B7 (2026-12-24, D-065) — « Inscrire un élève »
-- `guichet.rs` (4 tests) : formulaire (niveaux, « CM2 A · 3 élèves », « CM2 B · 0 élève »,
-  « Mère » d'abord, date ramenée au début de l'année, refus du professeur) ; inscription complète
-  (titre, matricule, contact, classe ; une fiche élève, un tuteur, une tutelle de plus ; le frère
-  avec le même téléphone reprend la fiche du tuteur ; semblables « déjà inscrit ») ; refus sans
-  rien laisser (classe d'un autre niveau refusée au placement, téléphone mal tapé,
-  `ELEVE_A_PRECISER`, professeur) ; élève déjà inscrit refusé.
-- Parcours : « Bah Aïssatou » signalée déjà inscrite ; SOW Mamadou inscrit en CM2 A avec sa mère ;
-  étiquettes lisibles ; pas d'identifiant visible. Le navigateur de l'essai est en français
-  (champs de date « 24/12/2026 »).
+- `guichet.rs` (4 tests) : formulaire (niveaux, « 3 inscrits · 2 classes », « Mère » d'abord,
+  date ramenée au début de l'année, refus du professeur) ; inscription complète (titre,
+  matricule, « Niveau CM2 », contact, « La classe se choisit à la répartition » ; **aucune
+  classe en base** ; une fiche élève, un tuteur, une tutelle de plus ; le frère avec le même
+  téléphone reprend la fiche du tuteur ; semblables « déjà inscrit ») ; refus sans rien laisser
+  (niveau inconnu, téléphone mal tapé, `ELEVE_A_PRECISER`, professeur) ; élève déjà inscrit refusé.
+- Parcours : « Bah Aïssatou » signalée déjà inscrite ; aucun champ de classe dans le formulaire ;
+  SOW Mamadou inscrit au niveau CM2 avec sa mère ; étiquettes lisibles ; pas d'identifiant
+  visible. Le navigateur de l'essai est en français (champs de date « 24/12/2026 »).
 - Contre-épreuves (fichier restauré, `cmp`) : la transaction validée après l'inscription → le
-  test « rien à moitié » échoue ; l'écran qui cherche les semblables avec les champs inversés →
-  le parcours échoue.
+  test « rien à moitié » échouait (version avec placement) ; l'écran qui cherche les semblables
+  avec les champs inversés → le parcours échoue. Depuis E-103, plus aucune étape refusable ne
+  suit l'inscription : l'atomicité tient à la transaction unique.

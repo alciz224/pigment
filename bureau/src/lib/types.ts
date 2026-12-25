@@ -362,7 +362,7 @@ export interface NiveauAChoisir {
   libelle: string;
   cycle: string;
   series: Choix[];
-  classes: { classe: string; serie: string | null; libelle: string }[];
+  effectif: string;
 }
 export interface FormulaireInscription {
   titre: string;
@@ -371,7 +371,6 @@ export interface FormulaireInscription {
   date_entree: string;
   debut: string;
   fin: string;
-  peut_placer: boolean;
   bloque: string | null;
 }
 export interface EleveSemblable {

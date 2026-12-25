@@ -613,6 +613,8 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 - D-065 proposée : `scolarite/guichet.rs` (formulaire, semblables, inscription en une
   transaction) ; `tuteurs::trouver_ou_creer_tuteur_dans` partagé avec l'import.
 - L'écran « Inscrire un élève » ; essai (dates à la française) et deux contre-épreuves.
+- Corrigé (E-103) : l'inscription ne place plus en classe (D96 : la classe vient à la
+  répartition). Skill `/regles-prealables` créé (règles déjà décidées + mémo des oublis).
 
 ## Prochaine tâche
 D-065 à valider ; puis le prochain écran (ECRANS.md).

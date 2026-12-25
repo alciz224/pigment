@@ -1,15 +1,15 @@
 //! Le guichet d'inscription (B7, D-065) : le formulaire tout prêt, les élèves déjà connus qui
-//! ressemblent, puis **une seule opération** — inscrire, rattacher le tuteur, placer en classe —
-//! dans une transaction (rien à moitié fait).
+//! ressemblent, puis **une seule opération** — inscrire au niveau, rattacher le tuteur — dans une
+//! transaction (rien à moitié fait). La classe vient ensuite, à la répartition : l'inscription
+//! et la répartition sont deux étapes (D96, D-018).
 
 use domaine::enums::{LienTutelle, Sexe};
-use domaine::id::{ClasseId, EleveId, InscriptionId};
+use domaine::id::{EleveId, InscriptionId};
 use domaine::texte::cle_de_comparaison;
 use sqlx::PgPool;
 use time::Date;
 
 use super::eleves::{DemandeInscription, EleveAInscrire, EtatCivil, inscrire_dans, verifier};
-use super::repartition::placer_plusieurs_dans;
 use super::tuteurs::{
     DemandeTutelle, FicheTuteur, rattacher_tuteur_dans, trouver_ou_creer_tuteur_dans,
     verifier as verifier_tuteur,
@@ -30,16 +30,7 @@ pub struct Choix {
     pub libelle: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-pub struct ClasseAChoisir {
-    pub classe: ClasseId,
-    /// Code de la série de la classe, s'il y en a.
-    pub serie: Option<String>,
-    /// « CM2 A · 32 élèves ».
-    pub libelle: String,
-}
-
-/// Un niveau que l'école propose, avec ses séries et ses classes de l'année.
+/// Un niveau que l'école propose, avec ses séries.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct NiveauAChoisir {
     pub code: String,
@@ -47,7 +38,8 @@ pub struct NiveauAChoisir {
     /// « Primaire », pour grouper la liste.
     pub cycle: String,
     pub series: Vec<Choix>,
-    pub classes: Vec<ClasseAChoisir>,
+    /// « 3 inscrits · 2 classes » cette année, pour situer le niveau.
+    pub effectif: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -61,8 +53,6 @@ pub struct FormulaireInscription {
     pub date_entree: Date,
     pub debut: Date,
     pub fin: Date,
-    /// Faux sans `repartition.gerer` : l'élève est inscrit sans classe.
-    pub peut_placer: bool,
     /// Le message quand l'école ne peut pas encore inscrire (pas d'année, pas de niveau).
     pub bloque: Option<String>,
 }
@@ -81,9 +71,7 @@ pub async fn formulaire(
     le: Date,
 ) -> Result<FormulaireInscription, Erreur> {
     let mut cx = pool.acquire().await?;
-    let d = droits::de(&mut cx, ctx).await?;
-    d.exiger("eleve.gerer")?;
-    let peut_placer = d.exiger("repartition.gerer").is_ok();
+    droits::de(&mut cx, ctx).await?.exiger("eleve.gerer")?;
     let liens = [
         LienTutelle::Mere,
         LienTutelle::Pere,
@@ -108,7 +96,6 @@ pub async fn formulaire(
             date_entree: le,
             debut: le,
             fin: le,
-            peut_placer,
             bloque: Some("Ouvrir l'année scolaire avant d'inscrire des élèves.".into()),
         });
     };
@@ -138,14 +125,15 @@ pub async fn formulaire(
     )
     .fetch_all(&mut *cx)
     .await?;
-    let classes = sqlx::query!(
-        r#"SELECT c.id, c.niveau_id, c.nom, s.code AS "serie?",
+    let effectifs = sqlx::query!(
+        r#"SELECT n.id,
                   (SELECT count(*) FROM inscription i
-                    WHERE i.classe_id = c.id AND i.statut = 'inscrit'
-                      AND i.deleted_at IS NULL) AS "n!"
-             FROM classe c LEFT JOIN serie s ON s.id = c.serie_id
-            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL
-            ORDER BY c.nom"#,
+                    WHERE i.niveau_id = n.id AND i.ecole_id = $1 AND i.annee_scolaire_id = $2
+                      AND i.statut = 'inscrit' AND i.deleted_at IS NULL) AS "inscrits!",
+                  (SELECT count(*) FROM classe c
+                    WHERE c.niveau_id = n.id AND c.ecole_id = $1 AND c.annee_scolaire_id = $2
+                      AND c.deleted_at IS NULL) AS "classes!"
+             FROM niveau n WHERE n.deleted_at IS NULL"#,
         ctx.ecole_id.0,
         annee.0
     )
@@ -162,20 +150,23 @@ pub async fn formulaire(
                     libelle: s.libelle.clone(),
                 })
                 .collect(),
-            classes: classes
+            effectif: effectifs
                 .iter()
-                .filter(|c| c.niveau_id == n.id)
-                .map(|c| ClasseAChoisir {
-                    classe: ClasseId(c.id),
-                    serie: c.serie.clone(),
-                    libelle: format!(
-                        "{} · {} {}",
-                        c.nom,
-                        nombre(c.n),
-                        if c.n > 1 { "élèves" } else { "élève" }
-                    ),
+                .find(|e| e.id == n.id)
+                .map(|e| {
+                    format!(
+                        "{} {} · {} {}",
+                        nombre(e.inscrits),
+                        if e.inscrits > 1 {
+                            "inscrits"
+                        } else {
+                            "inscrit"
+                        },
+                        nombre(e.classes),
+                        if e.classes > 1 { "classes" } else { "classe" }
+                    )
                 })
-                .collect(),
+                .unwrap_or_default(),
             code: n.code,
             libelle: n.libelle,
             cycle: n.cycle,
@@ -191,7 +182,6 @@ pub async fn formulaire(
         date_entree: le.clamp(bornes.date_debut, bornes.date_fin),
         debut: bornes.date_debut,
         fin: bornes.date_fin,
-        peut_placer,
         bloque,
     })
 }
@@ -297,7 +287,6 @@ pub struct DemandeGuichet {
     pub connu: Option<EleveId>,
     pub niveau: String,
     pub serie: Option<String>,
-    pub classe: Option<ClasseId>,
     pub date_entree: Option<Date>,
     #[serde(default)]
     pub redoublant: bool,
@@ -311,15 +300,15 @@ pub struct InscriptionFaite {
     pub inscription: InscriptionId,
     /// « BAH Aïssatou est inscrite. »
     pub titre: String,
-    /// « Matricule 2026-0004 », « En CM2 A », « Contact : BAH Mariama, mère », « 1 frais à payer ».
+    /// « Matricule 2026-0004 », « Niveau CM2 », « Contact : BAH Mariama, mère », « 1 frais à payer ».
     pub details: Vec<String>,
     /// Ce qui mérite un regard : homonyme possible, date de naissance manquante…
     pub avertissements: Vec<String>,
 }
 
-/// Inscrit l'élève, rattache son tuteur (retrouvé s'il a le même nom et le même téléphone) comme
-/// contact principal, puis le place dans la classe choisie : une seule transaction.
-/// `eleve.gerer`, et `repartition.gerer` pour placer.
+/// Inscrit l'élève à son niveau et rattache son tuteur (retrouvé s'il a le même nom et le même
+/// téléphone) comme contact principal : une seule transaction. `eleve.gerer`. La classe vient
+/// ensuite, à la répartition (D96).
 pub async fn inscrire_au_guichet(
     pool: &PgPool,
     ctx: &Contexte,
@@ -354,11 +343,7 @@ pub async fn inscrire_au_guichet(
         .transpose()?;
     rejouer!(async {
         let mut tx = pool.begin().await?;
-        let dr = droits::de(&mut tx, ctx).await?;
-        dr.exiger("eleve.gerer")?;
-        if d.classe.is_some() {
-            dr.exiger("repartition.gerer")?;
-        }
+        droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
         let Some((annee, _, _)) = annee_de_travail(&mut tx, ctx.ecole_id).await? else {
             return Err(Erreur::metier(
                 "ANNEE_A_OUVRIR",
@@ -375,7 +360,7 @@ pub async fn inscrire_au_guichet(
         };
         let inscrit = inscrire_dans(&mut tx, ctx, &demande, verifie.as_ref()).await?;
         let mut details = vec![format!("Matricule {}", inscrit.matricule)];
-        let mut avertissements: Vec<String> = inscrit
+        let avertissements: Vec<String> = inscrit
             .avertissements
             .iter()
             .map(|a| a.message.clone())
@@ -415,19 +400,14 @@ pub async fn inscrire_au_guichet(
         } else if inscrit.tutelles_reconduites > 0 {
             details.push("Tuteurs de l'an dernier repris".into());
         }
-        if let Some(c) = d.classe {
-            let bilan = placer_plusieurs_dans(&mut tx, ctx, &[(inscrit.inscription, c)]).await?;
-            if let Some(r) = bilan.refus.first() {
-                return Err(Erreur::metier(r.code, r.message.clone()));
-            }
-            avertissements.extend(bilan.avertissements.iter().map(|a| a.message.clone()));
-            let nom = sqlx::query_scalar!("SELECT nom FROM classe WHERE id = $1", c.0)
-                .fetch_one(&mut *tx)
-                .await?;
-            details.push(format!("En {nom}"));
-        } else {
-            details.push("Sans classe : à placer à la répartition".into());
-        }
+        let niveau = sqlx::query_scalar!(
+            "SELECT libelle FROM niveau WHERE code = $1 AND deleted_at IS NULL",
+            d.niveau
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        details.insert(1, format!("Niveau {niveau}"));
+        details.push("La classe se choisit à la répartition".into());
         if inscrit.frais_crees > 0 {
             details.push(format!(
                 "{} à payer",

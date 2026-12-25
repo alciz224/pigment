@@ -8,6 +8,7 @@ description: Implémenter un ou plusieurs services (écritures) ou lectures du m
 Suivre les étapes **dans l'ordre**. Ne pas passer à la suivante tant que la précédente n'est pas faite.
 
 ## 1. Situer
+- Lancer `/regles-prealables` : la fiche des règles déjà décidées qui touchent la tranche.
 - Relire « Règles tirées » de `docs/ERREURS.md`.
 - Lire `docs/PROGRESS.md` (prochaine tâche) et les décisions concernées dans `docs/DECISIONS.md`.
 - Lire la partie de `docs/DATA_MODEL.md` et la ligne de `docs/ARCHITECTURE.md` § 3.3 du service.

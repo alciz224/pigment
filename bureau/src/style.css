@@ -549,3 +549,4 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .details-inscrit li > svg { color: var(--succes); }
 .avertissements li { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.85rem; border-radius: 10px; background: var(--attention-clair); color: var(--attention); }
 .actions-inscrit { display: flex; justify-content: flex-end; align-items: stretch; gap: 0.8rem; }
+.aide-niveau { display: flex; align-items: center; gap: 0.4rem; margin: -0.3rem 0 0; font-size: 0.88rem; color: var(--doux); }

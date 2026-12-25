@@ -1,28 +1,28 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT nom FROM classe WHERE id = $1",
+  "query": "SELECT libelle FROM niveau WHERE code = $1 AND deleted_at IS NULL",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "nom",
+        "name": "libelle",
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "classe",
-            "name": "nom"
+            "table": "niveau",
+            "name": "libelle"
           }
         }
       }
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Text"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "1dc64f02cb725ca7b2b7545fad2d566e0ce81a8773f92def5a8246a707f1ef0e"
+  "hash": "09c883d87e39ed37b531dcda9e5582354c9895e4f87fad3f66864719477802cd"
 }

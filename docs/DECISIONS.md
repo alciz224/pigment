@@ -1481,25 +1481,28 @@ cartes de filtre et les composants d'une liste. L'écran `eleves.trouver` devien
 **[AMÉLIORATION]** l'écran de référence n'a pas de liste à cartes de filtre.
 
 ## D-065 · 2026-12-24 · PROPOSÉE — « Inscrire un élève » dans le bureau (B7)
-Écran `eleves.inscrire` : l'élève, sa classe, son tuteur, en une fois (`scolarite/guichet.rs`).
+Écran `eleves.inscrire` : l'élève, son niveau, son tuteur, en une fois (`scolarite/guichet.rs`).
+**L'inscription et la répartition restent deux étapes (D96, D97, D-018)** : on inscrit à un
+niveau (et une série), la classe se choisit ensuite à la répartition (`repartition.gerer`).
 Les règles restent celles de l'inscription (D20, D25, D63, D85, D86, D96, D146).
 1. **Le formulaire** `/bureau/inscription/formulaire` (`eleve.gerer`) : les niveaux des cycles de
-   l'école (groupés par cycle), leurs séries, les classes de l'année (« CM2 A · 32 élèves »), les
-   liens (« Mère » d'abord), la date d'entrée proposée (aujourd'hui ramené dans l'année),
-   `peut_placer` (`repartition.gerer`), un message quand l'école ne peut pas encore inscrire.
+   l'école (groupés par cycle) avec « 32 inscrits · 2 classes » cette année, leurs séries, les
+   liens (« Mère » d'abord), la date d'entrée proposée (aujourd'hui ramené dans l'année), un
+   message quand l'école ne peut pas encore inscrire. **Pas de choix de classe.**
 2. **Déjà connu ?** `/bureau/inscription/semblables {nom, prenom}` : les élèves de l'école au
    nom proche et au prénom ressemblant, « née le … · classe · année · matricule » ; « Réinscrire »
    reprend la fiche et le matricule (D85), « Déjà inscrite cette année » sinon.
    **[AMÉLIORATION]** : signalé avant d'enregistrer, pas seulement après (D-021).
-3. **Une seule opération** `/bureau/inscription/inscrire` : inscrire, retrouver ou créer le
-   tuteur (même nom **et** même téléphone : fiche reprise, comme l'import D-027), le rattacher
-   comme contact principal s'il n'y en a pas, placer dans la classe choisie ; une transaction :
-   un refus (au placement par exemple) ne laisse rien à moitié. L'année est celle de travail,
-   jamais dans la demande.
-4. **Le compte rendu** : « SOW Mamadou est inscrit. », matricule, contact, classe (ou « Sans
-   classe : à placer à la répartition »), frais à payer, avertissements (homonyme, date de
-   naissance manquante, salle pleine) ; puis « Encaisser » ou « Inscrire un autre élève ».
+3. **Une seule opération** `/bureau/inscription/inscrire` : inscrire au niveau, retrouver ou
+   créer le tuteur (même nom **et** même téléphone : fiche reprise, comme l'import D-027), le
+   rattacher comme contact principal s'il n'y en a pas ; une transaction. Matricule et frais dès
+   l'inscription (D97). L'année est celle de travail, jamais dans la demande.
+4. **Le compte rendu** : « SOW Mamadou est inscrit. », matricule, niveau, contact, « La classe se
+   choisit à la répartition », frais à payer, avertissements ; puis « Répartir dans les classes »
+   (si permis), « Encaisser » ou « Inscrire un autre élève ».
 5. **Indulgence** : seuls nom, prénom, sexe et niveau sont exigés (et la série si le niveau en a) ;
-   date et lieu de naissance, tuteur, téléphone, classe peuvent attendre.
+   date et lieu de naissance, tuteur, téléphone peuvent attendre.
 **[ADAPTATION]** les noms du père et de la mère (D20) ne sont pas au formulaire : la fiche les
 reçoit plus tard ; le tuteur suffit pour joindre la famille.
+Correction du 2026-12-24 (E-103) : la première version plaçait en classe à l'inscription,
+contre D96 ; signalé par le porteur du projet.

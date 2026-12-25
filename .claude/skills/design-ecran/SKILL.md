@@ -9,6 +9,10 @@ Le moteur décide de tout (CLAUDE.md, D-008) : l'écran **montre** ses données,
 rien. Le design doit être **épuré** (peu d'éléments, beaucoup d'air) mais **moderne** (icônes,
 dégradés, relief doux), jamais nu ni austère.
 
+## 0. Les règles préalables
+Lancer d'abord `/regles-prealables` : les décisions validées qui touchent l'écran (et son mémo
+des oublis) passent avant le dessin.
+
 ## 1. Partir des données, pas d'une page blanche
 - Lire le type rendu par la route (`crates/coeur/src/…`, `bureau/src/lib/types.ts`) et la
   fiche de l'écran dans `docs/ECRANS.md` (§ 4 composants, § 5 maquettes).

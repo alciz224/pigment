@@ -1,5 +1,5 @@
 //! Phase 10, B7 (D-065) : le guichet d'inscription — formulaire tout prêt, élèves semblables,
-//! inscrire + tuteur + classe en une seule transaction.
+//! inscrire au niveau + tuteur en une seule transaction ; la classe vient à la répartition (D96).
 
 mod commun;
 
@@ -13,7 +13,7 @@ use domaine::enums::{LienTutelle, Sexe};
 use sqlx::PgPool;
 use time::macros::date;
 
-fn sow(classe: Option<domaine::id::ClasseId>, telephone: Option<&str>) -> DemandeGuichet {
+fn sow(telephone: Option<&str>) -> DemandeGuichet {
     DemandeGuichet {
         nouveau: Some(EtatCivil {
             nom: "Sow".into(),
@@ -27,7 +27,6 @@ fn sow(classe: Option<domaine::id::ClasseId>, telephone: Option<&str>) -> Demand
         connu: None,
         niveau: "CM2".into(),
         serie: None,
-        classe,
         date_entree: None,
         redoublant: false,
         tuteur: Some(TuteurSaisi {
@@ -54,10 +53,9 @@ async fn le_formulaire_se_lit_tout_pret(pool: PgPool) {
         .await
         .expect("formulaire");
     assert_eq!(f.titre, "Inscrire un élève · 2026-2027");
-    assert!(f.bloque.is_none() && f.peut_placer);
+    assert!(f.bloque.is_none());
     let cm2 = f.niveaux.iter().find(|n| n.code == "CM2").expect("CM2");
-    let classes: Vec<_> = cm2.classes.iter().map(|c| c.libelle.as_str()).collect();
-    assert_eq!(classes, ["CM2 A · 3 élèves", "CM2 B · 0 élève"]);
+    assert_eq!(cm2.effectif, "3 inscrits · 2 classes");
     assert_eq!(f.liens[0].libelle, "Mère");
     assert_eq!(f.date_entree, date!(2026 - 12 - 24));
     // Avant l'année : la date proposée est son début.
@@ -84,7 +82,7 @@ async fn inscrire_au_guichet_fait_tout_en_une_fois(pool: PgPool) {
         nombre(&pool, "tuteur").await,
         nombre(&pool, "tutelle").await,
     );
-    let r = inscrire_au_guichet(&pool, &m.ctx, &sow(Some(m.cm2b), Some("622 11 22 33")))
+    let r = inscrire_au_guichet(&pool, &m.ctx, &sow(Some("622 11 22 33")))
         .await
         .expect("inscrire");
     assert_eq!(r.titre, "SOW Mamadou est inscrit.");
@@ -96,7 +94,9 @@ async fn inscrire_au_guichet_fait_tout_en_une_fois(pool: PgPool) {
         r.details
     );
     assert!(
-        r.details.contains(&"En CM2 B".to_owned()),
+        r.details.contains(&"Niveau CM2".to_owned())
+            && r.details
+                .contains(&"La classe se choisit à la répartition".to_owned()),
         "{:?}",
         r.details
     );
@@ -108,7 +108,8 @@ async fn inscrire_au_guichet_fait_tout_en_une_fois(pool: PgPool) {
     .fetch_one(&pool)
     .await
     .expect("lu");
-    assert_eq!((classe, principal), (Some(m.cm2b.0), true));
+    // Pas de classe : elle se choisit à la répartition (D96).
+    assert_eq!((classe, principal), (None, true));
     assert_eq!(
         (
             nombre(&pool, "eleve").await,
@@ -119,17 +120,14 @@ async fn inscrire_au_guichet_fait_tout_en_une_fois(pool: PgPool) {
     );
 
     // Son frère, même mère, même téléphone : la fiche du tuteur est reprise, pas doublée.
-    let mut frere = sow(None, Some("+224622112233"));
+    let mut frere = sow(Some("+224622112233"));
     if let Some(e) = frere.nouveau.as_mut() {
         e.prenom = "Ibrahima".into();
     }
     let f = inscrire_au_guichet(&pool, &m.ctx, &frere)
         .await
         .expect("frère");
-    assert!(
-        f.details
-            .contains(&"Sans classe : à placer à la répartition".to_owned())
-    );
+    assert!(f.details.contains(&"Niveau CM2".to_owned()));
     assert_eq!(nombre(&pool, "tuteur").await, avant.1 + 1);
 
     // Les semblables : SOW Mamadou est connu, et déjà inscrit cette année.
@@ -141,7 +139,7 @@ async fn inscrire_au_guichet_fait_tout_en_une_fois(pool: PgPool) {
     assert!(s[0].deja_inscrit);
     assert_eq!(s[0].deja.as_deref(), Some("Déjà inscrit cette année"));
     assert!(
-        s[0].detail.starts_with("né le 10/06/2015 · CM2 B · "),
+        s[0].detail.starts_with("né le 10/06/2015 · 2026-2027 · "),
         "{}",
         s[0].detail
     );
@@ -161,9 +159,9 @@ async fn un_refus_ne_laisse_rien_a_moitie(pool: PgPool) {
         nombre(&pool, "tuteur").await,
         nombre(&pool, "inscription").await,
     );
-    // Une classe d'un autre niveau : le placement est refusé, et rien n'est écrit.
-    let mut d = sow(Some(m.cm2a), Some("622 11 22 33"));
-    d.niveau = "CP1".into();
+    // Un niveau inconnu : refusé dans la transaction, rien n'est écrit.
+    let mut d = sow(Some("622 11 22 33"));
+    d.niveau = "ZZZ".into();
     let e = inscrire_au_guichet(&pool, &m.ctx, &d)
         .await
         .expect_err("refus");
@@ -177,12 +175,12 @@ async fn un_refus_ne_laisse_rien_a_moitie(pool: PgPool) {
         avant
     );
     // Un téléphone mal tapé : refusé avant toute écriture.
-    let e = inscrire_au_guichet(&pool, &m.ctx, &sow(None, Some("12")))
+    let e = inscrire_au_guichet(&pool, &m.ctx, &sow(Some("12")))
         .await
         .expect_err("téléphone");
     assert_eq!(e.famille(), Famille::Validation);
     // Ni nouveau ni connu.
-    let mut vide = sow(None, None);
+    let mut vide = sow(None);
     vide.nouveau = None;
     assert_eq!(
         inscrire_au_guichet(&pool, &m.ctx, &vide)
@@ -194,7 +192,7 @@ async fn un_refus_ne_laisse_rien_a_moitie(pool: PgPool) {
     assert_eq!(nombre(&pool, "eleve").await, avant.0);
     // Le professeur n'inscrit pas.
     assert_eq!(
-        inscrire_au_guichet(&pool, &m.prof, &sow(None, None))
+        inscrire_au_guichet(&pool, &m.prof, &sow(None))
             .await
             .expect_err("prof")
             .famille(),
@@ -215,8 +213,7 @@ async fn un_ancien_eleve_se_reinscrit_sans_nouvelle_fiche(pool: PgPool) {
         nouveau: None,
         connu: Some(domaine::id::EleveId(eleve)),
         tuteur: None,
-        classe: None,
-        ..sow(None, None)
+        ..sow(None)
     };
     let e = inscrire_au_guichet(&pool, &m.ctx, &d)
         .await

@@ -152,6 +152,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 76. Une classe CSS d'un écran porte un nom qui lui est propre (`.puce`, pas `.etiquette`, déjà
     prise par les formulaires) : avant d'en ajouter une, chercher le nom dans `style.css`. Le
     parcours vérifie que les étiquettes d'un formulaire se lisent. (E-102)
+77. Avant tout écran ou service, `/regles-prealables` : chercher dans les décisions validées et
+    la référence chaque notion de la tâche (avec ses synonymes) ; le plan les respecte ou le dit.
+    Inscription ≠ répartition (D96). (E-103)
 
 ## Journal
 
@@ -895,3 +898,15 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   le bandeau) écrasait celle des formulaires (texte bleu).
 - Correction : les puces s'appellent `.puce` ; le parcours vérifie la couleur des étiquettes.
 - Parade : règle 76.
+
+
+### E-103 · 2026-12-24 · Métier · L'inscription plaçait en classe (B7)
+- Remarque du porteur du projet : « Pourtant y'avait une notion de pré-inscription puis
+  affectation plus tard. »
+- Cause : le formulaire « Inscrire un élève » proposait la classe et le guichet plaçait l'élève
+  dans la même opération, contre D96 (inscription et répartition en deux étapes, validée par le
+  porteur du projet ; rappelée dans D-018). Les décisions n'avaient pas été relues avant l'écran.
+- Correction : le guichet inscrit au niveau (et à la série) et rattache le tuteur ; plus de
+  classe ni de `repartition.gerer` ; le compte rendu dit « La classe se choisit à la
+  répartition » et propose « Répartir dans les classes ». Le parcours vérifie l'absence du champ.
+- Parade : règle 77 et skill `/regles-prealables` (mémo des oublis).

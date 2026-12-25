@@ -1,8 +1,8 @@
 <script lang="ts">
-  // « Inscrire un élève » (B7, D-065) : l'élève, sa classe, son tuteur, en une fois. Le moteur
-  // propose les niveaux, les classes, la date ; il signale les élèves déjà connus qui
-  // ressemblent (les réinscrire plutôt que créer une nouvelle fiche) ; une seule opération
-  // inscrit, rattache le tuteur et place en classe.
+  // « Inscrire un élève » (B7, D-065) : l'élève, son niveau, son tuteur, en une fois. Le moteur
+  // propose les niveaux et la date ; il signale les élèves déjà connus qui ressemblent (les
+  // réinscrire plutôt que créer une nouvelle fiche) ; une seule opération inscrit et rattache le
+  // tuteur. La classe vient ensuite, à la répartition : deux étapes (D96).
   import { onMount, tick } from "svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EleveSemblable, FormulaireInscription, InscriptionFaite } from "../lib/types";
@@ -44,10 +44,9 @@
   let lieu = $state("");
   let connu = $state<EleveSemblable | null>(null);
   let semblables = $state<EleveSemblable[]>([]);
-  // La classe
+  // Le niveau
   let niveau = $state("");
   let serie = $state("");
-  let classe = $state("");
   let entree = $state("");
   let redoublant = $state(false);
   // Le tuteur
@@ -70,9 +69,6 @@
   });
 
   const niveauChoisi = $derived(f?.niveaux.find((n) => n.code === niveau));
-  const classes = $derived(
-    niveauChoisi?.classes.filter((c) => !niveauChoisi.series.length || !serie || c.serie === serie) ?? [],
-  );
   const cycles = $derived([...new Set(f?.niveaux.map((n) => n.cycle) ?? [])]);
   const pret = $derived(
     !!niveau &&
@@ -99,7 +95,6 @@
 
   function choisirNiveau() {
     serie = "";
-    classe = "";
   }
 
   async function inscrire(e: SubmitEvent) {
@@ -128,7 +123,6 @@
           connu: connu?.eleve ?? null,
           niveau,
           serie: serie || null,
-          classe: classe || null,
           date_entree: entree || null,
           redoublant,
           tuteur,
@@ -148,7 +142,6 @@
     sexe = "";
     connu = null;
     semblables = [];
-    classe = "";
     redoublant = false;
     refus = "";
     f = await lire<FormulaireInscription>("/bureau/inscription/formulaire");
@@ -178,6 +171,9 @@
       </ul>
     {/if}
     <div class="actions-inscrit">
+      {#if visibles.includes("eleves.classes")}
+        <button class="secondaire" onclick={() => ouvrir("eleves.classes")}><School size={17} /> Répartir dans les classes</button>
+      {/if}
       {#if visibles.includes("argent.encaisser")}
         <button class="secondaire" onclick={() => ouvrir("argent.encaisser", fait?.inscription)}><Wallet size={17} /> Encaisser</button>
       {/if}
@@ -188,7 +184,7 @@
   <header class="bandeau">
     <div>
       <h1>{f.titre}</h1>
-      <p><UserPlus size={17} /> L'élève, sa classe, son tuteur : en une fois.</p>
+      <p><UserPlus size={17} /> L'élève, son niveau, son tuteur : en une fois. La classe vient ensuite.</p>
     </div>
   </header>
   {#if f.bloque}
@@ -302,8 +298,8 @@
         <header class="entete">
           <span class="pastille-icone"><School size={24} /></span>
           <div>
-            <h1>La classe</h1>
-            <p>{f.peut_placer ? "Sans classe, l'élève attend la répartition." : "La classe se choisit à la répartition."}</p>
+            <h1>Le niveau</h1>
+            <p>La classe se choisit ensuite, à la répartition.</p>
           </div>
         </header>
         <div class="corps">
@@ -323,22 +319,14 @@
           {#if niveauChoisi?.series.length}
             <label class="champ">
               <span class="etiquette">Série</span>
-              <span class="saisie"><select bind:value={serie} onchange={() => (classe = "")}>
+              <span class="saisie"><select bind:value={serie}>
                 <option value="" disabled>Choisir la série</option>
                 {#each niveauChoisi.series as s (s.code)}<option value={s.code}>{s.libelle}</option>{/each}
               </select></span>
             </label>
           {/if}
-          {#if f.peut_placer}
-            <label class="champ">
-              <span class="etiquette">Classe</span>
-              <span class="saisie"><School size={18} />
-                <select id="classe" bind:value={classe} disabled={!niveau}>
-                  <option value="">Sans classe pour l'instant</option>
-                  {#each classes as c (c.classe)}<option value={c.classe}>{c.libelle}</option>{/each}
-                </select>
-              </span>
-            </label>
+          {#if niveauChoisi}
+            <p class="aide-niveau"><School size={16} /> {niveauChoisi.libelle} cette année : {niveauChoisi.effectif}</p>
           {/if}
           <label class="champ">
             <span class="etiquette">Date d'entrée</span>

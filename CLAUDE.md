@@ -43,6 +43,8 @@ Pas d'abstraction (trait de repository, etc.) sans besoin réel.
 - `/fin-etape` : vérifications, documents, commit, push, compte rendu.
 - `/design-ecran` : tout écran ou formulaire du bureau (données → composants, charte bleue, captures).
 - `/registre-erreurs` : inscrire chaque erreur corrigée dans `docs/ERREURS.md` ; relire ses « Règles tirées » avant de coder.
+- `/regles-prealables` : avant tout écran ou service, retrouver les décisions déjà validées qui le
+  touchent (et le mémo des oublis) ; jamais de contradiction silencieuse.
 
 ## Exploitation : deux systèmes
 Le serveur d'école s'installe sous **Windows** (`scripts/windows/`) et sous **Linux**

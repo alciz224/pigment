@@ -22,7 +22,7 @@
 | Saisir des notes | Les cours (`/bureau/cours_a_noter`), le cours et sa ligne de création, puis la feuille au clavier : Entrée descend, `a` absent, refus par ligne (D-061). |
 | Encaisser | Chercher l'élève, son compte (frais, reste, retard), le montant réparti par le moteur, une avance refusée, le reçu à imprimer (D-062) ; une case par frais, « Tout régler ». |
 | Liste des élèves | Cartes de filtre (inscrits, filles, garçons, sans classe, en retard, partis), recherche, classe, 25 par page, états vides (D-064). |
-| Inscrire un élève | L'élève, sa classe, son tuteur en une fois ; « Déjà connu de l'école ? » ; compte rendu, « Encaisser » (D-065). |
+| Inscrire un élève | L'élève, son niveau, son tuteur en une fois (la classe vient à la répartition, D96) ; « Déjà connu de l'école ? » ; compte rendu, « Répartir », « Encaisser » (D-065). |
 | Fiche de l'élève | Depuis la liste : ce qui demande attention, tuteurs, état civil, années dans l'école, « Encaisser pour cet élève » (D-063). |
 | (les autres) | Leur titre, leur but, « Cet écran arrive bientôt ». |
 

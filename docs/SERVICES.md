@@ -1817,22 +1817,23 @@ possibles ; mauvais type ; JSON incomplet ou mal formé), position comprise.
   porte aussi `inscription` (la dernière dans l'école) et `classe`.
 
 ## Phase 10, B7 — le guichet d'inscription (`coeur::scolarite::guichet`, D-065)
+L'inscription fixe le niveau ; la classe vient à la répartition (D96) : aucun placement ici.
 
 ### `formulaire(ctx, le)` — `/bureau/inscription/formulaire`
-- Permission `eleve.gerer` ; `peut_placer` = `repartition.gerer`. Lecture seule.
-- Niveaux des cycles de `ecole_cycle`, séries de `niveau_serie`, classes de l'année de travail.
+- Permission `eleve.gerer`. Lecture seule.
+- Niveaux des cycles de `ecole_cycle`, séries de `niveau_serie`, effectif du niveau dans l'année
+  de travail (« 3 inscrits · 2 classes »).
 
 ### `semblables(ctx, nom, prenom)` — `/bureau/inscription/semblables`
 - Permission `eleve.gerer`. Moins de deux lettres : rien. `rechercher_eleves(nom)` filtré sur le
   prénom (clé sans accents, l'un contient l'autre) ; `deja_inscrit` dans l'année de travail.
 
 ### `inscrire_au_guichet(ctx, demande)` — `/bureau/inscription/inscrire`
-- Entrée : `nouveau` (état civil) **ou** `connu` (élève), `niveau`, `serie?`, `classe?`,
-  `date_entree?`, `redoublant`, `tuteur? {nom, prenom, telephone?, lien}`.
-- Permissions : `eleve.gerer` ; `repartition.gerer` si une classe est choisie.
+- Entrée : `nouveau` (état civil) **ou** `connu` (élève), `niveau`, `serie?`, `date_entree?`,
+  `redoublant`, `tuteur? {nom, prenom, telephone?, lien}`. Pas de classe.
+- Permission : `eleve.gerer`.
 - Valeurs vérifiées avant la transaction (état civil, fiche du tuteur, téléphone).
 - Une transaction : `inscrire_dans`, `trouver_ou_creer_tuteur_dans` (même nom et même téléphone),
-  `rattacher_tuteur_dans` (contact principal s'il n'y en a pas ; rien si déjà rattaché),
-  `placer_plusieurs_dans` ; un refus de placement devient l'erreur (code et message du refus).
-- Erreurs : `ELEVE_A_PRECISER`, `ANNEE_A_OUVRIR`, celles d'`inscrire` et du placement.
+  `rattacher_tuteur_dans` (contact principal s'il n'y en a pas ; rien si déjà rattaché).
+- Erreurs : `ELEVE_A_PRECISER`, `ANNEE_A_OUVRIR`, celles d'`inscrire`.
 - [HYPOTHÈSE] sans téléphone, deux tuteurs homonymes ne sont jamais confondus (comme l'import).
