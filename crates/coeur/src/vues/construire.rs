@@ -978,10 +978,27 @@ async fn vue_enseignants(
     if v.matieres.is_empty() {
         v.vide = Some("Aucune matière au programme de cette classe : le fixer d'abord.".into());
     }
+    // Toutes les attributions, même d'une matière sortie du programme : c'est ce que regarde
+    // `confier_classe` avant de demander de confirmer.
+    let attributions = sqlx::query!(
+        "SELECT classe_id, enseignant_id FROM attribution
+          WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL",
+        ctx.ecole_id.0,
+        annee.0
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    // Ceux en activité, et ceux qui sont partis tant que la classe les nomme encore.
     v.enseignants = sqlx::query!(
-        r#"SELECT id, nom || ' ' || prenom AS "nom!" FROM enseignant
-            WHERE ecole_id = $1 AND actif AND deleted_at IS NULL ORDER BY nom, prenom, id"#,
-        ctx.ecole_id.0
+        r#"SELECT t.id, t.nom || ' ' || t.prenom AS "nom!", t.actif FROM enseignant t
+            WHERE t.ecole_id = $1 AND t.deleted_at IS NULL
+              AND (t.actif OR t.id = $3
+                   OR EXISTS (SELECT 1 FROM attribution a WHERE a.classe_id = $2
+                                 AND a.enseignant_id = t.id AND a.deleted_at IS NULL))
+            ORDER BY t.nom, t.prenom, t.id"#,
+        ctx.ecole_id.0,
+        c.id,
+        maitre
     )
     .fetch_all(&mut *cx)
     .await?
@@ -996,9 +1013,9 @@ async fn vue_enseignants(
             .iter()
             .filter(|k| {
                 (k.maitre_unique && k.titulaire_id == Some(t.id))
-                    || cours
+                    || attributions
                         .iter()
-                        .any(|x| x.classe == k.id && x.enseignant == Some(t.id))
+                        .any(|x| x.classe_id == k.id && x.enseignant_id == t.id)
             })
             .collect();
         let noms: Vec<&str> = enseigne.iter().map(|k| k.nom.as_str()).collect();
@@ -1009,7 +1026,9 @@ async fn vue_enseignants(
             .collect();
         EnseignantAuChoix {
             enseignant: EnseignantId(t.id),
-            libelle: if !maitre_de.is_empty() {
+            libelle: if !t.actif {
+                format!("{} · a quitté l'école", t.nom)
+            } else if !maitre_de.is_empty() {
                 format!("{} · maître de {}", t.nom, enumerer(&maitre_de))
             } else if !noms.is_empty() {
                 format!("{} · {}", t.nom, enumerer(&noms))
@@ -1571,7 +1590,11 @@ pub async fn agir(
             let s = changer_cibles(pool, ctx, *grille, cibles).await?;
             vue.grille = Some(*grille);
             (
-                "C'est noté : ces classes suivent ces horaires.".into(),
+                if cibles.is_empty() {
+                    "C'est noté : personne ne suit plus ces horaires.".into()
+                } else {
+                    "C'est noté : ces classes suivent ces horaires.".into()
+                },
                 suite_en_clair(&s),
             )
         }
@@ -1579,7 +1602,7 @@ pub async fn agir(
             let s = retirer_grille(pool, ctx, *grille).await?;
             vue.grille = None;
             (
-                "Horaires retirés : leurs classes suivent les horaires communs.".into(),
+                "Horaires retirés : leurs classes suivent ceux de leur niveau, de leur cycle ou de l'école.".into(),
                 suite_en_clair(&s),
             )
         }
@@ -1634,7 +1657,21 @@ pub async fn agir(
         }
         A::ReprendreHoraires => {
             reconduire_grilles(pool, ctx, annee).await?;
-            ("Horaires de l'an dernier repris.".into(), Vec::new())
+            // Une classe pas encore ouverte cette année ne peut pas les suivre : le dire.
+            let mut cx = pool.acquire().await?;
+            let orphelins = vue_horaires(&mut cx, ctx, annee, None, &[])
+                .await?
+                .grilles
+                .into_iter()
+                .filter(|g| !g.toute_l_ecole && g.cibles.is_empty())
+                .map(|g| {
+                    format!(
+                        "Personne ne suit encore « {} » : choisir ses classes, une fois ouvertes.",
+                        g.libelle
+                    )
+                })
+                .collect();
+            ("Horaires de l'an dernier repris.".into(), orphelins)
         }
         A::AjouterHeure { grille, heure } => {
             ajouter_creneaux(pool, ctx, *grille, std::slice::from_ref(heure)).await?;

@@ -239,7 +239,10 @@ pub(crate) async fn analyser(cx: &mut PgConnection, version: Uuid) -> Result<Ana
            JOIN programme g ON g.id = a.programme_id
            JOIN matiere m ON m.id = g.matiere_id
           WHERE x.version_id = $1 AND x.deleted_at IS NULL
-            AND k.grille_id IS DISTINCT FROM edt_grille_de(x.classe_id)
+            AND (k.grille_id IS DISTINCT FROM edt_grille_de(x.classe_id)
+                 OR EXISTS (SELECT 1 FROM creneau p WHERE p.grille_id = k.grille_id AND p.jour = x.jour
+                               AND p.deleted_at IS NULL AND p.type = 'pause'
+                               AND p.heure_debut >= x.heure_debut AND p.heure_fin <= x.heure_fin))
           ORDER BY x.jour, x.heure_debut, x.id",
         version
     )

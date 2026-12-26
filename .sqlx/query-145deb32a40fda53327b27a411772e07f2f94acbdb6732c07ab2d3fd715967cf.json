@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT x.id, x.attribution_id, x.jour, x.heure_debut, x.heure_fin, c.nom AS classe,\n                m.libelle AS matiere\n           FROM seance x\n           JOIN creneau k ON k.id = x.creneau_debut_id\n           JOIN classe c ON c.id = x.classe_id\n           JOIN attribution a ON a.id = x.attribution_id\n           JOIN programme g ON g.id = a.programme_id\n           JOIN matiere m ON m.id = g.matiere_id\n          WHERE x.version_id = $1 AND x.deleted_at IS NULL\n            AND k.grille_id IS DISTINCT FROM edt_grille_de(x.classe_id)\n          ORDER BY x.jour, x.heure_debut, x.id",
+  "query": "SELECT x.id, x.attribution_id, x.jour, x.heure_debut, x.heure_fin, c.nom AS classe,\n                m.libelle AS matiere\n           FROM seance x\n           JOIN creneau k ON k.id = x.creneau_debut_id\n           JOIN classe c ON c.id = x.classe_id\n           JOIN attribution a ON a.id = x.attribution_id\n           JOIN programme g ON g.id = a.programme_id\n           JOIN matiere m ON m.id = g.matiere_id\n          WHERE x.version_id = $1 AND x.deleted_at IS NULL\n            AND (k.grille_id IS DISTINCT FROM edt_grille_de(x.classe_id)\n                 OR EXISTS (SELECT 1 FROM creneau p WHERE p.grille_id = k.grille_id AND p.jour = x.jour\n                               AND p.deleted_at IS NULL AND p.type = 'pause'\n                               AND p.heure_debut >= x.heure_debut AND p.heure_fin <= x.heure_fin))\n          ORDER BY x.jour, x.heure_debut, x.id",
   "describe": {
     "columns": [
       {
@@ -96,5 +96,5 @@
       false
     ]
   },
-  "hash": "3b5cb752b84101cb8f4b589a47567df6a5b9d2c626468e6b66f91511ff23fc97"
+  "hash": "145deb32a40fda53327b27a411772e07f2f94acbdb6732c07ab2d3fd715967cf"
 }

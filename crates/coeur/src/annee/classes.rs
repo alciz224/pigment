@@ -153,20 +153,23 @@ pub async fn modifier_classe(
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
         exiger_salle(&mut tx, ctx, m.salle).await?;
-        if let Some(t) = m.titulaire {
-            exiger_enseignant_actif(&mut tx, ctx, t, "titulaire").await?;
-        }
-        // Changer le maître, c'est aussi changer qui enseigne : une autre opération.
-        let maitre = sqlx::query_scalar!(
-            "SELECT titulaire_id FROM classe
-              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL AND maitre_unique FOR UPDATE",
+        let avant = sqlx::query!(
+            "SELECT titulaire_id, maitre_unique FROM classe
+              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
             classe.0,
             ctx.ecole_id.0
         )
         .fetch_optional(&mut *tx)
-        .await?
-        .flatten();
-        if maitre.is_some() && maitre != m.titulaire.map(|t| t.0) {
+        .await?;
+        let change = avant
+            .as_ref()
+            .is_none_or(|a| a.titulaire_id != m.titulaire.map(|t| t.0));
+        // Un titulaire parti n'empêche pas de renommer la classe ou de changer sa salle.
+        if let Some(t) = m.titulaire.filter(|_| change) {
+            exiger_enseignant_actif(&mut tx, ctx, t, "titulaire").await?;
+        }
+        // Changer le maître, c'est aussi changer qui enseigne : une autre opération.
+        if change && avant.is_some_and(|a| a.maitre_unique) {
             return Err(Erreur::metier(
                 "CLASSE_CONFIEE",
                 "Cette classe est confiée à un maître : la confier à un autre pour le changer.",

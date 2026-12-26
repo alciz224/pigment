@@ -691,7 +691,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   deux passes ; écran en trois étapes. E-106 corrigée.
 
 ## Prochaine tâche
-D-080 à valider ; puis l'étape 2 : consultation des enseignants, avis, publication.
+D-080 validée et relue (E-107 à E-110 corrigées). Suite : l'étape 2 : consultation des enseignants, avis, publication.
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

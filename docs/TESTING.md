@@ -864,3 +864,9 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Ensemble : 479 tests, 0 échec. Essais Windows, Linux et bureau réussis ; l'essai Linux échoue
   s'il tourne en même temps que les autres (mot de passe du rôle `pigment`, sans doute partagé) et
   réussit seul : le lancer seul.
+
+### Relecture de D-080 (2026-12-26)
+- Cinq tests de plus dans `horaires_et_maitres.rs` ; quatre échouaient avant correction (E-107 à
+  E-110). Synchronisation : `horaires_partages_et_maitre_arrivent_au_cloud` (réussi d'emblée).
+- Vitesse, requêtes jouées seules sur une copie de `pigment_grosse_ecole` (60 classes, 2 160
+  séances) : passage à d'autres horaires 0,46 s, analyse des séances hors horaires 0,03 s.

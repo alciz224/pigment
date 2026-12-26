@@ -1825,7 +1825,7 @@ l'écran n'a pas encore ces boutons.
    est listé (huit au plus, puis « et N autres »).
 7. **[ADAPTATION]** Pas de cartes de filtre ni de pages : c'est une grille, classe par classe.
 
-## D-080 · 2026-12-25 · PROPOSÉE — horaires propres à des niveaux ou des classes ; maître de classe et enseignants spécialisés
+## D-080 · 2026-12-25 · VALIDÉE (porteur du projet, 2026-12-26, « s'il n'y a aucune faille ou bug » : relue, E-107 à E-110 corrigées) — horaires propres à des niveaux ou des classes ; maître de classe et enseignants spécialisés
 Demande du porteur du projet : « des classes ou niveaux ne partagent pas les mêmes créneaux ou
 les mêmes heures de récréation » ; « les enseignants du primaire sont affectés uniquement à une
 seule classe pour toute l'année, et d'autres enseignants spéciaux (EPS, anglais…) dans la même

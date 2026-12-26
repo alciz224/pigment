@@ -158,6 +158,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 78. Une heure envoyée par l'écran au moteur (`time::Time`) s'écrit `hh:mm:ss.0` ; un champ `<input type="time">` donne `hh:mm` : compléter avant l'envoi. (E-104)
 79. Une vérification du parcours doit distinguer la bonne réponse des valeurs par défaut du moteur : vérifier ce que seul le choix fait voir (la matière de l'enseignant choisi), pas un trait commun à plusieurs choix. (E-105)
 80. Quand un réglage change sous des données déjà posées (horaires, enseignant), essayer aussi l'opération suivante (recopier, publier, fixer), pas seulement l'affichage. (E-106)
+81. Un contrôle ne porte que sur ce qui change : une ligne devenue hors règle (horaires changés, enseignant parti) doit rester modifiable pour le reste, et être signalée. (E-107, E-108, E-110)
+82. Un avertissement d'écran qui permet de confirmer lit exactement la même condition que le refus du service. (E-109)
 
 ## Journal
 
@@ -938,3 +940,30 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   l'avait contourné par un conseil (« créer une semaine vide ») au lieu de l'essayer.
 - Correction : chaque séance prend le créneau de même rang dans les horaires actuels (D-080).
 - Parade : règle 80.
+
+### E-107 · 2026-12-26 · Emploi du temps · Une séance hors horaires bloquait le changement d'enseignant
+- Symptôme : `CRENEAU_HORS_GRILLE` en changeant l'enseignant d'une matière ou en confiant la classe,
+  dès qu'une séance d'un brouillon n'avait plus d'heure équivalente (D-080, point 2).
+- Cause : la base contrôlait la place d'une séance à chaque écriture, même sans la déplacer.
+- Correction : migration `20270111090000` ; la place n'est contrôlée que si elle change. Une
+  récréation ajoutée au milieu d'un bloc est signalée elle aussi.
+- Parade : règle 81.
+
+### E-108 · 2026-12-26 · Classes · Classe figée quand son maître quitte l'école
+- Symptôme : impossible de renommer la classe ou de changer sa salle (`ENSEIGNANT_INACTIF` avec le
+  maître, `CLASSE_CONFIEE` sans lui) ; l'écran montrait un enseignant vide.
+- Correction : le titulaire n'est contrôlé que s'il change ; l'écran le montre « a quitté l'école ».
+- Parade : règle 81.
+
+### E-109 · 2026-12-26 · Écran · Confirmation du maître impossible dans un cas rare
+- Symptôme : le service demandait de confirmer (`MAITRE_AUTRE_CLASSE`) sans que l'écran propose la
+  confirmation, si l'autre cours porte sur une matière sortie du programme.
+- Cause : l'écran et le service ne regardaient pas les mêmes attributions.
+- Correction : la même liste des deux côtés.
+- Parade : règle 82.
+
+### E-110 · 2026-12-26 · Horaires · Horaires repris de l'an dernier, sans personne et sans le dire
+- Symptôme : repris avant l'ouverture des classes, les horaires propres à une classe n'étaient
+  suivis par personne ; rien ne l'annonçait.
+- Correction : l'écran le dit à la reprise, et demande de choisir les classes une fois ouvertes.
+- Parade : règle 81.

@@ -8,22 +8,26 @@ use coeur::annee::classes::{
     organiser_par_matiere,
 };
 use coeur::annee::lecture::programme_de_la_classe_vue;
+use coeur::annee::{DemandeAnnee, ouvrir_annee};
 use coeur::emploi_du_temps::seances::{
-    NatureAlerte, Place, conflits, deplacer_seance, placer_seance,
+    NatureAlerte, Place, conflits, deplacer_seance, placer_seance, verrouiller_seance,
 };
 use coeur::emploi_du_temps::{
-    CibleGrille, DemandeCreneau, DemandeGrille, DemandeVersion, NouvelleVersion, changer_cibles,
-    creer_grille, creer_version, retirer_grille,
+    CibleGrille, DemandeCreneau, DemandeGrille, DemandeVersion, NouvelleVersion, ajouter_creneaux,
+    changer_cibles, creer_grille, creer_version, retirer_grille,
 };
+use coeur::etablissement::structure::retirer_enseignant;
 use coeur::vues::construire::{
     ActionConstruire, DemandeConstruire, Etape, JourneeType, agir, creneaux_de_la_journee,
     ecran_construire,
 };
-use commun::compter;
 use commun::edt::{Publiee, le_creneau, publiee};
 use commun::notes::{Monde, code, enseignant, preparer};
+use commun::{compter, executer};
+use domaine::enums::TypeCreneau;
 use domaine::id::{
-    ClasseId, CreneauId, EnseignantId, GrilleHoraireId, ProgrammeId, VersionEmploiDuTempsId,
+    ClasseId, CreneauId, EnseignantId, GrilleHoraireId, ProgrammeId, SeanceId,
+    VersionEmploiDuTempsId,
 };
 use sqlx::PgPool;
 use time::Time;
@@ -607,4 +611,274 @@ async fn l_ecran_montre_qui_suit_et_qui_enseigne(pool: PgPool) {
     assert_eq!((g.libelle.as_str(), g.pour.as_str()), ("CM2 B", "CM2 B"));
     assert_eq!(e.horaires.cibles[2].choix[1].suit, Some(g.grille));
     assert_eq!(e.semaine.horaire.as_deref(), Some("CM2 B"));
+}
+
+/// Une séance du brouillon restée hors des horaires de sa classe (E-107) : elle attend d'être
+/// déplacée, mais n'empêche ni de changer d'enseignant, ni de confier la classe, ni de la fixer.
+#[sqlx::test(migrations = false)]
+async fn une_seance_hors_horaires_ne_bloque_rien(pool: PgPool) {
+    let m = preparer(&pool).await;
+    let p = publiee(&pool, &m).await;
+    let brouillon = partir_de(&pool, &m, &p, "Brouillon").await.id;
+    // Une journée d'un seul cours en CM2 B : les maths, au troisième, n'ont plus leur heure.
+    let creneaux = creneaux_de_la_journee(&JourneeType {
+        jours: vec![1, 2, 3, 4, 5],
+        debut: time!(8:00),
+        duree: 60,
+        nombre: 1,
+        pause_apres: 0,
+        duree_pause: 0,
+    })
+    .expect("journée");
+    let g = creer_grille(
+        &pool,
+        &m.ctx,
+        &DemandeGrille {
+            annee: m.annee,
+            cibles: vec![la_classe(m.cm2b)],
+            libelle: "Courte".into(),
+            creneaux,
+        },
+    )
+    .await
+    .expect("courte");
+    assert_eq!(g.suite.sans_place, 1);
+    let avant = debuts(&pool, brouillon, m.cm2b).await;
+    let kaba = enseignant(&pool, &m.ctx, "Kaba", None).await;
+    let ligne = ProgrammeId(
+        sqlx::query_scalar("SELECT programme_id FROM attribution WHERE id = $1")
+            .bind(p.attribution_maths_b.0)
+            .fetch_one(&pool)
+            .await
+            .expect("maths"),
+    );
+    attribuer(&pool, &m.ctx, m.cm2b, ligne, kaba)
+        .await
+        .expect("changer d'enseignant");
+    confier(&pool, &m, m.cm2b, kaba, false)
+        .await
+        .expect("confier");
+    let (seance, qui): (Uuid, Uuid) = sqlx::query_as(
+        "SELECT id, enseignant_id FROM seance WHERE version_id = $1 AND classe_id = $2
+            AND deleted_at IS NULL",
+    )
+    .bind(brouillon.0)
+    .bind(m.cm2b.0)
+    .fetch_one(&pool)
+    .await
+    .expect("séance");
+    assert_eq!(qui, kaba.0);
+    verrouiller_seance(&pool, &m.ctx, SeanceId(seance), true)
+        .await
+        .expect("fixer");
+    assert_eq!(debuts(&pool, brouillon, m.cm2b).await, avant, "à sa place");
+    // La placer ailleurs hors des horaires reste refusé par la base.
+    let r = sqlx::query("UPDATE seance SET jour = 2 WHERE id = $1")
+        .bind(seance)
+        .execute(&pool)
+        .await;
+    assert!(
+        r.expect_err("refus")
+            .to_string()
+            .contains("CRENEAU_HORS_GRILLE")
+    );
+}
+
+/// Le maître quitte l'école : la classe reste modifiable, et l'écran le nomme encore.
+#[sqlx::test(migrations = false)]
+async fn le_maitre_quitte_l_ecole(pool: PgPool) {
+    let m = preparer(&pool).await;
+    let kaba = enseignant(&pool, &m.ctx, "Kaba", None).await;
+    let c = confier(&pool, &m, m.cm2b, kaba, false)
+        .await
+        .expect("confier");
+    retirer_enseignant(&pool, &m.ctx, kaba, 1)
+        .await
+        .expect("départ");
+    let fiche = ModificationClasse {
+        nom: "CM2 Bis".into(),
+        salle: None,
+        titulaire: Some(kaba),
+    };
+    modifier_classe(&pool, &m.ctx, m.cm2b, c.version, &fiche)
+        .await
+        .expect("renommer");
+    let vue = DemandeConstruire {
+        classe: Some(m.cm2b),
+        ..Default::default()
+    };
+    let e = ecran_construire(&pool, &m.ctx, &vue, date!(2026 - 11 - 05))
+        .await
+        .expect("écran");
+    let lui = e
+        .enseignants
+        .enseignants
+        .iter()
+        .find(|x| x.enseignant == kaba);
+    let libelle = &lui.expect("encore montré").libelle;
+    assert!(libelle.ends_with("· a quitté l'école"), "{libelle}");
+    // Dans une autre classe, il n'est plus proposé.
+    let vue = DemandeConstruire {
+        classe: Some(m.cm2a),
+        ..Default::default()
+    };
+    let e = ecran_construire(&pool, &m.ctx, &vue, date!(2026 - 11 - 05))
+        .await
+        .expect("écran");
+    assert!(
+        e.enseignants
+            .enseignants
+            .iter()
+            .all(|x| x.enseignant != kaba)
+    );
+    // Un autre prend la suite : tout lui passe.
+    let bah = enseignant(&pool, &m.ctx, "Bah", None).await;
+    let c = confier(&pool, &m, m.cm2b, bah, false).await.expect("suite");
+    assert_eq!((c.confiees, c.gardees), (2, 0));
+}
+
+/// L'écran prévient dès que le service demanderait de confirmer, même pour un cours sorti du
+/// programme : sinon on ne pourrait jamais confirmer.
+#[sqlx::test(migrations = false)]
+async fn l_ecran_previent_quand_le_service_demande_de_confirmer(pool: PgPool) {
+    let m = preparer(&pool).await;
+    executer(
+        &pool,
+        &format!(
+            "UPDATE programme SET deleted_at = now()
+              WHERE id = (SELECT programme_id FROM attribution WHERE id = '{}')",
+            m.maths.0
+        ),
+    )
+    .await;
+    let r = confier(&pool, &m, m.cm2b, m.fiche_prof, false).await;
+    assert_eq!(code(r), "MAITRE_AUTRE_CLASSE");
+    let vue = DemandeConstruire {
+        classe: Some(m.cm2b),
+        ..Default::default()
+    };
+    let e = ecran_construire(&pool, &m.ctx, &vue, date!(2026 - 11 - 05))
+        .await
+        .expect("écran");
+    let sylla = e
+        .enseignants
+        .enseignants
+        .iter()
+        .find(|x| x.enseignant == m.fiche_prof)
+        .expect("Sylla");
+    assert!(sylla.prevenir.is_some());
+}
+
+/// Reprendre les horaires avant d'avoir ouvert les classes : ceux d'une classe n'ont personne,
+/// et l'écran le dit.
+#[sqlx::test(migrations = false)]
+async fn reprendre_les_horaires_avant_les_classes(pool: PgPool) {
+    let m = preparer(&pool).await;
+    horaires(&pool, &m, "École", vec![], time!(8:00), 2).await;
+    horaires(
+        &pool,
+        &m,
+        "Petites",
+        vec![la_classe(m.cm2b)],
+        time!(8:00),
+        1,
+    )
+    .await;
+    commun::cloturer_d_office(&pool, m.annee.0).await;
+    ouvrir_annee(
+        &pool,
+        &m.ctx,
+        &DemandeAnnee {
+            annee: "2027-2028".into(),
+            date_debut: date!(2027 - 10 - 04),
+            date_fin: date!(2028 - 06 - 30),
+        },
+    )
+    .await
+    .expect("année suivante");
+    let e = agir(
+        &pool,
+        &m.ctx,
+        &DemandeConstruire::default(),
+        &ActionConstruire::ReprendreHoraires,
+        date!(2027 - 10 - 04),
+    )
+    .await
+    .expect("reprendre");
+    assert_eq!(e.horaires.grilles.len(), 2);
+    assert_eq!(
+        e.a_regler,
+        ["Personne ne suit encore « Petites » : choisir ses classes, une fois ouvertes."]
+    );
+}
+
+/// Une récréation ajoutée au milieu d'un bloc déjà placé : c'est dit, et rien n'est bloqué.
+#[sqlx::test(migrations = false)]
+async fn une_recreation_ajoutee_dans_un_bloc(pool: PgPool) {
+    let m = preparer(&pool).await;
+    let heure = |debut, fin, type_creneau| DemandeCreneau {
+        jours: vec![1],
+        heure_debut: debut,
+        heure_fin: fin,
+        type_creneau,
+        libelle: None,
+    };
+    let g = creer_grille(
+        &pool,
+        &m.ctx,
+        &DemandeGrille {
+            annee: m.annee,
+            cibles: vec![],
+            libelle: "École".into(),
+            creneaux: vec![
+                heure(time!(8:00), time!(9:00), TypeCreneau::Cours),
+                heure(time!(9:15), time!(10:15), TypeCreneau::Cours),
+            ],
+        },
+    )
+    .await
+    .expect("horaires")
+    .id;
+    let v = creer_version(
+        &pool,
+        &m.ctx,
+        &DemandeVersion {
+            annee: m.annee,
+            libelle: "Semaine".into(),
+            date_debut: date!(2026 - 11 - 09),
+            copier_de: None,
+            motif: None,
+        },
+    )
+    .await
+    .expect("version")
+    .id;
+    let place = Place {
+        jour: 1,
+        creneau_debut: le_creneau(&pool, 1, "08:00").await,
+        creneau_fin: Some(le_creneau(&pool, 1, "09:15").await),
+        salle: None,
+    };
+    let bloc = placer_seance(&pool, &m.ctx, v, m.maths, &place)
+        .await
+        .expect("bloc")
+        .seance;
+    ajouter_creneaux(
+        &pool,
+        &m.ctx,
+        g,
+        &[heure(time!(9:00), time!(9:15), TypeCreneau::Pause)],
+    )
+    .await
+    .expect("récréation");
+    let analyse = conflits(&pool, &m.ctx, v).await.expect("analyse");
+    assert!(
+        analyse
+            .alertes
+            .iter()
+            .any(|a| a.nature == NatureAlerte::Horaires && a.seance == Some(bloc))
+    );
+    verrouiller_seance(&pool, &m.ctx, bloc, true)
+        .await
+        .expect("fixer");
 }

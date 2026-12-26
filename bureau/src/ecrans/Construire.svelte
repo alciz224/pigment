@@ -406,7 +406,7 @@
     </div>
   {:else if ouvert === "retirer"}
     <div class="panneau-suivi construire-panneau">
-      <p class="construire-confirmer"><Trash size={18} /> Retirer ces horaires ? Leurs classes suivront les horaires communs.</p>
+      <p class="construire-confirmer"><Trash size={18} /> Retirer ces horaires ? Leurs classes suivront ceux de leur niveau, de leur cycle ou de l'école.</p>
       <div class="suivi-actions construire-fin">
         <button class="secondaire" onclick={() => (ouvert = "")}>Garder</button>
         <button class="principal" disabled={envoi} onclick={() => agir({ type: "retirer_horaires", grille })}>Retirer les horaires</button>

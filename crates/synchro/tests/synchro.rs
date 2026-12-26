@@ -825,3 +825,68 @@ async fn une_ecole_ne_s_attribue_pas_une_fiche_par_une_ligne_fabriquee(pool: PgP
     voisine.fermer().await;
     cloud.fermer().await;
 }
+
+/// D-080 : des horaires de classe et une classe confiée, plusieurs fois changés, arrivent au
+/// cloud à l'identique, même par petits lots.
+#[sqlx::test(migrations = false)]
+async fn horaires_partages_et_maitre_arrivent_au_cloud(pool: PgPool) {
+    use coeur::annee::classes::{DemandeConfier, confier_classe};
+    use coeur::emploi_du_temps::{CibleGrille, DemandeGrille, changer_cibles, creer_grille};
+    let m = notes::preparer(&pool).await;
+    let cloud = Cloud::ouvrir(&pool).await;
+    let classe = |classe| CibleGrille::Classe { classe };
+    let grille = |cibles, libelle: &str| DemandeGrille {
+        annee: m.annee,
+        cibles,
+        libelle: libelle.into(),
+        creneaux: vec![],
+    };
+    let a = creer_grille(&pool, &m.ctx, &grille(vec![classe(m.cm2a)], "A"))
+        .await
+        .expect("A")
+        .id;
+    synchroniser(&pool, de(&m), &cloud.pool, 3)
+        .await
+        .expect("synchro");
+    let b = creer_grille(&pool, &m.ctx, &grille(vec![classe(m.cm2a)], "B"))
+        .await
+        .expect("B")
+        .id;
+    for g in [a, b, a] {
+        changer_cibles(&pool, &m.ctx, g, &[classe(m.cm2b), classe(m.cm2a)])
+            .await
+            .expect("changer");
+    }
+    let maitre = notes::enseignant(&pool, &m.ctx, "Kaba", None).await;
+    let version = compter(
+        &pool,
+        &format!("SELECT version FROM classe WHERE id = '{}'", m.cm2b.0),
+    )
+    .await;
+    confier_classe(
+        &pool,
+        &m.ctx,
+        &DemandeConfier {
+            classe: m.cm2b,
+            version,
+            maitre,
+            malgre_autre_classe: false,
+        },
+    )
+    .await
+    .expect("confier");
+    let r = synchroniser(&pool, de(&m), &cloud.pool, 3)
+        .await
+        .expect("synchro");
+    assert!(r.rapport.refus.is_empty(), "{:?}", r.rapport.refus);
+    identiques(&pool, &cloud.pool).await;
+    for p in [&pool, &cloud.pool] {
+        let n = compter(
+            p,
+            "SELECT count(*) FROM grille_cible WHERE deleted_at IS NULL",
+        )
+        .await;
+        assert_eq!(n, 2);
+    }
+    cloud.fermer().await;
+}
