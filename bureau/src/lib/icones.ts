@@ -46,6 +46,8 @@ const CARTES: Record<string, Icone> = {
   demandes: Inbox,
   incidents: ShieldAlert,
   conflits: RefreshCw,
+  avis_edt: MessageSquare,
+  edt_propose: CalendarDays,
   messages: MessageSquare,
 };
 

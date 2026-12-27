@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.nom || ' ' || t.prenom AS \"nom!\" FROM enseignant t\n            WHERE t.utilisateur_id IS NULL AND t.deleted_at IS NULL\n              AND EXISTS (SELECT 1 FROM seance s WHERE s.version_id = $1 AND s.enseignant_id = t.id\n                             AND s.deleted_at IS NULL)\n            ORDER BY t.nom, t.prenom, t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "638b6e871c740a7ed87ea7330515555bba9a8fde34ef43eeb6436c1954b7868c"
+}

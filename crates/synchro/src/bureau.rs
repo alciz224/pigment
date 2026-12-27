@@ -981,6 +981,9 @@ bureau! {
         |p, c, d| edt::lecture::grilles(&p, &c, d.annee);
     "/bureau/emploi_du_temps/creer_version" => creer_version_edt { demande: edt::DemandeVersion }
         |p, c, d| edt::creer_version(&p, &c, &d.demande);
+    "/bureau/emploi_du_temps/modifier_version" => modifier_version_edt {
+        id: VersionEmploiDuTempsId, version: i64, libelle: String, date_debut: Date,
+    } |p, c, d| edt::modifier_version(&p, &c, d.id, d.version, &d.libelle, d.date_debut);
     "/bureau/emploi_du_temps/consulter_enseignants" => consulter_enseignants {
         id: VersionEmploiDuTempsId, version: i64, en_consultation: bool,
     } |p, c, d| edt::consulter_enseignants(&p, &c, d.id, d.version, d.en_consultation);

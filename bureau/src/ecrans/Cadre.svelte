@@ -143,7 +143,7 @@
     {:else if courant === "edt.construire"}
       <Construire {lire} {sessionFinie} />
     {:else if courant === "edt.voir"}
-      <Edt {lire} />
+      <Edt {lire} {sessionFinie} />
     {:else if courant === "conduite.notes"}
       <Conduite {lire} {sessionFinie} />
     {:else if courant === "conduite.conseils"}

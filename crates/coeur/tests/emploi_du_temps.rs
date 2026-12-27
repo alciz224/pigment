@@ -482,6 +482,9 @@ async fn semaine_type_conflits_et_publication(pool: PgPool) {
     .await;
     assert_eq!(e.code(), "VERSION_FIGEE");
     let v3 = version(&pool, &m, "Essai").await;
+    placer_seance(&pool, &m.ctx, v3, m.maths, &place(&pool, 4, "08:00").await)
+        .await
+        .expect("un cours");
     let n3 = numero(&pool, v3).await;
     assert_eq!(
         code(publier_version(&pool, &m.ctx, v3, n3).await),
@@ -823,6 +826,16 @@ async fn deux_publications_en_meme_temps(pool: PgPool) {
                 .expect("version")
                 .id,
             );
+        }
+        // Une semaine vide ne se publie pas : un cours dans chacune.
+        assert_eq!(
+            code(publier_version(&pool, &m.ctx, ids[0], numero(&pool, ids[0]).await).await),
+            "VERSION_VIDE"
+        );
+        for id in &ids {
+            placer_seance(&pool, &m.ctx, *id, m.maths, &place(&pool, 1, "08:00").await)
+                .await
+                .expect("un cours");
         }
         let (na, nb) = (numero(&pool, ids[0]).await, numero(&pool, ids[1]).await);
         let (ra, rb) = tokio::join!(

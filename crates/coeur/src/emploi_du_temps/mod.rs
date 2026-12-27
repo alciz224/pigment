@@ -19,6 +19,7 @@ use uuid::Uuid;
 use crate::Erreur;
 use crate::acces::droits;
 use crate::annee::{annee_ouverte, inconnu};
+use crate::assiduite::date_fr;
 use crate::contexte::Contexte;
 use crate::rejouer;
 
@@ -813,6 +814,9 @@ pub async fn consulter_enseignants(
         let v = version_verrouillee(&mut tx, ctx, id.0, Some(version)).await?;
         annee_ouverte(&mut tx, ctx, v.annee).await?;
         exiger_preparation(&v)?;
+        if en_consultation && seances_de(&mut tx, id.0).await? == 0 {
+            return Err(version_vide());
+        }
         let cible = if en_consultation {
             StatutVersionEdt::EnConsultation
         } else {
@@ -825,6 +829,131 @@ pub async fn consulter_enseignants(
     .await
 }
 
+/// Change le nom et le premier jour d'une version en préparation.
+pub async fn modifier_version(
+    pool: &PgPool,
+    ctx: &Contexte,
+    id: VersionEmploiDuTempsId,
+    version: i64,
+    libelle: &str,
+    date_debut: Date,
+) -> Result<i64, Erreur> {
+    let libelle = Texte::nouveau("libellé", libelle)?;
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(GERER)?;
+        let v = version_verrouillee(&mut tx, ctx, id.0, Some(version)).await?;
+        annee_ouverte(&mut tx, ctx, v.annee).await?;
+        exiger_preparation(&v)?;
+        let n = sqlx::query_scalar!(
+            "UPDATE version_emploi_du_temps SET libelle = $2, date_debut = $3, modifie_par = $4,
+                    appareil_id = $5
+              WHERE id = $1 RETURNING version",
+            id.0,
+            libelle.as_str(),
+            date_debut,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(n)
+    })
+    .await
+}
+
+async fn seances_de(cx: &mut PgConnection, version: Uuid) -> Result<i64, Erreur> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT count(*) AS "n!" FROM seance WHERE version_id = $1 AND deleted_at IS NULL"#,
+        version
+    )
+    .fetch_one(&mut *cx)
+    .await?)
+}
+
+fn version_vide() -> Erreur {
+    Erreur::metier(
+        "VERSION_VIDE",
+        "Aucun cours n'est placé dans cette semaine : la remplir d'abord.",
+    )
+}
+
+/// La version publiée la plus récente de l'année : celle qu'une publication remplace.
+pub(crate) struct Precedente {
+    pub id: Uuid,
+    pub libelle: String,
+    pub date_debut: Date,
+}
+
+pub(crate) async fn precedente(
+    cx: &mut PgConnection,
+    annee: Uuid,
+) -> Result<Option<Precedente>, Erreur> {
+    Ok(sqlx::query_as!(
+        Precedente,
+        "SELECT id, libelle, date_debut FROM version_emploi_du_temps
+          WHERE annee_scolaire_id = $1 AND statut = 'publiee' AND deleted_at IS NULL",
+        annee
+    )
+    .fetch_optional(&mut *cx)
+    .await?)
+}
+
+/// Ce qui empêche de publier : le service le refuse, l'écran le montre d'avance (même règle).
+pub(crate) fn obstacle(
+    bloquants: &[seances::Conflit],
+    seances: i64,
+    date_debut: Date,
+    precedente: Option<&Precedente>,
+) -> Option<Erreur> {
+    if seances == 0 {
+        return Some(version_vide());
+    }
+    if let Some(c) = bloquants.first() {
+        return Some(Erreur::metier(
+            "CONFLITS_BLOQUANTS",
+            format!(
+                "{} conflit(s) à régler avant de publier, dont : {}",
+                bloquants.len(),
+                c.libelle
+            ),
+        ));
+    }
+    precedente
+        .filter(|p| p.date_debut >= date_debut)
+        .map(|p| {
+            Erreur::metier(
+                "VERSION_AVANT_PRECEDENTE",
+                format!(
+                    "« {} » est publiée dès le {} : celle-ci doit commencer après. Changer sa date de début.",
+                    p.libelle,
+                    date_fr(p.date_debut)
+                ),
+            )
+        })
+}
+
+/// Les changements du jour de la version `precedente` que la nouvelle, dès `date_debut`, rend
+/// sans objet (D-050 : une séance change à une date où sa version vaut). Une séance déplacée
+/// **avant** cette date a eu, ou aura, lieu : elle reste.
+pub(crate) async fn changements_sans_objet(
+    cx: &mut PgConnection,
+    precedente: Uuid,
+    date_debut: Date,
+) -> Result<Vec<Uuid>, Erreur> {
+    Ok(sqlx::query_scalar!(
+        "SELECT m.id FROM modification_seance m JOIN seance s ON s.id = m.seance_id
+          WHERE s.version_id = $1 AND m.deleted_at IS NULL AND m.date >= $2
+            AND (m.type <> 'deplacement' OR m.nouvelle_date >= $2)
+          ORDER BY m.date, m.id",
+        precedente,
+        date_debut
+    )
+    .fetch_all(&mut *cx)
+    .await?)
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Publication {
     pub version: i64,
@@ -832,6 +961,8 @@ pub struct Publication {
     pub remplacee: Option<VersionEmploiDuTempsId>,
     /// Les alertes qui n'empêchent pas de publier (heures, salles).
     pub alertes: Vec<seances::Alerte>,
+    /// Les changements du jour notés sur la version précédente après cette date : retirés.
+    pub changements_retires: i64,
 }
 
 /// Publie la version à sa date de début : refusé s'il reste un conflit bloquant ; la version
@@ -866,31 +997,29 @@ pub async fn publier_version(
         annee_ouverte(&mut tx, ctx, v.annee).await?;
         exiger_preparation(&v)?;
         let analyse = seances::analyser(&mut tx, id.0).await?;
-        if let Some(c) = analyse.bloquants.first() {
-            return Err(Erreur::metier(
-                "CONFLITS_BLOQUANTS",
-                format!(
-                    "{} conflit(s) à régler avant de publier, dont : {}",
-                    analyse.bloquants.len(),
-                    c.libelle
-                ),
-            ));
+        let precedente = precedente(&mut tx, v.annee).await?;
+        let seances = seances_de(&mut tx, id.0).await?;
+        if let Some(refus) = obstacle(
+            &analyse.bloquants,
+            seances,
+            v.date_debut,
+            precedente.as_ref(),
+        ) {
+            return Err(refus);
         }
-        let precedente = sqlx::query!(
-            "SELECT id, date_debut FROM version_emploi_du_temps
-              WHERE annee_scolaire_id = $1 AND statut = 'publiee' AND deleted_at IS NULL
-              FOR UPDATE",
-            v.annee
-        )
-        .fetch_optional(&mut *tx)
-        .await?;
+        let mut changements_retires = 0;
         if let Some(p) = &precedente {
-            if p.date_debut >= v.date_debut {
-                return Err(Erreur::metier(
-                    "VERSION_AVANT_PRECEDENTE",
-                    "La nouvelle version commence après celle qu'elle remplace : changer sa date de début.",
-                ));
-            }
+            let retires = changements_sans_objet(&mut tx, p.id, v.date_debut).await?;
+            changements_retires = retires.len() as i64;
+            sqlx::query!(
+                "UPDATE modification_seance SET deleted_at = now(), modifie_par = $2, appareil_id = $3
+                  WHERE id = ANY($1)",
+                &retires,
+                ctx.utilisateur_id.0,
+                ctx.appareil_id.0
+            )
+            .execute(&mut *tx)
+            .await?;
             sqlx::query!(
                 "UPDATE version_emploi_du_temps SET statut = 'remplacee', date_fin = $2,
                         modifie_par = $3, appareil_id = $4
@@ -918,6 +1047,7 @@ pub async fn publier_version(
             version: n,
             remplacee: precedente.map(|p| VersionEmploiDuTempsId(p.id)),
             alertes: analyse.alertes,
+            changements_retires,
         })
     })
     .await

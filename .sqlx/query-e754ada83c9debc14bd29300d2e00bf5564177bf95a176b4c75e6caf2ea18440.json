@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM version_emploi_du_temps v\n                     JOIN enseignant t ON t.ecole_id = v.ecole_id AND t.utilisateur_id = $3\n                                      AND t.deleted_at IS NULL\n                    WHERE v.annee_scolaire_id = $1 AND v.ecole_id = $2\n                      AND v.statut = 'en_consultation' AND v.deleted_at IS NULL\n                      AND NOT EXISTS (SELECT 1 FROM avis_enseignant a WHERE a.version_id = v.id\n                                         AND a.enseignant_id = t.id AND a.deleted_at IS NULL)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e754ada83c9debc14bd29300d2e00bf5564177bf95a176b4c75e6caf2ea18440"
+}

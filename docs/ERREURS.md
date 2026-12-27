@@ -967,3 +967,18 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   suivis par personne ; rien ne l'annonçait.
 - Correction : l'écran le dit à la reprise, et demande de choisir les classes une fois ouvertes.
 - Parade : règle 81.
+
+### E-111 · 2026-12-27 · Emploi du temps · Séance fantôme après la publication d'une nouvelle semaine
+- Symptôme : un cours de l'ancienne semaine, prévu après la date de la nouvelle et déjà noté
+  « déplacé », apparaissait encore à son nouveau jour, en plus de la nouvelle semaine.
+- Cause : publier raccourcit la semaine précédente sans regarder les changements du jour notés
+  après cette date (règle 47, déjà connue, non appliquée au moment de M9b).
+- Correction : la publication les retire (tracé) et les compte ; l'écran l'annonce avant.
+- Parade : règle 47. Test `publier_retire_les_changements_devenus_sans_objet`.
+
+### E-112 · 2026-12-27 · Essai du bureau · Le parcours échouait le dimanche
+- Symptôme : « Absences à suivre » restait vide, l'essai s'arrêtait ; l'application allait bien.
+- Cause : l'essai comptait sur l'appel du jour, fermé le dimanche.
+- Correction : le dimanche, l'école d'essai a déjà l'appel de la veille (une absente, un retard).
+- Parade : un essai qui dépend du jour prépare ses données pour les jours sans classe. Les autres
+  jours sans cours (vacances, fériés) ne sont pas encore couverts.

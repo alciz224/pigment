@@ -857,6 +857,9 @@ export interface EcranEdt {
   changements: string | null;
   jours: { date: string; libelle: string; aujourd_hui: boolean; sans_cours: string | null }[];
   rangees: { heures: string; cases: CaseSeance[][] }[];
+  propositions: { version: string; libelle: string; detail: string }[];
+  proposition: string | null;
+  avis: { texte: string; etat: string; ton: string; reponse: string | null }[];
   vide: string | null;
   bloque: string | null;
 }
@@ -905,8 +908,9 @@ export interface MomentLibre { date: string; creneau_debut: string; creneau_fin:
 export interface SalleLibre { salle: string; libelle: string }
 export interface OptionsSeance { titre: string; remplacants: Remplacant[]; moments: MomentLibre[]; salles: SalleLibre[] }
 
-// « Construire l'emploi du temps », étape 1 (B21, D-079).
-export type EtapeConstruire = "horaires" | "enseignants" | "semaine";
+// « Construire l'emploi du temps » (B21, D-079 à D-081).
+export type EtapeConstruire = "horaires" | "enseignants" | "semaine" | "publication";
+export interface PauseJournee { apres: number; duree: number }
 export interface EtapeVue { etape: EtapeConstruire; titre: string; detail: string; faite: boolean; active: boolean }
 export interface JourSemaine { jour: number; nom: string; court: string }
 export interface LigneHoraire { debut: string; fin: string; heures: string; libelle: string; pause: boolean; jours: (string | null)[] }
@@ -931,7 +935,7 @@ export interface VueHoraires {
   lignes: LigneHoraire[];
   sans_commun: boolean;
   cibles: GroupeCibles[];
-  modele: { jours: number[]; debut: string; duree: number; nombre: number; pause_apres: number; duree_pause: number } | null;
+  modele: { jours: number[]; debut: string; duree: number; nombre: number; pauses: PauseJournee[] } | null;
   manque: string | null;
   peut_reprendre: boolean;
   vide: string | null;
@@ -980,6 +984,27 @@ export interface VueSemaine {
   date_proposee: string;
   vide: string | null;
 }
+export interface AvisRecu { avis: string; enseignant: string; texte: string; recu: string; etat: string; ton: string; reponse: string | null; a_traiter: boolean }
+export interface VuePublication {
+  version: string;
+  numero: number;
+  libelle: string;
+  date_debut: string;
+  periode: string;
+  statut: string;
+  ton: string;
+  resume: string;
+  modifiable: boolean;
+  en_consultation: boolean;
+  consultation: string;
+  sans_compte: string | null;
+  avis: AvisRecu[];
+  sans_avis: string | null;
+  controles: { titre: string; details: string[]; ton: string }[];
+  empeche: string | null;
+  montrable: boolean;
+  avant_publier: string[];
+}
 export interface EcranConstruire {
   titre: string;
   resume: string;
@@ -989,6 +1014,7 @@ export interface EcranConstruire {
   horaires: VueHoraires;
   enseignants: VueEnseignants;
   semaine: VueSemaine;
+  publication: VuePublication | null;
   fait: string | null;
   a_regler: string[];
   bloque: string | null;

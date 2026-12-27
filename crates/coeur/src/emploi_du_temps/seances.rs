@@ -69,7 +69,7 @@ pub struct Alerte {
     pub libelle: String,
 }
 
-#[derive(Debug, Clone, Default, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Analyse {
     pub bloquants: Vec<Conflit>,
     pub alertes: Vec<Alerte>,

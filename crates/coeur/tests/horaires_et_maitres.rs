@@ -18,7 +18,7 @@ use coeur::emploi_du_temps::{
 };
 use coeur::etablissement::structure::retirer_enseignant;
 use coeur::vues::construire::{
-    ActionConstruire, DemandeConstruire, Etape, JourneeType, agir, creneaux_de_la_journee,
+    ActionConstruire, DemandeConstruire, Etape, JourneeType, Pause, agir, creneaux_de_la_journee,
     ecran_construire,
 };
 use commun::edt::{Publiee, le_creneau, publiee};
@@ -56,8 +56,10 @@ async fn horaires(
         debut,
         duree: 60,
         nombre: 3,
-        pause_apres,
-        duree_pause: 15,
+        pauses: vec![Pause {
+            apres: pause_apres,
+            duree: 15,
+        }],
     })
     .expect("journée");
     creer_grille(
@@ -292,8 +294,7 @@ async fn une_recreation_a_une_autre_heure(pool: PgPool) {
         debut: time!(8:00),
         duree: 60,
         nombre: 2,
-        pause_apres: 0,
-        duree_pause: 0,
+        pauses: vec![],
     })
     .expect("journée courte");
     creer_grille(
@@ -511,7 +512,10 @@ async fn l_ecran_montre_qui_suit_et_qui_enseigne(pool: PgPool) {
         .await
         .expect("écran");
     let titres: Vec<_> = e.etapes.iter().map(|x| x.titre).collect();
-    assert_eq!(titres, ["Horaires", "Enseignants", "Semaine type"]);
+    assert_eq!(
+        titres,
+        ["Horaires", "Enseignants", "Semaine type", "Publication"]
+    );
     assert_eq!(e.etapes[1].detail, "1 matière sans enseignant");
     assert_eq!(e.horaires.grilles[0].pour, "toutes les classes");
     let groupes: Vec<_> = e
@@ -524,8 +528,17 @@ async fn l_ecran_montre_qui_suit_et_qui_enseigne(pool: PgPool) {
     // La journée montrée sert de départ : on n'en change que la récréation.
     let j = e.horaires.modele.clone().expect("modèle");
     assert_eq!(
-        (j.debut, j.duree, j.nombre, j.pause_apres, j.duree_pause),
-        (time!(8:00), 60, 3, 2, 15)
+        (j.debut, j.duree, j.nombre, j.pauses.as_slice()),
+        (
+            time!(8:00),
+            60,
+            3,
+            [Pause {
+                apres: 2,
+                duree: 15
+            }]
+            .as_slice()
+        )
     );
     assert_eq!(j.jours, [1, 2, 3, 4, 5]);
     let t = &e.enseignants;
@@ -599,8 +612,10 @@ async fn l_ecran_montre_qui_suit_et_qui_enseigne(pool: PgPool) {
                 debut: time!(8:00),
                 duree: 60,
                 nombre: 3,
-                pause_apres: 1,
-                duree_pause: 15,
+                pauses: vec![Pause {
+                    apres: 1,
+                    duree: 15,
+                }],
             },
         },
         le,
@@ -626,8 +641,7 @@ async fn une_seance_hors_horaires_ne_bloque_rien(pool: PgPool) {
         debut: time!(8:00),
         duree: 60,
         nombre: 1,
-        pause_apres: 0,
-        duree_pause: 0,
+        pauses: vec![],
     })
     .expect("journée");
     let g = creer_grille(

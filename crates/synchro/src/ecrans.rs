@@ -574,7 +574,7 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "edt.voir",
                 "Voir l'emploi du temps",
-                "La semaine d'une classe, d'un enseignant ou d'une salle ; le jour avec ses changements.",
+                "La semaine d'une classe, d'un enseignant ou d'une salle, avec ses changements ; donner son avis sur une semaine proposée.",
                 &[
                     "emploi_du_temps.consulter",
                     "emploi_du_temps.consulter_siennes",
@@ -586,6 +586,7 @@ pub const ESPACES: &[Espace] = &[
                     "/bureau/emploi_du_temps/jour",
                     "/bureau/emploi_du_temps/version_a_la_date",
                     "/bureau/emploi_du_temps/seances_faites",
+                    "/bureau/emploi_du_temps/donner_avis",
                 ],
             ),
             e(
@@ -606,7 +607,7 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "edt.construire",
                 "Construire l'emploi du temps",
-                "Les horaires, qui enseigne, puis une version : générée, retouchée à la main, publiée.",
+                "Les horaires, qui enseigne, puis une semaine type : générée, retouchée, montrée aux enseignants, publiée.",
                 &["emploi_du_temps.gerer"],
                 &[
                     "/bureau/construire",
@@ -620,6 +621,7 @@ pub const ESPACES: &[Espace] = &[
                     "/bureau/emploi_du_temps/reconduire_grilles",
                     "/bureau/emploi_du_temps/versions",
                     "/bureau/emploi_du_temps/creer_version",
+                    "/bureau/emploi_du_temps/modifier_version",
                     "/bureau/emploi_du_temps/generer",
                     "/bureau/emploi_du_temps/placer_seance",
                     "/bureau/emploi_du_temps/deplacer_seance",
@@ -636,13 +638,12 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "edt.disponibilites",
                 "Indisponibilités",
-                "Dire quand on ne peut pas enseigner ; donner son avis sur une version.",
+                "Dire quand on ne peut pas enseigner.",
                 &["disponibilite.declarer_siennes", "disponibilite.gerer"],
                 &[
                     "/bureau/emploi_du_temps/indisponibilites",
                     "/bureau/emploi_du_temps/declarer_indisponibilite",
                     "/bureau/emploi_du_temps/retirer_indisponibilite",
-                    "/bureau/emploi_du_temps/donner_avis",
                 ],
             ),
         ],

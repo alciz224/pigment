@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT texte, statut, reponse FROM avis_enseignant\n          WHERE version_id = $1 AND enseignant_id = $2 AND deleted_at IS NULL\n          ORDER BY created_at, id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "texte",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "avis_enseignant",
+            "name": "texte"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "avis_enseignant",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "reponse",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "avis_enseignant",
+            "name": "reponse"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "36be8946daba02d45afcd2a8394d175218c64fcfe6f1b10e51f9a46c38cb16d3"
+}

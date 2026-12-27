@@ -377,6 +377,61 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
         }
     }
 
+    // L'emploi du temps en consultation (D106) : les avis à lire pour la direction ; pour
+    // l'enseignant, la semaine sur laquelle il n'a encore rien dit.
+    if let Some((annee, _, _)) = &annee {
+        if a("emploi_du_temps.gerer") {
+            let n = sqlx::query_scalar!(
+                r#"SELECT count(*) AS "n!" FROM avis_enseignant a
+                     JOIN version_emploi_du_temps v ON v.id = a.version_id
+                    WHERE v.annee_scolaire_id = $1 AND v.ecole_id = $2
+                      AND v.statut = 'en_consultation' AND v.deleted_at IS NULL
+                      AND a.statut = 'envoye' AND a.deleted_at IS NULL"#,
+                annee.0,
+                ctx.ecole_id.0
+            )
+            .fetch_one(&mut *cx)
+            .await?;
+            carte(
+                "avis_edt",
+                "Avis des enseignants",
+                n,
+                format!(
+                    "{} sur l'emploi du temps.",
+                    accorder(n, "avis à lire", "avis à lire")
+                ),
+                "edt.construire",
+                Normale,
+                None,
+            );
+        }
+        if a("emploi_du_temps.consulter_siennes") {
+            let n = sqlx::query_scalar!(
+                r#"SELECT count(*) AS "n!" FROM version_emploi_du_temps v
+                     JOIN enseignant t ON t.ecole_id = v.ecole_id AND t.utilisateur_id = $3
+                                      AND t.deleted_at IS NULL
+                    WHERE v.annee_scolaire_id = $1 AND v.ecole_id = $2
+                      AND v.statut = 'en_consultation' AND v.deleted_at IS NULL
+                      AND NOT EXISTS (SELECT 1 FROM avis_enseignant a WHERE a.version_id = v.id
+                                         AND a.enseignant_id = t.id AND a.deleted_at IS NULL)"#,
+                annee.0,
+                ctx.ecole_id.0,
+                ctx.utilisateur_id.0
+            )
+            .fetch_one(&mut *cx)
+            .await?;
+            carte(
+                "edt_propose",
+                "Emploi du temps proposé",
+                n,
+                "Une nouvelle semaine est proposée\u{a0}: la regarder et donner votre avis.".into(),
+                "edt.voir",
+                Normale,
+                None,
+            );
+        }
+    }
+
     if a("conflit.consulter") || a("conflit.resoudre") {
         // Seules les tables sensibles attendent quelqu'un ; une unicité se lève seule.
         let n = sqlx::query_scalar!(

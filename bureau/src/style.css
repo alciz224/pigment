@@ -893,8 +893,8 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .changement-aucun { display: flex; align-items: center; gap: 0.4rem; margin: 0; color: var(--attention); }
 
 /* --- Construire l'emploi du temps (B21, D-079) --- */
-.construire-etapes { list-style: none; margin: 0 0 0.8rem; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
-.construire-etape { width: 100%; display: flex; align-items: center; gap: 0.8rem; padding: 0.55rem 0.9rem; border: 1.5px solid var(--trait); border-radius: 14px; background: var(--surface); color: var(--academique); font: inherit; text-align: left; cursor: pointer; }
+.construire-etapes { list-style: none; margin: 0 0 0.8rem; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
+.construire-etape { width: 100%; height: 100%; display: flex; align-items: center; gap: 0.8rem; padding: 0.55rem 0.9rem; border: 1.5px solid var(--trait); border-radius: 14px; background: var(--surface); color: var(--academique); font: inherit; text-align: left; cursor: pointer; }
 .construire-etape.actif { border-color: var(--educatif); box-shadow: 0 0 0 3px rgb(37 99 235 / 0.12); }
 .construire-numero { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--educatif-clair); color: var(--educatif); font-weight: 700; }
 .construire-numero.faite { background: var(--succes-clair); color: var(--succes); }
@@ -903,7 +903,7 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .construire-regler li :first-child { color: var(--attention); flex: none; }
 .construire-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; margin: 0 0 0.9rem; }
 .construire-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-left: auto; }
-.construire-actions button { width: auto; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 0.95rem; font-size: 0.95rem; }
+.construire-actions button { width: auto; min-height: 44px; margin: 0; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 0.95rem; font-size: 0.95rem; }
 .construire-supprimer { color: var(--doux); }
 .construire-supprimer:hover { color: var(--alerte); }
 .construire-version { flex: 1 1 18rem; max-width: 34rem; }
@@ -965,3 +965,48 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .construire-libre:hover { background: var(--educatif-clair); }
 .construire-pause { grid-column: 2 / -1; display: flex; align-items: center; justify-content: center; gap: 0.4rem; background: #fafbfe; color: var(--doux); font-size: 0.88rem; border-bottom: 1px solid var(--trait); }
 .construire-remarques { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; gap: 0.3rem; color: var(--doux); font-size: 0.92rem; }
+.construire-pauses { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.construire-pause-type { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.6rem; border: 1.5px solid var(--trait); border-radius: 12px; background: #fbfcff; }
+.construire-pause-type select, .construire-pause-type input { width: auto; min-height: 36px; padding: 0.3rem 0.4rem; border: 0; border-radius: 8px; background: transparent; color: var(--academique); font: inherit; }
+.construire-pause-type input { width: 4.2rem; text-align: right; }
+.construire-pause-type .lien, .construire-ajouter { width: auto; display: inline-flex; align-items: center; gap: 0.3rem; }
+
+/* Étape « Publication » : à gauche les enseignants et leurs avis, à droite ce qu'on vérifie. */
+.publier-colonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.publier-colonnes.seule { grid-template-columns: minmax(0, 1fr); }
+.publier-bloc { padding: 1.1rem 1.25rem; }
+.publier-bloc h2, .publier-bloc h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; color: var(--academique); font-size: 1.08rem; }
+.publier-bloc h3 { margin-top: 1.3rem; padding-top: 1.1rem; border-top: 1px solid var(--trait); font-size: 1rem; }
+.publier-bloc h2 :first-child, .publier-bloc h3 :first-child { color: var(--educatif); }
+.publier-bloc > p { margin: 0 0 0.8rem; }
+.publier-bloc > .secondaire { width: auto; display: inline-flex; align-items: center; gap: 0.4rem; }
+.publier-note { display: flex; gap: 0.45rem; font-size: 0.93rem; color: var(--academique); }
+.publier-note :first-child { flex: none; margin-top: 0.15rem; color: var(--educatif); }
+.publier-avis, .publier-controles { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.publier-avis li { padding: 0.8rem 0.9rem; border: 1px solid var(--trait); border-radius: 12px; background: #fbfcff; }
+.publier-avis p { margin: 0.35rem 0 0; }
+.publier-avis .suivi-actions { margin-top: 0.6rem; }
+.publier-avis label { display: block; margin-top: 0.7rem; font-weight: 600; color: var(--academique); }
+.publier-avis input:focus, .edt-avis textarea:focus { outline: 0; border-color: var(--educatif); box-shadow: 0 0 0 3px rgb(37 99 235 / 0.12); }
+.publier-confirmer .construire-fin button { min-height: 44px; margin: 0; }
+.publier-avis input { width: 100%; min-height: 42px; margin-top: 0.3rem; padding: 0.5rem 0.7rem; border: 1.5px solid var(--trait); border-radius: 10px; background: #fff; font: inherit; }
+.publier-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--academique); }
+.publier-tete .pastille { margin-left: auto; }
+.publier-reponse { padding-left: 0.7rem; border-left: 3px solid var(--educatif); color: var(--doux); }
+.publier-repondre { width: auto; display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.4rem; padding-left: 0; }
+.publier-controles li { display: flex; gap: 0.65rem; color: var(--academique); }
+.publier-controles li > :first-child { flex: none; margin-top: 0.1rem; color: var(--attention); }
+.publier-controles li.bon > :first-child { color: var(--succes); }
+.publier-controles li.alerte > :first-child, .publier-controles li.alerte strong { color: var(--alerte); }
+.publier-controles .doux { display: block; font-size: 0.92rem; }
+.publier-confirmer ul { margin: 0; padding-left: 2.6rem; display: grid; gap: 0.25rem; color: var(--academique); }
+
+/* « Voir l'emploi du temps » : la semaine proposée et l'avis. */
+.edt-proposee { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin: 0 0 1rem; padding: 0.85rem 1.1rem; border: 1.5px solid #bcd0f7; border-radius: 14px; background: var(--educatif-clair); color: var(--educatif); }
+.edt-proposee .ev-texte { flex: 1; }
+.edt-proposee .ev-titre { color: var(--academique); }
+.edt-proposee button { width: auto; }
+.edt-avis { margin-top: 1rem; }
+.edt-avis form { display: grid; gap: 0.6rem; justify-items: start; margin-top: 0.9rem; }
+.edt-avis textarea { width: 100%; min-height: 4.6rem; padding: 0.65rem 0.8rem; border: 1.5px solid var(--trait); border-radius: 12px; background: #fbfcff; font: inherit; resize: vertical; }
+.edt-avis form .principal { width: auto; margin: 0; padding: 0 1.3rem; }

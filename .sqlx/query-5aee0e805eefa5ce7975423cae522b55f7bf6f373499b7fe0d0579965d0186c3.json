@@ -1,0 +1,61 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.id, v.libelle, v.date_debut,\n                      (SELECT count(*) FROM avis_enseignant a WHERE a.version_id = v.id\n                          AND a.enseignant_id = $3 AND a.deleted_at IS NULL) AS \"avis!\"\n                 FROM version_emploi_du_temps v\n                WHERE v.annee_scolaire_id = $1 AND v.ecole_id = $2 AND v.deleted_at IS NULL\n                  AND v.statut = 'en_consultation'\n                ORDER BY v.date_debut, v.created_at, v.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "version_emploi_du_temps",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "avis!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "5aee0e805eefa5ce7975423cae522b55f7bf6f373499b7fe0d0579965d0186c3"
+}

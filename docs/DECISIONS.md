@@ -1856,3 +1856,28 @@ classe ». Étend D98 et D-049 (point 1), D15 et D-051 (point 3) ; **remplace le
 9. **Écran** : trois étapes, Horaires, Enseignants, Semaine type.
 10. **Plus tard [AMÉLIORATION possible]** : remplacer un maître absent pour toute la journée en
     un seul geste (aujourd'hui, séance par séance).
+
+## D-081 · 2026-12-27 · PROPOSÉE — « Construire l'emploi du temps », étape 2 : montrer, écouter, publier (B22)
+Suite de D-079 ; règles préalables (fiche écrite avant le code) : D106, section 14 de la
+référence ; D-049 points 2, 4, 5 et 6 ; D-050. Aucune règle validée n'est contredite.
+1. **Quatrième étape, « Publication »** : à gauche les enseignants (montrer la semaine, la
+   reprendre en brouillon, leurs avis), à droite ce qu'on vérifie avant de publier.
+2. **Ce qui empêche de publier** : un conflit (D-049), une date de début qui n'est pas après celle
+   de la semaine publiée, et une semaine **sans aucun cours** **[HYPOTHÈSE]** (elle ne se montre
+   pas non plus). L'écran le dit d'avance, avec la règle même du service.
+3. **Ce qui prévient sans empêcher** **[AMÉLIORATION]** : heures différentes du programme, matières
+   sans enseignant, salles, avis sans réponse, semaine jamais montrée, date déjà passée.
+4. **Avis.** L'enseignant est prévenu sur « Aujourd'hui », regarde la semaine proposée dans « Voir
+   l'emploi du temps » et y écrit son avis **[ADAPTATION : ECRANS le plaçait dans
+   « Indisponibilités »]**. La direction répond « pris en compte » ou « non retenu » (un mot
+   facultatif) ; il lit la réponse, même une fois la semaine publiée. Les enseignants sans compte
+   sont nommés, pour leur montrer la semaine sur le poste.
+5. **Nom et date** d'une semaine en préparation se changent **[AMÉLIORATION]**.
+6. **Publier** dit d'abord ce qui va se passer (dès quand, quelle semaine s'arrête et quel jour).
+   Les changements du jour déjà notés sur l'ancienne semaine après cette date sont **retirés**
+   (tracés) et comptés : leur séance n'existe plus. Une séance avancée avant cette date reste
+   **[AMÉLIORATION]**. La semaine remplacée se dit « en vigueur jusqu'au … » tant qu'elle vaut.
+7. **Plusieurs pauses** dans la journée type, jusqu'à quatre à l'écran ; une pause d'au moins
+   45 minutes entre 11 h et 14 h s'appelle « Pause de midi » **[HYPOTHÈSE]**.
+8. **Pas de message envoyé** aux enseignants ni aux parents à la publication : aucune règle ne le
+   prévoit encore. Les parents et les élèves voient la semaine une fois publiée (D106).

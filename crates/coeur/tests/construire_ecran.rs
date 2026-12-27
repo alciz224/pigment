@@ -6,8 +6,8 @@ mod commun;
 use coeur::contexte::Contexte;
 use coeur::emploi_du_temps::DemandeCreneau;
 use coeur::vues::construire::{
-    ActionConstruire, DemandeConstruire, EcranConstruire, Etape, JourneeType, SeancePlacee, agir,
-    creneaux_de_la_journee, ecran_construire,
+    ActionConstruire, DemandeConstruire, EcranConstruire, Etape, JourneeType, Pause, SeancePlacee,
+    agir, creneaux_de_la_journee, ecran_construire,
 };
 use commun::edt::publiee;
 use commun::notes::preparer;
@@ -24,8 +24,10 @@ fn journee() -> JourneeType {
         debut: time!(8:00),
         duree: 60,
         nombre: 3,
-        pause_apres: 2,
-        duree_pause: 15,
+        pauses: vec![Pause {
+            apres: 2,
+            duree: 15,
+        }],
     }
 }
 
@@ -65,7 +67,10 @@ fn une_journee_type_donne_tous_ses_creneaux() {
     );
     // Sans pause (0, ou après le dernier cours) ; une journée qui passe minuit est refusée.
     let sans = JourneeType {
-        pause_apres: 3,
+        pauses: vec![Pause {
+            apres: 3,
+            duree: 15,
+        }],
         ..journee()
     };
     assert_eq!(creneaux_de_la_journee(&sans).expect("sans pause").len(), 3);
@@ -75,6 +80,42 @@ fn une_journee_type_donne_tous_ses_creneaux() {
         ..journee()
     };
     let refus = creneaux_de_la_journee(&trop).expect_err("minuit");
+    assert_eq!(refus.code(), "JOURNEE_INCOHERENTE");
+
+    // Une récréation, puis la pause de midi (D-081), dites dans n'importe quel ordre.
+    let deux = JourneeType {
+        nombre: 6,
+        pauses: vec![
+            Pause {
+                apres: 4,
+                duree: 60,
+            },
+            Pause {
+                apres: 2,
+                duree: 15,
+            },
+        ],
+        ..journee()
+    };
+    let v = creneaux_de_la_journee(&deux).expect("deux pauses");
+    let pauses: Vec<_> = v
+        .iter()
+        .filter(|c| c.type_creneau == TypeCreneau::Pause)
+        .map(|c| (c.heure_debut, c.heure_fin, c.libelle.as_deref()))
+        .collect();
+    assert_eq!(
+        pauses,
+        [
+            (time!(10:00), time!(10:15), None),
+            (time!(12:15), time!(13:15), Some("Pause de midi")),
+        ]
+    );
+    assert_eq!(v.last().map(|c| c.heure_fin), Some(time!(15:15)));
+    let double = JourneeType {
+        pauses: vec![deux.pauses[0], deux.pauses[0]],
+        ..deux
+    };
+    let refus = creneaux_de_la_journee(&double).expect_err("même moment");
     assert_eq!(refus.code(), "JOURNEE_INCOHERENTE");
 }
 
@@ -113,6 +154,12 @@ async fn des_horaires_a_la_semaine_type(pool: PgPool) {
     assert_eq!(e.horaires.lignes[2].libelle, "Récréation");
     assert!(e.horaires.lignes[2].pause);
     assert_eq!(e.horaires.lignes[0].jours.iter().flatten().count(), 5);
+    let modele = e.horaires.modele.as_ref().expect("modèle");
+    assert_eq!(
+        modele.pauses,
+        journee().pauses,
+        "la journée se relit telle quelle"
+    );
     let grille = e.horaires.grille.expect("grille");
     let samedi = |debut, fin| ActionConstruire::AjouterHeure {
         grille,

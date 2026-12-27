@@ -1,7 +1,8 @@
 <script lang="ts">
   // « Voir l'emploi du temps » (B19, D-077) : une semaine datée pour une classe, un
   // enseignant, une salle ou soi, avec les changements du jour et les jours sans cours
-  // (D-050). Le moteur rédige tout ; l'écran place les cases.
+  // (D-050). Un enseignant y voit aussi la semaine proposée et donne son avis (D-081). Le
+  // moteur rédige tout ; l'écran place les cases.
   import { onMount } from "svelte";
   import type { EcranEdt, VoirEdt } from "../lib/types";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
@@ -16,11 +17,19 @@
   import Repeat from "@lucide/svelte/icons/repeat";
   import Info from "@lucide/svelte/icons/info";
   import BookOpen from "@lucide/svelte/icons/book-open";
+  import CalendarClock from "@lucide/svelte/icons/calendar-clock";
+  import CircleCheck from "@lucide/svelte/icons/circle-check";
+  import MessageSquare from "@lucide/svelte/icons/message-square";
+  import Send from "@lucide/svelte/icons/send";
+  import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
+  import Refus from "../composants/Refus.svelte";
 
   let {
     lire,
+    sessionFinie,
   }: {
     lire: <T>(chemin: string, corps?: object) => Promise<T | null>;
+    sessionFinie: () => void;
   } = $props();
 
   let v = $state<EcranEdt | null>(null);
@@ -29,13 +38,19 @@
   let semaine = $state<string | null>(null);
   let charge = $state(false);
   let lecture = 0;
+  // La semaine proposée regardée, et l'avis qu'on écrit.
+  let proposition = $state<string | null>(null);
+  let avis = $state("");
+  let envoi = $state(false);
+  let refus = $state("");
+  let fait = $state("");
 
   onMount(relire);
 
   async function relire() {
     const n = ++lecture;
     charge = true;
-    const corps: Record<string, unknown> = { voir: voir || null, semaine };
+    const corps: Record<string, unknown> = { voir: voir || null, semaine, proposition };
     if (voir === "classe") corps.classe = cible || null;
     if (voir === "enseignant") corps.enseignant = cible || null;
     if (voir === "salle") corps.salle = cible || null;
@@ -47,6 +62,28 @@
     voir = e.voir;
     cible = (e.voir === "classe" ? e.classe : e.voir === "enseignant" ? e.enseignant : e.voir === "salle" ? e.salle : null) ?? "";
     semaine = e.lundi;
+    proposition = e.proposition;
+  }
+  function proposer(x: string | null) {
+    proposition = x;
+    refus = "";
+    fait = "";
+    relire();
+  }
+  async function donner() {
+    envoi = true;
+    refus = "";
+    try {
+      await moteur.appeler("/bureau/emploi_du_temps/donner_avis", { version: proposition, texte: avis });
+      avis = "";
+      fait = "Avis envoyé : la direction va le lire et vous répondre ici.";
+      await relire();
+    } catch (err) {
+      if (finie(err)) sessionFinie();
+      else refus = phrase(err);
+    } finally {
+      envoi = false;
+    }
   }
   function regarder(x: VoirEdt) {
     voir = x;
@@ -88,12 +125,24 @@
           </select>
         </label>
       {/if}
-      <div class="edt-semaine">
+      {#if !v.proposition}<div class="edt-semaine">
         <button class="secondaire" onclick={() => aller(v!.precedente)} aria-label="Semaine précédente"><ChevronLeft size={18} /></button>
         <button class="secondaire" disabled={v.cette_semaine} onclick={() => aller(null)}>Cette semaine</button>
         <button class="secondaire" onclick={() => aller(v!.suivante)} aria-label="Semaine suivante"><ChevronRight size={18} /></button>
-      </div>
+      </div>{/if}
     </div>
+
+    {#each v.propositions as x (x.version)}
+      <div class="edt-proposee">
+        <CalendarClock size={22} />
+        <span class="ev-texte"><span class="ev-titre">{x.libelle}</span><span class="doux">{x.detail}</span></span>
+        {#if v.proposition === x.version}
+          <button class="secondaire" onclick={() => proposer(null)}>Revenir à l'actuelle</button>
+        {:else}
+          <button class="principal" onclick={() => proposer(x.version)}>Regarder</button>
+        {/if}
+      </div>
+    {/each}
 
     {#if v.version || v.changements}
       <p class="edt-infos">
@@ -133,5 +182,29 @@
         <div class="vide-liste"><CalendarDays size={34} /><p>{v.vide}</p></div>
       {/if}
     </section>
+
+    {#if v.proposition || v.avis.length}
+      <section class="feuille publier-bloc edt-avis" aria-label="Votre avis">
+        <h2><MessageSquare size={19} /> Votre avis</h2>
+        {#if fait}<p class="bandeau-fait"><CircleCheck size={18} /> {fait}</p>{/if}
+        {#if v.avis.length}
+          <ul class="publier-avis">
+            {#each v.avis as a, i (i)}
+              <li>
+                <div class="publier-tete"><span>{a.texte}</span><span class={["pastille", a.ton]}>{a.etat}</span></div>
+                {#if a.reponse}<p class="publier-reponse">{a.reponse}</p>{/if}
+              </li>
+            {/each}
+          </ul>
+        {/if}
+        {#if v.proposition}
+          <form onsubmit={(e) => { e.preventDefault(); if (avis.trim()) donner(); }}>
+            <textarea id="avis-edt" bind:value={avis} aria-label="Écrire votre avis" placeholder="Ce qui vous convient, ou ce qu'il faudrait changer"></textarea>
+            {#if refus}<Refus message={refus} />{/if}
+            <button class="principal" disabled={!avis.trim() || envoi}><Send size={17} /> {envoi ? "…" : "Envoyer l'avis"}</button>
+          </form>
+        {/if}
+      </section>
+    {/if}
   {/if}
 {/if}

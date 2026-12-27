@@ -1,20 +1,22 @@
 //! « Construire l'emploi du temps » (B21, D-079, D-080) : les horaires, communs ou partagés par
 //! des niveaux et des classes (D98 à D100) ; qui enseigne dans chaque classe, maître et
 //! spécialistes (D15) ; puis une version de la semaine type, générée (D-051) et retouchée à la main
-//! (D-049 points 2 à 4). La consultation des enseignants et la publication : étape 2.
+//! (D-049 points 2 à 4) ; enfin la montrer aux enseignants, lire leurs avis et la publier
+//! (`vues::publication`, D-081).
 
 use std::collections::{BTreeMap, HashMap};
 
 use domaine::enums::{StatutVersionEdt, TypeCreneau};
 use domaine::id::{
-    AnneeScolaireId, AttributionId, ClasseId, CreneauId, EnseignantId, GrilleHoraireId,
-    ProgrammeId, SalleId, SeanceId, VersionEmploiDuTempsId,
+    AnneeScolaireId, AttributionId, AvisEnseignantId, ClasseId, CreneauId, EnseignantId,
+    GrilleHoraireId, ProgrammeId, SalleId, SeanceId, VersionEmploiDuTempsId,
 };
 use sqlx::{PgConnection, PgPool};
 use time::{Date, Duration, Time};
 use uuid::Uuid;
 
 use super::edt::majuscule;
+use super::publication::{VuePublication, vue_publication};
 use crate::Erreur;
 use crate::acces::droits;
 use crate::accueil::{annee_de_travail, nombre};
@@ -23,15 +25,18 @@ use crate::annee::classes::{
 };
 use crate::assiduite::date_fr;
 use crate::contexte::Contexte;
+use crate::emploi_du_temps::enseignants::traiter_avis;
 use crate::emploi_du_temps::generation::{generer_version, h};
 use crate::emploi_du_temps::lecture::cibles_de;
 use crate::emploi_du_temps::seances::{
-    Place, Placement, analyser, deplacer_seance, placer_seance, retirer_seance, verrouiller_seance,
+    Analyse, Place, Placement, analyser, deplacer_seance, placer_seance, retirer_seance,
+    verrouiller_seance,
 };
 use crate::emploi_du_temps::{
     CibleGrille, DemandeCreneau, DemandeGrille, DemandeVersion, GERER, SuiteHoraires,
-    ajouter_creneaux, changer_cibles, creer_grille, creer_version, heure, nom_du_jour,
-    reconduire_grilles, retirer_creneaux, retirer_grille, retirer_version,
+    ajouter_creneaux, changer_cibles, consulter_enseignants, creer_grille, creer_version, heure,
+    modifier_version, nom_du_jour, precedente, publier_version, reconduire_grilles,
+    retirer_creneaux, retirer_grille, retirer_version,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -40,6 +45,7 @@ pub enum Etape {
     Horaires,
     Enseignants,
     Semaine,
+    Publication,
 }
 
 #[derive(Debug, Clone, Default, serde::Deserialize)]
@@ -103,8 +109,15 @@ pub struct JourneeModele {
     pub debut: Time,
     pub duree: i32,
     pub nombre: i32,
-    pub pause_apres: i32,
-    pub duree_pause: i32,
+    pub pauses: Vec<Pause>,
+}
+
+/// Une pause de la journée type : après le combientième cours, et combien de minutes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pause {
+    pub apres: i32,
+    pub duree: i32,
 }
 
 /// Une heure de la journée, avec les jours où elle existe.
@@ -290,6 +303,9 @@ pub struct VueSemaine {
     pub nom_propose: String,
     pub date_proposee: Date,
     pub vide: Option<String>,
+    /// Pour l'étape « Publication », sans refaire l'analyse.
+    #[serde(skip)]
+    pub(super) analyse: Analyse,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -302,6 +318,8 @@ pub struct EcranConstruire {
     pub horaires: VueHoraires,
     pub enseignants: VueEnseignants,
     pub semaine: VueSemaine,
+    /// Vide tant qu'il n'y a pas de semaine type.
+    pub publication: Option<VuePublication>,
     pub fait: Option<String>,
     /// Ce qui reste à régler après l'action.
     pub a_regler: Vec<String>,
@@ -318,9 +336,9 @@ pub struct JourneeType {
     pub duree: i32,
     /// Le nombre de cours dans la journée.
     pub nombre: i32,
-    /// La pause vient après ce cours ; 0 : pas de pause.
-    pub pause_apres: i32,
-    pub duree_pause: i32,
+    /// Récréations et pause de midi ; vide : aucune.
+    #[serde(default)]
+    pub pauses: Vec<Pause>,
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -376,6 +394,29 @@ pub enum ActionConstruire {
         #[serde(default)]
         motif: Option<String>,
     },
+    /// Le nom et le premier jour d'une semaine en préparation.
+    ModifierVersion {
+        version: VersionEmploiDuTempsId,
+        numero: i64,
+        libelle: String,
+        date_debut: Date,
+    },
+    /// La montrer aux enseignants, ou la reprendre en brouillon.
+    Consulter {
+        version: VersionEmploiDuTempsId,
+        numero: i64,
+        montrer: bool,
+    },
+    TraiterAvis {
+        avis: AvisEnseignantId,
+        retenu: bool,
+        #[serde(default)]
+        reponse: Option<String>,
+    },
+    Publier {
+        version: VersionEmploiDuTempsId,
+        numero: i64,
+    },
     SupprimerVersion {
         version: VersionEmploiDuTempsId,
         numero: i64,
@@ -414,7 +455,7 @@ fn minutes(t: Time) -> i32 {
     i32::from(t.hour()) * 60 + i32::from(t.minute())
 }
 
-fn pluriel(n: usize, un: &str, plusieurs: &str) -> String {
+pub(super) fn pluriel(n: usize, un: &str, plusieurs: &str) -> String {
     format!(
         "{} {}",
         nombre(n as i64),
@@ -439,9 +480,15 @@ pub fn creneaux_de_la_journee(j: &JourneeType) -> Result<Vec<DemandeCreneau>, Er
     if !(1..=20).contains(&j.nombre) {
         return refus("Une journée compte de 1 à 20 cours.");
     }
-    let pause = j.pause_apres > 0 && j.pause_apres < j.nombre;
-    if pause && !(5..=240).contains(&j.duree_pause) {
-        return refus("Une pause dure de 5 minutes à 4 heures.");
+    // Une pause avant le premier cours ou après le dernier ne sert à rien : ignorée.
+    let mut pauses: BTreeMap<i32, i32> = BTreeMap::new();
+    for p in j.pauses.iter().filter(|p| (1..j.nombre).contains(&p.apres)) {
+        if !(5..=240).contains(&p.duree) {
+            return refus("Une pause dure de 5 minutes à 4 heures.");
+        }
+        if pauses.insert(p.apres, p.duree).is_some() {
+            return refus("Deux pauses au même moment : n'en garder qu'une, plus longue.");
+        }
     }
     let mut t = minutes(j.debut);
     let mut v = Vec::new();
@@ -458,18 +505,24 @@ pub fn creneaux_de_la_journee(j: &JourneeType) -> Result<Vec<DemandeCreneau>, Er
             heure_debut: a,
             heure_fin: b,
             type_creneau,
-            libelle: None,
+            libelle: (type_creneau == TypeCreneau::Pause && midi(*t, duree))
+                .then(|| "Pause de midi".to_owned()),
         });
         *t = fin;
         Ok(())
     };
     for i in 1..=j.nombre {
         ajouter(&mut t, j.duree, TypeCreneau::Cours)?;
-        if pause && i == j.pause_apres {
-            ajouter(&mut t, j.duree_pause, TypeCreneau::Pause)?;
+        if let Some(&duree) = pauses.get(&i) {
+            ajouter(&mut t, duree, TypeCreneau::Pause)?;
         }
     }
     Ok(v)
+}
+
+/// Une longue pause au milieu du jour n'est pas une récréation **[HYPOTHÈSE]**.
+fn midi(debut: i32, duree: i32) -> bool {
+    duree >= 45 && (11 * 60..=14 * 60).contains(&debut)
 }
 
 fn a_l_heure(m: i32) -> Option<Time> {
@@ -560,7 +613,9 @@ pub async fn ecran_construire(
             nom_propose: String::new(),
             date_proposee: le,
             vide: None,
+            analyse: Analyse::default(),
         },
+        publication: None,
         fait: None,
         a_regler: Vec::new(),
         bloque: None,
@@ -589,10 +644,18 @@ pub async fn ecran_construire(
     let jours: Vec<i16> = e.jours.iter().map(|j| j.jour).collect();
     e.horaires = vue_horaires(&mut cx, ctx, annee, d.grille, &jours).await?;
     vue_enseignants(&mut cx, ctx, annee, d.classe, &mut e.enseignants).await?;
-    // Lundi prochain, dans l'année.
-    let dans = 7 - i64::from(le.weekday().number_days_from_monday());
-    let date = (le + Duration::days(dans)).clamp(a.date_debut, a.date_fin);
-    e.semaine = vue_semaine(&mut cx, ctx, annee, d, &jours, date).await?;
+    // Lundi prochain, dans l'année ; après le début de la semaine publiée, s'il est à venir.
+    let depuis = precedente(&mut cx, annee.0)
+        .await?
+        .map_or(le, |p| le.max(p.date_debut));
+    let dans = 7 - i64::from(depuis.weekday().number_days_from_monday());
+    let date = (depuis + Duration::days(dans)).clamp(a.date_debut, a.date_fin);
+    e.semaine = vue_semaine(&mut cx, ctx, annee, d, &jours, le, date).await?;
+    if let Some(v) = e.semaine.version {
+        let manque = e.enseignants.manque.clone();
+        e.publication =
+            Some(vue_publication(&mut cx, annee, v, &e.semaine.analyse, manque, le).await?);
+    }
 
     let sans_horaires = e.horaires.grilles.is_empty();
     e.etape = d.etape.unwrap_or(if sans_horaires {
@@ -651,6 +714,17 @@ pub async fn ecran_construire(
             detail: choisie.unwrap_or_else(|| "Placer les cours de chaque classe".into()),
             faite: e.semaine.complete,
             active: e.etape == Etape::Semaine,
+        },
+        EtapeVue {
+            etape: Etape::Publication,
+            titre: "Publication",
+            detail: e
+                .publication
+                .as_ref()
+                .map(|p| p.resume.clone())
+                .unwrap_or_else(|| "Montrer, écouter, publier".into()),
+            faite: e.publication.as_ref().is_some_and(|p| !p.modifiable),
+            active: e.etape == Etape::Publication,
         },
     ];
     Ok(e)
@@ -830,7 +904,7 @@ async fn vue_horaires(
 }
 
 /// « CM2 A, CM2 B, CM1 A et 4 autres ».
-fn enumerer(noms: &[&str]) -> String {
+pub(super) fn enumerer(noms: &[&str]) -> String {
     if noms.len() <= 4 {
         return noms.join(", ");
     }
@@ -838,14 +912,21 @@ fn enumerer(noms: &[&str]) -> String {
 }
 
 /// La journée la plus tôt dans la semaine, résumée : sa première heure, la durée du premier
-/// cours, le nombre de cours et la première pause.
+/// cours, le nombre de cours et ses pauses.
 fn journee_modele(creneaux: &[Creneau]) -> Option<JourneeModele> {
     let jour = creneaux.iter().filter(|c| !c.pause).map(|c| c.jour).min()?;
     // Déjà rangés par heure.
     let du_jour: Vec<&Creneau> = creneaux.iter().filter(|c| c.jour == jour).collect();
     let cours: Vec<&&Creneau> = du_jour.iter().filter(|c| !c.pause).collect();
     let premier = cours.first()?;
-    let pause = du_jour.iter().find(|c| c.pause && c.debut >= premier.debut);
+    // Après le combientième cours ; deux pauses à la suite n'en font qu'une.
+    let mut pauses: BTreeMap<i32, i32> = BTreeMap::new();
+    for p in du_jour.iter().filter(|c| c.pause) {
+        let apres = cours.iter().filter(|c| c.fin <= p.debut).count() as i32;
+        if (1..cours.len() as i32).contains(&apres) {
+            *pauses.entry(apres).or_default() += minutes(p.fin) - minutes(p.debut);
+        }
+    }
     let mut jours: Vec<i16> = creneaux
         .iter()
         .filter(|c| !c.pause && c.debut == premier.debut)
@@ -857,12 +938,10 @@ fn journee_modele(creneaux: &[Creneau]) -> Option<JourneeModele> {
         debut: premier.debut,
         duree: minutes(premier.fin) - minutes(premier.debut),
         nombre: cours.len() as i32,
-        pause_apres: pause
-            .map(|p| cours.iter().filter(|c| c.fin <= p.debut).count() as i32)
-            .unwrap_or_default(),
-        duree_pause: pause
-            .map(|p| minutes(p.fin) - minutes(p.debut))
-            .unwrap_or(15),
+        pauses: pauses
+            .into_iter()
+            .map(|(apres, duree)| Pause { apres, duree })
+            .collect(),
     })
 }
 
@@ -1088,7 +1167,7 @@ fn semaine_a_refaire(oui: bool) -> Vec<String> {
     }
 }
 
-fn statut_en_clair(s: StatutVersionEdt) -> (&'static str, &'static str) {
+pub(super) fn statut_en_clair(s: StatutVersionEdt) -> (&'static str, &'static str) {
     match s {
         StatutVersionEdt::Brouillon => ("Brouillon", "attention"),
         StatutVersionEdt::EnConsultation => ("En consultation", "attention"),
@@ -1103,6 +1182,7 @@ async fn vue_semaine(
     annee: AnneeScolaireId,
     d: &DemandeConstruire,
     jours: &[i16],
+    le: Date,
     date_proposee: Date,
 ) -> Result<VueSemaine, Erreur> {
     struct V {
@@ -1110,13 +1190,14 @@ async fn vue_semaine(
         numero: i64,
         libelle: String,
         date_debut: Date,
+        date_fin: Option<Date>,
         statut: StatutVersionEdt,
         fixees: i64,
         autres: i64,
     }
     let mut versions = Vec::new();
     for v in sqlx::query!(
-        r#"SELECT v.id, v.version, v.libelle, v.date_debut, v.statut,
+        r#"SELECT v.id, v.version, v.libelle, v.date_debut, v.date_fin, v.statut,
                   count(s.id) FILTER (WHERE s.verrouillee) AS "fixees!",
                   count(s.id) FILTER (WHERE NOT s.verrouillee) AS "autres!"
              FROM version_emploi_du_temps v
@@ -1134,6 +1215,7 @@ async fn vue_semaine(
             numero: v.version,
             libelle: v.libelle,
             date_debut: v.date_debut,
+            date_fin: v.date_fin,
             statut: v.statut.parse()?,
             fixees: v.fixees,
             autres: v.autres,
@@ -1141,12 +1223,25 @@ async fn vue_semaine(
     }
     let choix = |v: &V| ChoixVersion {
         version: VersionEmploiDuTempsId(v.id),
-        libelle: format!(
-            "{} · {} · dès le {}",
-            v.libelle,
-            statut_en_clair(v.statut).0.to_lowercase(),
-            date_fr(v.date_debut)
-        ),
+        libelle: match v
+            .date_fin
+            .filter(|_| v.statut == StatutVersionEdt::Remplacee)
+        {
+            // Remplacée par une semaine à venir, elle vaut encore.
+            Some(f) if f >= le => format!("{} · en vigueur jusqu'au {}", v.libelle, date_fr(f)),
+            Some(f) => format!(
+                "{} · du {} au {}",
+                v.libelle,
+                date_fr(v.date_debut),
+                date_fr(f)
+            ),
+            None => format!(
+                "{} · {} · dès le {}",
+                v.libelle,
+                statut_en_clair(v.statut).0.to_lowercase(),
+                date_fr(v.date_debut)
+            ),
+        },
     };
     let modifiable = |v: &V| {
         matches!(
@@ -1169,8 +1264,9 @@ async fn vue_semaine(
             .unwrap_or_default(),
         ton: v.map(|v| statut_en_clair(v.statut).1).unwrap_or("neutre"),
         modifiable: v.is_some_and(modifiable),
-        figee: v.filter(|v| !modifiable(v)).map(|_| {
-            "Cette semaine est publiée : elle ne change plus. Pour la modifier, en créer une nouvelle à partir d'elle.".into()
+        figee: v.filter(|v| !modifiable(v)).map(|v| match v.date_fin {
+            Some(f) => format!("Cette semaine s'arrête le {} : une autre la remplace. Elle ne change plus.", date_fr(f)),
+            None => "Cette semaine est publiée : elle ne change plus. Pour la modifier, en créer une nouvelle à partir d'elle.".into(),
         }),
         avant_generer: v
             .map(|v| {
@@ -1205,6 +1301,7 @@ async fn vue_semaine(
         },
         date_proposee,
         vide: None,
+        analyse: Analyse::default(),
     };
     let Some(v) = v else {
         s.vide = Some("Pas encore de semaine type : en créer une, puis placer les cours.".into());
@@ -1278,6 +1375,7 @@ async fn vue_semaine(
             pluriel(n, "conflit à régler", "conflits à régler")
         ),
     };
+    s.analyse = analyse.clone();
     s.complete = s.conflits.is_empty()
         && !heures.is_empty()
         && heures.iter().all(|l| l.placees == l.prevues);
@@ -1543,6 +1641,10 @@ pub async fn agir(
         | A::AjouterHeure { .. }
         | A::RetirerHeures { .. } => Etape::Horaires,
         A::Confier { .. } | A::ParMatiere { .. } | A::Attribuer { .. } => Etape::Enseignants,
+        A::ModifierVersion { .. }
+        | A::Consulter { .. }
+        | A::TraiterAvis { .. }
+        | A::Publier { .. } => Etape::Publication,
         _ => Etape::Semaine,
     });
     let (fait, a_regler) = match action {
@@ -1725,10 +1827,60 @@ pub async fn agir(
             .collect();
             (fait, ecartees)
         }
+        A::ModifierVersion {
+            version,
+            numero,
+            libelle,
+            date_debut,
+        } => {
+            modifier_version(pool, ctx, *version, *numero, libelle, *date_debut).await?;
+            vue.version = Some(*version);
+            ("C'est noté.".into(), Vec::new())
+        }
+        A::Consulter {
+            version,
+            numero,
+            montrer,
+        } => {
+            consulter_enseignants(pool, ctx, *version, *numero, *montrer).await?;
+            vue.version = Some(*version);
+            let fait = if *montrer {
+                "C'est fait : les enseignants voient cette semaine et peuvent donner leur avis."
+            } else {
+                "Reprise en brouillon : les enseignants ne la voient plus."
+            };
+            (fait.into(), Vec::new())
+        }
+        A::TraiterAvis {
+            avis,
+            retenu,
+            reponse,
+        } => {
+            traiter_avis(pool, ctx, *avis, *retenu, reponse.as_deref()).await?;
+            ("Réponse notée : l'enseignant la verra.".into(), Vec::new())
+        }
+        A::Publier { version, numero } => {
+            let p = publier_version(pool, ctx, *version, *numero).await?;
+            vue.version = Some(*version);
+            (
+                "Semaine publiée : elle ne change plus.".into(),
+                match p.changements_retires {
+                    0 => Vec::new(),
+                    n => vec![format!(
+                        "{} après cette date : à refaire au besoin dans « Changements du jour ».",
+                        pluriel(
+                            n as usize,
+                            "changement du jour ne vaut plus",
+                            "changements du jour ne valent plus"
+                        )
+                    )],
+                },
+            )
+        }
         A::SupprimerVersion { version, numero } => {
             retirer_version(pool, ctx, *version, *numero).await?;
             vue.version = None;
-            ("Brouillon supprimé.".into(), Vec::new())
+            ("Semaine type supprimée.".into(), Vec::new())
         }
         A::Generer { version, numero } => {
             let g = generer_version(pool, ctx, *version, *numero).await?;

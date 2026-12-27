@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id FROM modification_seance m JOIN seance s ON s.id = m.seance_id\n          WHERE s.version_id = $1 AND m.deleted_at IS NULL AND m.date >= $2\n            AND (m.type <> 'deplacement' OR m.nouvelle_date >= $2)\n          ORDER BY m.date, m.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "modification_seance",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0224e7c3c60d28d5bfbc2124b6111889e6e7a04a31224dea9044137c76d41913"
+}

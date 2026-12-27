@@ -120,5 +120,43 @@ async fn la_petite_ecole_de_l_essai() {
     )
     .await
     .expect("Sylla absent");
+    // Le compte de l'enseignant porte son nom, pour des captures lisibles.
+    sqlx::query(
+        "UPDATE utilisateur SET nom = 'Sylla', prenom = 'Fanta' WHERE prenom = '622000555'",
+    )
+    .execute(&pool)
+    .await
+    .expect("nom du compte");
+    // Un dimanche, l'appel est fermé : celui de la veille est déjà fait (une absente, un
+    // retard), pour que « Absences à suivre » ait de quoi traiter quel que soit le jour (E-112).
+    let aujourd_hui = time::OffsetDateTime::now_utc().date();
+    if aujourd_hui.weekday() == time::Weekday::Sunday {
+        use coeur::assiduite::appel::{DemandeAppel, LigneAppel, Quand, faire_l_appel};
+        let ligne = |i: usize, genre, minutes_retard| LigneAppel {
+            inscription: m.eleves[i],
+            genre,
+            minutes_retard,
+            heure_depart: None,
+            commentaire: None,
+        };
+        let bilan = faire_l_appel(
+            &pool,
+            &m.ctx,
+            Quand::Rattrapage(aujourd_hui - time::Duration::days(1)),
+            &DemandeAppel {
+                classe: m.cm2a,
+                demi_journee: domaine::enums::DemiJournee::Matin,
+                attribution: None,
+                moment: None,
+                manquants: vec![
+                    ligne(1, domaine::enums::TypeAbsence::Absence, None),
+                    ligne(2, domaine::enums::TypeAbsence::Retard, Some(10)),
+                ],
+            },
+        )
+        .await
+        .expect("appel de la veille");
+        assert!(bilan.refus.is_empty(), "{:?}", bilan.refus);
+    }
     println!("petite école prête : CM2 A, {} élèves", m.eleves.len());
 }

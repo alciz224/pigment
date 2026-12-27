@@ -707,9 +707,13 @@ try {
   assert.equal(await page.locator("#journee-debut").inputValue(), "08:00", "la journée de l'école sert de départ");
   await page.getByRole("button", { name: "Classes", exact: true }).click();
   await page.getByRole("button", { name: "CM2 B", exact: true }).click();
-  await page.locator("#journee-pause").selectOption("1");
+  await page.getByLabel("Pause 1", { exact: true }).selectOption("1");
+  // Une deuxième pause (D-081), proposée à une place libre ; ici on la retire.
+  await page.getByRole("button", { name: "Ajouter une pause" }).click();
+  assert.equal(await page.getByLabel("Pause 2", { exact: true }).inputValue(), "2");
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("41-construire-autres-horaires");
+  await page.getByRole("button", { name: "Enlever la pause 2" }).click();
   await page.getByRole("button", { name: "Créer les horaires" }).click();
   await page.locator(".construire-regler", { hasText: "La semaine publiée garde ses anciennes heures" }).waitFor();
   await page.locator(".construire-suivi", { hasText: "CM2 B" }).waitFor();
@@ -761,7 +765,71 @@ try {
   await capture("44-construire-genere");
   etape("construire l'emploi du temps : horaires, brouillon, conflit en clair, déplacement, génération");
 
-  // 24. Se déconnecter ramène à la connexion.
+  // 24. « Publication » (D-081) : montrer la semaine, l'enseignant donne son avis, la direction
+  //     répond puis publie ; la semaine publiée ne change plus.
+  const entrer = async (qui) => {
+    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await page.getByRole("heading", { name: "Connexion" }).waitFor();
+    await page.getByLabel("Identifiant").fill(qui);
+    await page.getByLabel("Mot de passe").fill(motDePasse);
+    await page.getByRole("button", { name: "Entrer" }).click();
+    await menu.waitFor();
+  };
+  await page.locator(".construire-etape", { hasText: "Publication" }).click();
+  await page.locator(".publier-controles .attention", { hasText: "Les enseignants ne l'ont pas encore vue" }).waitFor();
+  await page.locator(".publier-controles .bon", { hasText: "Aucun conflit" }).waitFor();
+  await page.locator(".publier-note", { hasText: "Touré Fanta" }).waitFor();
+  await page.getByRole("button", { name: "Montrer aux enseignants" }).click();
+  await page.locator(".bandeau-fait", { hasText: "les enseignants voient cette semaine" }).waitFor();
+  await page.locator(".construire-etape.actif", { hasText: "En consultation" }).waitFor();
+  await entrer("622000555");
+  await page.getByText("Une nouvelle semaine est proposée").waitFor();
+  await capture("47-enseignant-prevenu");
+  await menu.getByRole("button", { name: "Emploi du temps" }).click();
+  await menu.getByRole("button", { name: "Voir l'emploi du temps" }).click();
+  await page.locator(".edt-proposee").getByRole("button", { name: "Regarder" }).click();
+  await page.locator(".bandeau", { hasText: "Semaine proposée" }).waitFor();
+  assert.ok((await page.locator(".edt-seance").count()) > 3, "ses cours de la semaine proposée");
+  await page.locator("#avis-edt").fill("Le samedi matin, j'enseigne dans une autre école.");
+  await page.getByRole("button", { name: "Envoyer l'avis" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Avis envoyé" }).waitFor();
+  await page.locator(".publier-avis .pastille", { hasText: "Sans réponse" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("48-semaine-proposee");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await capture("49-avis-donne");
+  await entrer(identifiant);
+  await page.getByText("1 avis à lire sur l'emploi du temps").waitFor();
+  await menu.getByRole("button", { name: "Emploi du temps" }).click();
+  await menu.getByRole("button", { name: "Construire l'emploi du temps" }).click();
+  await page.locator(".construire-etape", { hasText: "1 avis à lire" }).click();
+  await page.getByRole("button", { name: "Répondre" }).click();
+  await page.locator("#reponse-avis").fill("Vos cours du samedi passent au jeudi.");
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("50-publication-avis");
+  await page.getByRole("button", { name: "Pris en compte" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Réponse notée" }).waitFor();
+  await page.getByRole("button", { name: "Nom et date" }).click();
+  await page.locator("#fiche-nom").fill("Semaine de janvier");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("51-publication-nom-et-date");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await page.locator(".bandeau-fait", { hasText: "C'est noté" }).waitFor();
+  await page.getByRole("button", { name: "Publier", exact: true }).click();
+  await page.locator(".publier-confirmer li", { hasText: "« Semaine type » s'arrêtera le dimanche" }).waitFor();
+  await page.locator(".publier-confirmer li", { hasText: "2 changements du jour ne vaudront plus" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("52-publication-confirmer");
+  await page.getByRole("button", { name: "Publier la semaine" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Semaine publiée" }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Publier", exact: true }).count(), 0, "publiée : plus rien à faire");
+  await page.locator(".publier-reponse", { hasText: "passent au jeudi" }).waitFor();
+  await capture("53-publiee");
+  etape("publication : montrée aux enseignants, avis donné puis répondu, nom changé, publiée");
+
+  // 25. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

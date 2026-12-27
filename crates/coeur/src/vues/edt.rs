@@ -2,22 +2,27 @@
 //! cours), pour une classe, un enseignant, une salle ou soi. Chaque jour vient de l'emploi du
 //! temps de cette date (D-050 point 3) : la version qui vaut ce jour-là, moins les jours sans
 //! cours, avec les changements du jour et les séances déplacées vers ce jour. Le moteur rédige.
+//! Un enseignant y voit aussi la semaine type que la direction propose, et donne son avis
+//! (D106, D-081) : là où il lit déjà son emploi du temps.
 
 use std::collections::BTreeSet;
 
-use domaine::id::{ClasseId, EnseignantId, SalleId};
-use sqlx::PgPool;
+use domaine::enums::StatutAvis;
+use domaine::id::{ClasseId, EnseignantId, SalleId, VersionEmploiDuTempsId};
+use sqlx::{PgConnection, PgPool};
 use time::{Date, Duration, Time};
 use uuid::Uuid;
 
+use super::publication::{etat_avis, jour_et_date};
 use crate::Erreur;
+use crate::acces::droits;
 use crate::accueil::annee_de_travail;
 use crate::assiduite::date_fr;
 use crate::contexte::Contexte;
 use crate::emploi_du_temps::enseignants::ma_fiche;
 use crate::emploi_du_temps::jour::{EtatSeance, SeanceDuJour, emploi_du_temps_du_jour};
-use crate::emploi_du_temps::lecture::{Regard, Vue, regard};
-use crate::emploi_du_temps::{heure, nom_du_jour};
+use crate::emploi_du_temps::lecture::{Regard, Vue, regard, semaine};
+use crate::emploi_du_temps::{CONSULTER_SIENNES, heure, nom_du_jour};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -36,6 +41,26 @@ pub struct DemandeEdt {
     pub salle: Option<SalleId>,
     /// Un jour de la semaine voulue ; vide : cette semaine.
     pub semaine: Option<Date>,
+    /// Une semaine proposée (en consultation), au lieu d'une semaine datée.
+    pub proposition: Option<VersionEmploiDuTempsId>,
+}
+
+/// Une semaine type soumise à l'avis des enseignants.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Proposition {
+    pub version: VersionEmploiDuTempsId,
+    /// « Semaine type n° 2, dès le lundi 09/11/2026 ».
+    pub libelle: String,
+    /// « À vous de donner votre avis », « 1 avis donné ».
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct MonAvis {
+    pub texte: String,
+    pub etat: &'static str,
+    pub ton: &'static str,
+    pub reponse: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -107,6 +132,12 @@ pub struct EcranEdt {
     pub changements: Option<String>,
     pub jours: Vec<JourEdt>,
     pub rangees: Vec<RangeeEdt>,
+    /// Les semaines proposées à l'avis de la personne.
+    pub propositions: Vec<Proposition>,
+    /// Celle qu'on regarde ; vide : la semaine datée.
+    pub proposition: Option<VersionEmploiDuTempsId>,
+    /// Les avis de la personne sur la semaine regardée, avec leur réponse.
+    pub avis: Vec<MonAvis>,
     pub vide: Option<String>,
     pub bloque: Option<String>,
 }
@@ -131,12 +162,41 @@ pub(crate) fn jour_court(d: Date) -> String {
     )
 }
 
+fn detail(voir: Voir, classe: &str, enseignant: &str) -> String {
+    match voir {
+        Voir::Classe => enseignant.to_owned(),
+        Voir::Enseignant | Voir::Moi => classe.to_owned(),
+        Voir::Salle => format!("{classe} · {enseignant}"),
+    }
+}
+
+/// Les avis d'un enseignant sur une version, du plus ancien au plus récent.
+async fn mes_avis(cx: &mut PgConnection, version: Uuid, moi: Uuid) -> Result<Vec<MonAvis>, Erreur> {
+    sqlx::query!(
+        "SELECT texte, statut, reponse FROM avis_enseignant
+          WHERE version_id = $1 AND enseignant_id = $2 AND deleted_at IS NULL
+          ORDER BY created_at, id",
+        version,
+        moi
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|a| {
+        let s: StatutAvis = a.statut.parse()?;
+        let (etat, ton) = etat_avis(s);
+        Ok(MonAvis {
+            texte: a.texte,
+            etat,
+            ton,
+            reponse: a.reponse,
+        })
+    })
+    .collect()
+}
+
 fn case(s: &SeanceDuJour, voir: Voir) -> CaseSeance {
-    let detail = match voir {
-        Voir::Classe => s.enseignant.clone(),
-        Voir::Enseignant | Voir::Moi => s.classe.clone(),
-        Voir::Salle => format!("{} · {}", s.classe, s.enseignant),
-    };
+    let detail = detail(voir, &s.classe, &s.enseignant);
     let (etat, ton, note) = en_clair(s);
     CaseSeance {
         matiere: s.matiere.clone(),
@@ -221,6 +281,9 @@ pub async fn ecran_edt(
         changements: None,
         jours: Vec::new(),
         rangees: Vec::new(),
+        propositions: Vec::new(),
+        proposition: None,
+        avis: Vec::new(),
         vide: None,
         bloque: None,
     };
@@ -336,6 +399,56 @@ pub async fn ecran_edt(
         }
     };
 
+    // Les semaines que la direction soumet à son avis (D106).
+    let consulte = match moi {
+        Some(moi)
+            if droits::de(&mut cx, ctx)
+                .await?
+                .exiger(CONSULTER_SIENNES)
+                .is_ok() =>
+        {
+            Some(moi)
+        }
+        _ => None,
+    };
+    let mut debut_propose = lundi;
+    if let Some(moi) = consulte {
+        for v in sqlx::query!(
+            r#"SELECT v.id, v.libelle, v.date_debut,
+                      (SELECT count(*) FROM avis_enseignant a WHERE a.version_id = v.id
+                          AND a.enseignant_id = $3 AND a.deleted_at IS NULL) AS "avis!"
+                 FROM version_emploi_du_temps v
+                WHERE v.annee_scolaire_id = $1 AND v.ecole_id = $2 AND v.deleted_at IS NULL
+                  AND v.statut = 'en_consultation'
+                ORDER BY v.date_debut, v.created_at, v.id"#,
+            annee.0,
+            ctx.ecole_id.0,
+            moi
+        )
+        .fetch_all(&mut *cx)
+        .await?
+        {
+            if d.proposition.is_some_and(|p| p.0 == v.id) {
+                e.proposition = d.proposition;
+                debut_propose = v.date_debut;
+            }
+            e.propositions.push(Proposition {
+                version: VersionEmploiDuTempsId(v.id),
+                libelle: format!("{}, dès le {}", v.libelle, jour_et_date(v.date_debut)),
+                detail: match v.avis {
+                    0 => "Rien n'est décidé : la regarder et donner votre avis.".into(),
+                    n => format!(
+                        "Rien n'est décidé. {n} avis donné{}.",
+                        if n > 1 { "s" } else { "" }
+                    ),
+                },
+            });
+        }
+        if let Some(v) = e.proposition {
+            e.avis = mes_avis(&mut cx, v.0, moi).await?;
+        }
+    }
+
     // Les jours de cours de l'année (sans les jours de repos, D175), dans l'année.
     let a = sqlx::query!(
         r#"SELECT date_debut, date_fin, jours_de_repos FROM annee_scolaire WHERE id = $1"#,
@@ -348,6 +461,10 @@ pub async fn ecran_edt(
         .map(|i| lundi + Duration::days(i))
         .filter(|j| !repos.contains(&i16::from(j.weekday().number_from_monday())))
         .collect();
+    if let (Some(version), Some(vue)) = (e.proposition, vue) {
+        drop(cx);
+        return semaine_proposee(pool, ctx, version, vue, debut_propose, &dates, e).await;
+    }
     let dernier = *dates.last().unwrap_or(&lundi);
     e.resume = format!(
         "Semaine du {} {} au {} {}",
@@ -378,7 +495,7 @@ pub async fn ecran_edt(
     .fetch_all(&mut *cx)
     .await?;
     let versions = sqlx::query!(
-        r#"SELECT v.libelle, v.date_debut FROM version_emploi_du_temps v
+        r#"SELECT v.id, v.libelle, v.date_debut FROM version_emploi_du_temps v
              JOIN annee_scolaire y ON y.id = v.annee_scolaire_id
             WHERE v.annee_scolaire_id = $1 AND v.deleted_at IS NULL
               AND v.statut IN ('publiee', 'remplacee')
@@ -390,6 +507,12 @@ pub async fn ecran_edt(
     )
     .fetch_all(&mut *cx)
     .await?;
+    // La réponse à un avis se lit encore une fois la semaine publiée.
+    if let (Some(moi), Voir::Moi) = (consulte, e.voir) {
+        for v in &versions {
+            e.avis.extend(mes_avis(&mut cx, v.id, moi).await?);
+        }
+    }
     drop(cx);
     e.version = (!versions.is_empty()).then(|| {
         let l: Vec<String> = versions
@@ -476,6 +599,66 @@ pub async fn ecran_edt(
         } else {
             "Aucune séance cette semaine.".into()
         });
+    }
+    Ok(e)
+}
+
+/// Une semaine proposée : la semaine type telle qu'elle vaudrait, sans dates.
+async fn semaine_proposee(
+    pool: &PgPool,
+    ctx: &Contexte,
+    version: VersionEmploiDuTempsId,
+    vue: Vue,
+    des: Date,
+    dates: &[Date],
+    mut e: EcranEdt,
+) -> Result<EcranEdt, Erreur> {
+    let seances = semaine(pool, ctx, version, vue).await?;
+    e.resume = format!("Semaine proposée, dès le {}", jour_et_date(des));
+    let numero = |d: &Date| i16::from(d.weekday().number_from_monday());
+    e.jours = dates
+        .iter()
+        .map(|d| JourEdt {
+            date: *d,
+            libelle: majuscule(nom_du_jour(numero(d))),
+            aujourd_hui: false,
+            sans_cours: None,
+        })
+        .collect();
+    let mut moments: Vec<(Time, Time)> = seances
+        .iter()
+        .map(|s| (s.heure_debut, s.heure_fin))
+        .collect();
+    moments.sort();
+    moments.dedup();
+    e.rangees = moments
+        .into_iter()
+        .map(|(debut, fin)| RangeeEdt {
+            heures: format!("{} – {}", heure(debut), heure(fin)),
+            cases: dates
+                .iter()
+                .map(|d| {
+                    seances
+                        .iter()
+                        .filter(|s| {
+                            s.jour == numero(d) && (s.heure_debut, s.heure_fin) == (debut, fin)
+                        })
+                        .map(|s| CaseSeance {
+                            matiere: s.matiere.clone(),
+                            detail: detail(e.voir, &s.classe, &s.enseignant),
+                            salle: s.salle.clone(),
+                            etat: None,
+                            ton: "neutre",
+                            barree: false,
+                            note: None,
+                        })
+                        .collect()
+                })
+                .collect(),
+        })
+        .collect();
+    if e.rangees.is_empty() {
+        e.vide = Some("Aucun cours dans cette semaine proposée.".into());
     }
     Ok(e)
 }

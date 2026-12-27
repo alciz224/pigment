@@ -17,6 +17,7 @@ pub mod impayes;
 pub mod incidents;
 pub mod liste;
 pub mod ma_caisse;
+pub mod publication;
 pub mod repartir;
 pub mod sanctions;
 

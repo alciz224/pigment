@@ -690,8 +690,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   `changer_cibles`, `retirer_grille`, `confier_classe`, `organiser_par_matiere` ; génération en
   deux passes ; écran en trois étapes. E-106 corrigée.
 
+## Fait (phase 10, B22 : « Construire l'emploi du temps », étape 2) — compilé et testé le 2026-12-27
+- D-080 validée et relue (E-107 à E-110). D-081 proposée : `vues/publication.rs`,
+  `modifier_version`, semaine proposée et avis côté enseignant, cartes d'« Aujourd'hui »,
+  plusieurs pauses ; E-111 et E-112 corrigées.
+
 ## Prochaine tâche
-D-080 validée et relue (E-107 à E-110 corrigées). Suite : l'étape 2 : consultation des enseignants, avis, publication.
+D-081 à valider. Suite : l'écran « Indisponibilités » (`edt.disponibilites`).
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

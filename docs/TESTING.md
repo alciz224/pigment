@@ -870,3 +870,15 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   E-110). Synchronisation : `horaires_partages_et_maitre_arrivent_au_cloud` (réussi d'emblée).
 - Vitesse, requêtes jouées seules sur une copie de `pigment_grosse_ecole` (60 classes, 2 160
   séances) : passage à d'autres horaires 0,46 s, analyse des séances hors horaires 0,03 s.
+
+### Phase 10, B22 (2026-12-27, D-081) — montrer, écouter, publier
+- `publication_edt.rs` (4 tests) : la semaine montrée, l'avis donné et répondu ; chaque
+  empêchement dit par l'écran comme le service le refuse ; changements du jour retirés à la
+  publication (E-111) ; un avis donné pendant qu'on publie.
+- Parcours étape 24 : l'enseignant prévenu ouvre la semaine proposée et écrit ; la direction
+  répond, change le nom, publie. Deuxième pause ajoutée puis retirée.
+- Contre-épreuves constatées (restaurées, `cmp`) : semaine vide acceptée, changements non
+  retirés, brouillon visible des enseignants → un test échoue chaque fois ; l'écran n'envoie plus
+  l'avis → le parcours échoue.
+- Ensemble : 489 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
+  les autres (déjà noté en D-080) et réussit seul.

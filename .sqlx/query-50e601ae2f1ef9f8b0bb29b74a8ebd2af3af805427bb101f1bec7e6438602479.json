@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM modification_seance m JOIN seance s ON s.id = m.seance_id\n                WHERE s.version_id = $1 AND m.deleted_at IS NULL AND m.type = 'deplacement'\n                  AND m.date < $2 AND m.nouvelle_date >= $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "50e601ae2f1ef9f8b0bb29b74a8ebd2af3af805427bb101f1bec7e6438602479"
+}
