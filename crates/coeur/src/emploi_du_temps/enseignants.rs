@@ -9,7 +9,7 @@ use domaine::id::{
 use domaine::valeurs::Texte;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
-use time::{Date, OffsetDateTime, Time};
+use time::{Date, Duration, OffsetDateTime, Time};
 use uuid::Uuid;
 
 use super::{GERER, heure, nom_du_jour, version_verrouillee};
@@ -91,7 +91,27 @@ pub struct SeanceGenee {
 #[derive(Debug, Clone, Serialize)]
 pub struct Declaration {
     pub ids: Vec<IndisponibiliteId>,
+    /// Les jours déjà couverts par une indisponibilité notée avant : rien n'est ajouté.
+    pub deja: Vec<i16>,
     pub seances_genees: Vec<SeanceGenee>,
+}
+
+/// Les dates calées sur le jour : du premier au dernier « lundi » de la période. Sans cela,
+/// « le lundi, jusqu'au mercredi 7 » gênerait une semaine qui commence le mardi 6. Rien : ce
+/// jour ne tombe pas dans la période.
+fn caler(
+    jour: i16,
+    debut: Option<Date>,
+    fin: Option<Date>,
+) -> Option<(Option<Date>, Option<Date>)> {
+    let ecart = |de: i16, a: i16| Duration::days(i64::from((a - de).rem_euclid(7)));
+    let du = |d: Date| i16::from(d.weekday().number_from_monday());
+    let debut = debut.map(|d| d.saturating_add(ecart(du(d), jour)));
+    let fin = fin.map(|d| d.saturating_sub(ecart(jour, du(d))));
+    match (debut, fin) {
+        (Some(d), Some(f)) if d > f => None,
+        p => Some(p),
+    }
 }
 
 pub async fn declarer_indisponibilite(
@@ -119,12 +139,85 @@ pub async fn declarer_indisponibilite(
         .as_deref()
         .map(str::trim)
         .filter(|c| !c.is_empty());
+    if let (Some(a), Some(b)) = (d.date_debut, d.date_fin)
+        && b < a
+    {
+        return Err(Erreur::validation(
+            "DATES_INCOHERENTES",
+            "La période finit après le jour où elle commence.",
+        ));
+    }
+    let mut demandes = d.jours.clone();
+    demandes.sort_unstable();
+    demandes.dedup();
+    let jours: Vec<(i16, Option<Date>, Option<Date>)> = demandes
+        .iter()
+        .filter_map(|&j| caler(j, d.date_debut, d.date_fin).map(|(a, b)| (j, a, b)))
+        .collect();
+    if jours.is_empty() {
+        return Err(Erreur::validation(
+            "DATES_SANS_CE_JOUR",
+            format!(
+                "Aucun {} entre ces deux dates.",
+                demandes
+                    .iter()
+                    .map(|&j| nom_du_jour(j))
+                    .collect::<Vec<_>>()
+                    .join(", ni ")
+            ),
+        ));
+    }
     rejouer!(async {
         let mut tx = pool.begin().await?;
         let enseignant = exiger_droit_pour(&mut tx, ctx, d.enseignant).await?;
-        annee_ouverte(&mut tx, ctx, d.annee.0).await?;
+        // L'enseignant d'abord : deux envois de la même déclaration se suivent.
+        let actif = sqlx::query_scalar!(
+            "SELECT actif FROM enseignant WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL
+                FOR NO KEY UPDATE",
+            enseignant,
+            ctx.ecole_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(Erreur::Introuvable {
+            entite: "enseignant",
+        })?;
+        if !actif {
+            return Err(Erreur::metier(
+                "ENSEIGNANT_INACTIF",
+                "Cet enseignant n'est plus en activité dans l'école.",
+            ));
+        }
+        let annee = annee_ouverte(&mut tx, ctx, d.annee.0).await?;
+        if d.date_debut.is_some_and(|x| x > annee.fin) || d.date_fin.is_some_and(|x| x < annee.debut)
+        {
+            return Err(Erreur::validation(
+                "DATES_HORS_ANNEE",
+                "Ces dates sont hors de l'année scolaire.",
+            ));
+        }
         let mut ids = Vec::new();
-        for &jour in &d.jours {
+        let mut deja = Vec::new();
+        for &(jour, date_debut, date_fin) in &jours {
+            let couvert = sqlx::query_scalar!(
+                r#"SELECT EXISTS (SELECT 1 FROM indisponibilite_enseignant
+                     WHERE enseignant_id = $1 AND annee_scolaire_id = $2 AND jour = $3
+                       AND deleted_at IS NULL AND heure_debut <= $4 AND heure_fin >= $5
+                       AND daterange(date_debut, date_fin, '[]') @> daterange($6, $7, '[]')) AS "x!""#,
+                enseignant,
+                d.annee.0,
+                jour,
+                d.heure_debut,
+                d.heure_fin,
+                date_debut,
+                date_fin
+            )
+            .fetch_one(&mut *tx)
+            .await?;
+            if couvert {
+                deja.push(jour);
+                continue;
+            }
             let id = IndisponibiliteId::nouveau();
             sqlx::query!(
                 "INSERT INTO indisponibilite_enseignant (id, ecole_id, annee_scolaire_id,
@@ -138,8 +231,8 @@ pub async fn declarer_indisponibilite(
                 jour,
                 d.heure_debut,
                 d.heure_fin,
-                d.date_debut,
-                d.date_fin,
+                date_debut,
+                date_fin,
                 commentaire,
                 ctx.utilisateur_id.0,
                 ctx.appareil_id.0
@@ -184,6 +277,7 @@ pub async fn declarer_indisponibilite(
         tx.commit().await?;
         Ok(Declaration {
             ids,
+            deja,
             seances_genees,
         })
     })
@@ -279,6 +373,107 @@ pub async fn indisponibilites(
         date_debut: i.date_debut,
         date_fin: i.date_fin,
         commentaire: i.commentaire,
+    })
+    .collect())
+}
+
+/// Un cours prévu à une heure où celui qui doit le faire est indisponible (D144) : la semaine
+/// publiée ne change pas, la direction règle (changement du jour, ou nouvelle semaine).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CoursGene {
+    pub indisponibilite: Uuid,
+    pub seance: Uuid,
+    pub matiere: String,
+    pub classe: String,
+    pub debut: Time,
+    pub fin: Time,
+    /// La première date à régler, et combien il y en a.
+    pub date: Date,
+    pub fois: i64,
+}
+
+/// Les cours gênés à partir du jour `le`, date par date : ni les jours sans cours, ni les
+/// séances déjà annulées, remplacées ou déplacées ; avec les remplacements et les séances
+/// déplacées qui tombent sur l'indisponibilité de celui qui les fait.
+pub(crate) async fn cours_genes(
+    cx: &mut PgConnection,
+    annee: Uuid,
+    enseignant: Option<Uuid>,
+    le: Date,
+) -> Result<Vec<CoursGene>, Erreur> {
+    Ok(sqlx::query!(
+        r#"WITH i AS (
+               SELECT id, enseignant_id, jour, heure_debut, heure_fin,
+                      greatest($3::date, date_debut) AS des, date_fin
+                 FROM indisponibilite_enseignant
+                WHERE annee_scolaire_id = $1 AND deleted_at IS NULL
+                  AND ($2::uuid IS NULL OR enseignant_id = $2)),
+           g AS (
+               SELECT i.id AS indispo, s.id AS seance, s.heure_debut, s.heure_fin, j.j::date AS le_jour
+                 FROM i
+                 JOIN seance s ON s.enseignant_id = i.enseignant_id AND s.jour = i.jour
+                      AND s.deleted_at IS NULL
+                      AND s.heure_debut < i.heure_fin AND i.heure_debut < s.heure_fin
+                 JOIN version_emploi_du_temps v ON v.id = s.version_id AND v.deleted_at IS NULL
+                      AND v.annee_scolaire_id = $1 AND v.statut IN ('publiee', 'remplacee')
+                 JOIN annee_scolaire y ON y.id = v.annee_scolaire_id
+                 CROSS JOIN LATERAL generate_series(greatest(i.des, v.date_debut)::timestamp,
+                      least(i.date_fin, coalesce(v.date_fin, y.date_fin))::timestamp,
+                      interval '1 day') AS j (j)
+                WHERE extract(isodow FROM j.j)::smallint = i.jour
+                  AND NOT EXISTS (SELECT 1 FROM modification_seance m
+                                   WHERE m.seance_id = s.id AND m.date = j.j::date
+                                     AND m.deleted_at IS NULL AND m.type <> 'changement_salle')
+                  AND pas_de_cours(s.classe_id, j.j::date, edt_demi(s.heure_debut)) IS NULL
+               UNION ALL
+               SELECT i.id, s.id, s.heure_debut, s.heure_fin, m.date
+                 FROM i
+                 JOIN modification_seance m ON m.enseignant_remplacant_id = i.enseignant_id
+                      AND m.type = 'remplacement' AND m.deleted_at IS NULL
+                      AND m.annee_scolaire_id = $1
+                      AND m.date >= i.des AND (i.date_fin IS NULL OR m.date <= i.date_fin)
+                      AND extract(isodow FROM m.date)::smallint = i.jour
+                 JOIN seance s ON s.id = m.seance_id
+                      AND s.heure_debut < i.heure_fin AND i.heure_debut < s.heure_fin
+                WHERE pas_de_cours(s.classe_id, m.date, edt_demi(s.heure_debut)) IS NULL
+               UNION ALL
+               SELECT i.id, s.id, m.nouvelle_heure_debut, m.nouvelle_heure_fin, m.nouvelle_date
+                 FROM i
+                 JOIN seance s ON s.enseignant_id = i.enseignant_id
+                 JOIN modification_seance m ON m.seance_id = s.id
+                      AND m.type = 'deplacement' AND m.deleted_at IS NULL
+                      AND m.annee_scolaire_id = $1
+                      AND m.nouvelle_date >= i.des
+                      AND (i.date_fin IS NULL OR m.nouvelle_date <= i.date_fin)
+                      AND extract(isodow FROM m.nouvelle_date)::smallint = i.jour
+                      AND m.nouvelle_heure_debut < i.heure_fin AND i.heure_debut < m.nouvelle_heure_fin)
+           SELECT g.indispo AS "indispo!", g.seance AS "seance!", t.libelle AS matiere, c.nom AS classe,
+                  g.heure_debut AS "debut!", g.heure_fin AS "fin!",
+                  min(g.le_jour) AS "date!", count(*) AS "fois!"
+             FROM g
+             JOIN seance s ON s.id = g.seance
+             JOIN classe c ON c.id = s.classe_id
+             JOIN attribution a ON a.id = s.attribution_id
+             JOIN programme p ON p.id = a.programme_id
+             JOIN matiere t ON t.id = p.matiere_id
+            GROUP BY g.indispo, g.seance, t.libelle, c.nom, g.heure_debut, g.heure_fin
+            ORDER BY min(g.le_jour), g.heure_debut, c.nom, g.seance"#,
+        annee,
+        enseignant,
+        le
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|g| CoursGene {
+        indisponibilite: g.indispo,
+        seance: g.seance,
+        matiere: g.matiere,
+        classe: g.classe,
+        debut: g.debut,
+        fin: g.fin,
+        date: g.date,
+        fois: g.fois,
     })
     .collect())
 }

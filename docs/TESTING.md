@@ -882,3 +882,15 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   l'avis → le parcours échoue.
 - Ensemble : 489 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
   les autres (déjà noté en D-080) et réussit seul.
+
+### Phase 10, B23 (2026-12-27, D-082) — indisponibilités
+- `indisponibilites_ecran.rs` (5 tests) : l'enseignant déclare, la direction est prévenue et règle ;
+  période finie, jour déjà noté, double envoi, chacun les siennes, refus.
+- Parcours étape 25 : notée par l'enseignant, carte de la direction, jour à régler ouvert, retirée.
+- Contre-épreuves constatées (restaurées, `cmp`) : dates non calées, sans verrou, l'enseignant voit
+  tout (après correction du test, E-115), cours réglé encore compté, « À décider » sans les
+  indisponibles → un test échoue chaque fois ; « Régler ce jour » sans la date → le parcours échoue.
+- Vitesse, requête `cours_genes` jouée seule sur `pigment_grosse_ecole` avec 2 160 séances
+  fabriquées et 120 indisponibilités (576 cours gênés à la fois) : 0,7 s.
+- Ensemble : 494 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
+  les autres (déjà noté en D-080) et réussit seul.

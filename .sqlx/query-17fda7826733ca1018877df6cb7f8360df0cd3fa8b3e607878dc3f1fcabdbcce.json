@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT e.seance_id AS \"id!\" FROM edt_du_jour($1, $2) e\n             JOIN indisponibilite_enseignant i ON i.enseignant_id = e.enseignant_id\n                  AND i.annee_scolaire_id = $1 AND i.deleted_at IS NULL\n                  AND i.jour = extract(isodow FROM $2::date)::smallint\n                  AND i.heure_debut < e.heure_fin AND e.heure_debut < i.heure_fin\n                  AND $2 BETWEEN coalesce(i.date_debut, '-infinity') AND coalesce(i.date_fin, 'infinity')\n            WHERE e.etat NOT IN ('annulation', 'deplacement')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "17fda7826733ca1018877df6cb7f8360df0cd3fa8b3e607878dc3f1fcabdbcce"
+}

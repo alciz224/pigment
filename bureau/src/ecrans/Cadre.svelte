@@ -22,6 +22,7 @@
   import Edt from "./Edt.svelte";
   import Construire from "./Construire.svelte";
   import Changements from "./Changements.svelte";
+  import Indisponibilites from "./Indisponibilites.svelte";
   import EcrireParents from "./EcrireParents.svelte";
   import FraisEleve from "./FraisEleve.svelte";
   import Refus from "../composants/Refus.svelte";
@@ -62,8 +63,11 @@
   let pour = $state<string | undefined>(undefined);
   // L'élève dont ouvrir la fiche (depuis les impayés) ; jamais affiché.
   let eleve = $state<string | undefined>(undefined);
-  function ouvrir(code: string, inscription?: string, choisi?: string) {
+  // Le jour à montrer (des indisponibilités aux changements du jour).
+  let jour = $state<string | undefined>(undefined);
+  function ouvrir(code: string, inscription?: string, choisi?: string, date?: string) {
     pour = inscription;
+    jour = date;
     eleve = choisi;
     courant = code;
   }
@@ -139,7 +143,9 @@
     {:else if courant === "conduite.sanctions"}
       {#key pour}<Sanctions {lire} {sessionFinie} {ouvrir} {visibles} {pour} />{/key}
     {:else if courant === "edt.changements"}
-      <Changements {lire} {sessionFinie} />
+      {#key jour}<Changements {lire} {sessionFinie} {jour} />{/key}
+    {:else if courant === "edt.disponibilites"}
+      <Indisponibilites {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if courant === "edt.construire"}
       <Construire {lire} {sessionFinie} />
     {:else if courant === "edt.voir"}

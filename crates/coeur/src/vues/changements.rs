@@ -228,6 +228,24 @@ pub async fn ecran_changements(
         .as_deref()
         .map(cle_de_comparaison)
         .filter(|c| !c.is_empty());
+    // Un enseignant déclaré indisponible se règle ici comme un absent (D144).
+    let mut cx = pool.acquire().await?;
+    let indisponibles: BTreeSet<Uuid> = sqlx::query_scalar!(
+        r#"SELECT DISTINCT e.seance_id AS "id!" FROM edt_du_jour($1, $2) e
+             JOIN indisponibilite_enseignant i ON i.enseignant_id = e.enseignant_id
+                  AND i.annee_scolaire_id = $1 AND i.deleted_at IS NULL
+                  AND i.jour = extract(isodow FROM $2::date)::smallint
+                  AND i.heure_debut < e.heure_fin AND e.heure_debut < i.heure_fin
+                  AND $2 BETWEEN coalesce(i.date_debut, '-infinity') AND coalesce(i.date_fin, 'infinity')
+            WHERE e.etat NOT IN ('annulation', 'deplacement')"#,
+        annee.0,
+        date
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .collect();
+    drop(cx);
     let (mut n_decider, mut n_changees, mut n_toutes) = (0i64, 0i64, 0i64);
     let mut choisies = Vec::new();
     for s in seances {
@@ -242,15 +260,18 @@ pub async fn ecran_changements(
         }
         let absence = absences.get(&s.seance.0).copied();
         let changee = s.etat != EtatSeance::Prevue;
+        let indisponible =
+            absence.is_none() && s.etat.a_lieu() && indisponibles.contains(&s.seance.0);
+        let decider = absence.is_some() || indisponible;
         n_toutes += 1;
-        if absence.is_some() {
+        if decider {
             n_decider += 1;
         }
         if changee {
             n_changees += 1;
         }
         let garde = match groupe {
-            GroupeChangement::ADecider => absence.is_some(),
+            GroupeChangement::ADecider => decider,
             GroupeChangement::Changees => changee,
             GroupeChangement::Toutes => true,
         };
@@ -263,10 +284,15 @@ pub async fn ecran_changements(
             modification: s.modification,
             absence,
             heures: format!("{} – {}", heure(s.heure_debut), heure(s.heure_fin)),
-            alerte: absence.map(|_| {
+            alerte: decider.then(|| {
                 format!(
-                    "{} est absent(e) {} : à décider",
+                    "{} est {} {} : à décider",
                     s.enseignant,
+                    if indisponible {
+                        "indisponible"
+                    } else {
+                        "absent(e)"
+                    },
                     if s.heure_debut < Time::MIDNIGHT + Duration::hours(12) {
                         "ce matin"
                     } else {
@@ -299,7 +325,7 @@ pub async fn ecran_changements(
             GroupeChangement::ADecider,
             "À décider",
             n_decider,
-            "enseignant absent",
+            "absents, indisponibles",
             if n_decider == 0 { "bon" } else { "alerte" },
         ),
         carte(
@@ -347,7 +373,7 @@ pub async fn ecran_changements(
             _ if e.filtre => "Aucune séance ne correspond à ces filtres.".into(),
             _ if n_toutes == 0 => "Aucune séance ce jour-là.".into(),
             GroupeChangement::ADecider => {
-                "Rien à décider : aucun enseignant absent sans solution.".into()
+                "Rien à décider : aucun enseignant absent ou indisponible sans solution.".into()
             }
             GroupeChangement::Changees => "Aucun changement ce jour-là.".into(),
             GroupeChangement::Toutes => "Aucune séance ce jour-là.".into(),

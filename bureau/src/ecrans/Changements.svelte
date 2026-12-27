@@ -32,9 +32,11 @@
   let {
     lire,
     sessionFinie,
+    jour: depart,
   }: {
     lire: <T>(chemin: string, corps?: object) => Promise<T | null>;
     sessionFinie: () => void;
+    jour?: string;
   } = $props();
 
   type Choix = "remplacement" | "deplacement" | "annulation" | "changement_salle";
@@ -68,7 +70,10 @@
         (choix === "changement_salle" && salle !== "")),
   );
 
-  onMount(relire);
+  onMount(() => {
+    date = depart ?? null;
+    relire();
+  });
 
   async function relire() {
     const n = ++lecture;

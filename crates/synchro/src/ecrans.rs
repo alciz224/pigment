@@ -638,9 +638,12 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "edt.disponibilites",
                 "Indisponibilités",
-                "Dire quand on ne peut pas enseigner.",
+                "Dire quand on ne peut pas enseigner ; la direction règle les cours gênés.",
                 &["disponibilite.declarer_siennes", "disponibilite.gerer"],
                 &[
+                    "/bureau/indisponibilites",
+                    "/bureau/indisponibilites/declarer",
+                    "/bureau/indisponibilites/retirer",
                     "/bureau/emploi_du_temps/indisponibilites",
                     "/bureau/emploi_du_temps/declarer_indisponibilite",
                     "/bureau/emploi_du_temps/retirer_indisponibilite",

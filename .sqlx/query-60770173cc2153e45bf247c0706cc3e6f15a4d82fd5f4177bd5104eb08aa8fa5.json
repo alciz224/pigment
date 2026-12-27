@@ -1,0 +1,84 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH i AS (\n               SELECT id, enseignant_id, jour, heure_debut, heure_fin,\n                      greatest($3::date, date_debut) AS des, date_fin\n                 FROM indisponibilite_enseignant\n                WHERE annee_scolaire_id = $1 AND deleted_at IS NULL\n                  AND ($2::uuid IS NULL OR enseignant_id = $2)),\n           g AS (\n               SELECT i.id AS indispo, s.id AS seance, s.heure_debut, s.heure_fin, j.j::date AS le_jour\n                 FROM i\n                 JOIN seance s ON s.enseignant_id = i.enseignant_id AND s.jour = i.jour\n                      AND s.deleted_at IS NULL\n                      AND s.heure_debut < i.heure_fin AND i.heure_debut < s.heure_fin\n                 JOIN version_emploi_du_temps v ON v.id = s.version_id AND v.deleted_at IS NULL\n                      AND v.annee_scolaire_id = $1 AND v.statut IN ('publiee', 'remplacee')\n                 JOIN annee_scolaire y ON y.id = v.annee_scolaire_id\n                 CROSS JOIN LATERAL generate_series(greatest(i.des, v.date_debut)::timestamp,\n                      least(i.date_fin, coalesce(v.date_fin, y.date_fin))::timestamp,\n                      interval '1 day') AS j (j)\n                WHERE extract(isodow FROM j.j)::smallint = i.jour\n                  AND NOT EXISTS (SELECT 1 FROM modification_seance m\n                                   WHERE m.seance_id = s.id AND m.date = j.j::date\n                                     AND m.deleted_at IS NULL AND m.type <> 'changement_salle')\n                  AND pas_de_cours(s.classe_id, j.j::date, edt_demi(s.heure_debut)) IS NULL\n               UNION ALL\n               SELECT i.id, s.id, s.heure_debut, s.heure_fin, m.date\n                 FROM i\n                 JOIN modification_seance m ON m.enseignant_remplacant_id = i.enseignant_id\n                      AND m.type = 'remplacement' AND m.deleted_at IS NULL\n                      AND m.annee_scolaire_id = $1\n                      AND m.date >= i.des AND (i.date_fin IS NULL OR m.date <= i.date_fin)\n                      AND extract(isodow FROM m.date)::smallint = i.jour\n                 JOIN seance s ON s.id = m.seance_id\n                      AND s.heure_debut < i.heure_fin AND i.heure_debut < s.heure_fin\n                WHERE pas_de_cours(s.classe_id, m.date, edt_demi(s.heure_debut)) IS NULL\n               UNION ALL\n               SELECT i.id, s.id, m.nouvelle_heure_debut, m.nouvelle_heure_fin, m.nouvelle_date\n                 FROM i\n                 JOIN seance s ON s.enseignant_id = i.enseignant_id\n                 JOIN modification_seance m ON m.seance_id = s.id\n                      AND m.type = 'deplacement' AND m.deleted_at IS NULL\n                      AND m.annee_scolaire_id = $1\n                      AND m.nouvelle_date >= i.des\n                      AND (i.date_fin IS NULL OR m.nouvelle_date <= i.date_fin)\n                      AND extract(isodow FROM m.nouvelle_date)::smallint = i.jour\n                      AND m.nouvelle_heure_debut < i.heure_fin AND i.heure_debut < m.nouvelle_heure_fin)\n           SELECT g.indispo AS \"indispo!\", g.seance AS \"seance!\", t.libelle AS matiere, c.nom AS classe,\n                  g.heure_debut AS \"debut!\", g.heure_fin AS \"fin!\",\n                  min(g.le_jour) AS \"date!\", count(*) AS \"fois!\"\n             FROM g\n             JOIN seance s ON s.id = g.seance\n             JOIN classe c ON c.id = s.classe_id\n             JOIN attribution a ON a.id = s.attribution_id\n             JOIN programme p ON p.id = a.programme_id\n             JOIN matiere t ON t.id = p.matiere_id\n            GROUP BY g.indispo, g.seance, t.libelle, c.nom, g.heure_debut, g.heure_fin\n            ORDER BY min(g.le_jour), g.heure_debut, c.nom, g.seance",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "indispo!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "seance!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "classe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "debut!",
+        "type_info": "Time",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "fin!",
+        "type_info": "Time",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "date!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "fois!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "60770173cc2153e45bf247c0706cc3e6f15a4d82fd5f4177bd5104eb08aa8fa5"
+}

@@ -696,7 +696,11 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-D-081 à valider. Suite : l'écran « Indisponibilités » (`edt.disponibilites`).
+D-081 validée.
+- B23, D-082 proposée : `vues/indisponibilites.rs`, `cours_genes`, carte `edt_genes`,
+  « Changements du jour » compte les indisponibles (E-113 à E-115). 494 tests, 0 échec.
+  Plus tard : remplacer un maître absent pour toute une journée en un geste ; essai du bureau les
+  jours de vacances ou fériés.
 
 ## Avant (B1)
 D-059 validée (design compris). Installateur Windows : fabriqué par GitHub Actions

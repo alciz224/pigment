@@ -1010,3 +1010,29 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .edt-avis form { display: grid; gap: 0.6rem; justify-items: start; margin-top: 0.9rem; }
 .edt-avis textarea { width: 100%; min-height: 4.6rem; padding: 0.65rem 0.8rem; border: 1.5px solid var(--trait); border-radius: 12px; background: #fbfcff; font: inherit; resize: vertical; }
 .edt-avis form .principal { width: auto; margin: 0; padding: 0 1.3rem; }
+
+/* --- « Indisponibilités » (B23, D-082) --------------------------------------------------- */
+.indispo-barre { display: flex; justify-content: flex-end; margin: 0 0 1rem; }
+.indispo-barre .principal { width: auto; margin: 0; padding: 0 1.3rem; }
+.indispo-savoir { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: 12px; background: var(--attention-clair); color: var(--academique); }
+.indispo-savoir :first-child { flex: none; margin-top: 0.1rem; color: var(--attention); }
+.indispo-blocs, .indispo-lignes, .indispo-genes { list-style: none; margin: 0; padding: 0; }
+.indispo-blocs > li { padding: 1rem 1.25rem; }
+.indispo-blocs > li + li { border-top: 1px solid var(--trait); }
+.indispo-blocs h2 { display: flex; align-items: center; gap: 0.45rem; margin: 0 0 0.6rem; font-size: 1.05rem; color: var(--academique); }
+.indispo-blocs h2 :first-child { color: var(--educatif); }
+.indispo-lignes { display: grid; gap: 0.6rem; }
+.indispo-ligne { padding: 0.7rem 0.95rem; border: 1px solid var(--trait); border-radius: 12px; background: #fbfcff; }
+.indispo-ligne.genee { border-color: #f3d3a5; }
+.indispo-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; min-height: 40px; color: var(--academique); }
+.indispo-heures { display: inline-flex; align-items: center; gap: 0.35rem; }
+.indispo-actions { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.indispo-actions button { width: auto; display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; min-height: 40px; padding: 0.4rem 0.8rem; font-size: 0.93rem; }
+.indispo-note { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0.3rem 0 0; font-size: 0.93rem; }
+.indispo-note :first-child { flex: none; margin-top: 0.2rem; }
+.indispo-genes { display: grid; gap: 0.3rem; margin: 0.5rem 0 0; color: var(--academique); }
+.indispo-genes li { display: flex; align-items: flex-start; gap: 0.45rem; }
+.indispo-genes li > :first-child { flex: none; margin-top: 0.2rem; color: var(--attention); }
+.indispo-regler { width: auto; display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.7rem; padding: 0.5rem 0.95rem; }
+.indispo-form .incident-etiquette { font-weight: 600; font-size: 0.95rem; color: var(--academique); }
+.indispo-form .corps { padding-top: 1.1rem; gap: 0.6rem; }

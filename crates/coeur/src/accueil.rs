@@ -405,6 +405,23 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
                 None,
             );
         }
+        if a("disponibilite.gerer") {
+            let n = crate::emploi_du_temps::enseignants::cours_genes(&mut cx, annee.0, None, le)
+                .await?
+                .len() as i64;
+            carte(
+                "edt_genes",
+                "Enseignants indisponibles",
+                n,
+                format!(
+                    "{} à une heure où l'enseignant ne peut pas venir.",
+                    accorder(n, "cours prévu", "cours prévus")
+                ),
+                "edt.disponibilites",
+                Importante,
+                None,
+            );
+        }
         if a("emploi_du_temps.consulter_siennes") {
             let n = sqlx::query_scalar!(
                 r#"SELECT count(*) AS "n!" FROM version_emploi_du_temps v

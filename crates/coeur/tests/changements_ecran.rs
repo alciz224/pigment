@@ -56,7 +56,7 @@ async fn l_ecran_des_changements_du_jour(pool: PgPool) {
     assert!(e.lignes.is_empty());
     assert_eq!(
         e.vide.as_deref(),
-        Some("Rien à décider : aucun enseignant absent sans solution.")
+        Some("Rien à décider : aucun enseignant absent ou indisponible sans solution.")
     );
     assert_eq!(e.classes.len(), 2);
 

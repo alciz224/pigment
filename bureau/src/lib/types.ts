@@ -1019,3 +1019,47 @@ export interface EcranConstruire {
   a_regler: string[];
   bloque: string | null;
 }
+
+// « Indisponibilités » (B23, D-082).
+export type GroupeIndisponibilite = "a_regler" | "en_cours" | "terminees";
+export type MomentDuJour = "journee" | "matin" | "apres_midi" | "heures";
+export interface EcranIndisponibilites {
+  titre: string;
+  resume: string;
+  direction: boolean;
+  cartes: { groupe: GroupeIndisponibilite; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  enseignants: { valeur: string; libelle: string }[];
+  jours: { valeur: number; libelle: string }[];
+  moments: { valeur: MomentDuJour; libelle: string }[];
+  blocs: {
+    nom: string;
+    lignes: {
+      id: string;
+      jour: string;
+      heures: string;
+      periode: string;
+      commentaire: string | null;
+      genes: string[];
+      a_regler_le: string | null;
+      conseil: string | null;
+    }[];
+  }[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  fait: string | null;
+  a_savoir: string | null;
+  bloque: string | null;
+}
+export interface DeclarerIndisponibilite {
+  enseignant: string | null;
+  jours: number[];
+  moment: MomentDuJour;
+  heure_debut: string | null;
+  heure_fin: string | null;
+  date_debut: string | null;
+  date_fin: string | null;
+  commentaire: string | null;
+}

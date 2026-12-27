@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM indisponibilite_enseignant\n                     WHERE enseignant_id = $1 AND annee_scolaire_id = $2 AND jour = $3\n                       AND deleted_at IS NULL AND heure_debut <= $4 AND heure_fin >= $5\n                       AND daterange(date_debut, date_fin, '[]') @> daterange($6, $7, '[]')) AS \"x!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "x!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int2",
+        "Time",
+        "Time",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8a8011c81229dd6db9cd3f745b934f2dc4138588f816e9c94e7b281b46854fd5"
+}

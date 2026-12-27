@@ -2014,3 +2014,16 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
 - « Aujourd'hui » : `avis_edt` (avis à lire, `emploi_du_temps.gerer`), `edt_propose` (semaine
   proposée sur laquelle l'enseignant n'a rien dit).
 - `JourneeType.pauses` : `[{apres, duree}]`, remplace `pause_apres` et `duree_pause`.
+
+## Phase 10, B23 — indisponibilités (`coeur::vues::indisponibilites`, D-082)
+- `ecran_indisponibilites(ctx, demande {groupe, texte, page}, le)` — `disponibilite.gerer` (tous)
+  ou `disponibilite.declarer_siennes` (les siennes, sans cartes). Blocs par enseignant ; `genes`,
+  `a_regler_le`, `conseil` ; choix du formulaire (`enseignants`, `jours`, `moments`).
+- `declarer(ctx, vue, {enseignant, jours, moment, heures, dates, commentaire}, le)` — `fait`,
+  `a_savoir` (cours gênés) ; `HEURES_REQUISES`. `retirer(ctx, vue, id, le)`.
+- `declarer_indisponibilite` : dates calées sur le jour, `deja` (jours déjà couverts), verrou de
+  l'enseignant ; `DATES_SANS_CE_JOUR`, `DATES_INCOHERENTES`, `DATES_HORS_ANNEE`,
+  `ENSEIGNANT_INACTIF`.
+- `emploi_du_temps::enseignants::cours_genes(annee, enseignant?, le)` : la lecture commune à
+  l'écran et à la carte `edt_genes` d'« Aujourd'hui » (`disponibilite.gerer`).
+- `ecran_changements` : « À décider » compte aussi les enseignants indisponibles (sans `absence`).

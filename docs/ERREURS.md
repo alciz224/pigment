@@ -160,6 +160,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 80. Quand un réglage change sous des données déjà posées (horaires, enseignant), essayer aussi l'opération suivante (recopier, publier, fixer), pas seulement l'affichage. (E-106)
 81. Un contrôle ne porte que sur ce qui change : une ligne devenue hors règle (horaires changés, enseignant parti) doit rester modifiable pour le reste, et être signalée. (E-107, E-108, E-110)
 82. Un avertissement d'écran qui permet de confirmer lit exactement la même condition que le refus du service. (E-109)
+83. « Signalé à X » dans une décision veut dire que **X** le voit de lui-même (carte, liste), pas
+    que l'auteur de l'action reçoit l'information. (E-113)
+84. Deux périodes qui se chevauchent ne partagent pas forcément un jour de semaine donné :
+    comparer les jours concernés, pas seulement les bornes. (E-114)
 
 ## Journal
 
@@ -982,3 +986,22 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : le dimanche, l'école d'essai a déjà l'appel de la veille (une absente, un retard).
 - Parade : un essai qui dépend du jour prépare ses données pour les jours sans classe. Les autres
   jours sans cours (vacances, fériés) ne sont pas encore couverts.
+
+### E-113 · 2026-12-27 · Emploi du temps · La direction n'était pas prévenue d'une indisponibilité
+- Symptôme : déclarée après la publication, elle ne signalait les cours gênés qu'à son auteur.
+- Cause : D144 (« signalé à la direction ») reprise dans la réponse du service, pas chez elle.
+- Correction : carte d'« Aujourd'hui », écran « Indisponibilités », « Changements du jour ».
+- Parade : règle 83.
+
+### E-114 · 2026-12-27 · Emploi du temps · Une indisponibilité finie bloquait la semaine suivante
+- Symptôme : « le lundi, jusqu'au mercredi 11 » bloquait une semaine commençant le mardi 10.
+- Cause : les périodes se chevauchent, sans qu'aucun lundi ne soit commun.
+- Correction : les dates se calent, à la déclaration, sur le premier et le dernier jour concernés.
+  Celles notées avant la correction gardent leurs dates : les retirer et les noter de nouveau.
+- Parade : règle 84. Test `une_periode_finie_ne_bloque_pas_la_semaine_suivante`.
+
+### E-115 · 2026-12-27 · Tests · Une protection masquée par une autre
+- Symptôme : l'écran montrant tout à un enseignant ne faisait échouer aucun test.
+- Cause : la lecture dessous filtrait déjà, sauf pour qui peut consulter tout l'emploi du temps.
+- Correction : le test donne ce droit à l'enseignant.
+- Parade : règle 8 (contre-épreuve).

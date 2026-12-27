@@ -261,6 +261,16 @@ bureau! {
     "/bureau/construire/agir" => construire_agir {
         vue: Option<coeur::vues::construire::DemandeConstruire>, action: coeur::vues::construire::ActionConstruire, le: Option<Date>,
     } |p, c, d| coeur::vues::construire::agir(&p, &c, &d.vue.unwrap_or_default(), &d.action, aujourd_hui(d.le));
+    // B23 (D-082) : « Indisponibilités ».
+    "/bureau/indisponibilites" => indisponibilites_ecran {
+        vue: Option<coeur::vues::indisponibilites::DemandeIndisponibilites>, le: Option<Date>,
+    } |p, c, d| coeur::vues::indisponibilites::ecran_indisponibilites(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/indisponibilites/declarer" => indisponibilites_declarer {
+        vue: Option<coeur::vues::indisponibilites::DemandeIndisponibilites>, demande: coeur::vues::indisponibilites::Declarer, le: Option<Date>,
+    } |p, c, d| coeur::vues::indisponibilites::declarer(&p, &c, &d.vue.unwrap_or_default(), &d.demande, aujourd_hui(d.le));
+    "/bureau/indisponibilites/retirer" => indisponibilites_retirer {
+        vue: Option<coeur::vues::indisponibilites::DemandeIndisponibilites>, id: IndisponibiliteId, le: Option<Date>,
+    } |p, c, d| coeur::vues::indisponibilites::retirer(&p, &c, &d.vue.unwrap_or_default(), d.id, aujourd_hui(d.le));
     // B20 (D-078) : « Changements du jour ».
     "/bureau/changements" => changements_ecran {
         vue: Option<coeur::vues::changements::DemandeChangements>, le: Option<Date>,

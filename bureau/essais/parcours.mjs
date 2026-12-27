@@ -829,7 +829,55 @@ try {
   await capture("53-publiee");
   etape("publication : montrée aux enseignants, avis donné puis répondu, nom changé, publiée");
 
-  // 25. Se déconnecter ramène à la connexion.
+  // 25. « Indisponibilités » (D-082) : l'enseignant note les siennes, la direction est prévenue
+  //     et ouvre le jour à régler ; puis elle en note une pour un autre, et la retire.
+  await entrer("622000555");
+  await menu.getByRole("button", { name: "Emploi du temps" }).click();
+  await menu.getByRole("button", { name: "Indisponibilités" }).click();
+  await page.locator(".vide-liste", { hasText: "Rien de noté" }).waitFor();
+  assert.equal(await page.locator(".carte-filtre").count(), 0, "l'enseignant n'a que les siennes");
+  await page.getByRole("button", { name: "Noter une indisponibilité" }).click();
+  assert.equal(await page.locator("#indispo-qui").count(), 0, "pour lui-même seulement");
+  assert.ok(await page.getByRole("button", { name: "Enregistrer" }).isDisabled(), "au moins un jour");
+  await page.getByRole("button", { name: "Mardi", exact: true }).click();
+  await page.getByRole("button", { name: "À certaines heures" }).click();
+  await page.locator("#indispo-debut").fill("08:00");
+  await page.locator("#indispo-fin").fill("09:00");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("54-indisponibilite-noter");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await page.locator(".indispo-savoir", { hasText: "la direction le voit" }).waitFor();
+  await page.locator(".indispo-ligne", { hasText: "Mardi" }).filter({ hasText: "08:00 – 09:00" }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Régler ce jour" }).count(), 0, "régler revient à la direction");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("55-indisponibilite-enseignant");
+  await entrer(identifiant);
+  await page.locator(".carte", { hasText: "Enseignants indisponibles" }).click();
+  await page.locator(".carte-filtre.actif", { hasText: "À régler" }).waitFor();
+  await page.locator(".indispo-genes", { hasText: "Mathématiques · CM2" }).first().waitFor();
+  await page.getByRole("button", { name: "Noter une indisponibilité" }).click();
+  await page.locator("#indispo-qui").selectOption({ label: "Touré Fanta" });
+  await page.getByRole("button", { name: "Jeudi", exact: true }).click();
+  await page.getByRole("button", { name: "L'après-midi", exact: true }).click();
+  await page.getByRole("button", { name: "Entre deux dates" }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("56-indisponibilite-direction-noter");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  const deToure = page.locator(".indispo-blocs > li", { hasText: "Touré Fanta" });
+  await deToure.locator(".indispo-ligne", { hasText: "l'après-midi" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("57-indisponibilites-direction");
+  await deToure.getByRole("button", { name: "Retirer" }).click();
+  await deToure.getByRole("button", { name: "Oui, retirer" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Indisponibilité retirée" }).waitFor();
+  await page.getByRole("button", { name: "Régler ce jour" }).click();
+  await page.locator(".changement-ligne .pastille.alerte", { hasText: "Sylla Fanta est indisponible ce matin" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("58-indisponible-a-decider");
+  etape("indisponibilités : notée par l'enseignant, direction prévenue, jour à régler ouvert, retirée");
+
+  // 26. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

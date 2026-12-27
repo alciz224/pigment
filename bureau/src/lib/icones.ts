@@ -7,6 +7,7 @@ import ClipboardCheck from "@lucide/svelte/icons/clipboard-check";
 import NotebookPen from "@lucide/svelte/icons/notebook-pen";
 import Wallet from "@lucide/svelte/icons/wallet";
 import ShieldAlert from "@lucide/svelte/icons/shield-alert";
+import CalendarOff from "@lucide/svelte/icons/calendar-off";
 import CalendarDays from "@lucide/svelte/icons/calendar-days";
 import MessageSquare from "@lucide/svelte/icons/message-square";
 import Settings from "@lucide/svelte/icons/settings";
@@ -48,6 +49,7 @@ const CARTES: Record<string, Icone> = {
   conflits: RefreshCw,
   avis_edt: MessageSquare,
   edt_propose: CalendarDays,
+  edt_genes: CalendarOff,
   messages: MessageSquare,
 };
 

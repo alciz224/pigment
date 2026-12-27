@@ -1857,7 +1857,7 @@ classe ». Étend D98 et D-049 (point 1), D15 et D-051 (point 3) ; **remplace le
 10. **Plus tard [AMÉLIORATION possible]** : remplacer un maître absent pour toute la journée en
     un seul geste (aujourd'hui, séance par séance).
 
-## D-081 · 2026-12-27 · PROPOSÉE — « Construire l'emploi du temps », étape 2 : montrer, écouter, publier (B22)
+## D-081 · 2026-12-27 · VALIDÉE — « Construire l'emploi du temps », étape 2 : montrer, écouter, publier (B22)
 Suite de D-079 ; règles préalables (fiche écrite avant le code) : D106, section 14 de la
 référence ; D-049 points 2, 4, 5 et 6 ; D-050. Aucune règle validée n'est contredite.
 1. **Quatrième étape, « Publication »** : à gauche les enseignants (montrer la semaine, la
@@ -1881,3 +1881,24 @@ référence ; D-049 points 2, 4, 5 et 6 ; D-050. Aucune règle validée n'est co
    45 minutes entre 11 h et 14 h s'appelle « Pause de midi » **[HYPOTHÈSE]**.
 8. **Pas de message envoyé** aux enseignants ni aux parents à la publication : aucune règle ne le
    prévoit encore. Les parents et les élèves voient la semaine une fois publiée (D106).
+
+## D-082 · 2026-12-27 · PROPOSÉE — l'écran « Indisponibilités » (B23)
+Règles préalables (fiche écrite avant le code) : D103, D144, D-049 points 4 et 5, D-064. Aucune
+règle validée n'est contredite.
+1. **Noter.** Un ou plusieurs jours, un moment (toute la journée, le matin, l'après-midi, ou des
+   heures précises), toute l'année ou entre deux dates, un commentaire facultatif. L'enseignant
+   n'a pas à dire pourquoi (D103). Le matin finit à midi, comme pour les absences.
+2. **Qui voit quoi.** L'enseignant ne voit et ne note que les siennes ; la direction
+   (`disponibilite.gerer`) celles de tous, avec cartes, recherche et pages (D-064).
+3. **La direction est prévenue (D144).** La semaine publiée ne change pas. Une carte
+   « Aujourd'hui » compte les cours prévus à une heure où l'enseignant ne peut pas venir ;
+   jusqu'ici seul celui qui déclarait le savait (E-113). L'écran nomme ces cours, dit combien de
+   fois ils reviennent et ouvre le premier jour à régler **[AMÉLIORATION]**.
+4. **Régler.** Dans « Changements du jour », un cours dont l'enseignant est indisponible est « à
+   décider », comme pour un absent **[AMÉLIORATION]**. Un cours annulé, remplacé ou déplacé ne
+   compte plus ; un remplaçant qui se dit ensuite indisponible est signalé aussi. À partir de
+   quatre fois, l'écran conseille une nouvelle semaine **[HYPOTHÈSE : le seuil]**.
+5. **Dates calées sur le jour** **[ADAPTATION]** : « le lundi, jusqu'au mercredi 11 » est noté
+   jusqu'au lundi 9 ; sans cela la semaine suivante était bloquée pour rien (E-114).
+6. **Pas de doublon** **[AMÉLIORATION]** : ce qui est déjà couvert n'est pas ajouté, et c'est dit.
+7. Corriger une indisponibilité : la retirer (tracé) et la noter de nouveau.
