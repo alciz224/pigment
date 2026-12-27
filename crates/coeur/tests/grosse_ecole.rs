@@ -859,6 +859,20 @@ async fn mesurer_tout(pool: &PgPool, e: &Ecole) {
         300,
         evaluation::feuille_de_notes(pool, &ctx, EvaluationId(evaluation_id))
     );
+    let vue = coeur::vues::cloture::DemandeCloture {
+        periode: Some(t1),
+        groupe: None,
+    };
+    let debut = Instant::now();
+    let ecran = coeur::vues::cloture::ecran_cloture(pool, &ctx, &vue, date!(2026 - 12 - 27))
+        .await
+        .expect("écran de clôture");
+    m.push(Mesure {
+        nom: "écran « Clôturer la période »",
+        duree: debut.elapsed(),
+        seuil: Duration::from_secs(2),
+        lignes: ecran.classes.len(),
+    });
     let vue = coeur::vues::moyennes::DemandeMoyennes {
         classe: Some(classe),
         periode: Some(t1),

@@ -337,6 +337,10 @@ pub const ESPACES: &[Espace] = &[
                     "reouverture.fermer",
                 ],
                 &[
+                    "/bureau/cloture",
+                    "/bureau/cloture/cloturer",
+                    "/bureau/cloture/rouvrir",
+                    "/bureau/cloture/terminer",
                     "/bureau/evaluation/preparer_cloture",
                     "/bureau/evaluation/cloturer_periode",
                     "/bureau/evaluation/rouvrir_periode",

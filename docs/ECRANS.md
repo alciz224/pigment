@@ -108,7 +108,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 |---|---|---|---|
 | `notes.saisir` Saisir des notes | Choisir l'évaluation (ou la créer en une ligne), puis taper les notes à la suite (§ 5.2). | evaluation.gerer_siennes, evaluation.gerer_toutes | mes_cours, evaluation/evaluations, evaluation/creer_evaluation, evaluation/modifier_evaluation, evaluation/supprimer_evaluation, evaluation/feuille_de_notes, evaluation/saisir_notes |
 | `notes.moyennes` Moyennes de la classe | Les moyennes d'une classe pour une période, et les notes qui manquent encore. | evaluation.gerer_siennes, evaluation.gerer_toutes, periode.cloturer | moyennes, evaluation/moyennes_provisoires |
-| `notes.cloturer` Clôturer la période | Ce qui manque encore, puis un bouton : les bulletins sont faits. | periode.cloturer, reouverture.ouvrir, reouverture.fermer | evaluation/preparer_cloture, evaluation/cloturer_periode, evaluation/rouvrir_periode, evaluation/reouvertures, evaluation/fermer_reouverture |
+| `notes.cloturer` Clôturer la période | Ce qui manque encore, puis un bouton : les bulletins sont faits. | periode.cloturer, reouverture.ouvrir, reouverture.fermer | cloture, cloture/cloturer, cloture/rouvrir, cloture/terminer, evaluation/preparer_cloture, evaluation/cloturer_periode, evaluation/rouvrir_periode, evaluation/reouvertures, evaluation/fermer_reouverture |
 | `notes.bulletins` Bulletins | Lire, apprécier et imprimer les bulletins d'une classe. | bulletin.apprecier_siennes, bulletin.apprecier_toutes, distinction.accorder, periode.cloturer | evaluation/bulletins, evaluation/bulletin, evaluation/apprecier_bulletin, evaluation/apprecier_matiere, evaluation/accorder_distinction, evaluation/retirer_distinction |
 | `notes.fin_d_annee` Décisions de fin d'année | Admis, redouble : la décision est proposée, on confirme ou on corrige. | decision.gerer | evaluation/preparer_decisions, evaluation/decider |
 | `notes.examens_blancs` Examens blancs | Organiser une session, ses épreuves, publier les résultats. | examen_blanc.gerer, examen_blanc.noter_siennes | examens/sessions, examens/creer_session, examens/retirer_session, examens/ajouter_epreuve, examens/retirer_epreuve, examens/lancer_session, examens/publier_session, examens/rouvrir_session, examens/resultats |
@@ -213,6 +213,7 @@ Les importantes passent d'abord ; sinon l'ordre du moteur. Aucune carte : la phr
 | `classes_sans_appel` | `absence.saisir` ou `absence.justifier` | classes sans appel (information, D-030) | `appel.suivi` | normale |
 | `notes` | `evaluation.gerer_siennes` | ses évaluations passées, période ouverte, où un élève présent n'a pas de note | `notes.saisir` | importante |
 | `periode` | `periode.cloturer` | périodes finies et pas clôturées | `notes.cloturer` | importante |
+| `reouvertures` | `reouverture.fermer` | classes rouvertes, réouverture pas terminée (D46) | `notes.cloturer` | importante |
 | `caisse` | `caisse.arreter` | ses reçus valides pas encore arrêtés, avec leur total | `argent.caisse` | normale |
 | `arretes` | `caisse.valider` | arrêtés de caisse en brouillon | `argent.arretes` | importante |
 | `impayes` | `impaye.consulter` | élèves en retard (la liste des impayés, D-054), avec le total | `argent.impayes` | normale |
@@ -427,6 +428,11 @@ Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, comm
 Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
+
+### 5.25 Clôturer la période (`notes.cloturer`, B27, D-086)
+La période et son état ; trois cartes (classes, à compléter, prêtes) ; une ligne par classe avec ce
+qui manque et « Voir les moyennes ». « Clôturer… » ouvre une confirmation qui dit ce qui va se
+passer. Ensuite : bulletins par classe, « Rouvrir » (motif), « Terminer et refaire les bulletins ».
 
 ### 5.24 Moyennes de la classe (`notes.moyennes`, B26, D-085)
 Classe et période toujours visibles ; provisoires ou définitives, dit en une phrase ; quatre cartes

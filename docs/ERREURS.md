@@ -178,6 +178,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     panneau se ferme au clic qui change la liste, jamais à l'arrivée de la réponse. (E-124)
 91. Ce qui manque se cherche sur le même périmètre que ce qui est compté : si le calcul suit la
     chaîne d'inscriptions, le contrôle la suit aussi ; tester avec un changement de classe. (E-125)
+92. Une demande a deux délais : court pour joindre le serveur, long pour attendre un gros travail ;
+    comparer au pire temps mesuré, sur une machine plus lente. (E-126)
 
 ## Journal
 
@@ -1076,3 +1078,15 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : seule l'inscription actuelle était regardée, alors que la moyenne suit la chaîne (D33).
 - Correction : la chaîne est suivie, l'ancienne classe nommée ; la matière de l'ancienne classe
   compte aussi l'élève parti. Parade : règle 91.
+
+### E-126 · 2026-12-27 · Bureau · Une longue clôture aurait été coupée
+- Symptôme : (relecture avant livraison de B27) l'application abandonnait toute demande après
+  30 s ; clôturer 3 000 bulletins a pris jusqu'à 19 s sur la machine de mesure.
+- Cause : un seul délai pour « serveur éteint » et « long travail ».
+- Correction : 10 s pour joindre le serveur, 5 minutes pour finir. Parade : règle 92.
+
+### E-127 · 2026-12-27 · Moteur · Des notes réclamées pour un élève déjà parti
+- Symptôme : la clôture demandait de confirmer malgré des notes manquantes d'un élève qui n'aura pas
+  de bulletin.
+- Cause : le contrôle regardait la présence le jour de l'évaluation, pas à la fin de la période.
+- Correction : `notes_manquantes`. Parade : règle 91 (même périmètre que ce qui est compté).

@@ -1,6 +1,10 @@
 <script module lang="ts">
   // La classe et la période regardées, gardées le temps d'aller saisir une note et de revenir.
   let dernieres = { classe: "", periode: "" };
+  /** Avant d'ouvrir l'écran depuis un autre : la classe et la période à montrer. */
+  export function regarder(classe: string, periode: string) {
+    dernieres = { classe, periode };
+  }
 </script>
 
 <script lang="ts">

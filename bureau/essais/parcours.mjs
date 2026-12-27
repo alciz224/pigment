@@ -1040,7 +1040,44 @@ try {
   assert.equal(await page.locator("#classe-moyennes option:checked").innerText(), classeVue, "la même classe");
   etape(`moyennes : ${payeurEleve} 14,50, ${absentNote} sans moyenne, « ${matiereVide} » ouverte pour être évaluée`);
 
-  // 29. Se déconnecter ramène à la connexion.
+  // 29. « Clôturer la période » (D-086) : dire ce que fera la clôture, clôturer, voir les moyennes
+  //     définitives, rouvrir une classe avec un motif, terminer.
+  await menu.getByRole("button", { name: "Clôturer la période" }).click();
+  const classeACloturer = page.locator(".cloture-classe", { hasText: "CM2 A" });
+  await classeACloturer.getByText("Sans évaluation : Mathématiques").waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("70-cloture");
+  await page.getByRole("button", { name: "Clôturer…" }).click();
+  await page.locator(".cloture-savoir", { hasText: "3 bulletins seront faits pour 1 classe." }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("71-cloture-confirmer");
+  await page.locator(".cloture-confirmer .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Période clôturée : 3 bulletins faits." }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Clôturer…" }).count(), 0, "plus rien à clôturer");
+  await classeACloturer.getByRole("button", { name: "Voir les moyennes" }).click();
+  await page.getByText("ce sont les moyennes des bulletins").waitFor();
+  await ligneMoyenne(payeurEleve).locator(".moyennes-valeur", { hasText: "14,50" }).waitFor();
+  await menu.getByRole("button", { name: "Clôturer la période" }).click();
+  await classeACloturer.getByRole("button", { name: "Rouvrir" }).click();
+  const boutonRouvrir = page.getByRole("button", { name: "Rouvrir la classe" });
+  assert.ok(await boutonRouvrir.isDisabled(), "un motif d'abord");
+  await page.locator("#motif-reouverture").fill("Note de mathématiques oubliée");
+  await capture("72-cloture-rouvrir");
+  await boutonRouvrir.click();
+  await page.locator(".bandeau-fait", { hasText: "3 bulletins annulés" }).waitFor();
+  await classeACloturer.getByText(": Note de mathématiques oubliée").waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("73-cloture-rouverte");
+  await menu.getByRole("button", { name: "Aujourd'hui" }).click();
+  await page.getByText("Réouverture à terminer").waitFor();
+  await menu.getByRole("button", { name: "Notes", exact: true }).click();
+  await menu.getByRole("button", { name: "Clôturer la période" }).click();
+  await classeACloturer.getByRole("button", { name: "Terminer et refaire les bulletins" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Réouverture terminée : 3 bulletins refaits." }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("clôture : 3 bulletins faits, moyennes définitives, classe rouverte avec motif puis terminée");
+
+  // 30. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

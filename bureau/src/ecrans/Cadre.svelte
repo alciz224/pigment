@@ -8,6 +8,7 @@
   import AppelFaire from "./AppelFaire.svelte";
   import NotesSaisir from "./NotesSaisir.svelte";
   import Moyennes from "./Moyennes.svelte";
+  import Cloture from "./Cloture.svelte";
   import Encaisser from "./Encaisser.svelte";
   import Eleve from "./Eleve.svelte";
   import Inscrire from "./Inscrire.svelte";
@@ -140,6 +141,8 @@
       <NotesSaisir {lire} {sessionFinie} depart={cours} />
     {:else if courant === "notes.moyennes"}
       <Moyennes {lire} {ouvrir} {visibles} />
+    {:else if courant === "notes.cloturer"}
+      <Cloture {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "argent.encaisser"}
       {#key pour}<Encaisser {lire} {sessionFinie} {pour} />{/key}
     {:else if courant === "eleves.trouver" || courant === "eleves.fiche"}

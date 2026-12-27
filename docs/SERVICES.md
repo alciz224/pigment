@@ -2067,3 +2067,14 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   Période fermée (`outil_periode_fermee`) : les bulletins figés.
 - Notes attendues : évaluations datées d'aujourd'hui ou avant, élève présent ce jour, rien de
   saisi, chaîne d'inscriptions comprise. `preparer_cloture` les compte toutes (D-021).
+
+## Phase 10, B27 — clôturer la période (`coeur::vues::cloture`, D-086)
+- `ecran_cloture(ctx, vue {periode, groupe}, le)` — `periode.cloturer`, `reouverture.ouvrir` ou
+  `reouverture.fermer`. Groupes `toutes`, `a_completer`, `pretes`, `rouvertes`, `sans_bulletin`.
+  Sans période demandée : la première commencée et pas clôturée, sinon la dernière clôturée.
+- `cloturer(periode, manquantes_vues, le)` : refus `PERIODE_PAS_COMMENCEE`, `NOTES_NON_SAISIES`
+  s'il manque plus de notes que `manquantes_vues`. `rouvrir(periode, classe, motif)`,
+  `terminer(periode, reouverture)` : mêmes services qu'en E2, bilan en phrases.
+- `notes_manquantes` ne compte que les élèves présents à la fin de la période ou passés dans une
+  autre classe (E-127).
+- Carte `reouvertures` d'« Aujourd'hui » (`reouverture.fermer`).

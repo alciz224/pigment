@@ -1212,3 +1212,33 @@ export interface EcranMoyennes {
   filtre: boolean;
   bloque: string | null;
 }
+
+// « Clôturer la période » (B27, D-086). Identifiants : jamais montrés.
+export type GroupeCloture = "toutes" | "a_completer" | "pretes" | "rouvertes" | "sans_bulletin";
+export interface ClasseCloture {
+  classe: string;
+  libelle: string;
+  etat: string;
+  ton: string;
+  manques: string[];
+  infos: string[];
+  en_cours: { reouverture: string; phrase: string } | null;
+  peut_rouvrir: boolean;
+  peut_terminer: boolean;
+}
+export interface EcranCloture {
+  titre: string;
+  resume: string;
+  periodes: { periode: string; libelle: string }[];
+  periode: string | null;
+  cloturee: boolean;
+  nature: string;
+  a_cloturer: { a_savoir: string[]; bouton: string; manquantes_vues: number } | null;
+  rouvrir_a_savoir: string[];
+  cartes: { groupe: GroupeCloture; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  classes: ClasseCloture[];
+  vide: string | null;
+  filtre: boolean;
+  bloque: string | null;
+  fait: string | null;
+}

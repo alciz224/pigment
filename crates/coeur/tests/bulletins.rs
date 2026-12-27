@@ -96,7 +96,8 @@ async fn cloture_et_bulletins_figes(pool: PgPool) {
     .await;
     let [m1, ..] = noter_le_trimestre(&pool, &m).await;
 
-    // Avant : 6 notes manquent en maths (Keita 1, Camara 2, Diallo 3), 1 en français (Diallo).
+    // Avant : 5 notes manquent en maths (Camara 2, Diallo 3), 1 en français (Diallo). Keita est parti
+    // avant la fin, sans bulletin : on ne réclame rien pour lui (E-127).
     let avant = preparer_cloture(&pool, ctx, m.t1).await.expect("préparer");
     assert_eq!(avant.bulletins, 3);
     let manques: Vec<(&str, i64)> = avant
@@ -104,7 +105,7 @@ async fn cloture_et_bulletins_figes(pool: PgPool) {
         .iter()
         .map(|n| (n.matiere.as_str(), n.nombre))
         .collect();
-    assert_eq!(manques, [("Français", 1), ("Mathématiques", 6)]);
+    assert_eq!(manques, [("Français", 1), ("Mathématiques", 5)]);
     assert_eq!(
         code(cloturer_periode(&pool, ctx, m.t1, false).await),
         "NOTES_NON_SAISIES"

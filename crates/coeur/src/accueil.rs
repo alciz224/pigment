@@ -254,6 +254,31 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
             );
         }
 
+        if a("reouverture.fermer") {
+            let n = sqlx::query_scalar!(
+                r#"SELECT count(*) AS "n!" FROM reouverture_periode
+                    WHERE ecole_id = $1 AND annee_scolaire_id = $2
+                      AND fermee_le IS NULL AND deleted_at IS NULL"#,
+                ctx.ecole_id.0,
+                annee.0
+            )
+            .fetch_one(&mut *cx)
+            .await?;
+            carte(
+                "reouvertures",
+                "Réouverture à terminer",
+                n,
+                format!(
+                    "{} : {} bulletins attendent.",
+                    accorder(n, "classe rouverte", "classes rouvertes"),
+                    if n > 1 { "leurs" } else { "ses" }
+                ),
+                "notes.cloturer",
+                Importante,
+                None,
+            );
+        }
+
         if a("caisse.arreter") {
             let r = sqlx::query!(
                 r#"SELECT count(*) AS "n!", coalesce(sum(montant), 0)::bigint AS "total!"

@@ -250,7 +250,10 @@ pub fn lancer() {
                 .ok()
                 .and_then(|t| serde_json::from_str(&t).ok());
             let client = reqwest::Client::builder()
-                .timeout(std::time::Duration::from_secs(30))
+                // Un serveur éteint se voit vite ; un long travail (clôturer une période, tous
+                // les bulletins d'une grosse école) a le temps de finir (E-126).
+                .connect_timeout(std::time::Duration::from_secs(10))
+                .timeout(std::time::Duration::from_secs(300))
                 .build()?;
             app.manage(Mutex::new(Etat {
                 fichier,

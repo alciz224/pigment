@@ -320,6 +320,19 @@ bureau! {
     "/bureau/conduite" => conduite_ecran {
         vue: Option<coeur::vues::conduite::DemandeConduite>, le: Option<Date>,
     } |p, c, d| coeur::vues::conduite::ecran_conduite(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    // B27 (D-086) : « Clôturer la période ».
+    "/bureau/cloture" => cloture_ecran {
+        vue: Option<coeur::vues::cloture::DemandeCloture>, le: Option<Date>,
+    } |p, c, d| coeur::vues::cloture::ecran_cloture(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/cloture/cloturer" => cloture_cloturer {
+        periode: CalendrierPeriodeId, manquantes_vues: i64, le: Option<Date>,
+    } |p, c, d| coeur::vues::cloture::cloturer(&p, &c, d.periode, d.manquantes_vues, aujourd_hui(d.le));
+    "/bureau/cloture/rouvrir" => cloture_rouvrir {
+        periode: CalendrierPeriodeId, classe: ClasseId, motif: String, le: Option<Date>,
+    } |p, c, d| coeur::vues::cloture::rouvrir(&p, &c, d.periode, d.classe, &d.motif, aujourd_hui(d.le));
+    "/bureau/cloture/terminer" => cloture_terminer {
+        periode: CalendrierPeriodeId, reouverture: ReouvertureId, le: Option<Date>,
+    } |p, c, d| coeur::vues::cloture::terminer(&p, &c, d.periode, d.reouverture, aujourd_hui(d.le));
     // B26 (D-085) : « Moyennes de la classe ».
     "/bureau/moyennes" => moyennes_ecran {
         vue: Option<coeur::vues::moyennes::DemandeMoyennes>, le: Option<Date>,

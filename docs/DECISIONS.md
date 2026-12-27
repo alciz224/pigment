@@ -1966,3 +1966,23 @@ D-023, D-061 points 1 et 6, D-064, D-076 point 6. Aucune décision validée n'es
    l'élève (E-125).
 6. **Période finie, pas encore clôturée** : on montre les élèves présents le dernier jour, ceux
    qui auront un bulletin (D-022 point 2) **[AMÉLIORATION]**.
+
+## D-086 · 2026-12-27 · PROPOSÉE — l'écran « Clôturer la période » (B27)
+Règles préalables (fiche écrite avant le code) : D43, D44, D46, D51, D68, D-021, D-022, D-056,
+D-061 point 6, D-064, D-085. Aucune décision validée n'est contredite.
+1. **Avant** : les classes, avec leurs notes manquantes par matière et les matières jamais évaluées
+   (information). Une classe est « à compléter » s'il lui manque une note ou toute évaluation. Rien
+   de cela ne bloque (D-021).
+2. **La confirmation dit tout** : bulletins faits, notes et matières qui ne compteront pas,
+   absences et sanctions d'ici la fin si l'on clôture en avance (D-022 point 1), ce qui ne se
+   corrigera plus, et que les parents verront les bulletins.
+3. **On accepte ce que l'on a vu** **[AMÉLIORATION]** : s'il manque plus de notes qu'affiché, rien
+   n'est fait et l'écran se met à jour.
+4. **Une période pas commencée ne se clôture pas** depuis l'écran **[AMÉLIORATION]**.
+5. **Un élève parti avant la fin n'a pas de bulletin** (D-022 point 2) : ses notes ne sont plus
+   réclamées **[AMÉLIORATION]** ; passé dans une autre classe, elles le restent (E-127).
+6. **Corriger** : le directeur rouvre une classe avec un motif (D43) ; la direction ou le censeur
+   termine, et les bulletins sont refaits (D46). Décisions de fin d'année à revoir signalées.
+   L'historique des réouvertures se lit sur la classe.
+7. **« Aujourd'hui » rappelle une réouverture pas terminée** **[AMÉLIORATION]** : pendant ce
+   temps, les parents n'ont plus de bulletin.

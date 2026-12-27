@@ -85,8 +85,10 @@ pub struct BilanCloture {
     pub notes_non_saisies: Vec<NotesManquantes>,
 }
 
-/// Les évaluations de la période sans note pour un élève de la classe inscrit à leur date.
-async fn notes_manquantes(
+/// Les évaluations de la période sans note pour un élève de la classe inscrit à leur date, et
+/// qui aura un bulletin : présent à la fin de la période, ou passé dans une autre classe. On ne
+/// réclame rien pour un élève parti de l'école avant (E-127).
+pub(crate) async fn notes_manquantes(
     cx: &mut PgConnection,
     periode: Uuid,
 ) -> Result<Vec<NotesManquantes>, Erreur> {
@@ -100,6 +102,11 @@ async fn notes_manquantes(
              JOIN inscription i ON i.classe_id = e.classe_id AND i.deleted_at IS NULL
                                AND e.date >= i.date_entree
                                AND (i.date_sortie IS NULL OR e.date <= i.date_sortie)
+             JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id
+                               AND (i.date_sortie IS NULL OR i.date_sortie >= cp.date_fin
+                                    OR EXISTS (SELECT 1 FROM inscription s
+                                                WHERE s.inscription_origine_id = i.id
+                                                  AND s.deleted_at IS NULL))
             WHERE e.calendrier_periode_id = $1 AND e.deleted_at IS NULL
               AND NOT EXISTS (SELECT 1 FROM note n WHERE n.evaluation_id = e.id
                                 AND n.inscription_id = i.id AND n.deleted_at IS NULL)
@@ -435,6 +442,18 @@ pub async fn cloturer_periode(
     periode: CalendrierPeriodeId,
     confirmer: bool,
 ) -> Result<BilanCloture, Erreur> {
+    let acceptees = if confirmer { i64::MAX } else { 0 };
+    cloturer_en_acceptant(pool, ctx, periode, acceptees).await
+}
+
+/// La même clôture, en acceptant au plus `acceptees` notes manquantes : celles que la personne a
+/// vues. S'il en manque davantage depuis (une évaluation vient d'être créée), rien n'est fait.
+pub(crate) async fn cloturer_en_acceptant(
+    pool: &PgPool,
+    ctx: &Contexte,
+    periode: CalendrierPeriodeId,
+    acceptees: i64,
+) -> Result<BilanCloture, Erreur> {
     rejouer!(async {
         let mut tx = pool.begin().await?;
         crate::base::operation_de_masse(&mut tx).await?;
@@ -451,12 +470,16 @@ pub async fn cloturer_periode(
         }
         let manquantes = notes_manquantes(&mut tx, p.id).await?;
         let total: i64 = manquantes.iter().map(|m| m.nombre).sum();
-        if total > 0 && !confirmer {
+        if total > acceptees {
             return Err(Erreur::metier(
                 "NOTES_NON_SAISIES",
-                format!(
-                    "{total} note(s) ne sont pas saisies : confirmer pour clôturer malgré tout."
-                ),
+                if total == 1 {
+                    "1 note n'est pas saisie : confirmer pour clôturer malgré tout.".to_owned()
+                } else {
+                    format!(
+                        "{total} notes ne sont pas saisies : confirmer pour clôturer malgré tout."
+                    )
+                },
             ));
         }
         sqlx::query!(

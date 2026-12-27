@@ -948,3 +948,20 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   seule la requête des notes attendues est mesurée, 13 ms.
 - Ensemble : 512 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
   les autres (déjà noté en D-080) et réussit seul.
+
+### Phase 10, B27 (2026-12-27, D-086) — clôturer la période
+- `cloture_ecran.rs` (4 tests) : ce qui manque, clôture refusée si d'autres notes manquent depuis,
+  période pas commencée, clôture en avance, élève parti ou passé dans une autre classe (E-127),
+  rouvrir et terminer (bulletin de l'autre classe compris), carte d'« Aujourd'hui », droits.
+  `bulletins.rs` : le parti n'est plus réclamé.
+- Parcours étape 29 : confirmer, clôturer, moyennes définitives, rouvrir avec motif, rappel sur
+  « Aujourd'hui », terminer.
+- Contre-épreuves constatées (restaurées), un test échoue chaque fois : tout accepter, période pas
+  commencée, parti réclamé, changement de classe oublié, fin de période non dite, « Rouvrir » offert
+  au censeur, élève sans bulletin muet, carte comptant les réouvertures terminées.
+- Vitesse (`mesurer.sh`, 60 classes, trimestre clôturé) : écran 60 ms. Clôture elle-même : non
+  remesurée ici (D-054).
+- Coquille Tauri (délais, E-126) : compilée, clippy sans avertissement ; le délai lui-même n'est
+  pas essayé avec un serveur lent.
+- Ensemble : 516 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
+  les autres (déjà noté en D-080) et réussit seul.
