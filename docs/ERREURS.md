@@ -170,6 +170,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     l'écran, avec le texte des refus lu dans ce contexte. (E-118)
 87. Une fonction SQL qui lit tout un jour se met dans un `WITH … AS MATERIALIZED` avant d'être
     jointe, et se mesure sur la grosse école. (E-119)
+88. Une règle « suit l'élève dans l'année » se teste avec un changement de classe au milieu, sur le
+    serveur **et** au tirage du téléphone. Le verrou se prend sur l'élève. (E-120, E-122, E-123)
+89. Un test de double envoi se répète plusieurs tours : au premier, une connexion s'ouvre encore et
+    les deux envois ne se croisent pas. (E-123)
+90. Une réponse qui arrive tard ne touche pas à ce que la personne vient d'ouvrir ou de taper : le
+    panneau se ferme au clic qui change la liste, jamais à l'arrivée de la réponse. (E-124)
 
 ## Journal
 
@@ -1031,3 +1037,33 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : 0,6 s pour « à décider », 3,3 s pour les cours de cinq jours (grosse école, tous absents).
 - Cause : `edt_du_jour` jointe sans être figée : PostgreSQL la rejouait pour chaque ligne.
 - Correction : `WITH e AS MATERIALIZED`. Parade : règle 87.
+
+### E-120 · 2026-12-27 · Assiduité · Une dispense à cheval sur un changement de classe refusée
+- Symptôme : `DISPENSE_HORS_INSCRIPTION` pour un élève pourtant toujours à l'école ; et rien
+  n'empêchait une dispense de dépasser la fin de l'année.
+- Cause : dates comparées à une seule inscription, pas à l'année de l'élève.
+- Correction : migration `20270112090000` ; dispense rattachée à l'inscription où elle commence.
+  Parade : règle 88.
+
+### E-121 · 2026-12-27 · Assiduité · Une dispense ne pouvait pas être modifiée
+- Symptôme : ni prolongée ni écourtée ; accordée deux fois sans avertissement ; les notes « absent »
+  jamais proposées.
+- Cause : la référence dit « créer et modifier » et prévoit la proposition : repris à moitié.
+- Correction : `modifier_dispense`, `DISPENSE_DEJA_ACCORDEE`, `notes_a_dispenser`. Parade : règle 86.
+
+### E-122 · 2026-12-27 · Synchronisation · Le téléphone de l'enseignant ignorait la dispense d'un arrivant
+- Symptôme : élève dispensé puis changé de classe : son nouvel enseignant ne recevait rien.
+- Cause : le tirage filtrait sur la seule inscription actuelle.
+- Correction : `Perimetre::anciennes`. Parade : règle 88.
+
+### E-123 · 2026-12-27 · Tests · Le double envoi d'une dispense n'était pas vraiment essayé
+- Symptôme : le verrou retiré, aucun test n'échouait ; et il portait sur l'inscription, alors que
+  l'élève peut en avoir deux.
+- Correction : verrou sur l'élève ; le test répète l'envoi huit fois. Parade : règles 88 et 89.
+
+### E-124 · 2026-12-27 · Bureau · Un panneau ouvert se refermait tout seul
+- Symptôme : l'essai du bureau, lancé avec les autres, ne trouvait plus « Justifier » (Absences des
+  enseignants) : le panneau, ouvert pendant que la liste se relisait, disparaissait.
+- Cause : `poser` fermait le panneau à chaque réponse. Même code recopié dans « Dispenses ».
+- Correction : fermé au clic (filtre, recherche, page) et après une action réussie, dans les deux
+  écrans. Parade : règle 90 ; le parcours ralentit exprès la réponse.

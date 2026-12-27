@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, p.date_fin, o.libelle\n           FROM classe c\n           JOIN calendrier k ON k.annee_scolaire_id = c.annee_scolaire_id\n                AND k.cycle_id = c.cycle_id AND k.deleted_at IS NULL\n           JOIN calendrier_periode p ON p.calendrier_id = k.id AND p.deleted_at IS NULL\n           JOIN periode o ON o.id = p.periode_id\n          WHERE c.id = ANY($1) AND p.date_fin >= $2 ORDER BY p.date_fin",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "0483eef1e2e6342ba5eaa70f07c132cd041d8f95842b02425c7bc92f10eb1cdd"
+}

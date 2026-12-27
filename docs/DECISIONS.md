@@ -1903,7 +1903,7 @@ règle validée n'est contredite.
 6. **Pas de doublon** **[AMÉLIORATION]** : ce qui est déjà couvert n'est pas ajouté, et c'est dit.
 7. Corriger une indisponibilité : la retirer (tracé) et la noter de nouveau.
 
-## D-083 · 2026-12-27 · PROPOSÉE — l'écran « Absences des enseignants » (B24)
+## D-083 · 2026-12-27 · VALIDÉE — l'écran « Absences des enseignants » (B24)
 Règles préalables (fiche écrite avant le code) : D55, D50, D58, D105, D-031 point 5, D-050
 point 4, D-064, D-082 point 4. Aucune règle validée n'est contredite.
 1. **Signaler.** Une absence (journée, matin ou après-midi) d'un seul geste pour un ou plusieurs
@@ -1924,3 +1924,23 @@ point 4, D-064, D-082 point 4. Aucune règle validée n'est contredite.
 7. **L'enseignant** ouvre le même écran (« Mes absences ») et n'y lit que les siennes, sans rien
    pouvoir changer (D55).
 8. Ni message aux parents, ni retenue sur salaire : aucune règle n'est décidée.
+
+## D-084 · 2026-12-27 · PROPOSÉE — l'écran « Dispenses » (B25)
+Règles préalables (fiche écrite avant le code) : D54, D53, D32, D96, D-018, D-028 point 6, D-061
+point 4, D-064. Aucune règle validée n'est contredite.
+1. **Accorder** (direction et censeur, D54) : l'élève, une matière de son programme, les dates, le
+   motif et le justificatif présenté. Le justificatif n'est jamais rempli d'avance. Deux fins sont
+   proposées : la période en cours et l'année.
+2. **Les notes déjà là sont proposées, jamais changées d'office** : une note « absent » (qui compte
+   zéro) ou pas encore saisie, dans les dates de la dispense, passe en « dispensé » d'un geste. Une
+   note chiffrée et une période clôturée ne sont pas touchées.
+3. **Modifier** : prolonger, écourter, corriger le motif ou le justificatif (la référence le
+   prévoit ; il manquait, E-121).
+4. **Une seule dispense à la fois** par élève et matière : la seconde est refusée en nommant la
+   première **[AMÉLIORATION]**.
+5. **Un changement de classe ne coupe pas la dispense** : elle suit l'élève (D-028), et peut
+   commencer avant le changement (E-120) ; l'enseignant de la nouvelle classe la reçoit sur son
+   téléphone (E-122).
+6. **Retirer** sert à une erreur ; refusé tant qu'une note « dispensé » s'appuie dessus (D54).
+7. Aucun message n'est envoyé aux parents : aucune règle ne le demande ; le portail montre déjà les
+   dispenses.

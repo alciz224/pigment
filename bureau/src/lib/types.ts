@@ -1115,3 +1115,51 @@ export interface SignalerAbsence {
   motif: string | null;
   commentaire: string | null;
 }
+
+// « Dispenses » (B25, D-084). `dispense` et `version` : jamais montrés.
+export type GroupeDispense = "en_cours" | "a_noter" | "a_venir" | "terminees";
+export interface LigneDispense {
+  dispense: string;
+  version: number;
+  nom: string;
+  classe: string;
+  matiere: string;
+  quand: string;
+  reste: string | null;
+  date_debut: string;
+  date_fin: string;
+  motif: string;
+  justificatif: string;
+  justificatif_code: string;
+  etat: string;
+  ton: string;
+  a_noter: string | null;
+  notes: string | null;
+}
+export interface EcranDispenses {
+  titre: string;
+  resume: string;
+  cartes: { groupe: GroupeDispense; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  classes: { classe: string; libelle: string }[];
+  justificatifs: { code: string; libelle: string }[];
+  peut_noter: boolean;
+  lignes: LigneDispense[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  fait: string | null;
+  a_savoir: string | null;
+  bloque: string | null;
+}
+export interface EleveADispenser {
+  inscription: string;
+  libelle: string;
+  matieres: { code: string; libelle: string }[];
+  debut: string;
+  premier_jour: string;
+  dernier_jour: string;
+  fins: { libelle: string; date: string }[];
+  empeche: string | null;
+}

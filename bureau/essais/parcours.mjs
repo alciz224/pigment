@@ -155,6 +155,7 @@ try {
   await page.keyboard.press("Enter");
   await page.keyboard.type("12");
   const absentNote = await page.locator(".eleve").nth(1).getAttribute("data-eleve");
+  const coursNote = await page.locator(".bandeau").innerText();
   await capture("9-feuille-de-notes");
   await page.getByRole("button", { name: "Enregistrer (3)" }).click();
   await page.getByRole("status").filter({ hasText: "3 notes enregistrées" }).waitFor();
@@ -946,7 +947,69 @@ try {
   await capture("63-mes-absences");
   etape("absences des enseignants : deux jours signalés, cours à régler ouverts, motif justifié, retard retiré");
 
-  // 27. Se déconnecter ramène à la connexion.
+  // 27. « Dispenses » (D-084) : l'élève noté « absent » plus haut est dispensé de cette matière,
+  //     sa note passe en « dispensé », la dispense est écourtée ; elle ne se retire plus tant que
+  //     la note s'appuie dessus. Le justificatif n'est jamais présumé.
+  await entrer(identifiant);
+  await menu.getByRole("button", { name: "Appel", exact: true }).click();
+  await menu.getByRole("button", { name: "Dispenses" }).click();
+  await page.locator(".vide-liste", { hasText: "Aucun élève n'est dispensé en ce moment" }).waitFor();
+  await page.getByRole("button", { name: "Dispenser un élève" }).click();
+  await page.locator("#eleve-dispense").fill(absentNote);
+  await page.locator(".ecrire-trouves button", { hasText: absentNote }).first().click();
+  const matieres = await page.locator("#matiere-dispense option:not([disabled])").allInnerTexts();
+  const matiereNotee = matieres.find((m) => coursNote.includes(m));
+  assert.ok(matiereNotee, `« ${coursNote} » parmi ${matieres}`);
+  await page.locator("#matiere-dispense").selectOption({ label: matiereNotee });
+  await page.locator("#dispense-du").fill(await page.locator("#dispense-du").getAttribute("min"));
+  await page.getByRole("button", { name: "Fin de l'année" }).click();
+  await page.locator("#dispense-motif").fill("Bras cassé");
+  const accorderDispense = page.getByRole("button", { name: "Accorder la dispense" });
+  assert.equal(await page.locator("#dispense-piece").inputValue(), "", "aucun justificatif présumé");
+  assert.ok(await accorderDispense.isDisabled(), "le justificatif manque");
+  await page.locator("#dispense-piece").selectOption({ label: "Certificat médical" });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("64-dispenser-un-eleve");
+  await accorderDispense.click();
+  await page.locator(".bandeau-fait", { hasText: "Dispense accordée" }).waitFor();
+  await page.locator(".carte-filtre.actif", { hasText: "Notes à revoir" }).waitFor();
+  const laDispense = page.locator(".dispense-ligne", { hasText: absentNote });
+  await laDispense.locator(".a-regler", { hasText: "Essai du bureau" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("65-dispense-notes-a-revoir");
+  await laDispense.getByRole("button", { name: "Passer en « dispensé »" }).click();
+  await page.locator(".bandeau-fait", { hasText: "hors de la moyenne" }).waitFor();
+  await page.locator(".carte-filtre", { hasText: "En cours" }).click();
+  await laDispense.locator(".absent-quoi", { hasText: "« dispensé »" }).waitFor();
+  await laDispense.getByRole("button", { name: "Retirer" }).click();
+  await laDispense.getByRole("button", { name: "Oui, retirer" }).click();
+  await laDispense.getByRole("alert").filter({ hasText: "s'appuient sur cette dispense" }).waitFor();
+  await laDispense.getByRole("button", { name: "Annuler" }).click();
+  // La liste se relit lentement pendant qu'on ouvre « Modifier » : le panneau reste (E-124).
+  await page.route("**/bureau/dispenses", async (r) => {
+    await new Promise((f) => setTimeout(f, 700));
+    await r.continue();
+  });
+  const relue = page.waitForResponse("**/bureau/dispenses");
+  await page.locator(".carte-filtre", { hasText: "En cours" }).click();
+  await laDispense.getByRole("button", { name: "Modifier" }).click();
+  await relue;
+  await page.locator(".liste-suivi:not(.charge)").waitFor();
+  await page.unroute("**/bureau/dispenses");
+  assert.equal(await page.locator("#motif-modifie").count(), 1, "le panneau ouvert reste ouvert");
+  await page.locator("#motif-modifie").fill("Bras cassé, plâtre jusqu'à lundi en huit");
+  await page.locator("#fin-modifiee").fill(apresLundi(7));
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("66-dispense-modifier");
+  await laDispense.getByRole("button", { name: "Enregistrer" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Dispense modifiée" }).waitFor();
+  await laDispense.locator(".absent-quand", { hasText: "encore" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("67-dispenses");
+  etape(`dispenses : ${absentNote} dispensé(e) de ${matiereNotee}, note revue, retrait refusé, dates changées`);
+
+  // 28. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

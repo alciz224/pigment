@@ -53,6 +53,9 @@ pub struct Perimetre {
     /// Ses classes (par une attribution ou comme titulaire) : leurs appels et absences.
     pub classes: BTreeSet<Uuid>,
     pub inscriptions: BTreeSet<Uuid>,
+    /// Les inscriptions d'avant un changement de classe de ces mêmes élèves : leurs dispenses
+    /// les suivent (D-028), l'enseignant de la nouvelle classe en a besoin (E-122).
+    pub anciennes: BTreeSet<Uuid>,
     pub eleves: BTreeSet<Uuid>,
     /// Les évaluations de ses attributions (pas dans l'empreinte : une évaluation nouvelle
     /// arrive par le journal avec ses notes, sans tout recommencer).
@@ -301,6 +304,17 @@ impl Perimetre {
                     p.inscriptions.insert(r.id);
                     p.eleves.insert(r.eleve_id);
                 }
+                let siennes: Vec<Uuid> = p.inscriptions.iter().copied().collect();
+                p.anciennes = sqlx::query_scalar!(
+                    r#"SELECT DISTINCT x AS "id!" FROM unnest($1::uuid[]) AS i (id)
+                        CROSS JOIN LATERAL inscriptions_de_la_chaine(i.id) AS x
+                        WHERE x <> ALL ($1)"#,
+                    &siennes
+                )
+                .fetch_all(&mut *tx)
+                .await?
+                .into_iter()
+                .collect();
             }
         }
         tx.commit().await?;
@@ -342,6 +356,7 @@ impl Perimetre {
                     || self.resultats
                     || self.assiduite
                     || self.inscriptions.contains(&l.id)
+                    || self.anciennes.contains(&l.id)
             }
             Filtre::Scolarite => self.scolarite,
             Filtre::Evaluation => self.resultats || dans("attribution_id", &self.attributions),
@@ -357,6 +372,7 @@ impl Perimetre {
                     || self.resultats
                     || self.assiduite
                     || dans("inscription_id", &self.inscriptions)
+                    || dans("inscription_id", &self.anciennes)
             }
             Filtre::AbsenceEnseignant => {
                 self.absences_enseignants

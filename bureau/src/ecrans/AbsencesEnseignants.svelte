@@ -79,8 +79,8 @@
     v = e;
     page = e.page;
     groupe = e.cartes.find((c) => c.actif)?.groupe ?? null;
-    panneau = null;
   }
+  // Une réponse tardive ne ferme pas un panneau ouvert entre-temps (E-124).
   async function relire() {
     const n = ++lecture;
     charge = true;
@@ -90,12 +90,14 @@
     if (e) poser(e);
   }
   function filtrer(g: GroupeAbsenceEnseignant) {
+    panneau = null;
     groupe = g;
     page = 1;
     refus = "";
     relire();
   }
   function chercher() {
+    panneau = null;
     clearTimeout(minuterie);
     page = 1;
     // On cherche un enseignant dans toute l'année, pas seulement dans le groupe ouvert.
@@ -103,11 +105,13 @@
     minuterie = setTimeout(relire, 250);
   }
   function effacer() {
+    panneau = null;
     texte = "";
     page = 1;
     relire();
   }
   function aller(p: number) {
+    panneau = null;
     page = p;
     relire();
   }
@@ -142,6 +146,7 @@
     charge = false;
     try {
       poser(await moteur.appeler<EcranAbsencesEnseignants>(chemin, { vue: vue(), ...corps }));
+      panneau = null;
       return true;
     } catch (err) {
       if (finie(err)) sessionFinie();

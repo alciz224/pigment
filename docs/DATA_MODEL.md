@@ -880,7 +880,8 @@ Modifiables avec `annee.gerer` ; reconduits à l'ouverture de l'année suivante.
   clôturée sans réouverture : `PERIODE_CLOTUREE`) ; colonne `signale_hors_appel`
   (seulement pour un `depart_anticipe`, `absence_hors_appel_depart`), qu'aucun appel ne retire.
 - `dispense` (inscription, matière, dates, motif, justificatif, accordée par) ; déclencheur
-  de contrainte `dispense_controle` : dans l'inscription, matière au programme de la classe,
+  de contrainte `dispense_controle` : dans le temps passé à l'école cette année (toutes les
+  inscriptions de l'élève, B25), matière au programme d'une de ses classes,
   et pas de note « dispensé » laissée sans appui si elle est retirée ou raccourcie.
 - `absence_enseignant` (enseignant, date, demi-journée, type, minutes, statut, motif,
   décision) : une ligne par enseignant et demi-journée (`absence_enseignant_unique`), dans

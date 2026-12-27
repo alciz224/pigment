@@ -99,7 +99,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 |---|---|---|---|
 | `appel.faire` Faire l'appel | La liste de la classe, tous présents : toucher seulement les absents et les retards (§ 5.1). | absence.saisir_siennes, absence.saisir | mes_cours, feuille_d_appel, assiduite/appel_du_jour, assiduite/faire_l_appel, assiduite/signaler_depart |
 | `appel.suivi` Absences à suivre | Classes sans appel, élèves au-dessus du seuil, justificatifs à accepter. | absence.justifier, absence.justifier_hors_delai, absence.saisir | assiduite/classes_sans_appel, assiduite/eleves_au_dessus_du_seuil, assiduite/compteurs_eleve, assiduite/motifs_absence, assiduite/justifier |
-| `appel.dispenses` Dispenses | Un élève dispensé d'une matière (sport…) pour une période. | dispense.gerer | assiduite/dispenses, assiduite/accorder_dispense, assiduite/retirer_dispense |
+| `appel.dispenses` Dispenses | Dispenser un élève d'une matière (sport…) pour une période, et revoir ses notes. | dispense.gerer | dispenses, dispenses/chercher, dispenses/accorder, dispenses/modifier, dispenses/retirer, dispenses/noter, assiduite/dispenses, assiduite/accorder_dispense, assiduite/retirer_dispense |
 | `appel.enseignants` Absences des enseignants | Signaler l'absence ou le retard d'un enseignant, examiner le motif ; chacun voit les siennes. | absence_enseignant.gerer, absence.saisir_siennes | absences_enseignants, absences_enseignants/signaler, absences_enseignants/trancher, absences_enseignants/retirer, assiduite/absences_des_enseignants, assiduite/signaler_absence_enseignant, assiduite/trancher_absence_enseignant |
 
 ### Notes (`notes`)
@@ -427,6 +427,12 @@ Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, comm
 Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
+
+### 5.23 Dispenses (`appel.dispenses`, B25, D-084)
+Quatre cartes (en cours, notes à revoir, à venir, terminées), recherche et classe ; une ligne par
+dispense : élève, matière, dates et jours restants, motif, justificatif, notes à passer en
+« dispensé » ; actions : passer les notes, modifier, retirer. « Dispenser un élève » ouvre le
+formulaire (élève, matière, dates avec deux fins proposées, motif, justificatif à choisir).
 
 ### 5.22 Absences des enseignants (`appel.enseignants`, B24, D-083)
 Quatre cartes (aujourd'hui, à examiner, à venir, toutes), « Signaler une absence » (enseignant,

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.id FROM inscription i\n           JOIN inscription x ON x.eleve_id = i.eleve_id AND x.ecole_id = i.ecole_id\n                AND x.annee_scolaire_id = i.annee_scolaire_id AND x.deleted_at IS NULL\n          WHERE i.id = $1 AND (x.id IN (SELECT inscriptions_de_la_chaine(i.id))\n                               OR i.id IN (SELECT inscriptions_de_la_chaine(x.id)))\n          ORDER BY x.date_entree <= $2 DESC,\n                   CASE WHEN x.date_entree <= $2 THEN x.date_entree END DESC, x.date_entree, x.id\n          LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1f867f46705864d027d82cac54082d206c56ed6d6cbf39542b2df7ac28017cff"
+}

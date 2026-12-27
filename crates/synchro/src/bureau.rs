@@ -262,6 +262,23 @@ bureau! {
         vue: Option<coeur::vues::construire::DemandeConstruire>, action: coeur::vues::construire::ActionConstruire, le: Option<Date>,
     } |p, c, d| coeur::vues::construire::agir(&p, &c, &d.vue.unwrap_or_default(), &d.action, aujourd_hui(d.le));
     // B24 (D-083) : « Absences des enseignants ».
+    "/bureau/dispenses" => dispenses_ecran {
+        vue: Option<coeur::vues::dispenses::DemandeDispenses>, le: Option<Date>,
+    } |p, c, d| coeur::vues::dispenses::ecran_dispenses(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/dispenses/chercher" => dispenses_chercher { texte: String, le: Option<Date> }
+        |p, c, d| coeur::vues::dispenses::chercher(&p, &c, &d.texte, aujourd_hui(d.le));
+    "/bureau/dispenses/accorder" => dispenses_accorder {
+        demande: asd::dispenses::DemandeDispense, le: Option<Date>,
+    } |p, c, d| coeur::vues::dispenses::accorder(&p, &c, &d.demande, aujourd_hui(d.le));
+    "/bureau/dispenses/modifier" => dispenses_modifier {
+        dispense: DispenseId, version: i64, demande: asd::dispenses::ModificationDispense, le: Option<Date>,
+    } |p, c, d| coeur::vues::dispenses::modifier(&p, &c, d.dispense, d.version, &d.demande, aujourd_hui(d.le));
+    "/bureau/dispenses/retirer" => dispenses_retirer {
+        vue: Option<coeur::vues::dispenses::DemandeDispenses>, dispense: DispenseId, version: i64, le: Option<Date>,
+    } |p, c, d| coeur::vues::dispenses::retirer(&p, &c, &d.vue.unwrap_or_default(), d.dispense, d.version, aujourd_hui(d.le));
+    "/bureau/dispenses/noter" => dispenses_noter {
+        vue: Option<coeur::vues::dispenses::DemandeDispenses>, dispense: DispenseId, le: Option<Date>,
+    } |p, c, d| coeur::vues::dispenses::noter(&p, &c, &d.vue.unwrap_or_default(), d.dispense, aujourd_hui(d.le));
     "/bureau/absences_enseignants" => absences_enseignants_ecran {
         vue: Option<coeur::vues::absences_enseignants::DemandeAbsences>, le: Option<Date>,
     } |p, c, d| coeur::vues::absences_enseignants::ecran_absences(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));

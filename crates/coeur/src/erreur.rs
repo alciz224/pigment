@@ -1109,7 +1109,7 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "DISPENSE_HORS_INSCRIPTION",
         Validation,
         "DISPENSE_HORS_INSCRIPTION",
-        "La dispense déborde des dates d'inscription de l'élève.",
+        "La dispense déborde du temps passé par l'élève dans l'école cette année : revoir ses dates.",
     ),
     exact(
         "MATIERE_HORS_PROGRAMME",

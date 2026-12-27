@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT x AS \"id!\" FROM unnest($1::uuid[]) AS i (id)\n                        CROSS JOIN LATERAL inscriptions_de_la_chaine(i.id) AS x\n                        WHERE x <> ALL ($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "98e2e22c01c8df294b6a1f724988a66445f5408f23aa1f42667267dc8d9b3013"
+}

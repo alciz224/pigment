@@ -697,7 +697,10 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
 D-081 validée.
-- B24, D-083 proposée : `vues/absences_enseignants.rs`, carte `edt_absents`, remplaçant absent
+- B25, D-084 proposée : `vues/dispenses.rs`, modifier une dispense, notes proposées, changement de
+  classe (E-120 à E-124). L'espace Appel est complet. 506 tests, 0 échec.
+  Plus tard : montrer les élèves dispensés sur la feuille d'appel.
+- B24, D-083 validée : `vues/absences_enseignants.rs`, carte `edt_absents`, remplaçant absent
   signalé, retrait d'une absence (E-116 à E-119). 501 tests, 0 échec.
 - B23, D-082 validée : `vues/indisponibilites.rs`, `cours_genes`, carte `edt_genes`,
   « Changements du jour » compte les indisponibles (E-113 à E-115). 494 tests, 0 échec.

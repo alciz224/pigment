@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.date_debut, d.date_fin, m.libelle\n           FROM inscription i\n           JOIN inscription x ON x.eleve_id = i.eleve_id AND x.ecole_id = i.ecole_id\n                AND x.annee_scolaire_id = i.annee_scolaire_id\n           JOIN dispense d ON d.inscription_id = x.id AND d.deleted_at IS NULL\n           JOIN matiere m ON m.id = d.matiere_id\n          WHERE i.id = $1 AND d.matiere_id = $2 AND d.date_debut <= $4 AND d.date_fin >= $3\n            AND ($5::uuid IS NULL OR d.id <> $5)\n          ORDER BY d.date_debut LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "dispense",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "dispense",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "148922026d98e8d7146b6d442400c4b56f6a8dfc44e600ac314266795b034931"
+}

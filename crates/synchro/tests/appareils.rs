@@ -1106,6 +1106,75 @@ async fn dispenses_et_absences_des_enseignants_au_tirage(pool: PgPool) {
     );
 }
 
+/// E-122 : l'élève change de classe avec sa dispense ; l'enseignant de la nouvelle la reçoit.
+#[sqlx::test(migrations = false)]
+async fn la_dispense_suit_l_eleve_jusqu_au_telephone(pool: PgPool) {
+    use coeur::assiduite::dispenses::{DemandeDispense, accorder_dispense};
+    use domaine::enums::Justificatif;
+
+    let m = notes::preparer(&pool).await;
+    let arrive = notes::eleve(&pool, &m.ctx, m.annee, "Sow", m.cm2b).await;
+    let reste = notes::eleve(&pool, &m.ctx, m.annee, "Keita", m.cm2b).await;
+    for qui in [arrive, reste] {
+        accorder_dispense(
+            &pool,
+            &m.ctx,
+            &DemandeDispense {
+                inscription: qui,
+                matiere: "MATH".into(),
+                date_debut: date!(2026 - 10 - 15),
+                date_fin: date!(2026 - 12 - 15),
+                motif: "Bras cassé".into(),
+                justificatif: Justificatif::CertificatMedical,
+            },
+        )
+        .await
+        .expect("dispense");
+    }
+    // Une note dans l'ancienne classe : sans elle, le changement garde la même inscription.
+    let maths = sqlx::query_scalar("SELECT programme_id FROM attribution WHERE id = $1")
+        .bind(m.maths.0)
+        .fetch_one(&pool)
+        .await
+        .expect("programme");
+    let barry = notes::enseignant(&pool, &m.ctx, "Barry", None).await;
+    let cours = coeur::annee::classes::attribuer(
+        &pool,
+        &m.ctx,
+        m.cm2b,
+        domaine::id::ProgrammeId(maths),
+        barry,
+    )
+    .await
+    .expect("maths en CM2 B");
+    let devoir = notes::evaluation(&pool, &m.ctx, cours, "DEVOIR", date!(2026 - 11 - 02)).await;
+    notes::noter(&pool, &m.ctx, devoir, &[notes::notee(arrive, "12")]).await;
+    let prof = sur_appareil(&pool, &m, "T02", PROF).await;
+    let (avant, _, _) = tout_tirer(&pool, &prof).await;
+    assert!(ids(&avant, "dispense").is_empty(), "une autre classe");
+    let eleves = ids(&avant, "inscription").len();
+    coeur::scolarite::changement::changer_de_classe(
+        &pool,
+        &m.ctx,
+        arrive,
+        m.cm2a,
+        date!(2026 - 11 - 10),
+    )
+    .await
+    .expect("changer de classe");
+    let (apres, _, _) = tout_tirer(&pool, &prof).await;
+    assert_eq!(
+        ids(&apres, "dispense").len(),
+        1,
+        "celle du nouvel élève, pas l'autre"
+    );
+    assert_eq!(
+        ids(&apres, "inscription").len(),
+        eleves + 2,
+        "ses deux inscriptions"
+    );
+}
+
 /// T5 F1 : le paramétrage financier ne part que vers qui a une permission financière.
 #[sqlx::test(migrations = false)]
 async fn le_parametrage_financier_au_tirage(pool: PgPool) {

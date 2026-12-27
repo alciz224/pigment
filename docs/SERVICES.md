@@ -919,8 +919,11 @@ D-028, D-030, D-031.
 #### `accorder_dispense(ctx, demande)`, `retirer_dispense(ctx, id, version)`, `dispenses_de(ctx, inscription)` — `dispense.gerer` (lecture aussi avec `evaluation.gerer_toutes` ou `evaluation.gerer_siennes`)
 - Demande : inscription, code de matière (`MATIERE_INCONNUE`), dates (`DATES_INVERSEES`),
   motif (`MOTIF_REQUIS`), justificatif (D54).
-- Base : dans les dates de l'inscription (`DISPENSE_HORS_INSCRIPTION`), matière au programme
-  de la classe (`MATIERE_HORS_PROGRAMME`) ; retirée ou raccourcie alors qu'une note
+- `modifier_dispense(ctx, id, version, {dates, motif, justificatif})` (B25) : mêmes contrôles.
+- Une seule dispense à la fois par élève et matière (`DISPENSE_DEJA_ACCORDEE`, élève verrouillé).
+- Base : dans le temps passé par l'élève à l'école cette année, changements de classe compris
+  (`DISPENSE_HORS_INSCRIPTION`), matière au programme d'une de ses classes
+  (`MATIERE_HORS_PROGRAMME`) ; retirée ou raccourcie alors qu'une note
   « dispensé » s'appuie dessus : `DISPENSE_UTILISEE`.
 - La dispense suit l'élève dans ses changements de classe de l'année (chaîne
   d'inscriptions) **[ADAPTATION]**.
@@ -2040,3 +2043,17 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
 - `emploi_du_temps::jour::a_decider` : les séances que l'absent devait **faire** (remplaçant,
   salle changée et séance déplacée compris). Carte `edt_absents` d'« Aujourd'hui »
   (`seance.modifier`), le jour même.
+
+## Phase 10, B25 — dispenses (`coeur::vues::dispenses`, D-084)
+- `ecran_dispenses(ctx, vue {groupe, texte, classe, page}, le)` — `dispense.gerer`. Groupes
+  `en_cours`, `a_noter`, `a_venir`, `terminees` ; sans groupe demandé, le premier non vide. L'élève
+  est montré dans sa classe d'aujourd'hui.
+- `chercher(texte)` : matières du programme, bornes et fins proposées, `empeche` si l'élève n'a pas
+  de classe. `accorder`, `modifier` (l'écran s'ouvre là où est la dispense), `retirer`, `noter`.
+- `assiduite::dispenses::notes_a_dispenser` : notes « absent » ou non saisies dans les dates ; ni
+  chiffrées, ni en période clôturée (sauf réouverte), ni en examen blanc publié.
+  `noter_dispense` passe par `saisir_notes` (mêmes droits, `evaluation.gerer_toutes`).
+- La dispense est rattachée à l'inscription où elle **commence** : elle couvre ainsi l'ancienne et
+  la nouvelle classe.
+- Tirage : l'enseignant reçoit aussi l'inscription d'avant et les dispenses des élèves arrivés dans
+  sa classe (`Perimetre::anciennes`).

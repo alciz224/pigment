@@ -260,9 +260,15 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "appel.dispenses",
                 "Dispenses",
-                "Un élève dispensé d'une matière (sport…) pour une période.",
+                "Dispenser un élève d'une matière (sport…) pour une période, et revoir ses notes.",
                 &["dispense.gerer"],
                 &[
+                    "/bureau/dispenses",
+                    "/bureau/dispenses/chercher",
+                    "/bureau/dispenses/accorder",
+                    "/bureau/dispenses/modifier",
+                    "/bureau/dispenses/retirer",
+                    "/bureau/dispenses/noter",
                     "/bureau/assiduite/dispenses",
                     "/bureau/assiduite/accorder_dispense",
                     "/bureau/assiduite/retirer_dispense",
