@@ -548,8 +548,56 @@ pub(crate) async fn resultats_de_la_classe(
     })
 }
 
+/// Qui lit les moyennes d'une classe : `evaluation.gerer_toutes` ou `periode.cloturer`, toutes ;
+/// `evaluation.gerer_siennes`, les classes où l'on enseigne ou dont on est titulaire, comme les
+/// bulletins (D-022 point 5, D-085). `Ok(true)` : toutes.
+pub(crate) async fn lit_toutes_les_moyennes(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+) -> Result<bool, Erreur> {
+    let d = droits::de(cx, ctx).await?;
+    if d.exiger("evaluation.gerer_toutes").is_ok() || d.exiger("periode.cloturer").is_ok() {
+        return Ok(true);
+    }
+    d.exiger("evaluation.gerer_siennes")
+        .map_err(|_| Erreur::interdit("evaluation.gerer_toutes"))?;
+    Ok(false)
+}
+
+/// Les classes de l'année dont la personne lit les moyennes, dans l'ordre de l'école.
+pub(crate) async fn classes_aux_moyennes(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: Uuid,
+    toutes: bool,
+) -> Result<Vec<(ClasseId, String)>, Erreur> {
+    Ok(sqlx::query!(
+        r#"SELECT c.id, c.nom
+             FROM classe c
+             JOIN cycle y ON y.id = c.cycle_id
+             JOIN niveau v ON v.id = c.niveau_id
+            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL
+              AND ($3 OR EXISTS (
+                    SELECT 1 FROM enseignant n
+                     WHERE n.utilisateur_id = $4 AND n.ecole_id = $1 AND n.deleted_at IS NULL
+                       AND (c.titulaire_id = n.id
+                            OR EXISTS (SELECT 1 FROM attribution a
+                                        WHERE a.classe_id = c.id AND a.enseignant_id = n.id
+                                          AND a.deleted_at IS NULL))))
+            ORDER BY y.ordre, v.ordre, c.nom, c.id"#,
+        ctx.ecole_id.0,
+        annee,
+        toutes,
+        ctx.utilisateur_id.0
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|c| (ClasseId(c.id), c.nom))
+    .collect())
+}
+
 /// Les moyennes de la classe à ce jour, calculées à la demande, jamais stockées (D29).
-/// **[HYPOTHÈSE]** Réservées à `evaluation.gerer_toutes`.
 pub async fn moyennes_provisoires(
     pool: &PgPool,
     ctx: &Contexte,
@@ -557,8 +605,20 @@ pub async fn moyennes_provisoires(
     periode: CalendrierPeriodeId,
 ) -> Result<ResultatsDeClasse, Erreur> {
     let mut cx = pool.acquire().await?;
-    droits::de(&mut cx, ctx)
+    if !lit_toutes_les_moyennes(&mut cx, ctx).await? {
+        let annee = sqlx::query_scalar!(
+            "SELECT annee_scolaire_id FROM classe
+              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+            classe.0,
+            ctx.ecole_id.0
+        )
+        .fetch_optional(&mut *cx)
         .await?
-        .exiger("evaluation.gerer_toutes")?;
+        .ok_or(Erreur::Introuvable { entite: "classe" })?;
+        let siennes = classes_aux_moyennes(&mut cx, ctx, annee, false).await?;
+        if !siennes.iter().any(|(c, _)| *c == classe) {
+            return Err(Erreur::interdit("evaluation.gerer_toutes"));
+        }
+    }
     resultats_de_la_classe(&mut cx, ctx, classe, periode, None).await
 }

@@ -320,6 +320,10 @@ bureau! {
     "/bureau/conduite" => conduite_ecran {
         vue: Option<coeur::vues::conduite::DemandeConduite>, le: Option<Date>,
     } |p, c, d| coeur::vues::conduite::ecran_conduite(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    // B26 (D-085) : « Moyennes de la classe ».
+    "/bureau/moyennes" => moyennes_ecran {
+        vue: Option<coeur::vues::moyennes::DemandeMoyennes>, le: Option<Date>,
+    } |p, c, d| coeur::vues::moyennes::ecran_moyennes(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
     "/bureau/conduite/enregistrer" => conduite_enregistrer {
         envoi: coeur::vues::conduite::EnvoiConduite, le: Option<Date>,
     } |p, c, d| coeur::vues::conduite::enregistrer(&p, &c, &d.envoi, aujourd_hui(d.le));

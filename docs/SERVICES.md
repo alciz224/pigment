@@ -530,14 +530,14 @@ Modèle : `DATA_MODEL.md` § 9 (D-021). Référence : `core/evaluation.py`, `cor
 #### Lectures
 - `evaluations` (classe, période facultative) ; `feuille_de_notes` (élèves de la classe à
   la date, notes et versions, ordre alphabétique) ; mêmes droits.
-- `moyennes_provisoires` (classe, période ; `evaluation.gerer_toutes`) : par élève, moyenne
+- `moyennes_provisoires` (classe, période ; droits : D-085 point 1) : par élève, moyenne
   de chaque matière, moyenne générale, rang, mention, et notes non saisies — calculées à la
   demande, jamais stockées (D29). Les notes comptées sont celles de la chaîne d'inscriptions
   de l'élève dans l'année (D33).
 
 #### Hypothèses E1
-- **[HYPOTHÈSE]** `moyennes_provisoires` réservées à `evaluation.gerer_toutes` ; l'enseignant
-  voit sa feuille de notes.
+- `moyennes_provisoires` étaient réservées à `evaluation.gerer_toutes` **[HYPOTHÈSE]** ;
+  remplacé en B26 par la règle des bulletins (D-085 point 1).
 
 ### Sous-étape E2 — clôture, bulletins, appréciations, distinctions, réouverture
 
@@ -2057,3 +2057,13 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   la nouvelle classe.
 - Tirage : l'enseignant reçoit aussi l'inscription d'avant et les dispenses des élèves arrivés dans
   sa classe (`Perimetre::anciennes`).
+
+## Phase 10, B26 — moyennes de la classe (`coeur::vues::moyennes`, D-085)
+- `ecran_moyennes(ctx, vue {classe, periode, groupe, ordre, texte}, le)` — `evaluation.gerer_toutes`
+  ou `periode.cloturer` : toutes les classes ; `evaluation.gerer_siennes` : les siennes (cours ou
+  titulaire). Groupes `tous`, `atteinte`, `en_dessous`, `a_completer` ; ordre `rang` ou `nom`. Sans
+  période demandée : la dernière commencée.
+- Période ouverte : `resultats_de_la_classe` ; après sa fin, élèves présents le dernier jour.
+  Période fermée (`outil_periode_fermee`) : les bulletins figés.
+- Notes attendues : évaluations datées d'aujourd'hui ou avant, élève présent ce jour, rien de
+  saisi, chaîne d'inscriptions comprise. `preparer_cloture` les compte toutes (D-021).

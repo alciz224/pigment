@@ -1009,7 +1009,38 @@ try {
   await capture("67-dispenses");
   etape(`dispenses : ${absentNote} dispensé(e) de ${matiereNotee}, note revue, retrait refusé, dates changées`);
 
-  // 28. Se déconnecter ramène à la connexion.
+  // 28. « Moyennes de la classe » (D-085) : les notes du parcours donnent les moyennes et les
+  //     rangs, l'élève dispensé n'est pas classé, une matière sans évaluation se dit ; « Saisir »
+  //     ouvre le cours, et on revient à la même classe.
+  await menu.getByRole("button", { name: "Notes", exact: true }).click();
+  await menu.getByRole("button", { name: "Moyennes de la classe" }).click();
+  const ligneMoyenne = (nom) => page.locator(".moyennes-eleve", { hasText: nom });
+  await ligneMoyenne(payeurEleve).locator(".moyennes-valeur", { hasText: "14,50" }).waitFor();
+  assert.match(await ligneMoyenne(payeurEleve).innerText(), /1re/);
+  assert.equal((await ligneMoyenne(absentNote).locator(".moyennes-valeur").innerText()).trim(), "—", "dispensé : pas classé");
+  await page.locator(".bandeau", { hasText: "moyenne de la classe 13,25 sur 20" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("68-moyennes");
+  await ligneMoyenne(payeurEleve).locator(".moyennes-ligne").click();
+  await ligneMoyenne(payeurEleve).locator(".moyennes-detail", { hasText: "Classe : 13,25" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 500));
+  await capture("69-moyennes-un-eleve");
+  const aEvaluer = page.locator(".moyennes-matiere", { hasText: "Pas encore d'évaluation" }).first();
+  const matiereVide = await aEvaluer.locator("strong").innerText();
+  const classeVue = await page.locator("#classe-moyennes option:checked").innerText();
+  await page.locator("#classe-moyennes").selectOption({ label: "CM2 B" });
+  await page.locator(".vide-liste", { hasText: "Aucun élève dans cette classe" }).waitFor();
+  await page.locator("#classe-moyennes").selectOption({ label: classeVue });
+  await aEvaluer.getByRole("button", { name: "Saisir" }).click();
+  await page.locator(".bandeau", { hasText: matiereVide }).waitFor();
+  await page.locator(".creation").waitFor();
+  await menu.getByRole("button", { name: "Moyennes de la classe" }).click();
+  await ligneMoyenne(payeurEleve).waitFor();
+  assert.equal(await page.locator("#classe-moyennes option:checked").innerText(), classeVue, "la même classe");
+  etape(`moyennes : ${payeurEleve} 14,50, ${absentNote} sans moyenne, « ${matiereVide} » ouverte pour être évaluée`);
+
+  // 29. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

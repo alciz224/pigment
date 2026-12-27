@@ -107,7 +107,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | Écran | Ce qu'on y fait | Pour qui (une permission suffit) | Routes |
 |---|---|---|---|
 | `notes.saisir` Saisir des notes | Choisir l'évaluation (ou la créer en une ligne), puis taper les notes à la suite (§ 5.2). | evaluation.gerer_siennes, evaluation.gerer_toutes | mes_cours, evaluation/evaluations, evaluation/creer_evaluation, evaluation/modifier_evaluation, evaluation/supprimer_evaluation, evaluation/feuille_de_notes, evaluation/saisir_notes |
-| `notes.moyennes` Moyennes de la classe | Les moyennes provisoires, avant la clôture. | evaluation.gerer_siennes, evaluation.gerer_toutes, periode.cloturer | evaluation/moyennes_provisoires |
+| `notes.moyennes` Moyennes de la classe | Les moyennes d'une classe pour une période, et les notes qui manquent encore. | evaluation.gerer_siennes, evaluation.gerer_toutes, periode.cloturer | moyennes, evaluation/moyennes_provisoires |
 | `notes.cloturer` Clôturer la période | Ce qui manque encore, puis un bouton : les bulletins sont faits. | periode.cloturer, reouverture.ouvrir, reouverture.fermer | evaluation/preparer_cloture, evaluation/cloturer_periode, evaluation/rouvrir_periode, evaluation/reouvertures, evaluation/fermer_reouverture |
 | `notes.bulletins` Bulletins | Lire, apprécier et imprimer les bulletins d'une classe. | bulletin.apprecier_siennes, bulletin.apprecier_toutes, distinction.accorder, periode.cloturer | evaluation/bulletins, evaluation/bulletin, evaluation/apprecier_bulletin, evaluation/apprecier_matiere, evaluation/accorder_distinction, evaluation/retirer_distinction |
 | `notes.fin_d_annee` Décisions de fin d'année | Admis, redouble : la décision est proposée, on confirme ou on corrige. | decision.gerer | evaluation/preparer_decisions, evaluation/decider |
@@ -427,6 +427,11 @@ Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, comm
 Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
+
+### 5.24 Moyennes de la classe (`notes.moyennes`, B26, D-085)
+Classe et période toujours visibles ; provisoires ou définitives, dit en une phrase ; quatre cartes
+(élèves, moyenne atteinte, sous la moyenne, notes manquantes) ; les matières sur deux colonnes avec
+ce qui leur manque et « Saisir » ; les élèves par rang ou par nom, le détail par matière au clic.
 
 ### 5.23 Dispenses (`appel.dispenses`, B25, D-084)
 Quatre cartes (en cours, notes à revoir, à venir, terminées), recherche et classe ; une ligne par

@@ -287,10 +287,16 @@ async fn droits_des_enseignants(pool: PgPool) {
         code(saisir_notes(&pool, &comptable, d, &[notee(m.eleves[1], "12")]).await),
         "INTERDIT"
     );
-    assert_eq!(
-        code(moyennes_provisoires(&pool, &m.prof, m.cm2a, m.t1).await),
-        "INTERDIT"
-    );
+    // D-085 : l'enseignant lit les moyennes de ses classes, pas celles des autres.
+    moyennes_provisoires(&pool, &m.prof, m.cm2a, m.t1)
+        .await
+        .expect("sa classe");
+    for (ctx, classe) in [(&m.prof, m.cm2b), (&comptable, m.cm2a)] {
+        assert_eq!(
+            code(moyennes_provisoires(&pool, ctx, classe, m.t1).await),
+            "INTERDIT"
+        );
+    }
     let censeur = membre(&pool, &m.ctx, "622000333", "censeur").await;
     noter(&pool, &censeur, f, &[notee(m.eleves[1], "11")]).await;
     // Remplacé, l'enseignant ne touche plus aux maths ; le devoir garde son auteur (D30).

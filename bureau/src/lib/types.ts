@@ -1163,3 +1163,52 @@ export interface EleveADispenser {
   fins: { libelle: string; date: string }[];
   empeche: string | null;
 }
+
+// « Moyennes de la classe » (B26, D-085). Identifiants : jamais montrés.
+export type GroupeMoyennes = "tous" | "atteinte" | "en_dessous" | "a_completer";
+export type OrdreMoyennes = "rang" | "nom";
+export interface MatiereDeClasse {
+  libelle: string;
+  coefficient: string;
+  moyenne: string | null;
+  etat: string | null;
+  ton: string;
+  saisir: string | null;
+}
+export interface LigneMoyenne {
+  inscription: string;
+  eleve: string;
+  nom_affiche: string;
+  rang: string | null;
+  moyenne: string | null;
+  mention: string | null;
+  ton: string;
+  manque: string | null;
+  matieres: {
+    libelle: string;
+    coefficient: string;
+    moyenne: string | null;
+    rang: string | null;
+    classe: string | null;
+    manque: string | null;
+  }[];
+}
+export interface EcranMoyennes {
+  titre: string;
+  resume: string;
+  classes: { classe: string; libelle: string }[];
+  classe: string | null;
+  periodes: { periode: string; libelle: string }[];
+  periode: string | null;
+  definitives: boolean;
+  nature: string;
+  reperes: { moyenne: string; plus_haute: string; plus_basse: string; bareme: string } | null;
+  matieres: MatiereDeClasse[];
+  cartes: { groupe: GroupeMoyennes; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  ordre: OrdreMoyennes;
+  lignes: LigneMoyenne[];
+  compte: string;
+  vide: string | null;
+  filtre: boolean;
+  bloque: string | null;
+}

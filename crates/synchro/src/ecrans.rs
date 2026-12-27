@@ -316,13 +316,16 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "notes.moyennes",
                 "Moyennes de la classe",
-                "Les moyennes provisoires, avant la clôture.",
+                "Les moyennes d'une classe pour une période, et les notes qui manquent encore.",
                 &[
                     "evaluation.gerer_siennes",
                     "evaluation.gerer_toutes",
                     "periode.cloturer",
                 ],
-                &["/bureau/evaluation/moyennes_provisoires"],
+                &[
+                    "/bureau/moyennes",
+                    "/bureau/evaluation/moyennes_provisoires",
+                ],
             ),
             e(
                 "notes.cloturer",

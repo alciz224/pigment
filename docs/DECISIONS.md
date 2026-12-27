@@ -1944,3 +1944,25 @@ point 4, D-064. Aucune règle validée n'est contredite.
 6. **Retirer** sert à une erreur ; refusé tant qu'une note « dispensé » s'appuie dessus (D54).
 7. Aucun message n'est envoyé aux parents : aucune règle ne le demande ; le portail montre déjà les
    dispenses.
+
+## D-085 · 2026-12-27 · PROPOSÉE — l'écran « Moyennes de la classe » (B26)
+Règles préalables (fiche écrite avant le code) : D29, D32, D33, D40 à D46, D118, D-021, D-022,
+D-023, D-061 points 1 et 6, D-064, D-076 point 6. Aucune décision validée n'est contredite ; une
+**hypothèse** de E1 est remplacée (point 1).
+1. **Qui les lit** : la direction et le censeur, toutes les classes ; l'enseignant, celles où il
+   enseigne ou dont il est titulaire, toutes matières comprises — la règle déjà validée pour les
+   bulletins (D-022 point 5). Avant, E1 supposait **[HYPOTHÈSE]** qu'il n'en voyait aucune, alors
+   que le menu (D-056) lui montrait l'écran.
+2. **Provisoires, puis définitives** : période ouverte, calculées à la demande (D29) ; période
+   clôturée, celles des bulletins, sans recalcul (D43) ; classe rouverte, de nouveau provisoires
+   (D46).
+3. **Moyenne atteinte** : la moitié de la base ou plus (10 sur 20, 5 sur 10), le seuil d'admission
+   de D-023.
+4. **Le rang se voit toujours à l'écran**, « ex æquo » compris (D44) ; le réglage « afficher le
+   rang » ne concerne que le bulletin imprimé. Un élève sans moyenne n'est pas classé.
+5. **Ce qui manque se voit avant la clôture** **[AMÉLIORATION]** : par matière et par élève, les
+   évaluations déjà passées et non saisies, les matières sans évaluation ou sans enseignant ;
+   « Saisir » ouvre le cours, pour qui peut y noter. Une note oubliée dans l'ancienne classe suit
+   l'élève (E-125).
+6. **Période finie, pas encore clôturée** : on montre les élèves présents le dernier jour, ceux
+   qui auront un bulletin (D-022 point 2) **[AMÉLIORATION]**.

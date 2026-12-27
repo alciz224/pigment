@@ -32,9 +32,12 @@
   let {
     lire,
     sessionFinie,
+    depart,
   }: {
     lire: <T>(chemin: string, corps?: object) => Promise<T | null>;
     sessionFinie: () => void;
+    /** Le cours à ouvrir tout de suite (depuis « Moyennes de la classe »). */
+    depart?: string;
   } = $props();
 
   const ETIQUETTES: Record<string, string> = {
@@ -86,7 +89,8 @@
 
   onMount(async () => {
     const l = await lire<CoursDuJour>("/bureau/cours_a_noter");
-    if (l && l.lignes.length === 1) await ouvrirCours(l.lignes[0].attribution);
+    if (depart) await ouvrirCours(depart);
+    else if (l && l.lignes.length === 1) await ouvrirCours(l.lignes[0].attribution);
     liste = l;
   });
 

@@ -20,6 +20,7 @@ pub mod incidents;
 pub mod indisponibilites;
 pub mod liste;
 pub mod ma_caisse;
+pub mod moyennes;
 pub mod publication;
 pub mod repartir;
 pub mod sanctions;

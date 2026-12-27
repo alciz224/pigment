@@ -696,7 +696,9 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-D-081 validée.
+Faire valider D-085, puis « Clôturer la période » (`notes.cloturer`) et « Bulletins ».
+- B26, D-085 proposée : `vues/moyennes.rs`, moyennes provisoires puis celles des bulletins, notes
+  manquantes, ouvertes à l'enseignant pour ses classes (E-125). 512 tests, 0 échec.
 - B25, D-084 validée : `vues/dispenses.rs`, modifier une dispense, notes proposées, changement de
   classe (E-120 à E-124). L'espace Appel est complet. 506 tests, 0 échec.
   Plus tard : montrer les élèves dispensés sur la feuille d'appel.

@@ -859,6 +859,20 @@ async fn mesurer_tout(pool: &PgPool, e: &Ecole) {
         300,
         evaluation::feuille_de_notes(pool, &ctx, EvaluationId(evaluation_id))
     );
+    let vue = coeur::vues::moyennes::DemandeMoyennes {
+        classe: Some(classe),
+        periode: Some(t1),
+        ..Default::default()
+    };
+    let ecran = coeur::vues::moyennes::ecran_moyennes(pool, &ctx, &vue, date!(2026 - 12 - 27));
+    let debut = Instant::now();
+    let ecran = ecran.await.expect("écran des moyennes");
+    m.push(Mesure {
+        nom: "écran « Moyennes de la classe »",
+        duree: debut.elapsed(),
+        seuil: Duration::from_secs(1),
+        lignes: ecran.lignes.len(),
+    });
     if !cloturee {
         mesurer!(
             m,

@@ -930,3 +930,21 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Ensemble : 506 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
   les autres (déjà noté en D-080) et réussit seul. Le parcours a échoué une fois avec les autres
   (E-124), puis réussi seul après correction.
+
+### Phase 10, B26 (2026-12-27, D-085) — moyennes de la classe
+- `moyennes_ecran.rs` (6 tests) : moyennes calculées à la main, ce qui manque (évaluation à venir
+  exclue), ex æquo, filtres ; l'enseignant et ses classes, le titulaire, « Saisir » sa matière
+  seulement ; clôturée = bulletins même si un coefficient change, puis rouverte ; élèves du futur
+  bulletin ; conduite ; note oubliée dans l'ancienne classe (E-125). `evaluation.rs` : l'enseignant
+  lit sa classe, pas une autre.
+- Parcours étape 28 : 14,50 et 1re, dispensé sans moyenne, détail, classe vide, « Saisir » ouvre le
+  cours, retour à la même classe.
+- Contre-épreuves constatées (restaurées), un test échoue chaque fois : classes des autres ouvertes
+  (écran et service), titulaire oublié, clôturée recalculée, évaluation à venir réclamée, élèves
+  d'aujourd'hui au lieu de la fin, ex æquo muet, « Saisir » le cours d'un collègue, conduite du
+  bulletin oubliée, ancienne classe oubliée (deux façons), « Saisir » sans cours (parcours). Une
+  n'était pas vue d'abord : la note de l'ancienne classe réclamée à la nouvelle (test complété).
+- Vitesse (`mesurer.sh`, classe de 50, trimestre clôturé) : écran entier 29 ms. Trimestre ouvert :
+  seule la requête des notes attendues est mesurée, 13 ms.
+- Ensemble : 512 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
+  les autres (déjà noté en D-080) et réussit seul.

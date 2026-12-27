@@ -7,6 +7,7 @@
   import AVenir from "./AVenir.svelte";
   import AppelFaire from "./AppelFaire.svelte";
   import NotesSaisir from "./NotesSaisir.svelte";
+  import Moyennes from "./Moyennes.svelte";
   import Encaisser from "./Encaisser.svelte";
   import Eleve from "./Eleve.svelte";
   import Inscrire from "./Inscrire.svelte";
@@ -67,7 +68,10 @@
   let eleve = $state<string | undefined>(undefined);
   // Le jour à montrer (des indisponibilités aux changements du jour).
   let jour = $state<string | undefined>(undefined);
-  function ouvrir(code: string, inscription?: string, choisi?: string, date?: string) {
+  // Le cours où saisir ce qui manque (des moyennes aux notes) ; jamais affiché.
+  let cours = $state<string | undefined>(undefined);
+  function ouvrir(code: string, inscription?: string, choisi?: string, date?: string, aNoter?: string) {
+    cours = aNoter;
     pour = inscription;
     jour = date;
     eleve = choisi;
@@ -133,7 +137,9 @@
     {:else if courant === "appel.faire"}
       <AppelFaire {lire} {sessionFinie} />
     {:else if courant === "notes.saisir"}
-      <NotesSaisir {lire} {sessionFinie} />
+      <NotesSaisir {lire} {sessionFinie} depart={cours} />
+    {:else if courant === "notes.moyennes"}
+      <Moyennes {lire} {ouvrir} {visibles} />
     {:else if courant === "argent.encaisser"}
       {#key pour}<Encaisser {lire} {sessionFinie} {pour} />{/key}
     {:else if courant === "eleves.trouver" || courant === "eleves.fiche"}

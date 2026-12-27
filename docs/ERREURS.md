@@ -176,6 +176,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     les deux envois ne se croisent pas. (E-123)
 90. Une réponse qui arrive tard ne touche pas à ce que la personne vient d'ouvrir ou de taper : le
     panneau se ferme au clic qui change la liste, jamais à l'arrivée de la réponse. (E-124)
+91. Ce qui manque se cherche sur le même périmètre que ce qui est compté : si le calcul suit la
+    chaîne d'inscriptions, le contrôle la suit aussi ; tester avec un changement de classe. (E-125)
 
 ## Journal
 
@@ -1067,3 +1069,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : `poser` fermait le panneau à chaque réponse. Même code recopié dans « Dispenses ».
 - Correction : fermé au clic (filtre, recherche, page) et après une action réussie, dans les deux
   écrans. Parade : règle 90 ; le parcours ralentit exprès la réponse.
+
+### E-125 · 2026-12-27 · Moteur · La note oubliée dans l'ancienne classe ne se voyait pas
+- Symptôme : (relecture avant livraison de B26) après un changement de classe, une note jamais
+  saisie dans l'ancienne classe n'apparaissait ni sur l'élève ni sur la matière.
+- Cause : seule l'inscription actuelle était regardée, alors que la moyenne suit la chaîne (D33).
+- Correction : la chaîne est suivie, l'ancienne classe nommée ; la matière de l'ancienne classe
+  compte aussi l'élève parti. Parade : règle 91.
