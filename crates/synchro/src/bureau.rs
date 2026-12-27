@@ -261,6 +261,19 @@ bureau! {
     "/bureau/construire/agir" => construire_agir {
         vue: Option<coeur::vues::construire::DemandeConstruire>, action: coeur::vues::construire::ActionConstruire, le: Option<Date>,
     } |p, c, d| coeur::vues::construire::agir(&p, &c, &d.vue.unwrap_or_default(), &d.action, aujourd_hui(d.le));
+    // B24 (D-083) : « Absences des enseignants ».
+    "/bureau/absences_enseignants" => absences_enseignants_ecran {
+        vue: Option<coeur::vues::absences_enseignants::DemandeAbsences>, le: Option<Date>,
+    } |p, c, d| coeur::vues::absences_enseignants::ecran_absences(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/absences_enseignants/signaler" => absences_enseignants_signaler {
+        vue: Option<coeur::vues::absences_enseignants::DemandeAbsences>, demande: coeur::vues::absences_enseignants::Signaler, le: Option<Date>,
+    } |p, c, d| coeur::vues::absences_enseignants::signaler(&p, &c, &d.vue.unwrap_or_default(), &d.demande, aujourd_hui(d.le));
+    "/bureau/absences_enseignants/trancher" => absences_enseignants_trancher {
+        vue: Option<coeur::vues::absences_enseignants::DemandeAbsences>, demande: coeur::vues::absences_enseignants::Trancher, le: Option<Date>,
+    } |p, c, d| coeur::vues::absences_enseignants::trancher(&p, &c, &d.vue.unwrap_or_default(), &d.demande, aujourd_hui(d.le));
+    "/bureau/absences_enseignants/retirer" => absences_enseignants_retirer {
+        vue: Option<coeur::vues::absences_enseignants::DemandeAbsences>, absences: Vec<coeur::assiduite::enseignants::AbsenceVersion>, des: Option<Date>, le: Option<Date>,
+    } |p, c, d| coeur::vues::absences_enseignants::retirer(&p, &c, &d.vue.unwrap_or_default(), &d.absences, d.des, aujourd_hui(d.le));
     // B23 (D-082) : « Indisponibilités ».
     "/bureau/indisponibilites" => indisponibilites_ecran {
         vue: Option<coeur::vues::indisponibilites::DemandeIndisponibilites>, le: Option<Date>,

@@ -25,6 +25,7 @@
 | Inscrire un élève | L'élève, son niveau, son tuteur en une fois (la classe vient à la répartition, D96) ; « Déjà connu de l'école ? » ; compte rendu, « Répartir », « Encaisser » (D-065). |
 | Répartir dans les classes | Niveau par niveau : qui attend, critères par priorité, proposition ajustée puis confirmée (D-066). |
 | Construire l'emploi du temps | Horaires (communs, par niveau, par classe, plusieurs pauses), maître et spécialistes, semaine type, conflits, génération (D-079, D-080) ; montrer aux enseignants, répondre aux avis, publier (D-081). |
+| Absences des enseignants | Signaler une absence ou un retard, examiner le motif, aux cours à régler ; l'enseignant lit les siennes (D-083). |
 | Indisponibilités | Noter les siennes, ou celles de tous pour la direction ; cours gênés et jour à régler (D-082). |
 | Changements du jour | Séances à décider, remplaçants et moments libres proposés, retirer (D-078). |
 | Voir l'emploi du temps | Semaine datée, changements, jours sans cours, regard par classe, enseignant, salle, soi (D-077) ; semaine proposée et avis de l'enseignant (D-081). |

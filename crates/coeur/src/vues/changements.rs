@@ -258,7 +258,10 @@ pub async fn ecran_changements(
                 continue;
             }
         }
-        let absence = absences.get(&s.seance.0).copied();
+        let absence = absences
+            .get(&s.seance.0)
+            .copied()
+            .filter(|_| s.etat.a_lieu());
         let changee = s.etat != EtatSeance::Prevue;
         let indisponible =
             absence.is_none() && s.etat.a_lieu() && indisponibles.contains(&s.seance.0);

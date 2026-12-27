@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT j.j::date AS \"date!\", d.apres_midi AS \"apres_midi!\"\n             FROM annee_scolaire y\n             CROSS JOIN LATERAL generate_series(greatest($2::date, y.date_debut)::timestamp,\n                  least($3::date, y.date_fin)::timestamp, interval '1 day') AS j (j)\n             CROSS JOIN (VALUES (false, 'matin'), (true, 'apres_midi')) AS d (apres_midi, code)\n            WHERE y.id = $1 AND NOT extract(isodow FROM j.j)::smallint = ANY (y.jours_de_repos)\n              AND NOT EXISTS (SELECT 1 FROM jour_sans_cours x\n                               WHERE x.annee_scolaire_id = y.id AND x.cycle_id IS NULL\n                                 AND jour_sans_cours_couvre(x, NULL, j.j::date, d.code))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "date!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "apres_midi!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "edf6ddf297417ddbab1edc868782aa5fd9ecd2a7bfa64a6a41d3e66eb22db647"
+}

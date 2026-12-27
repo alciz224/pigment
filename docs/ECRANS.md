@@ -100,7 +100,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `appel.faire` Faire l'appel | La liste de la classe, tous présents : toucher seulement les absents et les retards (§ 5.1). | absence.saisir_siennes, absence.saisir | mes_cours, feuille_d_appel, assiduite/appel_du_jour, assiduite/faire_l_appel, assiduite/signaler_depart |
 | `appel.suivi` Absences à suivre | Classes sans appel, élèves au-dessus du seuil, justificatifs à accepter. | absence.justifier, absence.justifier_hors_delai, absence.saisir | assiduite/classes_sans_appel, assiduite/eleves_au_dessus_du_seuil, assiduite/compteurs_eleve, assiduite/motifs_absence, assiduite/justifier |
 | `appel.dispenses` Dispenses | Un élève dispensé d'une matière (sport…) pour une période. | dispense.gerer | assiduite/dispenses, assiduite/accorder_dispense, assiduite/retirer_dispense |
-| `appel.enseignants` Absences des enseignants | Signaler l'absence d'un enseignant et la justifier. | absence_enseignant.gerer | assiduite/absences_des_enseignants, assiduite/signaler_absence_enseignant, assiduite/trancher_absence_enseignant |
+| `appel.enseignants` Absences des enseignants | Signaler l'absence ou le retard d'un enseignant, examiner le motif ; chacun voit les siennes. | absence_enseignant.gerer, absence.saisir_siennes | absences_enseignants, absences_enseignants/signaler, absences_enseignants/trancher, absences_enseignants/retirer, assiduite/absences_des_enseignants, assiduite/signaler_absence_enseignant, assiduite/trancher_absence_enseignant |
 
 ### Notes (`notes`)
 
@@ -207,6 +207,8 @@ Les importantes passent d'abord ; sinon l'ordre du moteur. Aucune carte : la phr
 | Carte (`code`) | Pour qui (permission) | Compte | Écran | Importance |
 |---|---|---|---|---|
 | `rentree` | `annee.gerer` | étapes de rentrée non faites (§ 4.7) | `aujourdhui.rentree` | importante |
+| `edt_absents` | `seance.modifier` | cours du jour dont l'enseignant est absent, sans décision (D105) | `edt.changements` | importante |
+| `edt_genes` | `disponibilite.gerer` | cours prévus à une heure où l'enseignant ne peut pas venir (D144) | `edt.disponibilites` | importante |
 | `appel` | `absence.saisir_siennes` seul (enseignant) | ses classes sans appel aujourd'hui | `appel.faire` | importante |
 | `classes_sans_appel` | `absence.saisir` ou `absence.justifier` | classes sans appel (information, D-030) | `appel.suivi` | normale |
 | `notes` | `evaluation.gerer_siennes` | ses évaluations passées, période ouverte, où un élève présent n'a pas de note | `notes.saisir` | importante |
@@ -425,6 +427,12 @@ Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, comm
 Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
+
+### 5.22 Absences des enseignants (`appel.enseignants`, B24, D-083)
+Quatre cartes (aujourd'hui, à examiner, à venir, toutes), « Signaler une absence » (enseignant,
+absence ou retard, jour ou période, moment, motif facultatif), une ligne par absence avec son état,
+ses cours à régler et ses actions (régler, justifier, refuser, retirer). L'enseignant n'a que sa
+liste, en lecture.
 
 ### 5.21 Indisponibilités (`edt.disponibilites`, B23, D-082)
 Un bouton « Noter une indisponibilité » ouvre le formulaire (jours, moment, période, commentaire).

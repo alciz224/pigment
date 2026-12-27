@@ -164,6 +164,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     que l'auteur de l'action reçoit l'information. (E-113)
 84. Deux périodes qui se chevauchent ne partagent pas forcément un jour de semaine donné :
     comparer les jours concernés, pas seulement les bornes. (E-114)
+85. « Les cours de X » un jour donné sont ceux qu'il **fait** ce jour-là (remplacements compris),
+    pas ceux de sa semaine type. (E-117)
+86. Toute saisie faite à la main doit pouvoir être retirée (tracé) : le vérifier en écrivant
+    l'écran, avec le texte des refus lu dans ce contexte. (E-118)
+87. Une fonction SQL qui lit tout un jour se met dans un `WITH … AS MATERIALIZED` avant d'être
+    jointe, et se mesure sur la grosse école. (E-119)
 
 ## Journal
 
@@ -1005,3 +1011,23 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : la lecture dessous filtrait déjà, sauf pour qui peut consulter tout l'emploi du temps.
 - Correction : le test donne ce droit à l'enseignant.
 - Parade : règle 8 (contre-épreuve).
+
+### E-116 · 2026-12-27 · Emploi du temps · Un cours sans enseignant n'était pas signalé le jour même
+- Symptôme : rien dans « Aujourd'hui » ; il fallait ouvrir « Changements du jour » pour le voir.
+- Cause : D105 reprise dans une lecture (`a_decider`), sans la carte qui prévient la direction.
+- Correction : carte `edt_absents`. Parade : règle 83 (même oubli qu'E-113).
+
+### E-117 · 2026-12-27 · Emploi du temps · Un remplaçant absent passait inaperçu
+- Symptôme : cours confié à un remplaçant, lui-même absent ensuite : aucun signal.
+- Cause : on cherchait les séances **prévues** de l'absent, pas celles qu'il doit **faire**.
+- Correction : `a_decider` lit `enseignant_id` (celui qui fait la séance). Parade : règle 85.
+
+### E-118 · 2026-12-27 · Assiduité · Une absence d'enseignant ne pouvait pas être retirée
+- Symptôme : une erreur de saisie restait pour toujours ; et le refus « motif » parlait de l'élève.
+- Cause : service jamais prévu ; texte partagé avec les élèves.
+- Correction : `retirer_absences_enseignant` ; texte propre à l'enseignant. Parade : règle 86.
+
+### E-119 · 2026-12-27 · Emploi du temps · L'emploi du temps du jour recalculé pour chaque absence
+- Symptôme : 0,6 s pour « à décider », 3,3 s pour les cours de cinq jours (grosse école, tous absents).
+- Cause : `edt_du_jour` jointe sans être figée : PostgreSQL la rejouait pour chaque ligne.
+- Correction : `WITH e AS MATERIALIZED`. Parade : règle 87.

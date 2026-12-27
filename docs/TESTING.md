@@ -894,3 +894,21 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   fabriquées et 120 indisponibilités (576 cours gênés à la fois) : 0,7 s.
 - Ensemble : 494 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
   les autres (déjà noté en D-080) et réussit seul.
+
+### Phase 10, B24 (2026-12-27, D-083) — absences des enseignants
+- `absences_enseignants_ecran.rs` (7 tests) : plusieurs jours et leurs cours, motif examiné et
+  retard, chacun les siennes et les refus, revenu plus tôt, jour férié au milieu, remplaçant absent
+  à son tour, deux envois à la fois.
+- Parcours étape 26 : retard et absence de deux jours signalés, cours à régler ouverts à la bonne
+  date, motif justifié, retard retiré ; l'enseignant lit les siennes.
+- Contre-épreuves constatées (restaurées) : jour férié noté, sans verrou, motif décidé écrasé,
+  version non vérifiée au retrait, l'enseignant voit tout, cours remplacé encore à décider,
+  remplaçant absent ignoré, carte d'un autre jour → un test échoue chaque fois ; « Régler les
+  cours » sans la date → le parcours échoue. Les deux casses sur le remplaçant et la carte
+  n'étaient pas vues d'abord : tests renforcés. Retirer `x.cycle_id IS NULL` ne change rien :
+  `jour_sans_cours_couvre` applique déjà la règle.
+- Vitesse, requêtes jouées seules sur `pigment_grosse_ecole` (2 160 séances fabriquées, 60
+  enseignants tous absents cinq jours) : à décider 636 ms → 7 ms ; cours de 600 absences
+  3,3 s → 62 ms (E-119).
+- Ensemble : 501 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé
+  avec les autres (déjà noté en D-080) et réussit seul.

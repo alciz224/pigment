@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH e AS MATERIALIZED (SELECT * FROM edt_du_jour($1, $2))\n                   SELECT count(DISTINCT e.seance_id) AS \"n!\" FROM absence_enseignant ab\n                     JOIN e ON e.enseignant_id = ab.enseignant_id\n                          AND edt_demi(e.heure_debut) = ab.demi_journee\n                          AND e.etat NOT IN ('annulation', 'deplacement')\n                    WHERE ab.annee_scolaire_id = $1 AND ab.date = $2 AND ab.type = 'absence'\n                      AND ab.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "be512184a99e954ecc790f96fc83262f5dd1af8d1d76864c6d07eec2306964ee"
+}

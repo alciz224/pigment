@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH e AS MATERIALIZED (SELECT * FROM edt_du_jour($1, $2))\n           SELECT e.seance_id AS \"seance!\", ab.id\n             FROM absence_enseignant ab\n             JOIN e ON e.enseignant_id = ab.enseignant_id\n                 AND edt_demi(e.heure_debut) = ab.demi_journee\n                 AND e.etat NOT IN ('annulation', 'deplacement')\n            WHERE ab.annee_scolaire_id = $1 AND ab.date = $2 AND ab.type = 'absence'\n              AND ab.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seance!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "absence_enseignant",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      false
+    ]
+  },
+  "hash": "cf21958d280737289c783df166275b942b96ae6f771bc03df0576588f0009f99"
+}

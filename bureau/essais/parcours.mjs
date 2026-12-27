@@ -877,7 +877,76 @@ try {
   await capture("58-indisponible-a-decider");
   etape("indisponibilités : notée par l'enseignant, direction prévenue, jour à régler ouvert, retirée");
 
-  // 26. Se déconnecter ramène à la connexion.
+  // 26. « Absences des enseignants » (D-083) : Sylla absent deux jours de suite avec un motif ;
+  //     le cours à régler s'ouvre à sa date ; le motif est justifié, un retard noté puis retiré ;
+  //     l'enseignant lit les siennes, sans rien pouvoir changer.
+  const apresLundi = (n) => {
+    const d = new Date(lundiProchain);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  await menu.getByRole("button", { name: "Appel", exact: true }).click();
+  await menu.getByRole("button", { name: "Absences des enseignants" }).click();
+  await page.locator(".carte-filtre", { hasText: "À venir" }).waitFor();
+  await page.getByRole("button", { name: "Signaler une absence" }).click();
+  assert.notEqual(await page.locator("#absent-du").inputValue(), "", "un jour est proposé");
+  await page.locator("#absent-qui").selectOption({ label: "Sylla Fanta" });
+  await page.locator("#absent-du").fill(apresLundi(1));
+  await page.getByRole("button", { name: "Plusieurs jours" }).click();
+  await page.locator("#absent-au").fill(apresLundi(2));
+  await page.locator("#absent-motif").selectOption({ label: "Maladie" });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("59-absence-signaler");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await page.locator(".absent-savoir", { hasText: "sans enseignant" }).waitFor();
+  const deuxJours = page.locator(".absent-ligne", { hasText: "toute la journée (2 jours)" });
+  await deuxJours.locator(".absent-cours.a-regler", { hasText: "cours à régler" }).waitFor();
+  await deuxJours.locator(".pastille", { hasText: "Motif à examiner" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("60-absences-direction");
+  await deuxJours.getByRole("button", { name: "Régler les cours" }).click();
+  await page.locator(".changement-ligne .pastille.alerte", { hasText: "Sylla Fanta est absent(e) ce matin" }).first().waitFor();
+  assert.equal(await page.locator(".changements-date input").inputValue(), apresLundi(1), "le bon jour s'ouvre");
+  await menu.getByRole("button", { name: "Appel", exact: true }).click();
+  await menu.getByRole("button", { name: "Absences des enseignants" }).click();
+  await page.locator(".carte-filtre", { hasText: "À examiner" }).click();
+  await deuxJours.getByRole("button", { name: "Justifier" }).click();
+  assert.equal(await page.locator("#motif-decide").inputValue(), "MALADIE", "le motif donné est repris");
+  await page.locator("#note-decide").fill("Certificat vu");
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await capture("61-absence-justifier");
+  await page.locator(".absent-panneau").getByRole("button", { name: "Justifier" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Absence justifiée" }).waitFor();
+  await page.getByRole("button", { name: "Signaler une absence" }).click();
+  await page.locator("#absent-qui").selectOption({ label: "Touré Fanta" });
+  await page.getByRole("button", { name: "Retard", exact: true }).click();
+  assert.ok(await page.getByRole("button", { name: "Enregistrer" }).isDisabled(), "les minutes manquent");
+  await page.locator("#absent-minutes").fill("15");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  const leRetard = page.locator(".absent-ligne", { hasText: "Retard de 15 minutes" });
+  await leRetard.getByRole("button", { name: "Retirer" }).click();
+  await leRetard.getByRole("button", { name: "Oui, retirer" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Absence retirée" }).waitFor();
+  await page.getByPlaceholder("Chercher un enseignant").fill("sylla");
+  await page.locator(".carte-filtre.actif", { hasText: "Toutes" }).waitFor();
+  await deuxJours.locator(".pastille", { hasText: "Justifiée" }).waitFor();
+  await deuxJours.getByRole("button", { name: "Retirer" }).click();
+  await page.locator("#retour").fill(apresLundi(2));
+  await page.getByRole("button", { name: "Retirer dès ce jour" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("62-absences-recherche");
+  await page.locator(".absent-panneau").getByRole("button", { name: "Annuler" }).click();
+  await entrer("622000555");
+  await menu.getByRole("button", { name: "Appel", exact: true }).click();
+  await menu.getByRole("button", { name: "Absences des enseignants" }).click();
+  await page.locator("h1", { hasText: "Mes absences" }).waitFor();
+  await deuxJours.waitFor();
+  assert.equal(await page.locator(".absent-actions").count(), 0, "l'enseignant ne change rien");
+  await capture("63-mes-absences");
+  etape("absences des enseignants : deux jours signalés, cours à régler ouverts, motif justifié, retard retiré");
+
+  // 27. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

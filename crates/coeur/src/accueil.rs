@@ -405,6 +405,34 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
                 None,
             );
         }
+        // D105 : un cours dont l'enseignant est absent aujourd'hui, sans décision.
+        if a("seance.modifier") {
+            let n = sqlx::query_scalar!(
+                r#"WITH e AS MATERIALIZED (SELECT * FROM edt_du_jour($1, $2))
+                   SELECT count(DISTINCT e.seance_id) AS "n!" FROM absence_enseignant ab
+                     JOIN e ON e.enseignant_id = ab.enseignant_id
+                          AND edt_demi(e.heure_debut) = ab.demi_journee
+                          AND e.etat NOT IN ('annulation', 'deplacement')
+                    WHERE ab.annee_scolaire_id = $1 AND ab.date = $2 AND ab.type = 'absence'
+                      AND ab.deleted_at IS NULL"#,
+                annee.0,
+                le
+            )
+            .fetch_one(&mut *cx)
+            .await?;
+            carte(
+                "edt_absents",
+                "Cours sans enseignant",
+                n,
+                format!(
+                    "{} aujourd'hui : l'enseignant est absent.",
+                    accorder(n, "cours à régler", "cours à régler")
+                ),
+                "edt.changements",
+                Importante,
+                None,
+            );
+        }
         if a("disponibilite.gerer") {
             let n = crate::emploi_du_temps::enseignants::cours_genes(&mut cx, annee.0, None, le)
                 .await?

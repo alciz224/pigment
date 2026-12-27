@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id FROM annee_scolaire\n              WHERE ecole_id = $1 AND $2 BETWEEN date_debut AND date_fin AND deleted_at IS NULL\n              ORDER BY date_debut DESC LIMIT 1",
+  "query": "SELECT id FROM absence_enseignant\n          WHERE enseignant_id = $1 AND date = $2 AND demi_journee = $3 AND deleted_at IS NULL\n          FOR UPDATE",
   "describe": {
     "columns": [
       {
@@ -9,7 +9,7 @@
         "type_info": "Uuid",
         "origin": {
           "Table": {
-            "table": "annee_scolaire",
+            "table": "absence_enseignant",
             "name": "id"
           }
         }
@@ -18,12 +18,13 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Date"
+        "Date",
+        "Text"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "210a23971307512ff2ef269887ddaeb25e98df160edc34ccd77bcf8148872ae6"
+  "hash": "be2a439e10837ca3343a6002f31f30b89b26a6c8023d4ea84a01c900bd175690"
 }

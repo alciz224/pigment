@@ -268,6 +268,13 @@ pub fn verifier_decision_enseignant(
         delai_jours: 0,
         droit_hors_delai: true,
     })
+    .map_err(|e| match e.code {
+        "MOTIF_REQUIS" => refus(
+            "MOTIF_REQUIS",
+            "Dire pourquoi l'enseignant était absent : maladie, convocation…",
+        ),
+        _ => e,
+    })
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE absence_enseignant\n                SET statut = $2, motif_absence_id = coalesce($3, motif_absence_id),\n                    commentaire = coalesce($4, commentaire),\n                    decidee_par = CASE WHEN $5 THEN $6::uuid END,\n                    decidee_le = CASE WHEN $5 THEN now() END,\n                    modifie_par = $6, appareil_id = $7\n              WHERE id = $1 RETURNING version",
+  "query": "UPDATE absence_enseignant\n            SET statut = $2, motif_absence_id = coalesce($3, motif_absence_id),\n                commentaire = coalesce($4, commentaire),\n                decidee_par = CASE WHEN $5 THEN $6::uuid END,\n                decidee_le = CASE WHEN $5 THEN now() END,\n                modifie_par = $6, appareil_id = $7\n          WHERE id = $1 RETURNING version",
   "describe": {
     "columns": [
       {
@@ -30,5 +30,5 @@
       false
     ]
   },
-  "hash": "cc3cd433adb3b1214079b3bd8f4209ad3f70675c0fb2d50d9d016df51b4ea2cb"
+  "hash": "90e28a76b590ae67ad7a5b80c61ded5f113d9b85f70fd9b46f1692e54920de30"
 }

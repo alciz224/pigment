@@ -1063,3 +1063,55 @@ export interface DeclarerIndisponibilite {
   date_fin: string | null;
   commentaire: string | null;
 }
+
+// « Absences des enseignants » (B24, D-083). `absences` : [désignation, version], jamais montré.
+export type GroupeAbsenceEnseignant = "aujourd_hui" | "a_examiner" | "a_venir" | "toutes";
+export type MomentAbsence = "journee" | "matin" | "apres_midi";
+export interface LigneAbsenceEnseignant {
+  absences: [string, number][];
+  nom: string;
+  quoi: string | null;
+  quand: string;
+  du: string;
+  au: string;
+  etat: string;
+  ton: string;
+  motif: string | null;
+  motif_code: string | null;
+  commentaire: string | null;
+  cours: string | null;
+  a_regler_le: string | null;
+  peut_justifier: boolean;
+  peut_refuser: boolean;
+}
+export interface EcranAbsencesEnseignants {
+  titre: string;
+  resume: string;
+  direction: boolean;
+  cartes: { groupe: GroupeAbsenceEnseignant; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  enseignants: { valeur: string; libelle: string }[];
+  motifs: { valeur: string; libelle: string }[];
+  moments: { valeur: MomentAbsence; libelle: string }[];
+  date_proposee: string | null;
+  bilan: string | null;
+  lignes: LigneAbsenceEnseignant[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  fait: string | null;
+  a_savoir: string | null;
+  a_savoir_le: string | null;
+  bloque: string | null;
+}
+export interface SignalerAbsence {
+  enseignant: string;
+  type: "absence" | "retard";
+  du: string;
+  au: string | null;
+  moment: MomentAbsence;
+  minutes: number | null;
+  motif: string | null;
+  commentaire: string | null;
+}

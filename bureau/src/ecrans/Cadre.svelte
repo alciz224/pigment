@@ -21,6 +21,7 @@
   import Conduite from "./Conduite.svelte";
   import Edt from "./Edt.svelte";
   import Construire from "./Construire.svelte";
+  import AbsencesEnseignants from "./AbsencesEnseignants.svelte";
   import Changements from "./Changements.svelte";
   import Indisponibilites from "./Indisponibilites.svelte";
   import EcrireParents from "./EcrireParents.svelte";
@@ -144,6 +145,8 @@
       {#key pour}<Sanctions {lire} {sessionFinie} {ouvrir} {visibles} {pour} />{/key}
     {:else if courant === "edt.changements"}
       {#key jour}<Changements {lire} {sessionFinie} {jour} />{/key}
+    {:else if courant === "appel.enseignants"}
+      <AbsencesEnseignants {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if courant === "edt.disponibilites"}
       <Indisponibilites {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if courant === "edt.construire"}

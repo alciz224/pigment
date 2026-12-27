@@ -271,9 +271,13 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "appel.enseignants",
                 "Absences des enseignants",
-                "Signaler l'absence d'un enseignant et la justifier.",
-                &["absence_enseignant.gerer"],
+                "Signaler l'absence ou le retard d'un enseignant, examiner le motif ; chacun voit les siennes.",
+                &["absence_enseignant.gerer", "absence.saisir_siennes"],
                 &[
+                    "/bureau/absences_enseignants",
+                    "/bureau/absences_enseignants/signaler",
+                    "/bureau/absences_enseignants/trancher",
+                    "/bureau/absences_enseignants/retirer",
                     "/bureau/assiduite/absences_des_enseignants",
                     "/bureau/assiduite/signaler_absence_enseignant",
                     "/bureau/assiduite/trancher_absence_enseignant",

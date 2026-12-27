@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH ab AS (\n               SELECT id, enseignant_id, date, demi_journee FROM absence_enseignant\n                WHERE id = ANY($2) AND annee_scolaire_id = $1 AND date >= $3\n                  AND type = 'absence' AND deleted_at IS NULL),\n           d AS (SELECT DISTINCT date AS le_jour FROM ab),\n           e AS MATERIALIZED (SELECT d.le_jour, x.enseignant_id, x.enseignant_prevu_id, x.heure_debut,\n                        x.etat NOT IN ('annulation', 'deplacement') AS a_lieu\n                   FROM d CROSS JOIN LATERAL edt_du_jour($1, d.le_jour) x)\n           SELECT ab.id, ab.date,\n                  count(*) FILTER (WHERE e.a_lieu AND e.enseignant_id = ab.enseignant_id) AS \"a_decider!\",\n                  count(*) FILTER (WHERE NOT (e.a_lieu AND e.enseignant_id = ab.enseignant_id)) AS \"regles!\"\n             FROM ab\n             JOIN e ON e.le_jour = ab.date AND edt_demi(e.heure_debut) = ab.demi_journee\n                   AND ab.enseignant_id IN (e.enseignant_id, e.enseignant_prevu_id)\n            GROUP BY ab.id, ab.date",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "absence_enseignant",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "absence_enseignant",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "a_decider!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "regles!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "874e2d52a0551615923debaf26926d9d723eba97e66cec0b9233bd6c1dc560ab"
+}

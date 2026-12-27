@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE absence_enseignant\n                SET type = $2, minutes_retard = $3, commentaire = coalesce($4, commentaire),\n                    motif_absence_id = CASE WHEN decidee_par IS NULL\n                                            THEN coalesce($5, motif_absence_id)\n                                            ELSE motif_absence_id END,\n                    statut = CASE WHEN $5::uuid IS NOT NULL AND statut = 'non_justifiee'\n                                  THEN 'en_attente' ELSE statut END,\n                    modifie_par = $6, appareil_id = $7\n              WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int2",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ae9a1910870ab9034cab7c36ab063a470454927ad8fca37f723a43aa0acaffeb"
+}

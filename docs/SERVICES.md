@@ -2027,3 +2027,16 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
 - `emploi_du_temps::enseignants::cours_genes(annee, enseignant?, le)` : la lecture commune à
   l'écran et à la carte `edt_genes` d'« Aujourd'hui » (`disponibilite.gerer`).
 - `ecran_changements` : « À décider » compte aussi les enseignants indisponibles (sans `absence`).
+
+## Phase 10, B24 — absences des enseignants (`coeur::vues::absences_enseignants`, D-083)
+- `ecran_absences(ctx, demande {groupe, texte, page}, le)` — `absence_enseignant.gerer` (toutes)
+  ou `absence.saisir_siennes` (les siennes, lecture seule). Lignes réunies, `cours`,
+  `a_regler_le`, `bilan` d'un enseignant seul, `date_proposee` (prochain jour de classe).
+- `signaler` (`MOMENT_REQUIS` pour un retard), `trancher {absences, accepte, motif}`,
+  `retirer(absences, des?)` (`RIEN_A_RETIRER`) ; `fait`, `a_savoir`, `a_savoir_le`.
+- `assiduite::enseignants` : `signaler_periode_enseignant` (`DATES_INCOHERENTES`, `HORS_ANNEE`,
+  `AUCUN_JOUR_DE_CLASSE`), `trancher_absences_enseignant`, `retirer_absences_enseignant` (tout ou
+  rien, version vérifiée), `cours_des_absences`.
+- `emploi_du_temps::jour::a_decider` : les séances que l'absent devait **faire** (remplaçant,
+  salle changée et séance déplacée compris). Carte `edt_absents` d'« Aujourd'hui »
+  (`seance.modifier`), le jour même.

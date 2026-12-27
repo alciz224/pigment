@@ -697,7 +697,9 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
 D-081 validée.
-- B23, D-082 proposée : `vues/indisponibilites.rs`, `cours_genes`, carte `edt_genes`,
+- B24, D-083 proposée : `vues/absences_enseignants.rs`, carte `edt_absents`, remplaçant absent
+  signalé, retrait d'une absence (E-116 à E-119). 501 tests, 0 échec.
+- B23, D-082 validée : `vues/indisponibilites.rs`, `cours_genes`, carte `edt_genes`,
   « Changements du jour » compte les indisponibles (E-113 à E-115). 494 tests, 0 échec.
   Plus tard : remplacer un maître absent pour toute une journée en un geste ; essai du bureau les
   jours de vacances ou fériés.

@@ -7,6 +7,7 @@ import ClipboardCheck from "@lucide/svelte/icons/clipboard-check";
 import NotebookPen from "@lucide/svelte/icons/notebook-pen";
 import Wallet from "@lucide/svelte/icons/wallet";
 import ShieldAlert from "@lucide/svelte/icons/shield-alert";
+import UserRoundX from "@lucide/svelte/icons/user-round-x";
 import CalendarOff from "@lucide/svelte/icons/calendar-off";
 import CalendarDays from "@lucide/svelte/icons/calendar-days";
 import MessageSquare from "@lucide/svelte/icons/message-square";
@@ -50,6 +51,7 @@ const CARTES: Record<string, Icone> = {
   avis_edt: MessageSquare,
   edt_propose: CalendarDays,
   edt_genes: CalendarOff,
+  edt_absents: UserRoundX,
   messages: MessageSquare,
 };
 

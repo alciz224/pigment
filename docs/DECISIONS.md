@@ -1882,7 +1882,7 @@ référence ; D-049 points 2, 4, 5 et 6 ; D-050. Aucune règle validée n'est co
 8. **Pas de message envoyé** aux enseignants ni aux parents à la publication : aucune règle ne le
    prévoit encore. Les parents et les élèves voient la semaine une fois publiée (D106).
 
-## D-082 · 2026-12-27 · PROPOSÉE — l'écran « Indisponibilités » (B23)
+## D-082 · 2026-12-27 · VALIDÉE — l'écran « Indisponibilités » (B23)
 Règles préalables (fiche écrite avant le code) : D103, D144, D-049 points 4 et 5, D-064. Aucune
 règle validée n'est contredite.
 1. **Noter.** Un ou plusieurs jours, un moment (toute la journée, le matin, l'après-midi, ou des
@@ -1902,3 +1902,25 @@ règle validée n'est contredite.
    jusqu'au lundi 9 ; sans cela la semaine suivante était bloquée pour rien (E-114).
 6. **Pas de doublon** **[AMÉLIORATION]** : ce qui est déjà couvert n'est pas ajouté, et c'est dit.
 7. Corriger une indisponibilité : la retirer (tracé) et la noter de nouveau.
+
+## D-083 · 2026-12-27 · PROPOSÉE — l'écran « Absences des enseignants » (B24)
+Règles préalables (fiche écrite avant le code) : D55, D50, D58, D105, D-031 point 5, D-050
+point 4, D-064, D-082 point 4. Aucune règle validée n'est contredite.
+1. **Signaler.** Une absence (journée, matin ou après-midi) d'un seul geste pour un ou plusieurs
+   jours **[AMÉLIORATION, esprit de D58]**, ou un retard en minutes. Les jours de repos et les
+   jours sans cours de toute l'école ne sont pas notés. Motif et commentaire facultatifs.
+2. **Une absence = une ligne.** Les demi-journées restent la donnée (D55) ; l'écran réunit les
+   jours de classe qui se suivent, même statut, même motif **[AMÉLIORATION]**.
+3. **Le motif s'examine** : un motif donné est « à examiner », puis justifié ou refusé pour toute
+   l'absence (D-031). Une décision prise garde le motif sur lequel elle a été prise.
+4. **Les cours sans enseignant.** L'écran dit combien restent à régler et ouvre « Changements du
+   jour » à la bonne date. Le jour même, une carte d'« Aujourd'hui » prévient qui peut modifier
+   les séances (D105 ; elle manquait, E-116).
+5. **Un remplaçant absent à son tour** laisse le cours « à décider » **[AMÉLIORATION]** (E-117) :
+   on retire le remplacement, puis on décide de nouveau.
+6. **Retirer** une absence notée par erreur, ou seulement la fin si l'enseignant est revenu plus
+   tôt **[AMÉLIORATION]** ; la suppression est tracée. Les changements déjà décidés restent, et
+   l'écran le dit.
+7. **L'enseignant** ouvre le même écran (« Mes absences ») et n'y lit que les siennes, sans rien
+   pouvoir changer (D55).
+8. Ni message aux parents, ni retenue sur salaire : aucune règle n'est décidée.

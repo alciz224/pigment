@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE absence_enseignant SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n                  WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7beb6c7fc0f3fca47f62526b7ae33de00683d7afbd1cd617ac4725806355c813"
+}

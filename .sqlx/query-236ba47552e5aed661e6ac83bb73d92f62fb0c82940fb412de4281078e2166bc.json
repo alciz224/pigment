@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT annee_scolaire_id, statut, version, motif_absence_id FROM absence_enseignant\n              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
+  "query": "SELECT annee_scolaire_id, statut, version, motif_absence_id FROM absence_enseignant\n          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
   "describe": {
     "columns": [
       {
@@ -61,5 +61,5 @@
       true
     ]
   },
-  "hash": "370b28e71971af81bcf5d4880dc1029e222f0baa770151d1c4e481d3b5cc998c"
+  "hash": "236ba47552e5aed661e6ac83bb73d92f62fb0c82940fb412de4281078e2166bc"
 }

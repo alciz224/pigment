@@ -460,7 +460,7 @@ pub struct SeanceADecider {
     pub seance: SeanceDuJour,
 }
 
-/// Les séances des enseignants absents ce jour-là, sans changement décidé.
+/// Les séances que doit faire ce jour-là un enseignant absent (remplaçant compris).
 pub async fn a_decider(
     pool: &PgPool,
     ctx: &Contexte,
@@ -474,11 +474,12 @@ pub async fn a_decider(
     }
     let annee = annee_de_l_ecole(&mut cx, ctx, annee).await?;
     let absences: HashMap<Uuid, Uuid> = sqlx::query!(
-        r#"SELECT e.seance_id AS "seance!", ab.id
+        r#"WITH e AS MATERIALIZED (SELECT * FROM edt_du_jour($1, $2))
+           SELECT e.seance_id AS "seance!", ab.id
              FROM absence_enseignant ab
-             JOIN LATERAL edt_du_jour(ab.annee_scolaire_id, ab.date) e
-                  ON e.enseignant_prevu_id = ab.enseignant_id
-                 AND edt_demi(e.heure_debut) = ab.demi_journee AND e.etat = 'prevue'
+             JOIN e ON e.enseignant_id = ab.enseignant_id
+                 AND edt_demi(e.heure_debut) = ab.demi_journee
+                 AND e.etat NOT IN ('annulation', 'deplacement')
             WHERE ab.annee_scolaire_id = $1 AND ab.date = $2 AND ab.type = 'absence'
               AND ab.deleted_at IS NULL"#,
         annee,
@@ -497,7 +498,7 @@ pub async fn a_decider(
     Ok(jour_de(&mut cx, annee, date, &tout)
         .await?
         .into_iter()
-        .filter(|s| s.etat == EtatSeance::Prevue)
+        .filter(|s| s.etat.a_lieu())
         .filter_map(|s| {
             absences.get(&s.seance.0).map(|a| SeanceADecider {
                 absence: AbsenceEnseignantId(*a),
