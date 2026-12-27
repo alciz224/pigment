@@ -1945,7 +1945,7 @@ point 4, D-064. Aucune règle validée n'est contredite.
 7. Aucun message n'est envoyé aux parents : aucune règle ne le demande ; le portail montre déjà les
    dispenses.
 
-## D-085 · 2026-12-27 · PROPOSÉE — l'écran « Moyennes de la classe » (B26)
+## D-085 · 2026-12-27 · VALIDÉE — l'écran « Moyennes de la classe » (B26)
 Règles préalables (fiche écrite avant le code) : D29, D32, D33, D40 à D46, D118, D-021, D-022,
 D-023, D-061 points 1 et 6, D-064, D-076 point 6. Aucune décision validée n'est contredite ; une
 **hypothèse** de E1 est remplacée (point 1).
