@@ -697,7 +697,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
 D-081 validée.
-- B25, D-084 proposée : `vues/dispenses.rs`, modifier une dispense, notes proposées, changement de
+- B25, D-084 validée : `vues/dispenses.rs`, modifier une dispense, notes proposées, changement de
   classe (E-120 à E-124). L'espace Appel est complet. 506 tests, 0 échec.
   Plus tard : montrer les élèves dispensés sur la feuille d'appel.
 - B24, D-083 validée : `vues/absences_enseignants.rs`, carte `edt_absents`, remplaçant absent

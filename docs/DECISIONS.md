@@ -1925,7 +1925,7 @@ point 4, D-064, D-082 point 4. Aucune règle validée n'est contredite.
    pouvoir changer (D55).
 8. Ni message aux parents, ni retenue sur salaire : aucune règle n'est décidée.
 
-## D-084 · 2026-12-27 · PROPOSÉE — l'écran « Dispenses » (B25)
+## D-084 · 2026-12-27 · VALIDÉE — l'écran « Dispenses » (B25)
 Règles préalables (fiche écrite avant le code) : D54, D53, D32, D96, D-018, D-028 point 6, D-061
 point 4, D-064. Aucune règle validée n'est contredite.
 1. **Accorder** (direction et censeur, D54) : l'élève, une matière de son programme, les dates, le
