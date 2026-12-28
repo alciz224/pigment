@@ -364,6 +364,21 @@ bureau! {
         annee: AnneeScolaireId, calendrier: CalendrierId, version: i64, le: Option<Date>,
     } |p, c, d| coeur::vues::annee::retirer_cycle(&p, &c, d.annee, d.calendrier, d.version, aujourd_hui(d.le));
     // B32 (D-091) : « Classes et programme ».
+    "/bureau/jours" => jours_ecran { annee: Option<AnneeScolaireId>, le: Option<Date> }
+        |p, c, d| coeur::vues::jours::ecran_jours(&p, &c, d.annee, aujourd_hui(d.le));
+    "/bureau/jours/declarer" => jours_declarer {
+        annee: AnneeScolaireId, demande: asd::DemandeJourSansCours, le: Option<Date>,
+    } |p, c, d| coeur::vues::jours::declarer(&p, &c, d.annee, &d.demande, aujourd_hui(d.le));
+    "/bureau/jours/ajouter" => jours_ajouter {
+        annee: AnneeScolaireId, demandes: Vec<asd::DemandeJourSansCours>, le: Option<Date>,
+    } |p, c, d| coeur::vues::jours::ajouter(&p, &c, d.annee, &d.demandes, aujourd_hui(d.le));
+    "/bureau/jours/modifier" => jours_modifier {
+        annee: AnneeScolaireId, jour: JourSansCoursId, version: i64,
+        demande: asd::DemandeJourSansCours, le: Option<Date>,
+    } |p, c, d| coeur::vues::jours::modifier(&p, &c, d.annee, d.jour, d.version, &d.demande, aujourd_hui(d.le));
+    "/bureau/jours/retirer" => jours_retirer {
+        annee: AnneeScolaireId, jour: JourSansCoursId, version: i64, le: Option<Date>,
+    } |p, c, d| coeur::vues::jours::retirer(&p, &c, d.annee, d.jour, d.version, aujourd_hui(d.le));
     "/bureau/classes" => classes_ecran { vue: Option<coeur::vues::classes::VueClasses> }
         |p, c, d| coeur::vues::classes::ecran_classes(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/classes/ouvrir" => classes_ouvrir {

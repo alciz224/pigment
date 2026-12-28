@@ -2149,3 +2149,19 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   retour. `attribuer` prend la ligne de la série même si l'écran montrait la ligne commune.
 - Base : `CLASSE_UTILISEE`, `CLASSE_RETIREE`, `PROGRAMME_RETIRE`, `MATIERE_DEJA_ATTRIBUEE`,
   `MATIERE_ATTRIBUEE` ; `PROGRAMME_AUTRE_LIGNE` (40001) fait rejouer une attribution dépassée.
+
+## Phase 10, B33 — jours sans cours (`coeur::vues::jours`, D-092)
+Permission : `jour_sans_cours.gerer`. Chaque action rend l'écran relu, avec `fait` et parfois `ensuite`.
+| Route | Ce qu'elle fait |
+|---|---|
+| `/bureau/jours {annee?, le?}` | L'écran ; sans année, l'année de travail. |
+| `/bureau/jours/declarer {annee, demande}` | `declarer_jour_sans_cours`. |
+| `/bureau/jours/ajouter {annee, demandes}` | `declarer_jours_sans_cours` : tout ou rien ; ce qui est déjà là est laissé. |
+| `/bureau/jours/modifier {annee, jour, version, demande}` | `modifier_jour_sans_cours`. |
+| `/bureau/jours/retirer {annee, jour, version}` | `retirer_jour_sans_cours`. |
+- Les écritures réservent l'année (`FOR NO KEY UPDATE`) avant la ligne : deux postes passent l'un après l'autre,
+  et un appel en cours d'écriture est fini avant que l'on compte ses absences.
+- Même année, dates, moment, cycle et nom (sans accents ni majuscules) : `JOUR_DEJA_DECLARE`.
+- `retirer_jour_sans_cours` rend les absences qui recomptent vraiment (ni repos, ni autre déclaration).
+- Propositions : `domaine::jours` (fêtes, Pâques, même fête écrite autrement). Jamais ce qui est passé, déjà
+  déclaré, un jour de repos, ou pendant des vacances déclarées ou proposées.

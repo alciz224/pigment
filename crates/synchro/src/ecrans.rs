@@ -771,6 +771,11 @@ pub const ESPACES: &[Espace] = &[
                 "Fêtes, vacances, empêchements : l'appel n'est pas attendu ces jours-là.",
                 &["jour_sans_cours.gerer"],
                 &[
+                    "/bureau/jours",
+                    "/bureau/jours/declarer",
+                    "/bureau/jours/ajouter",
+                    "/bureau/jours/modifier",
+                    "/bureau/jours/retirer",
                     "/bureau/assiduite/declarer_jour_sans_cours",
                     "/bureau/assiduite/modifier_jour_sans_cours",
                     "/bureau/assiduite/retirer_jour_sans_cours",

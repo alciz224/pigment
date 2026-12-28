@@ -1043,3 +1043,16 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   enseignée, ce que la base refuse désormais ; adapté, puis `horaires_et_maitres` et `classes_ecran` relancés,
   sans échec. Essais Windows et bureau réussis. L'essai Linux lancé avec les autres est resté bloqué (droit
   partagé par tout PostgreSQL, D-080) : arrêté, puis réussi seul.
+
+### Phase 10, B33 (2026-12-28, D-092) — jours sans cours
+- `jours_ecran.rs` (12 tests) : groupes et jours de classe en moins ; fêtes proposées sans doublon, ni passées,
+  ni un jour de repos ; l'année d'avant comme modèle ; plusieurs ou aucune ; la plus précise explique le jour ;
+  matin et après-midi fermés ; après coup, puis retirer sous une autre ; évaluation et cours déplacé signalés ;
+  cycle, moment, versions ; droits et année close. En même temps : la même fête par deux postes, un appel en cours
+  d'écriture. `domaine::jours` (5 tests) : Pâques, dates en lettres, repos, fêtes.
+- Parcours étape 34 : fêtes proposées ajoutées, vacances déclarées, doublon refusé, un jour corrigé puis retiré.
+- Contre-épreuves constatées (copies du projet) : 15. Une n'était pas vue d'abord (année non réservée) : deux
+  déclarations lancées ensemble ne se croisaient pas toujours ; essai ajouté avec un appel laissé ouvert, puis vue.
+- École de 3 000 élèves (copie de la base de mesure, vrai navigateur) : écran 155 ms ; toute l'année déclarée
+  (8 130 absences comptées) 132 ms ; retrait 163 ms.
+- Ensemble : 593 tests, 0 échec. Essais Windows, bureau et Linux réussis (Linux lancé seul, après les autres, D-080).

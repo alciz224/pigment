@@ -774,6 +774,8 @@ Modifiables avec `annee.gerer` ; reconduits à l'ouverture de l'année suivante.
   celui du niveau de la classe, demi-journée vide ou la même. Un appel `journee` n'est couvert
   que par une journée entière. Les **jours de repos** de l'année (`jours_de_repos`, D175) ont
   le même effet.
+- `pas_de_cours` rend le libellé de la déclaration la plus précise (la plus courte, puis une moitié de journée,
+  puis un cycle), D-092.
 - Pas d'appel ni d'absence sur ce qui est couvert (refus `PAS_DE_COURS` avec le libellé).
 - **Déclaré après coup** (D172) : les absences de ces jours restent, mais **ne comptent plus**
   (compteurs, alerte, bulletin) ; retirer la déclaration les fait compter de nouveau.

@@ -192,6 +192,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     des données. Une liste datée se vérifie dans dix ans aussi. (E-136)
 98. Quand une ligne précise remplace une ligne générale (série, classe, élève), ce qui était accroché à
     la générale la suit, dans les deux sens ; sinon rien n'est perdu mais tout semble l'être. (E-137)
+99. Quand deux lignes peuvent couvrir la même chose, on dit laquelle l'emporte, partout de la même façon, et retirer
+    l'une se calcule en regardant l'autre. (E-138)
 
 ## Journal
 
@@ -1160,3 +1162,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : l'attribution suit la ligne, dans les deux sens ; la base garde un seul enseignant par
   matière et par classe ; la migration répare les années ouvertes ; les appréciations du bulletin se
   cherchent par matière. Parade : règle 98.
+
+### E-138 · 2026-12-28 · Jours sans cours · Le mauvais motif, et des absences annoncées à tort
+- Symptôme : une inondation pendant les vacances se lisait « Vacances » ; un matin fermé pouvait cacher, à
+  l'emploi du temps, la journée entière fermée ; retirer une déclaration annonçait des absences « qui comptent de
+  nouveau » alors qu'une autre les couvrait encore. Les compteurs, eux, étaient justes.
+- Cause : `pas_de_cours` prenait la première commencée, l'écran la première trouvée, le retrait comptait sans
+  regarder les autres déclarations. Règle de la référence (§ 14) mal reprise en T4, vue en écrivant la fiche.
+- Correction : la plus précise d'abord ; journée entière avant une moitié ; le retrait regarde le reste.
+  Parade : règle 99.

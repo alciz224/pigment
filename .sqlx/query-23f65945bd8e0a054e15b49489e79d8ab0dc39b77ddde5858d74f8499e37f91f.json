@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM jour_sans_cours\n             WHERE annee_scolaire_id = $1 AND deleted_at IS NULL AND id IS DISTINCT FROM $2\n               AND date_debut = $3 AND date_fin = $4 AND demi_journee IS NOT DISTINCT FROM $5\n               AND cycle_id IS NOT DISTINCT FROM $6\n               AND outil_cle_recherche(libelle) = outil_cle_recherche($7)) AS \"la!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "la!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date",
+        "Text",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "23f65945bd8e0a054e15b49489e79d8ab0dc39b77ddde5858d74f8499e37f91f"
+}

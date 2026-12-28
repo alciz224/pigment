@@ -2085,7 +2085,7 @@ validée n'est contredite ; D-052 (retirer un calendrier vide) est étendue (poi
 7. **Dates, jours sans cours de la semaine, appel et absences** se règlent ici (D156, D175, D-030). L'année
    ne se raccourcit pas en laissant dehors un appel, une absence ou un emploi du temps.
 
-## D-091 · 2026-12-28 · PROPOSÉE — l'écran « Classes et programme » (B32)
+## D-091 · 2026-12-28 · VALIDÉE — l'écran « Classes et programme » (B32)
 Règles préalables (fiche écrite avant le code) : D13, D14, D15, D16, D43, D96, D102, D154, D164, D177,
 D-018, D-020, D-052, D-064, D-080, D-090. Aucune décision validée n'est contredite.
 1. **Plusieurs classes d'un coup** **[AMÉLIORATION]** : le niveau, combien ; les prochains noms libres sont
@@ -2105,3 +2105,24 @@ D-018, D-020, D-052, D-064, D-080, D-090. Aucune décision validée n'est contre
    sans enseignant et le bouton pour y aller. Le maître d'une classe se change là-bas aussi.
 8. **Pas trop strict** : deux classes peuvent avoir la même salle, un enseignant deux classes ; c'est
    écrit dans la liste, pas refusé.
+
+## D-092 · 2026-12-28 · PROPOSÉE — l'écran « Jours sans cours » (B33)
+Règles préalables (fiche écrite avant le code) : D90, D171, D172, D175, D-018, D-030, D-052, D-061, D-064,
+D-077, D-090, référence § 14. Aucune décision validée n'est contredite.
+1. **Déclarer** à l'avance, le jour même ou après coup : pourquoi (sept motifs, D171), un nom, des dates, la
+   journée ou une moitié, toute l'école ou un cycle.
+2. **Après coup, rien n'est effacé** (D172) : les absences notées restent et ne comptent pas ; l'écran dit
+   combien, et combien recomptent quand on retire la déclaration (seulement celles que rien d'autre ne couvre).
+3. **Fêtes et vacances proposées** : celles de l'année d'avant, dates à vérifier (référence § 14 ; les
+   empêchements ne reviennent pas), puis les fêtes du pays **[AMÉLIORATION]**. On coche, on corrige, on ajoute
+   tout d'un coup. Rien n'est ajouté sans l'école.
+4. **[HYPOTHÈSE]** liste des fêtes du pays : indépendance (2 octobre), Noël, jour de l'an, lundi de Pâques
+   (calculé), travail (1er mai), Afrique (25 mai), Assomption (15 août) ; Maouloud, Nuit du destin, fête du
+   Ramadan et Tabaski sans date : l'école la met quand elle est annoncée.
+5. **La déclaration la plus précise explique le jour** (référence § 14) : une inondation pendant les vacances
+   se lit « Inondations ». Le moteur rendait la première commencée ; corrigé (E-138).
+6. **Pas trop strict** : les chevauchements passent ; seule la même déclaration en double est refusée
+   (double clic, deux postes) **[AMÉLIORATION]**. Une évaluation prévue ou un cours déplacé ce jour-là est
+   signalé, pas refusé **[AMÉLIORATION]**.
+7. **Les familles ne sont pas prévenues automatiquement** : un bouton mène à « Écrire aux parents ».
+8. Le repos de chaque semaine se règle dans « Années scolaires » (D175, D-090) : dit ici, avec le lien.

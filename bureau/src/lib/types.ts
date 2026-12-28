@@ -1570,3 +1570,47 @@ export interface EcranClasses {
   feuille: FeuilleVue | null;
   fait: string | null;
 }
+
+// --- Jours sans cours (B33, D-092) ---
+export type MotifJour = "ferie" | "vacances" | "examen" | "evenement" | "empechement_politique" | "empechement_naturel" | "autre";
+export interface DemandeJour {
+  motif: MotifJour;
+  libelle: string;
+  date_debut: string;
+  date_fin: string;
+  demi_journee: "matin" | "apres_midi" | null;
+  cycle: string | null;
+}
+export interface JourLigne extends DemandeJour {
+  jour: string;
+  version: number;
+  dates: string;
+  detail: string;
+  a_savoir: string[];
+}
+export interface PropositionJour extends Omit<DemandeJour, "date_debut" | "date_fin"> {
+  detail: string;
+  date_debut: string | null;
+  date_fin: string | null;
+}
+export interface EcranJours {
+  titre: string;
+  resume: string;
+  annee: string | null;
+  annees: { annee: string; libelle: string }[];
+  vide: Renvoi | null;
+  ferme: string | null;
+  peut_modifier: boolean;
+  repos: Renvoi | null;
+  groupes: { titre: string; passes: boolean; jours: JourLigne[] }[];
+  rien: string | null;
+  a_ajouter: string | null;
+  propositions: PropositionJour[];
+  motifs: { motif: MotifJour; libelle: string; exemple: string }[];
+  cycles: { cycle: string | null; libelle: string }[];
+  date_min: string | null;
+  date_max: string | null;
+  date_proposee: string | null;
+  fait: string | null;
+  ensuite: Renvoi | null;
+}

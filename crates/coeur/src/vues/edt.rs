@@ -486,7 +486,8 @@ pub async fn ecran_edt(
             WHERE annee_scolaire_id = $1 AND deleted_at IS NULL
               AND date_fin >= $2 AND date_debut <= $3
               AND (cycle_id IS NULL OR cycle_id = $4)
-            ORDER BY date_debut"#,
+            -- La plus précise explique le jour, comme pas_de_cours (D-092).
+            ORDER BY date_fin - date_debut, cycle_id IS NULL, date_debut, id"#,
         annee.0,
         lundi,
         dernier,
@@ -525,9 +526,31 @@ pub async fn ecran_edt(
     // Chaque jour : l'emploi du temps de cette date.
     let mut par_jour: Vec<Vec<SeanceDuJour>> = Vec::new();
     for j in &dates {
-        let ferme = fermes
+        // Une journée entière fermée l'emporte sur un matin fermé ; sinon, chaque moitié est dite.
+        let du_jour: Vec<_> = fermes
             .iter()
-            .find(|f| (f.date_debut..=f.date_fin).contains(j));
+            .filter(|f| (f.date_debut..=f.date_fin).contains(j))
+            .collect();
+        let moitie = |code: &str| {
+            du_jour
+                .iter()
+                .find(|f| f.demi_journee.as_deref() == Some(code))
+                .map(|f| f.libelle.as_str())
+        };
+        let ferme = match (
+            du_jour.iter().find(|f| f.demi_journee.is_none()),
+            moitie("matin"),
+            moitie("apres_midi"),
+        ) {
+            (Some(f), _, _) => Some(format!("Pas de cours : {}", f.libelle)),
+            (None, Some(m), Some(a)) if m == a => Some(format!("Pas de cours : {m}")),
+            (None, Some(m), Some(a)) => {
+                Some(format!("Pas de cours : {m} (matin), {a} (après-midi)"))
+            }
+            (None, Some(m), None) => Some(format!("Pas de cours le matin : {m}")),
+            (None, None, Some(a)) => Some(format!("Pas de cours l'après-midi : {a}")),
+            (None, None, None) => None,
+        };
         let dans_l_annee = (a.date_debut..=a.date_fin).contains(j);
         e.jours.push(JourEdt {
             date: *j,
@@ -536,11 +559,7 @@ pub async fn ecran_edt(
             sans_cours: if !dans_l_annee {
                 Some("Hors de l'année scolaire".into())
             } else {
-                ferme.map(|f| match f.demi_journee.as_deref() {
-                    Some("matin") => format!("Pas de cours le matin : {}", f.libelle),
-                    Some(_) => format!("Pas de cours l'après-midi : {}", f.libelle),
-                    None => format!("Pas de cours : {}", f.libelle),
-                })
+                ferme
             },
         });
         par_jour.push(match vue {

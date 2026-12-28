@@ -213,7 +213,7 @@ fn pluriel(n: i64, un: &str, plusieurs: &str) -> String {
     format!("{} {}", nombre(n), if n > 1 { plusieurs } else { un })
 }
 
-fn enumerer(noms: &[String]) -> String {
+pub(crate) fn enumerer(noms: &[String]) -> String {
     match noms {
         [] => String::new(),
         [un] => un.clone(),

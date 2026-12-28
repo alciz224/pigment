@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO jour_sans_cours (id, ecole_id, annee_scolaire_id, date_debut, date_fin,\n                                          demi_journee, cycle_id, motif, libelle, modifie_par, appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING version",
+  "query": "INSERT INTO jour_sans_cours (id, ecole_id, annee_scolaire_id, date_debut, date_fin,\n                                      demi_journee, cycle_id, motif, libelle, modifie_par, appareil_id)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING version",
   "describe": {
     "columns": [
       {
@@ -34,5 +34,5 @@
       false
     ]
   },
-  "hash": "660c84645ae9cf3fae0591b9cadd56cc393b08135051d15825e7f3ac75dc4818"
+  "hash": "b1625ad2125db687a8befd5410d23265e7560b0fcdb0eae67e2674a5f869f3f0"
 }

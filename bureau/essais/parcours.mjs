@@ -1347,7 +1347,50 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("classes : reprises, deux ouvertes, nom en double refusé, une retirée ; programme rempli sans perdre la saisie");
 
-  // 34. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
+  // 34. « Jours sans cours » (D-092) : les fêtes proposées, un empêchement, un doublon refusé.
+  await menu.getByRole("button", { name: "Réglages", exact: true }).click();
+  await menu.getByRole("button", { name: "Jours sans cours" }).click();
+  await page.getByRole("heading", { name: "Jours sans cours", exact: true }).waitFor();
+  await page.getByLabel("Année", { exact: true }).selectOption({ label: "2027-2028" });
+  await page.getByText("Aucun jour sans cours pour cette année.").waitFor();
+  await page.getByRole("button", { name: "Les voir et les ajouter" }).click();
+  await page.locator(".jours-proposes input").first().waitFor();
+  await page.getByLabel("Premier jour de Tabaski").fill("2028-05-05");
+  assert.equal(await page.getByLabel("Dernier jour de Tabaski").inputValue(), "2028-05-05", "la fin suit le début");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("106-jours-proposes");
+  await page.getByRole("button", { name: /Ajouter ces \d+ dates/ }).click();
+  await page.locator(".bandeau-fait", { hasText: "déclarations ajoutées." }).waitFor();
+  await page.locator(".jours-ligne", { hasText: "Tabaski" }).getByText("Le vendredi 5 mai 2028").waitFor();
+  await page.getByRole("button", { name: "Déclarer un jour sans cours…" }).click();
+  await page.getByRole("button", { name: "Vacances", exact: true }).click();
+  await page.locator("#jour-libelle").fill("Vacances de Noël");
+  await page.locator("#jour-debut").fill("2027-12-18");
+  await page.locator("#jour-fin").fill("2028-01-02");
+  await page.locator("form.annee-panneau").scrollIntoViewIfNeeded();
+  await capture("107-jour-declarer");
+  await page.getByRole("button", { name: "Déclarer", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "Vacances de Noël : c'est noté." }).waitFor();
+  await page.getByRole("button", { name: "Écrire aux parents" }).waitFor();
+  await capture("108-jours");
+  await page.getByRole("button", { name: "Déclarer un jour sans cours…" }).click();
+  await page.locator("#jour-libelle").fill("tabaski");
+  await page.locator("#jour-debut").fill("2028-05-05");
+  await page.getByRole("button", { name: "Déclarer", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "est déjà déclaré à ces dates" }).waitFor();
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await page.getByRole("button", { name: "Modifier Tabaski" }).click();
+  await page.getByRole("button", { name: "Matin", exact: true }).click();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".jours-ligne", { hasText: "Tabaski" }).getByText("le matin seulement").waitFor();
+  await page.getByRole("button", { name: "Retirer Tabaski" }).click();
+  await page.locator("form.annee-panneau .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Déclaration retirée." }).waitFor();
+  assert.equal(await page.locator(".jours-ligne", { hasText: "Tabaski" }).count(), 0);
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("jours sans cours : fêtes proposées ajoutées, vacances déclarées, doublon refusé, un jour corrigé puis retiré");
+
+  // 35. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();
   await menu.getByRole("button", { name: "Années scolaires" }).click();
   await page.getByRole("heading", { name: "Années scolaires" }).waitFor();
@@ -1378,7 +1421,7 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("années : règles réglées, 2026-2027 clôturée, 2027-2028 démarrée");
 
-  // 35. Se déconnecter ramène à la connexion.
+  // 36. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

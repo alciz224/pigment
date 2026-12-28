@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT date_debut, date_fin, demi_journee, libelle FROM jour_sans_cours\n            WHERE annee_scolaire_id = $1 AND deleted_at IS NULL\n              AND date_fin >= $2 AND date_debut <= $3\n              AND (cycle_id IS NULL OR cycle_id = $4)\n            ORDER BY date_debut",
+  "query": "SELECT date_debut, date_fin, demi_journee, libelle FROM jour_sans_cours\n            WHERE annee_scolaire_id = $1 AND deleted_at IS NULL\n              AND date_fin >= $2 AND date_debut <= $3\n              AND (cycle_id IS NULL OR cycle_id = $4)\n            -- La plus précise explique le jour, comme pas_de_cours (D-092).\n            ORDER BY date_fin - date_debut, cycle_id IS NULL, date_debut, id",
   "describe": {
     "columns": [
       {
@@ -63,5 +63,5 @@
       false
     ]
   },
-  "hash": "04f17b639778d83d1bbed4358fa1b0831695268d788de2d8082047150a5f3a99"
+  "hash": "88471a410c51fdb6cf025813f27dff8e26a44cf5c0d89358d5ba8ebad0f43ed1"
 }

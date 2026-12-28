@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT j.id, e.date, m.libelle AS matiere, k.nom AS classe\n             FROM jour_sans_cours j\n             JOIN evaluation e ON e.annee_scolaire_id = j.annee_scolaire_id AND e.deleted_at IS NULL\n                              AND e.date BETWEEN j.date_debut AND j.date_fin\n             JOIN classe k ON k.id = e.classe_id\n             JOIN attribution a ON a.id = e.attribution_id\n             JOIN programme p ON p.id = a.programme_id\n             JOIN matiere m ON m.id = p.matiere_id\n            WHERE j.annee_scolaire_id = $1 AND j.deleted_at IS NULL AND e.date >= $2\n              AND jour_sans_cours_couvre(j, k.cycle_id, e.date, 'journee')\n            ORDER BY e.date, k.nom, m.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "jour_sans_cours",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "classe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "257dfad29d0b3ca8dd87b61a85e18e2b83497b2c9d4f919f4dc9ce1094dc26c8"
+}

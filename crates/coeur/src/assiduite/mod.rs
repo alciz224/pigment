@@ -259,11 +259,122 @@ async fn absences_couvertes(cx: &mut PgConnection, jour: Uuid) -> Result<i64, Er
     .await?)
 }
 
+/// Absences couvertes par ce jour sans cours et par rien d'autre : le retirer les fait compter de
+/// nouveau. Un empêchement pendant les vacances se retire sans que rien ne recommence à compter.
+async fn absences_qui_reviendraient(cx: &mut PgConnection, jour: Uuid) -> Result<i64, Erreur> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT count(*) AS "n!" FROM absence a
+             JOIN classe c ON c.id = a.classe_id
+             JOIN annee_scolaire y ON y.id = a.annee_scolaire_id
+             JOIN jour_sans_cours j ON j.id = $1 AND j.annee_scolaire_id = a.annee_scolaire_id
+            WHERE a.deleted_at IS NULL AND jour_sans_cours_couvre(j, c.cycle_id, a.date, a.demi_journee)
+              AND NOT extract(isodow FROM a.date)::smallint = ANY (y.jours_de_repos)
+              AND NOT EXISTS (SELECT 1 FROM jour_sans_cours x
+                               WHERE x.annee_scolaire_id = a.annee_scolaire_id AND x.id <> j.id
+                                 AND jour_sans_cours_couvre(x, c.cycle_id, a.date, a.demi_journee))"#,
+        jour
+    )
+    .fetch_one(&mut *cx)
+    .await?)
+}
+
 fn hors_annee() -> Erreur {
     Erreur::validation(
         "JOUR_SANS_COURS_HORS_ANNEE",
         "Un jour sans cours se déclare dans les dates de l'année scolaire.",
     )
+}
+
+/// L'année, ouverte et réservée : deux postes qui déclarent la même fête passent l'un après
+/// l'autre, et un appel en train de s'écrire est fini quand on compte ses absences.
+async fn annee_reservee(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: Uuid,
+) -> Result<crate::annee::AnneeLue, Erreur> {
+    sqlx::query_scalar!(
+        "SELECT id FROM annee_scolaire WHERE id = $1 AND ecole_id = $2 FOR NO KEY UPDATE",
+        annee,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?;
+    annee_ouverte(cx, ctx, annee).await
+}
+
+/// La même déclaration est-elle déjà là (double clic, deux postes) ? Les chevauchements, eux, sont
+/// permis (référence § 14).
+async fn deja_declare(
+    cx: &mut PgConnection,
+    annee: Uuid,
+    sauf: Option<Uuid>,
+    d: &DemandeJourSansCours,
+    v: &JourVerifie,
+) -> Result<bool, Erreur> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM jour_sans_cours
+             WHERE annee_scolaire_id = $1 AND deleted_at IS NULL AND id IS DISTINCT FROM $2
+               AND date_debut = $3 AND date_fin = $4 AND demi_journee IS NOT DISTINCT FROM $5
+               AND cycle_id IS NOT DISTINCT FROM $6
+               AND outil_cle_recherche(libelle) = outil_cle_recherche($7)) AS "la!""#,
+        annee,
+        sauf,
+        d.date_debut,
+        d.date_fin,
+        d.demi_journee.map(|x| x.as_str()),
+        v.cycle,
+        v.libelle
+    )
+    .fetch_one(&mut *cx)
+    .await?)
+}
+
+fn deja(v: &JourVerifie) -> Erreur {
+    Erreur::metier(
+        "JOUR_DEJA_DECLARE",
+        format!("« {} » est déjà déclaré à ces dates.", v.libelle),
+    )
+}
+
+/// Écrit la déclaration ; rien si la même est déjà là.
+async fn inserer_jour(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    a: &crate::annee::AnneeLue,
+    d: &DemandeJourSansCours,
+) -> Result<Result<JourSansCoursDeclare, JourVerifie>, Erreur> {
+    let v = verifier_jour(&mut *cx, ctx, d).await?;
+    if d.date_debut < a.debut || d.date_fin > a.fin {
+        return Err(hors_annee());
+    }
+    if deja_declare(&mut *cx, annee.0, None, d, &v).await? {
+        return Ok(Err(v));
+    }
+    let id = JourSansCoursId::nouveau();
+    let version = sqlx::query_scalar!(
+        "INSERT INTO jour_sans_cours (id, ecole_id, annee_scolaire_id, date_debut, date_fin,
+                                      demi_journee, cycle_id, motif, libelle, modifie_par, appareil_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING version",
+        id.0,
+        ctx.ecole_id.0,
+        annee.0,
+        d.date_debut,
+        d.date_fin,
+        d.demi_journee.map(|x| x.as_str()),
+        v.cycle,
+        d.motif.as_str(),
+        v.libelle,
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    Ok(Ok(JourSansCoursDeclare {
+        id,
+        version,
+        absences_concernees: absences_couvertes(cx, id.0).await?,
+    }))
 }
 
 /// Déclare un jour sans cours (`jour_sans_cours.gerer`). Les chevauchements sont permis.
@@ -275,52 +386,54 @@ pub async fn declarer_jour_sans_cours(
 ) -> Result<JourSansCoursDeclare, Erreur> {
     rejouer!(async {
         let mut tx = pool.begin().await?;
-        droits::de(&mut tx, ctx).await?.exiger("jour_sans_cours.gerer")?;
-        let a = annee_ouverte(&mut tx, ctx, annee.0).await?;
-        let v = verifier_jour(&mut tx, ctx, d).await?;
-        if d.date_debut < a.debut || d.date_fin > a.fin {
-            return Err(hors_annee());
-        }
-        let id = JourSansCoursId::nouveau();
-        let version = sqlx::query_scalar!(
-            "INSERT INTO jour_sans_cours (id, ecole_id, annee_scolaire_id, date_debut, date_fin,
-                                          demi_journee, cycle_id, motif, libelle, modifie_par, appareil_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING version",
-            id.0,
-            ctx.ecole_id.0,
-            annee.0,
-            d.date_debut,
-            d.date_fin,
-            d.demi_journee.map(|x| x.as_str()),
-            v.cycle,
-            d.motif.as_str(),
-            v.libelle,
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .fetch_one(&mut *tx)
-        .await?;
-        let absences_concernees = absences_couvertes(&mut tx, id.0).await?;
+        droits::de(&mut tx, ctx)
+            .await?
+            .exiger("jour_sans_cours.gerer")?;
+        let a = annee_reservee(&mut tx, ctx, annee.0).await?;
+        let j = inserer_jour(&mut tx, ctx, annee, &a, d)
+            .await?
+            .map_err(|v| deja(&v))?;
         tx.commit().await?;
-        Ok(JourSansCoursDeclare {
-            id,
-            version,
-            absences_concernees,
-        })
+        Ok(j)
     })
     .await
 }
 
-/// L'année d'un jour sans cours, ligne verrouillée, version contrôlée.
-async fn jour_verrouille(
+/// Déclare plusieurs jours sans cours d'un coup, tous ou aucun ; ceux qui sont déjà là sont
+/// laissés. Rend ce qui a été ajouté.
+pub async fn declarer_jours_sans_cours(
+    pool: &PgPool,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    demandes: &[DemandeJourSansCours],
+) -> Result<Vec<JourSansCoursDeclare>, Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx)
+            .await?
+            .exiger("jour_sans_cours.gerer")?;
+        let a = annee_reservee(&mut tx, ctx, annee.0).await?;
+        let mut ajoutes = Vec::new();
+        for d in demandes {
+            if let Ok(j) = inserer_jour(&mut tx, ctx, annee, &a, d).await? {
+                ajoutes.push(j);
+            }
+        }
+        tx.commit().await?;
+        Ok(ajoutes)
+    })
+    .await
+}
+
+/// L'année d'un jour sans cours : on la réserve avant lui, toujours dans cet ordre.
+async fn annee_du_jour(
     cx: &mut PgConnection,
     ctx: &Contexte,
     id: JourSansCoursId,
-    version: i64,
 ) -> Result<Uuid, Erreur> {
-    let j = sqlx::query!(
-        "SELECT annee_scolaire_id, version FROM jour_sans_cours
-          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
+    sqlx::query_scalar!(
+        "SELECT annee_scolaire_id FROM jour_sans_cours
+          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
         id.0,
         ctx.ecole_id.0
     )
@@ -328,11 +441,28 @@ async fn jour_verrouille(
     .await?
     .ok_or(Erreur::Introuvable {
         entite: "jour sans cours",
+    })
+}
+
+/// La ligne verrouillée, version contrôlée.
+async fn jour_verrouille(
+    cx: &mut PgConnection,
+    id: JourSansCoursId,
+    version: i64,
+) -> Result<(), Erreur> {
+    let lue = sqlx::query_scalar!(
+        "SELECT version FROM jour_sans_cours WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
+        id.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or(Erreur::Introuvable {
+        entite: "jour sans cours",
     })?;
-    if j.version != version {
+    if lue != version {
         return Err(Erreur::modifiee_entre_temps());
     }
-    Ok(j.annee_scolaire_id)
+    Ok(())
 }
 
 /// Corrige un jour sans cours (dates, motif…).
@@ -348,11 +478,15 @@ pub async fn modifier_jour_sans_cours(
         droits::de(&mut tx, ctx)
             .await?
             .exiger("jour_sans_cours.gerer")?;
-        let annee = jour_verrouille(&mut tx, ctx, id, version).await?;
-        let a = annee_ouverte(&mut tx, ctx, annee).await?;
+        let annee = annee_du_jour(&mut tx, ctx, id).await?;
+        let a = annee_reservee(&mut tx, ctx, annee).await?;
+        jour_verrouille(&mut tx, id, version).await?;
         let v = verifier_jour(&mut tx, ctx, d).await?;
         if d.date_debut < a.debut || d.date_fin > a.fin {
             return Err(hors_annee());
+        }
+        if deja_declare(&mut tx, annee, Some(id.0), d, &v).await? {
+            return Err(deja(&v));
         }
         let version = sqlx::query_scalar!(
             "UPDATE jour_sans_cours
@@ -395,9 +529,10 @@ pub async fn retirer_jour_sans_cours(
         droits::de(&mut tx, ctx)
             .await?
             .exiger("jour_sans_cours.gerer")?;
-        let annee = jour_verrouille(&mut tx, ctx, id, version).await?;
-        annee_ouverte(&mut tx, ctx, annee).await?;
-        let concernees = absences_couvertes(&mut tx, id.0).await?;
+        let annee = annee_du_jour(&mut tx, ctx, id).await?;
+        annee_reservee(&mut tx, ctx, annee).await?;
+        jour_verrouille(&mut tx, id, version).await?;
+        let concernees = absences_qui_reviendraient(&mut tx, id.0).await?;
         sqlx::query!(
             "UPDATE jour_sans_cours SET deleted_at = now(), modifie_par = $2, appareil_id = $3
               WHERE id = $1",

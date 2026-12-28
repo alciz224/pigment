@@ -1332,3 +1332,30 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .prog-aide { margin: 0; }
 .prog-garder .panneau-actions button, .prog-barre button { width: auto; margin: 0; min-height: 46px; padding: 0.5rem 1.3rem; }
 .prog-barre { position: sticky; bottom: 0; padding: 0.8rem 0; background: var(--surface); }
+
+/* --- Jours sans cours (B33, D-092) --- */
+.jours-lien { width: auto; display: inline-flex; align-items: center; gap: 0.3rem; margin: 0; }
+.jours-repos { margin: 0; align-items: center; }
+.jours-fait { flex-wrap: wrap; }
+.jours-ensuite { flex-basis: 100%; display: flex; align-items: center; gap: 0.6rem; padding-left: 1.6rem; font-weight: 450; color: var(--academique); }
+.jours-motifs button { display: inline-flex; align-items: center; gap: 0.4rem; }
+.annee-champs .annee-jours button { display: inline-flex; align-items: center; gap: 0.35rem; }
+.jours-ligne { display: flex; align-items: center; gap: 1rem; padding: 0.8rem 0; }
+.jours-ligne > div { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
+.jours-ligne strong { color: var(--academique); font-size: 1.03rem; }
+.jours-ligne .doux, .jours-ligne .annee-alerte { font-size: 0.92rem; }
+.jours-ligne .lien { flex: none; width: auto; display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; min-height: 40px; }
+.jours-icone { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--educatif-clair); color: var(--educatif); }
+.jours-passes summary { cursor: pointer; font-weight: 600; color: var(--academique); }
+.jours-proposes { list-style: none; margin: 0; padding: 0; }
+.jours-proposes li { display: grid; grid-template-columns: minmax(14rem, 1fr) 10.5rem 10.5rem; align-items: center; gap: 0.9rem; padding: 0.65rem 0; }
+.jours-proposes .jours-tete { padding: 0; color: var(--doux); font-size: 0.88rem; font-weight: 600; }
+.jours-proposes li + li { border-top: 1px solid var(--trait); }
+.jours-proposes input[type="date"] { min-height: 42px; min-width: 0; padding: 0.35rem 0.6rem; border: 1.5px solid var(--trait); border-radius: 10px; background: #fff; font: inherit; color: var(--texte); }
+.jours-proposes input[type="date"]:focus { outline: 3px solid rgb(37 99 235 / 0.2); border-color: var(--educatif); }
+.jours-coche { display: flex; align-items: center; gap: 0.7rem; margin: 0; cursor: pointer; color: var(--educatif); }
+.jours-coche input { flex: none; width: 20px; height: 20px; accent-color: var(--educatif); }
+.jours-coche > span { display: grid; gap: 0.1rem; }
+.jours-coche strong { color: var(--academique); }
+.jours-coche .doux { font-size: 0.88rem; }
+.jours-proposes .eteinte strong { color: var(--doux); font-weight: 500; }

@@ -696,8 +696,10 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Faire valider D-091, puis « Jours sans cours » (`reglages.jours`).
-- B32, D-091 proposée : `vues/classes.rs`, plusieurs classes d'un coup, reprendre celles d'avant, retirer
+Faire valider D-092, puis « L'école » (`reglages.ecole`).
+- B33, D-092 proposée : `vues/jours.rs`, `domaine::jours`, fêtes et vacances proposées, la déclaration la plus
+  précise explique le jour (E-138). 593 tests, 0 échec.
+- B32, D-091 validée : `vues/classes.rs`, plusieurs classes d'un coup, reprendre celles d'avant, retirer
   une classe vide, feuille du programme par niveau et par série (E-137). 576 tests.
 - B31, D-090 validée : `vues/annee.rs`, ouvrir, poser les périodes, corriger, annuler, démarrer,
   clôturer (E-133 à E-136). 557 tests. Plus tard : une école déjà installée et jamais reliée au cloud

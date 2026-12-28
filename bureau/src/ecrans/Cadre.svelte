@@ -11,6 +11,7 @@
   import Reinscrire from "./Reinscrire.svelte";
   import Annees from "./Annees.svelte";
   import Classes from "./Classes.svelte";
+  import Jours from "./Jours.svelte";
   import Bulletins from "./Bulletins.svelte";
   import Moyennes from "./Moyennes.svelte";
   import Cloture from "./Cloture.svelte";
@@ -192,6 +193,8 @@
       <Repartir {lire} {sessionFinie} />
     {:else if courant === "reglages.annee"}
       <Annees {lire} {ouvrir} {visibles} {sessionFinie} />
+    {:else if courant === "reglages.jours"}
+      <Jours {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "reglages.classes"}
       <Classes {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.reinscrire"}
