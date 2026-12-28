@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH x AS (\n               SELECT s.id, s.jour, s.heure_debut, s.heure_fin, c.nom, s.classe_id,\n                      coalesce(s.salle_id, c.salle_id) AS salle\n                 FROM version_emploi_du_temps v\n                 JOIN seance s ON s.version_id = v.id AND s.deleted_at IS NULL\n                 JOIN classe c ON c.id = s.classe_id\n                WHERE v.ecole_id = $1 AND v.annee_scolaire_id = $2 AND v.statut = 'publiee'\n                  AND v.deleted_at IS NULL)\n           SELECT DISTINCT ON (a.salle) a.salle AS \"salle!\", a.nom AS un, b.nom AS deux\n             FROM x a\n             JOIN x b ON b.salle = a.salle AND b.jour = a.jour AND a.nom < b.nom\n                     AND a.heure_debut < b.heure_fin AND b.heure_debut < a.heure_fin\n             JOIN salle s ON s.id = a.salle AND NOT s.partageable\n            ORDER BY a.salle, a.nom, b.nom",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "salle!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "un",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "deux",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "8d51c7a7b224760ca879585d79ff9ded6bec3b364e7ccbab83f819e66349a146"
+}

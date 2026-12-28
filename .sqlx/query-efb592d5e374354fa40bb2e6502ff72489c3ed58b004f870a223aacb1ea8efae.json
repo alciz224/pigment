@@ -1,0 +1,97 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.code, c.libelle, (o.id IS NOT NULL) AS \"offert!\",\n                  (SELECT n.libelle FROM niveau n WHERE n.cycle_id = c.id AND n.actif AND n.deleted_at IS NULL\n                    ORDER BY n.ordre LIMIT 1) AS premier,\n                  (SELECT n.libelle FROM niveau n WHERE n.cycle_id = c.id AND n.actif AND n.deleted_at IS NULL\n                    ORDER BY n.ordre DESC LIMIT 1) AS dernier,\n                  EXISTS (SELECT 1 FROM calendrier k WHERE k.annee_scolaire_id = $2\n                             AND k.cycle_id = c.id AND k.deleted_at IS NULL) AS \"periodes!\",\n                  (SELECT count(*) FROM classe k WHERE k.annee_scolaire_id = $2\n                      AND k.cycle_id = c.id AND k.deleted_at IS NULL) AS \"classes!\",\n                  (SELECT count(*) FROM inscription i WHERE i.annee_scolaire_id = $2\n                      AND i.cycle_id = c.id AND i.statut = 'inscrit' AND i.deleted_at IS NULL) AS \"eleves!\",\n                  ARRAY(SELECT a.libelle FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id\n                         WHERE s.ecole_id = $1 AND s.deleted_at IS NULL AND s.statut <> 'cloturee'\n                           AND (EXISTS (SELECT 1 FROM calendrier k WHERE k.annee_scolaire_id = s.id\n                                           AND k.cycle_id = c.id AND k.deleted_at IS NULL)\n                                OR EXISTS (SELECT 1 FROM programme p WHERE p.annee_scolaire_id = s.id\n                                              AND p.cycle_id = c.id AND p.deleted_at IS NULL))\n                         ORDER BY s.date_debut) AS \"organise!\",\n                  ARRAY(SELECT a.libelle FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id\n                         WHERE s.ecole_id = $1 AND s.deleted_at IS NULL AND s.statut <> 'cloturee'\n                           AND EXISTS (SELECT 1 FROM inscription i WHERE i.annee_scolaire_id = s.id\n                                          AND i.cycle_id = c.id AND i.deleted_at IS NULL)\n                         ORDER BY s.date_debut) AS \"inscrits!\"\n             FROM cycle c\n             LEFT JOIN ecole_cycle o ON o.cycle_id = c.id AND o.ecole_id = $1 AND o.deleted_at IS NULL\n            WHERE c.deleted_at IS NULL AND (c.actif OR o.id IS NOT NULL)\n            ORDER BY c.ordre",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "offert!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "premier",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "dernier",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "periodes!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "classes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "eleves!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "organise!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "inscrits!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "efb592d5e374354fa40bb2e6502ff72489c3ed58b004f870a223aacb1ea8efae"
+}

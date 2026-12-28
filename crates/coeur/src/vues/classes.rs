@@ -209,7 +209,7 @@ pub struct EcranClasses {
     pub fait: Option<String>,
 }
 
-fn pluriel(n: i64, un: &str, plusieurs: &str) -> String {
+pub(crate) fn pluriel(n: i64, un: &str, plusieurs: &str) -> String {
     format!("{} {}", nombre(n), if n > 1 { plusieurs } else { un })
 }
 
@@ -221,7 +221,7 @@ pub(crate) fn enumerer(noms: &[String]) -> String {
     }
 }
 
-fn salle_fr(t: TypeSalle) -> &'static str {
+pub(crate) fn salle_fr(t: TypeSalle) -> &'static str {
     match t {
         TypeSalle::Ordinaire => "Salle de classe",
         TypeSalle::Informatique => "Salle informatique",
@@ -232,7 +232,7 @@ fn salle_fr(t: TypeSalle) -> &'static str {
     }
 }
 
-const TYPES_SALLE: [TypeSalle; 6] = [
+pub(crate) const TYPES_SALLE: [TypeSalle; 6] = [
     TypeSalle::Ordinaire,
     TypeSalle::Informatique,
     TypeSalle::Laboratoire,

@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE salle SET deleted_at = now(), modifie_par = $4, appareil_id = $5\n              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3755a0717158703509bfcee1f41a2b74b3cbf656e6ea64775eac636ae74fa00e"
+}

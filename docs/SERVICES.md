@@ -2165,3 +2165,19 @@ Permission : `jour_sans_cours.gerer`. Chaque action rend l'écran relu, avec `fa
 - `retirer_jour_sans_cours` rend les absences qui recomptent vraiment (ni repos, ni autre déclaration).
 - Propositions : `domaine::jours` (fêtes, Pâques, même fête écrite autrement). Jamais ce qui est passé, déjà
   déclaré, un jour de repos, ou pendant des vacances déclarées ou proposées.
+
+## Phase 10, B34 — l'école (`coeur::vues::ecole`, D-093)
+Lecture : `ecole.situer` ou `classe.gerer`. Chaque action rend l'écran relu, avec `fait` et parfois `ensuite`.
+| Route | Permission | Ce qu'elle fait |
+|---|---|---|
+| `/bureau/ecole` | l'une des deux | L'écran. |
+| `/bureau/ecole/corriger {demande, version}` | `ecole.situer` | `corriger_ecole` : nom, statut, enseignement. |
+| `/bureau/ecole/situer {localite?, version}` | `ecole.situer` | `situer_ecole`. |
+| `/bureau/ecole/ajouter_cycle {cycle}`, `retirer_cycle {cycle}` | `ecole.situer` | `ajouter_cycles`, `retirer_cycle`. |
+| `/bureau/ecole/ajouter_salles {demandes}` | `classe.gerer` | `creer_salles` : toutes ou aucune ; le refus nomme la salle. |
+| `/bureau/ecole/modifier_salle {salle, version, demande}` | `classe.gerer` | `modifier_salle`. |
+| `/bureau/ecole/retirer_salle {salle, version}` | `classe.gerer` | `retirer_salle` ; `SALLE_UTILISEE` gardé par la base. |
+- `ouvrir_annee` ne reconduit plus le programme d'un cycle retiré (E-139).
+- Copier un emploi du temps où une salle a été retirée depuis : le cours revient dans la salle de sa classe.
+- En même temps : la naissance (classe, séance, changement ; calendrier, programme, inscription) verrouille en
+  partage la salle ou le cycle ; le retrait attend, puis voit. `SALLE_RETIREE`, `CYCLE_RETIRE`.

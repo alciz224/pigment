@@ -145,13 +145,15 @@ Contraintes : `CHECK (mot_de_passe_hash IS NOT NULL OR code_activation_hash IS N
 
 ### `ecole_cycle` — cycles offerts
 `ecole_id`, `cycle_id` NOT NULL ; UNIQUE `(ecole_id, cycle_id)` ; sert de cible à la clé
-composite `(ecole_id, cycle_id)` des calendriers.
+composite `(ecole_id, cycle_id)` des calendriers. Retrait refusé (`CYCLE_UTILISE`, BD) si une année non clôturée y a
+un calendrier, un programme ou une inscription (D-052, D-093) ; rien n'y naît une fois retiré (`CYCLE_RETIRE`, BD).
 
 ### `salle` — D102
 `ecole_id` ; `nom` (unique par école, sans tenir compte des majuscules : index unique sur
 `(ecole_id, lower(nom))`) ; `capacite` smallint `CHECK (capacite > 0)`, facultative ; `type`
 `IN ('ordinaire','informatique','laboratoire','sport','bibliotheque','autre') DEFAULT 'ordinaire'` ;
-`partageable` bool `DEFAULT false`. UNIQUE `(id, ecole_id)`.
+`partageable` bool `DEFAULT false`. UNIQUE `(id, ecole_id)`. Se retire (`deleted_at`) quand ni classe d'une année
+ouverte, ni séance encore valable, ni changement à venir ne la cite (`SALLE_UTILISEE`, BD, D-093).
 
 ### `enseignant` — D10, D152
 `ecole_id` ; `utilisateur_id` facultatif ; `matricule` facultatif, unique par école ; `nom`, `prenom` ;

@@ -1359,3 +1359,14 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .jours-coche strong { color: var(--academique); }
 .jours-coche .doux { font-size: 0.88rem; }
 .jours-proposes .eteinte strong { color: var(--doux); font-weight: 500; }
+
+/* --- L'école (B34) ----------------------------------------------------------------------- */
+.ecole-nom { font-size: 1.25rem !important; }
+.ecole-absent strong { color: var(--doux); }
+.ecole-absent .jours-icone { background: #f1f4fa; color: var(--doux); }
+.ecole-combien { align-items: center; }
+.ecole-combien button { min-height: 48px !important; }
+.ecole-combien output { min-width: 2.5rem; text-align: center; font-size: 1.35rem; font-weight: 700; color: var(--academique); }
+.ecole-noms { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.7rem; }
+.ecole-noms input { min-width: 0; }
+.ecole-alerte { flex-basis: 100%; }

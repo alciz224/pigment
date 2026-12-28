@@ -1614,3 +1614,46 @@ export interface EcranJours {
   fait: string | null;
   ensuite: Renvoi | null;
 }
+
+// --- L'école (B34, D-093) ---
+export type TypeSalle = "ordinaire" | "informatique" | "laboratoire" | "sport" | "bibliotheque" | "autre";
+export interface CycleEcole {
+  cycle: string;
+  libelle: string;
+  offert: boolean;
+  detail: string;
+  a_faire: Renvoi | null;
+  retenu: string | null;
+}
+export interface SalleEcole {
+  salle: string;
+  version: number;
+  nom: string;
+  detail: string;
+  usage: string;
+  a_savoir: string[];
+  retenue: string | null;
+  type_salle: TypeSalle;
+  capacite: number | null;
+  partageable: boolean;
+}
+export interface EcranEcole {
+  titre: string;
+  resume: string;
+  version: number;
+  identite: { nom: string; statut: string; enseignement: string; detail: string };
+  lieu: string | null;
+  localite: string | null;
+  peut_situer: boolean;
+  statuts: { valeur: string; libelle: string }[];
+  enseignements: { valeur: string; libelle: string }[];
+  nom_a_savoir: string;
+  regions: { libelle: string; communes: { libelle: string; quartiers: { code: string; libelle: string }[] }[] }[];
+  cycles: CycleEcole[];
+  peut_salles: boolean;
+  salles: { titre: string; type_salle: TypeSalle; salles: SalleEcole[] }[];
+  rien_salles: string | null;
+  types_salle: { type_salle: TypeSalle; libelle: string; partageable: boolean; noms: string[] }[];
+  fait: string | null;
+  ensuite: Renvoi | null;
+}

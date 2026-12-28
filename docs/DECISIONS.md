@@ -2106,7 +2106,7 @@ D-018, D-020, D-052, D-064, D-080, D-090. Aucune décision validée n'est contre
 8. **Pas trop strict** : deux classes peuvent avoir la même salle, un enseignant deux classes ; c'est
    écrit dans la liste, pas refusé.
 
-## D-092 · 2026-12-28 · PROPOSÉE — l'écran « Jours sans cours » (B33)
+## D-092 · 2026-12-28 · VALIDÉE — l'écran « Jours sans cours » (B33)
 Règles préalables (fiche écrite avant le code) : D90, D171, D172, D175, D-018, D-030, D-052, D-061, D-064,
 D-077, D-090, référence § 14. Aucune décision validée n'est contredite.
 1. **Déclarer** à l'avance, le jour même ou après coup : pourquoi (sept motifs, D171), un nom, des dates, la
@@ -2126,3 +2126,24 @@ D-077, D-090, référence § 14. Aucune décision validée n'est contredite.
    signalé, pas refusé **[AMÉLIORATION]**.
 7. **Les familles ne sont pas prévenues automatiquement** : un bouton mène à « Écrire aux parents ».
 8. Le repos de chaque semaine se règle dans « Années scolaires » (D175, D-090) : dit ici, avec le lien.
+
+## D-093 · 2026-12-28 · PROPOSÉE — l'écran « L'école » (B34)
+Règles préalables (fiche écrite avant le code) : D13, D61, D66, D97, D102, D106, D162, D163, D166, D-010, D-012,
+D-024, D-052, D-091. Une décision de la référence est adaptée : point 1.
+1. **L'école corrige son nom, son statut (publique, privée) et son enseignement** **[ADAPTATION]**, avec la
+   permission `ecole.situer` (le directeur). La référence réserve cela à la plateforme (`ecole.gerer`), mais chez
+   nous l'école tient sa propre fiche (D-024) et la plateforme n'a aucun moyen de la corriger : une faute écrite
+   à l'installation serait restée. Le nouveau nom paraît partout, réimpressions comprises ; les numéros de reçu
+   déjà donnés ne changent pas (D66).
+2. **Le lieu se choisit dans la liste nationale** (D166) : région, commune, quartier ; un choix unique se fait tout
+   seul. Il reste facultatif.
+3. **Les cycles** : les quatre sont montrés ; on ajoute celui qu'on ouvre, et l'écran mène à ses périodes. Un cycle
+   se retire tant qu'il ne sert pas (D-052) ; sinon, l'écran dit pourquoi. **[AMÉLIORATION]** il ne se retire pas
+   non plus quand des élèves y sont déjà inscrits, même sans périodes (E-139).
+4. **Plusieurs salles d'un coup** **[AMÉLIORATION]** : la sorte, combien, les places ; les prochains noms libres sont
+   proposés et se changent.
+5. **Une salle se retire** quand ni une classe d'une année ouverte ni l'emploi du temps ne s'en sert
+   **[AMÉLIORATION]**. Rien n'est effacé en base ; les années passées la citent encore.
+6. **Pas trop strict** (D102, D106) : trop d'élèves pour les places, ou deux classes en même temps dans une salle
+   qui n'en accueille qu'une : c'est écrit, jamais refusé.
+7. **[HYPOTHÈSE]** un terrain de sport accueille d'ordinaire plusieurs classes à la fois : coché d'avance.

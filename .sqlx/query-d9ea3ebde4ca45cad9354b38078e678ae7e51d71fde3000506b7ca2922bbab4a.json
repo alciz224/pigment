@@ -1,0 +1,95 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.version, s.nom, s.capacite, s.type AS genre, s.partageable,\n                  -- Les mêmes raisons que `salle_controler_retrait`, hors classes.\n                  (EXISTS (SELECT 1 FROM seance x\n                             JOIN version_emploi_du_temps v ON v.id = x.version_id\n                             JOIN annee_scolaire a ON a.id = v.annee_scolaire_id\n                            WHERE x.salle_id = s.id AND x.deleted_at IS NULL AND v.deleted_at IS NULL\n                              AND a.statut <> 'cloturee'\n                              AND (v.statut <> 'remplacee' OR v.date_fin >= current_date))\n                   OR EXISTS (SELECT 1 FROM modification_seance m\n                                JOIN annee_scolaire a ON a.id = m.annee_scolaire_id\n                               WHERE m.salle_id = s.id AND m.deleted_at IS NULL\n                                 AND a.statut <> 'cloturee'\n                                 AND coalesce(m.nouvelle_date, m.date) >= current_date)) AS \"cours!\"\n             FROM salle s WHERE s.ecole_id = $1 AND s.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "capacite",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "capacite"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "genre",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "partageable",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "partageable"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "cours!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "d9ea3ebde4ca45cad9354b38078e678ae7e51d71fde3000506b7ca2922bbab4a"
+}

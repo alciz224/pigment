@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO salle (id, ecole_id, nom, capacite, type, partageable, modifie_par, appareil_id)\n                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n                 ON CONFLICT (ecole_id, lower(nom)) WHERE deleted_at IS NULL DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int2",
+        "Text",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4bee5e658b665c8e8614c4109ac2c4bb9f0d80ed64b8e653570adc941f606061"
+}

@@ -454,6 +454,24 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "Cette classe a déjà servi (élèves, évaluations, appels, emploi du temps ou messages) : elle ne se retire plus.",
     ),
     exact(
+        "CYCLE_RETIRE",
+        Metier,
+        "CYCLE_RETIRE",
+        "Ce cycle vient d'être retiré de l'école : l'ajouter d'abord.",
+    ),
+    exact(
+        "SALLE_UTILISEE",
+        Metier,
+        "SALLE_UTILISEE",
+        "Cette salle sert encore à une classe ou à l'emploi du temps : les changer de salle d'abord.",
+    ),
+    exact(
+        "SALLE_RETIREE",
+        Metier,
+        "SALLE_RETIREE",
+        "Cette salle vient d'être retirée.",
+    ),
+    exact(
         "CLASSE_RETIREE",
         Metier,
         "CLASSE_RETIREE",

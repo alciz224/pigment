@@ -379,6 +379,24 @@ bureau! {
     "/bureau/jours/retirer" => jours_retirer {
         annee: AnneeScolaireId, jour: JourSansCoursId, version: i64, le: Option<Date>,
     } |p, c, d| coeur::vues::jours::retirer(&p, &c, d.annee, d.jour, d.version, aujourd_hui(d.le));
+    // B34 (D-093) : « L'école ».
+    "/bureau/ecole" => ecole_ecran {}
+        |p, c, _d| coeur::vues::ecole::ecran_ecole(&p, &c);
+    "/bureau/ecole/corriger" => ecole_corriger { demande: et::structure::DemandeEcole, version: i64 }
+        |p, c, d| coeur::vues::ecole::corriger(&p, &c, &d.demande, d.version);
+    "/bureau/ecole/situer" => ecole_situer { localite: Option<String>, version: i64 }
+        |p, c, d| coeur::vues::ecole::situer(&p, &c, d.localite.as_deref(), d.version);
+    "/bureau/ecole/ajouter_cycle" => ecole_ajouter_cycle { cycle: String }
+        |p, c, d| coeur::vues::ecole::ajouter_cycle(&p, &c, &d.cycle);
+    "/bureau/ecole/retirer_cycle" => ecole_retirer_cycle { cycle: String }
+        |p, c, d| coeur::vues::ecole::retirer_cycle(&p, &c, &d.cycle);
+    "/bureau/ecole/ajouter_salles" => ecole_ajouter_salles { demandes: Vec<et::structure::DemandeSalle> }
+        |p, c, d| coeur::vues::ecole::ajouter_salles(&p, &c, &d.demandes);
+    "/bureau/ecole/modifier_salle" => ecole_modifier_salle {
+        salle: SalleId, version: i64, demande: et::structure::DemandeSalle,
+    } |p, c, d| coeur::vues::ecole::changer_salle(&p, &c, d.salle, d.version, &d.demande);
+    "/bureau/ecole/retirer_salle" => ecole_retirer_salle { salle: SalleId, version: i64 }
+        |p, c, d| coeur::vues::ecole::retirer_salle(&p, &c, d.salle, d.version);
     "/bureau/classes" => classes_ecran { vue: Option<coeur::vues::classes::VueClasses> }
         |p, c, d| coeur::vues::classes::ecran_classes(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/classes/ouvrir" => classes_ouvrir {

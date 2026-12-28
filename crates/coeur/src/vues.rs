@@ -16,6 +16,7 @@ pub mod conduite;
 pub mod conseils;
 pub mod construire;
 pub mod dispenses;
+pub mod ecole;
 pub mod ecrire_parents;
 pub mod edt;
 pub mod fin_annee;

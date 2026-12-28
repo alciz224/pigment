@@ -194,6 +194,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     la générale la suit, dans les deux sens ; sinon rien n'est perdu mais tout semble l'être. (E-137)
 99. Quand deux lignes peuvent couvrir la même chose, on dit laquelle l'emporte, partout de la même façon, et retirer
     l'une se calcule en regardant l'autre. (E-138)
+100. Rendre une ligne retirable : chercher **toutes** les tables qui la citent (`REFERENCES`), ce qui la recopie d'une
+    année à l'autre, et ce qui peut naître pendant le retrait. (E-139)
 
 ## Journal
 
@@ -1171,3 +1173,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   regarder les autres déclarations. Règle de la référence (§ 14) mal reprise en T4, vue en écrivant la fiche.
 - Correction : la plus précise d'abord ; journée entière avant une moitié ; le retrait regarde le reste.
   Parade : règle 99.
+
+### E-139 · 2026-12-28 · Cycles · Un cycle retiré revenait, ou se retirait avec ses élèves
+- Symptôme : un cycle retiré après la clôture voyait son programme recopié à l'ouverture de l'année suivante ; un
+  cycle sans périodes se retirait alors que des élèves y étaient inscrits. Vu en écrivant la fiche de B34.
+- Cause : la reconduction du programme ne regardait pas `ecole_cycle` (celle des tarifs, si) ; la garde de D-052
+  oubliait les inscriptions, possibles avant tout calendrier (D97). Rien ne verrouillait le cycle à la naissance.
+- Correction : reconduction limitée aux cycles proposés ; garde étendue ; verrou en partage à la naissance.
+  Parade : règle 100.

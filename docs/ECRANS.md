@@ -158,7 +158,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `reglages.annee` Années scolaires | Ouvrir l'année, ses périodes et ses règles, la démarrer, la clôturer. | annee.gerer, calendrier.gerer | annees, annees/ouvrir, annees/annuler, annees/dates, annees/appel, annees/demarrer, annees/cloturer, annees/calendrier, annees/retirer_calendrier, annee/annees, annee/nom_propose, annee/ouvrir_annee, annee/parametrer_annee, annee/demarrer_annee, annee/cloturer_annee, annee/calendriers, annee/ouvrir_calendrier, annee/poser_periode, annee/supprimer_calendrier, evaluation/ponderer, evaluation/retirer_ponderation, assiduite/regler_assiduite |
 | `reglages.jours` Jours sans cours | Fêtes, vacances, empêchements : l'appel n'est pas attendu ces jours-là. | jour_sans_cours.gerer | jours, jours/declarer, jours/ajouter, jours/modifier, jours/retirer, assiduite/declarer_jour_sans_cours, assiduite/modifier_jour_sans_cours, assiduite/retirer_jour_sans_cours |
 | `reglages.classes` Classes et programme | Les classes de l'année, leur salle et leur titulaire, les matières et leurs coefficients. | classe.gerer, programme.gerer | classes, classes/ouvrir, classes/reprendre, classes/modifier, classes/retirer, classes/programme, annee/classes, annee/creer_classe, annee/modifier_classe, annee/programme, annee/poser_programme, annee/modifier_programme, annee/retirer_programme, annee/programme_de_la_classe, annee/attribuer, annee/confier_classe, annee/organiser_par_matiere, annee/retirer_attribution |
-| `reglages.ecole` L'école | Où elle est, ses cycles, ses salles. | ecole.situer, classe.gerer | etablissement/situer_ecole, etablissement/ajouter_cycles, etablissement/retirer_cycle, etablissement/salles, etablissement/creer_salle, etablissement/modifier_salle |
+| `reglages.ecole` L'école | Son nom, où elle est, ses cycles, ses salles. | ecole.situer, classe.gerer | ecole, ecole/corriger, ecole/situer, ecole/ajouter_cycle, ecole/retirer_cycle, ecole/ajouter_salles, ecole/modifier_salle, ecole/retirer_salle, etablissement/situer_ecole, etablissement/ajouter_cycles, etablissement/retirer_cycle, etablissement/salles, etablissement/creer_salle, etablissement/modifier_salle |
 | `reglages.personnel` Personnel | Les enseignants et le personnel, leurs comptes et leurs rôles. | utilisateur.affecter, enseignant.gerer | acces/personnel, acces/creer_compte, acces/affecter, acces/retirer_affectation, etablissement/enseignants, etablissement/creer_enseignant, etablissement/modifier_enseignant, etablissement/retirer_enseignant |
 | `reglages.droits` Droits particuliers | Donner ou retirer une permission à un rôle, créer une fonction propre à l'école. | permission.configurer | acces/ajuster_permission, acces/annuler_ajustement, acces/creer_fonction, acces/definir_permissions_fonction, acces/desactiver_fonction |
 | `reglages.appareils` Postes et téléphones | Inscrire un poste ou un téléphone, en retirer un perdu. | appareil.gerer | acces/appareils, acces/inscrire_appareil, acces/nouvelle_cle_appareil, acces/revoquer_appareil |
@@ -428,6 +428,11 @@ Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, comm
 Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
+
+### 5.32 L'école (`reglages.ecole`, B34, D-093)
+Le nom et le lieu, à corriger sur place ; les quatre cycles, ceux de l'école cochés, avec classes et élèves de
+l'année ; « Ajouter des salles… » ; puis les salles par sorte : qui s'en sert, places, ce qu'il faut savoir.
+La corbeille dit d'abord pourquoi un cycle ou une salle ne se retire pas maintenant.
 
 ### 5.31 Jours sans cours (`reglages.jours`, B33, D-092)
 L'année (s'il y en a plusieurs) et les jours de classe en moins ; le repos de la semaine, avec son lien ; ce qui

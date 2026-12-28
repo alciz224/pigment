@@ -695,7 +695,10 @@ pub async fn creer_version(
                                          verrouillee, modifie_par, appareil_id)
                      SELECT gen_random_uuid(), s.ecole_id, s.annee_scolaire_id, $2, s.attribution_id,
                             s.classe_id, a.enseignant_id, s.jour, e.nouveau_debut,
-                            e.nouveau_fin, s.heure_debut, s.heure_fin, s.salle_id,
+                            e.nouveau_fin, s.heure_debut, s.heure_fin,
+                            -- Une salle retirée depuis : celle de la classe.
+                            (SELECT x.id FROM salle x
+                              WHERE x.id = s.salle_id AND x.deleted_at IS NULL),
                             s.verrouillee, $3, $4
                        FROM seance s JOIN attribution a ON a.id = s.attribution_id
                                      AND a.deleted_at IS NULL

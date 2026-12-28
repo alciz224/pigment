@@ -810,9 +810,17 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "reglages.ecole",
                 "L'école",
-                "Où elle est, ses cycles, ses salles.",
+                "Son nom, où elle est, ses cycles, ses salles.",
                 &["ecole.situer", "classe.gerer"],
                 &[
+                    "/bureau/ecole",
+                    "/bureau/ecole/corriger",
+                    "/bureau/ecole/situer",
+                    "/bureau/ecole/ajouter_cycle",
+                    "/bureau/ecole/retirer_cycle",
+                    "/bureau/ecole/ajouter_salles",
+                    "/bureau/ecole/modifier_salle",
+                    "/bureau/ecole/retirer_salle",
                     "/bureau/etablissement/situer_ecole",
                     "/bureau/etablissement/ajouter_cycles",
                     "/bureau/etablissement/retirer_cycle",

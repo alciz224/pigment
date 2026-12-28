@@ -1,0 +1,136 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.version, e.nom, e.statut_juridique, e.type_enseignement, e.code_officiel,\n                  l.code AS \"localite?\", l.libelle AS \"quartier?\", c.libelle AS \"commune?\",\n                  p.libelle AS \"prefecture?\", r.libelle AS \"region?\"\n             FROM ecole e\n             LEFT JOIN localite l ON l.id = e.localite_id\n             LEFT JOIN commune c ON c.id = l.commune_id\n             LEFT JOIN prefecture p ON p.id = c.prefecture_id\n             LEFT JOIN region r ON r.id = p.region_id\n            WHERE e.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "statut_juridique",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "statut_juridique"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "type_enseignement",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "type_enseignement"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "code_officiel",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "code_officiel"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "localite?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "localite",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "quartier?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "localite",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "commune?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "commune",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "prefecture?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "prefecture",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "region?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "region",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "e5ee8c8971681eb544deb1ccc298f23a14ce3b41bee685f717ccd84013fbc76e"
+}

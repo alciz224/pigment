@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ecole SET nom = $2, statut_juridique = $3, type_enseignement = $4,\n                              modifie_par = $6, appareil_id = $7\n              WHERE id = $1 AND version = $5 AND deleted_at IS NULL RETURNING version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3c6aefeb83cd2150ee69c886b61e5c69b8c591cc90f58a7fffb8794b0bf0ea2b"
+}

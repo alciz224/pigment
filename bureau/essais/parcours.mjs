@@ -1390,7 +1390,62 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("jours sans cours : fêtes proposées ajoutées, vacances déclarées, doublon refusé, un jour corrigé puis retiré");
 
-  // 35. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
+  // 35. « L'école » (D-093) : le lieu, un cycle ajouté puis retiré, des salles, un nom corrigé.
+  await menu.getByRole("button", { name: "Réglages", exact: true }).click();
+  await menu.getByRole("button", { name: "L'école", exact: true }).click();
+  await page.getByRole("heading", { name: "L'école", exact: true }).waitFor();
+  await page.getByRole("button", { name: /Situer l'école|Changer le lieu/ }).click();
+  await page.locator("#ecole-region").selectOption("Boké");
+  await page.locator("#ecole-commune").selectOption("Boffa");
+  assert.equal(await page.locator("#ecole-quartier").inputValue() !== "", true, "un seul quartier : choisi d'office");
+  await page.locator("#ecole-region").selectOption("Conakry");
+  await page.locator("#ecole-commune").selectOption("Ratoma");
+  await page.locator("#ecole-quartier").selectOption({ label: "Hamdallaye" });
+  await capture("109-ecole-situer");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.getByText("Hamdallaye, Ratoma, Conakry").waitFor();
+  await page.getByRole("button", { name: "Ajouter Préscolaire" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Préscolaire : l'école le propose." }).waitFor();
+  await page.locator(".bandeau-fait").getByRole("button", { name: "Poser ses périodes" }).waitFor();
+  await page.getByRole("button", { name: "Retirer Préscolaire" }).click();
+  await page.locator("form.annee-panneau .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Préscolaire : l'école ne le propose plus." }).waitFor();
+  await page.getByRole("button", { name: "Retirer Primaire" }).click();
+  await page.getByText("Il ne se retire pas maintenant.").waitFor();
+  await page.getByRole("button", { name: "Fermer" }).click();
+  await page.getByRole("button", { name: "Ajouter des salles…" }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Une de plus" }).click();
+  await page.locator("#salle-places").fill("50");
+  const nomSalle = await page.getByLabel("Nom de la salle 1", { exact: true }).inputValue();
+  await page.locator("form.annee-panneau").scrollIntoViewIfNeeded();
+  await capture("110-ecole-salles");
+  await page.getByRole("button", { name: "Ajouter ces 4 salles" }).click();
+  await page.locator(".bandeau-fait", { hasText: "4 salles ajoutées." }).waitFor();
+  await page.getByRole("button", { name: "Ajouter des salles…" }).click();
+  await page.getByLabel("Nom de la salle 1", { exact: true }).fill(nomSalle.toUpperCase());
+  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "Une salle s'appelle déjà" }).waitFor();
+  await page.getByRole("button", { name: "Laboratoire", exact: true }).click();
+  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "1 salle ajoutée." }).waitFor();
+  await page.getByRole("button", { name: "Modifier Laboratoire" }).click();
+  await page.locator("#salle-nom").fill("Labo de chimie");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "Labo de chimie est enregistrée." }).waitFor();
+  await page.getByRole("button", { name: `Retirer ${nomSalle}`, exact: true }).click();
+  await page.locator("form.annee-panneau .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Salle retirée." }).waitFor();
+  const nomEcole = await page.locator(".ecole-nom").innerText();
+  await page.getByRole("button", { name: "Corriger", exact: true }).click();
+  await page.locator("#ecole-nom").fill(`${nomEcole} 2`);
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".nom-ecole", { hasText: `${nomEcole} 2` }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("111-ecole");
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("l'école : située, cycle ajouté puis retiré, salles ajoutées, corrigées et retirées, nom corrigé");
+
+  // 36. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();
   await menu.getByRole("button", { name: "Années scolaires" }).click();
   await page.getByRole("heading", { name: "Années scolaires" }).waitFor();
@@ -1421,7 +1476,7 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("années : règles réglées, 2026-2027 clôturée, 2027-2028 démarrée");
 
-  // 36. Se déconnecter ramène à la connexion.
+  // 37. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

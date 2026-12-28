@@ -154,7 +154,11 @@ pub async fn ouvrir_annee(
             None => Vec::new(),
             Some(p) => {
                 sqlx::query_scalar!(
-                    "SELECT id FROM programme WHERE annee_scolaire_id = $1 AND deleted_at IS NULL ORDER BY id",
+                    // Un cycle retiré entre-temps ne revient pas.
+                    "SELECT p.id FROM programme p
+                       JOIN ecole_cycle e ON e.ecole_id = p.ecole_id AND e.cycle_id = p.cycle_id
+                                         AND e.deleted_at IS NULL
+                      WHERE p.annee_scolaire_id = $1 AND p.deleted_at IS NULL ORDER BY p.id",
                     p.id
                 )
                 .fetch_all(&mut *tx)

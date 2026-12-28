@@ -1,6 +1,6 @@
 //! Structure de l'école : localité, cycles, salles, enseignants (SERVICES.md, tranche 6b).
 
-use domaine::enums::{Sexe, TypeSalle};
+use domaine::enums::{Sexe, StatutJuridique, TypeEnseignement, TypeSalle};
 use domaine::id::{EnseignantId, SalleId, UtilisateurId};
 use domaine::valeurs::{Telephone, Texte};
 use sqlx::{PgConnection, PgPool};
@@ -51,6 +51,49 @@ pub async fn situer_ecole(
         .fetch_optional(&mut *tx)
         .await?;
         let nouvelle = nouvelle.ok_or_else(Erreur::modifiee_entre_temps)?;
+        tx.commit().await?;
+        Ok(nouvelle)
+    })
+    .await
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DemandeEcole {
+    pub nom: String,
+    pub statut: StatutJuridique,
+    pub enseignement: TypeEnseignement,
+}
+
+/// Corrige ce qui a été écrit à l'installation : le nom, le statut, l'enseignement
+/// (D162, D163). **[ADAPTATION]** (D-093) : la référence réserve ces champs à la plateforme,
+/// mais l'école tient sa propre ligne (D-024) et personne d'autre ne peut la corriger.
+/// Renvoie la nouvelle version.
+pub async fn corriger_ecole(
+    pool: &PgPool,
+    ctx: &Contexte,
+    d: &DemandeEcole,
+    version: i64,
+) -> Result<i64, Erreur> {
+    let nom = Texte::nouveau("nom de l'école", &d.nom)?;
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("ecole.situer")?;
+        let nouvelle = sqlx::query_scalar!(
+            "UPDATE ecole SET nom = $2, statut_juridique = $3, type_enseignement = $4,
+                              modifie_par = $6, appareil_id = $7
+              WHERE id = $1 AND version = $5 AND deleted_at IS NULL RETURNING version",
+            ctx.ecole_id.0,
+            nom.as_str(),
+            d.statut.as_str(),
+            d.enseignement.as_str(),
+            version,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(Erreur::modifiee_entre_temps)?;
         tx.commit().await?;
         Ok(nouvelle)
     })
@@ -144,17 +187,88 @@ pub async fn creer_salle(
     ctx: &Contexte,
     d: &DemandeSalle,
 ) -> Result<SalleId, Erreur> {
-    let nom = Texte::nouveau("nom de la salle", &d.nom)?;
+    Ok(creer_salles(pool, ctx, std::slice::from_ref(d)).await?[0])
+}
+
+/// Plusieurs salles d'un coup : toutes, ou aucune (D-093).
+pub async fn creer_salles(
+    pool: &PgPool,
+    ctx: &Contexte,
+    demandes: &[DemandeSalle],
+) -> Result<Vec<SalleId>, Erreur> {
+    if demandes.is_empty() {
+        return Err(Erreur::validation(
+            "AUCUNE_SALLE",
+            "Donner au moins une salle à ajouter.",
+        ));
+    }
+    let noms = demandes
+        .iter()
+        .map(|d| Texte::nouveau("nom de la salle", &d.nom))
+        .collect::<Result<Vec<_>, _>>()?;
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
-        let id = SalleId::nouveau();
-        sqlx::query!("INSERT INTO salle (id, ecole_id, nom, capacite, type, partageable, modifie_par, appareil_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)", id.0, ctx.ecole_id.0, nom.as_str(), d.capacite, d.type_salle.as_str(), d.partageable, ctx.utilisateur_id.0, ctx.appareil_id.0)
-        .execute(&mut *tx)
-        .await?;
+        let mut ids = Vec::with_capacity(demandes.len());
+        for (d, nom) in demandes.iter().zip(&noms) {
+            let id = SalleId::nouveau();
+            // Le nom déjà pris se dit par son nom : on en ajoute plusieurs à la fois.
+            let ecrite = sqlx::query!(
+                "INSERT INTO salle (id, ecole_id, nom, capacite, type, partageable, modifie_par, appareil_id)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                 ON CONFLICT (ecole_id, lower(nom)) WHERE deleted_at IS NULL DO NOTHING",
+                id.0,
+                ctx.ecole_id.0,
+                nom.as_str(),
+                d.capacite,
+                d.type_salle.as_str(),
+                d.partageable,
+                ctx.utilisateur_id.0,
+                ctx.appareil_id.0
+            )
+            .execute(&mut *tx)
+            .await?
+            .rows_affected();
+            if ecrite == 0 {
+                return Err(Erreur::metier(
+                    "SALLE_NOM_DEJA_UTILISE",
+                    format!("Une salle s'appelle déjà « {} ».", nom.as_str()),
+                ));
+            }
+            ids.push(id);
+        }
         tx.commit().await?;
-        Ok(id)
+        Ok(ids)
+    })
+    .await
+}
+
+/// Retire une salle qui ne sert plus (D-093) ; la base refuse tant qu'une classe ou un emploi
+/// du temps s'en sert (`SALLE_UTILISEE`). Les années passées la citent encore.
+pub async fn retirer_salle(
+    pool: &PgPool,
+    ctx: &Contexte,
+    salle: SalleId,
+    version: i64,
+) -> Result<(), Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
+        let n = sqlx::query!(
+            "UPDATE salle SET deleted_at = now(), modifie_par = $4, appareil_id = $5
+              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL",
+            salle.0,
+            ctx.ecole_id.0,
+            version,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+        controler_version(&mut tx, "salle", "salle", salle.0, ctx.ecole_id, n).await?;
+        tx.commit().await?;
+        Ok(())
     })
     .await
 }

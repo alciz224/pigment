@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.salle_id AS \"salle!\", c.nom, a.libelle AS annee, c.annee_scolaire_id AS an,\n                  (SELECT count(*) FROM inscription i WHERE i.classe_id = c.id\n                      AND i.statut = 'inscrit' AND i.deleted_at IS NULL) AS \"eleves!\"\n             FROM classe c\n             JOIN annee_scolaire s ON s.id = c.annee_scolaire_id\n             JOIN annee a ON a.id = s.annee_id\n            WHERE c.ecole_id = $1 AND c.salle_id IS NOT NULL AND c.deleted_at IS NULL\n              AND s.statut <> 'cloturee'\n            ORDER BY lower(c.nom), s.date_debut",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "salle!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "salle_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "an",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "eleves!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "ea7a60cc97f00345ea69ec86897393c4deb085847992b6a2050b8aa61c794994"
+}

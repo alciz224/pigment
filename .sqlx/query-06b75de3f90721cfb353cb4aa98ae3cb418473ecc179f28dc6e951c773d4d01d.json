@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.libelle AS region, c.libelle AS commune, l.code, l.libelle\n           FROM localite l\n           JOIN commune c ON c.id = l.commune_id\n           JOIN prefecture p ON p.id = c.prefecture_id\n           JOIN region r ON r.id = p.region_id\n          WHERE l.actif AND l.deleted_at IS NULL\n          ORDER BY r.libelle, c.libelle, c.id, l.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "region",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "region",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "commune",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "commune",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "localite",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "localite",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "06b75de3f90721cfb353cb4aa98ae3cb418473ecc179f28dc6e951c773d4d01d"
+}
