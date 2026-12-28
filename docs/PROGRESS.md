@@ -697,6 +697,9 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 
 ## Prochaine tâche
 Fait et vérifié : « Droits particuliers » (`reglages.droits`, B36) ; D-095 proposée, à valider.
+**Manque trouvé** (2026-12-28) : la synchronisation avec le cloud ne part que par la commande `serveur-ecole
+synchroniser` ; rien ne la lance tout seul, ni sous Windows ni sous Linux. À décider et à faire avec l'écran
+« Synchronisation » (`reglages.synchro`).
 - B35, D-094 validée : `vues/personnel.rs`, une ligne par personne, compte et code à remettre, départ et retour ; un
   enseignant parti ne compte plus dans ses matières (E-140). 616 tests, 0 échec.
 - B34, D-093 validée : `vues/ecole.rs`, nom, lieu, cycles, salles par lot, retrait d'une salle ; un cycle retiré ne

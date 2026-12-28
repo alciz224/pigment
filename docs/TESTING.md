@@ -1088,3 +1088,6 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Contre-épreuves (copies du projet, témoin sans mutation réussi dans chacune, E-143) : 18, toutes vues.
 - École de 3 000 élèves (copie de la base de mesure, vrai navigateur) : écran 92 ms ; fiche 62 ms ; enregistrer 110 ms.
 - Ensemble : 625 tests, 0 échec. Essais Windows, bureau et Linux réussis (Linux lancé seul, après les autres, D-080).
+- Question du porteur du projet : où agissent les cases des parents ? Essai ajouté (`synchro/tests/portail.rs`, vrai
+  cloud local) : décochée à l'école, la lecture reste ouverte au cloud jusqu'à la synchronisation, puis est refusée ;
+  les autres restent ; recochée, elle revient. Ajouté après l'ensemble ci-dessus ; ce fichier rejoué : 12 réussis.

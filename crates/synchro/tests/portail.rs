@@ -838,6 +838,69 @@ async fn le_portail_se_lit_au_cloud(pool: PgPool) {
     l.cloud.fermer().await;
 }
 
+/// D-095 : une case décochée à l'école pour les parents agit au cloud, à la synchronisation
+/// suivante et pas avant ; elle ne touche pas les autres lectures. Recochée, la lecture revient
+/// de la même façon.
+#[sqlx::test(migrations = false)]
+async fn ce_que_voient_les_parents_se_regle_a_l_ecole(pool: PgPool) {
+    use coeur::acces::{CibleAffectation, particuliers};
+    use coeur::portail::lecture;
+    let l = lier(&pool).await;
+    let cloud = &l.cloud.pool;
+    let ctx = &l.m.ctx;
+    let bah = l.m.eleves[0];
+    let mere = compte_au_cloud(cloud, "622000402").await;
+    let qr = comptes::code_de_liaison(cloud, mere)
+        .await
+        .expect("code")
+        .qr;
+    let t: Uuid = sqlx::query_scalar("SELECT tuteur_id FROM tutelle WHERE inscription_id = $1")
+        .bind(bah.0)
+        .fetch_one(&pool)
+        .await
+        .expect("tutelle");
+    sync(&pool).await;
+    rattacher_compte(&pool, ctx, &demande(FicheCompte::Tuteur(TuteurId(t)), &qr))
+        .await
+        .expect("rattacher");
+    sync(&pool).await;
+    sync(&pool).await;
+    lecture::notes(cloud, mere, bah).await.expect("notes");
+
+    let parent = CibleAffectation::Role("parent".into());
+    let toutes: Vec<String> = sqlx::query_scalar(
+        "SELECT p.code FROM role_permission rp JOIN role r ON r.id = rp.role_id
+           JOIN permission p ON p.id = rp.permission_id WHERE r.code = 'parent'",
+    )
+    .fetch_all(&pool)
+    .await
+    .expect("droits");
+    let sans_notes: Vec<String> = toutes
+        .iter()
+        .filter(|p| *p != lecture::NOTES)
+        .cloned()
+        .collect();
+    assert_eq!(sans_notes.len() + 1, toutes.len());
+    particuliers::regler(&pool, ctx, &parent, &toutes, &sans_notes)
+        .await
+        .expect("décocher");
+    // Le cloud ne le sait pas encore.
+    lecture::notes(cloud, mere, bah).await.expect("notes");
+    sync(&pool).await;
+    assert_eq!(code(lecture::notes(cloud, mere, bah).await), "INTERDIT");
+    lecture::bulletins(cloud, mere, bah, time::macros::date!(2026 - 10 - 20))
+        .await
+        .expect("bulletins");
+
+    particuliers::regler(&pool, ctx, &parent, &sans_notes, &toutes)
+        .await
+        .expect("recocher");
+    assert_eq!(code(lecture::notes(cloud, mere, bah).await), "INTERDIT");
+    sync(&pool).await;
+    lecture::notes(cloud, mere, bah).await.expect("notes");
+    l.cloud.fermer().await;
+}
+
 /// P3 de bout en bout : la mère envoie au cloud ; la demande descend à l'école seule ;
 /// l'école accepte en justifiant l'absence ; la réponse et l'absence justifiée remontent.
 /// Retrait au cloud pendant que l'école, hors ligne, accepte : la réponse l'emporte.
