@@ -2151,7 +2151,7 @@ D-024, D-052, D-091. Une décision de la référence est adaptée : point 1.
    cette salle : à des heures différentes, ou à corriger. » Rien n'est bloqué ; rien n'est dit pour une salle
    partagée, ni quand l'emploi du temps montre déjà les deux classes à la même heure (phrase plus précise).
 
-## D-094 · 2026-12-28 · PROPOSÉE — l'écran « Personnel » (B35)
+## D-094 · 2026-12-28 · VALIDÉE — l'écran « Personnel » (B35)
 Règles préalables (fiche écrite avant le code) : D10, D35, D77, D81, D82, D83, D84, D145, D152, D-010 à D-015,
 D-034, D-055, D-064, D-080.
 1. **Une ligne par personne** **[AMÉLIORATION]** : sa fiche d'enseignant et son compte sont réunis ; ce qu'elle fait,

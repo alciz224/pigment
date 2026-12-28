@@ -778,6 +778,10 @@ async fn les_cours_d_un_parti_sont_a_confier(pool: PgPool) {
 async fn deux_postes_en_meme_temps(pool: PgPool) {
     let m = preparer(&pool).await;
     for i in 0..4 {
+        // Sans compte, rien d'autre que le verrou n'arrête le second : un seul passe sans confirmer.
+        let f = personne(&format!("Barry{i}"), &["enseignant"]);
+        let (a, b) = tokio::join!(p::ajouter(&pool, &m.ctx, &f), p::ajouter(&pool, &m.ctx, &f));
+        assert_eq!(a.is_ok() as u8 + b.is_ok() as u8, 1, "{a:?} {b:?}");
         let d = avec_compte(&format!("Sow{i}"), &["enseignant"], &format!("62200092{i}"));
         let (a, b) = tokio::join!(p::ajouter(&pool, &m.ctx, &d), p::ajouter(&pool, &m.ctx, &d));
         assert_eq!(a.is_ok() as u8 + b.is_ok() as u8, 1, "{a:?} {b:?}");
