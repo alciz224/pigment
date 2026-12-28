@@ -838,7 +838,7 @@ async fn relire(
     codes.sort_by_key(|c| ordre.iter().position(|o| o == c).unwrap_or(ordre.len()));
     let compte = |c: &CibleAffectation| {
         Some(match tenants.get(c).copied().unwrap_or(0) {
-            0 => "Personne pour l'instant".to_owned(),
+            0 => "0 personne".to_owned(),
             n => pluriel(n, "personne", "personnes"),
         })
     };

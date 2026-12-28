@@ -36,6 +36,8 @@
 
   let v = $state<EcranDroits | null>(null);
   let coches = $state<string[]>([]);
+  // Les sujets dépliés : gardés ici, sinon cocher un droit refermerait le sien.
+  let plis = $state<string[]>([]);
   let panneau = $state<"" | "creer" | "renommer" | "retirer" | "habituel">("");
   let nom = $state("");
   let modele = $state<string | null>(null);
@@ -51,6 +53,7 @@
   function poser(e: EcranDroits) {
     v = e;
     coches = [...(e.fiche?.avant ?? [])];
+    plis = e.fiche?.groupes.length === 1 ? [e.fiche.groupes[0].titre] : [];
     fermer();
     window.scrollTo({ top: 0 });
   }
@@ -73,6 +76,9 @@
     } finally {
       envoi = false;
     }
+  }
+  function plier(titre: string, ouvert: boolean) {
+    if (ouvert !== plis.includes(titre)) plis = ouvert ? [...plis, titre] : plis.filter((t) => t !== titre);
   }
   function basculer(d: DroitVu) {
     coches = coches.includes(d.code) ? coches.filter((c) => c !== d.code) : [...coches, d.code];
@@ -165,7 +171,7 @@
       {#each f.groupes as g (g.titre)}
         {const n = $derived(g.droits.filter(coche).length)}
         {const ecarts = $derived(g.droits.filter((d) => !d.fixe && d.habituel !== null && d.habituel !== coche(d)).length)}
-        <details class="droits-groupe" open={f.groupes.length === 1}>
+        <details class="droits-groupe" open={plis.includes(g.titre)} ontoggle={(ev) => plier(g.titre, ev.currentTarget.open)}>
           <summary>
             <ChevronDown size={18} />
             <strong>{g.titre}</strong>

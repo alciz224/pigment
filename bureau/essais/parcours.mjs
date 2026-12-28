@@ -1550,6 +1550,9 @@ try {
   await sujet("Argent");
   await droit("Clôturer une période").click();
   await droit("Encaisser et remettre un reçu").click();
+  assert.ok(await droit("Encaisser et remettre un reçu").isVisible(), "cocher ne referme pas le sujet");
+  await droit("Encaisser et remettre un reçu").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(250);
   await capture("119-droits-role");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await page.locator(".bandeau-fait", { hasText: "1 droit ajouté, 1 droit retiré." }).waitFor();

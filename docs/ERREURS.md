@@ -200,6 +200,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     s'y rattache (« attribué » ne veut pas dire « enseigné »). (E-140)
 102. Ce qu'une personne recopie à la main (code, clé) évite les signes qui se confondent, et ce qui a déjà été
     remis reste accepté. (E-141)
+103. Contre-épreuves en parallèle : un fichier de test au nom différent par copie (SQLx tire le nom de la base de
+    celui du test), et d'abord un témoin sans mutation, qui doit passer. (E-143)
+104. Un pli (`<details>`) dont l'ouverture est calculée : garder l'état dans l'écran, et essayer d'y agir **deux
+    fois** de suite. (E-144)
 
 ## Journal
 
@@ -1203,3 +1207,13 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : « 1 rôle changé » dans une école qui n'avait rien changé. Vu par le premier essai de B36.
 - Cause : le directeur a tous les droits par calcul (D47), pas par la liste des droits habituels.
 - Correction : son réglage habituel est « tout ».
+
+### E-143 · 2026-12-28 · Contre-épreuves · Trois copies du projet partageaient les mêmes bases de test
+- Symptôme : une mutation de « Personnel » faisait échouer des essais de « Droits particuliers ».
+- Cause : `sqlx::test` nomme sa base d'après le chemin du test ; les copies lançaient les mêmes en même temps.
+- Correction : résultats jetés, noms distincts, témoin sans mutation avant de commencer. Parade : règle 103.
+
+### E-144 · 2026-12-28 · Bureau · Cocher un droit refermait son sujet
+- Symptôme : sur la capture, tous les sujets repliés alors que l'essai venait d'en ouvrir deux.
+- Cause : `open` calculé était réécrit par Svelte à chaque changement de la page. L'essai ne cochait qu'une fois.
+- Correction : les sujets dépliés sont gardés dans l'écran ; l'essai vérifie qu'ils le restent. Parade : règle 104.
