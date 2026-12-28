@@ -1987,7 +1987,7 @@ D-061 point 6, D-064, D-085. Aucune décision validée n'est contredite.
 7. **« Aujourd'hui » rappelle une réouverture pas terminée** **[AMÉLIORATION]** : pendant ce
    temps, les parents n'ont plus de bulletin.
 
-## D-087 · 2026-12-28 · PROPOSÉE — l'écran « Bulletins » (B28)
+## D-087 · 2026-12-28 · VALIDÉE — l'écran « Bulletins » (B28)
 Règles préalables (fiche écrite avant le code) : D43, D44, D45, D46, D56, D68, D118, D120, D122,
 D160, D-022, D-032, D-061 point 6, D-064, D-069, D-076 point 6, D-085, D-086. Aucune décision
 validée n'est contredite ; D-022 point 5 est complétée (point 5).
