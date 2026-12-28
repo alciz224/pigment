@@ -2127,7 +2127,7 @@ D-077, D-090, référence § 14. Aucune décision validée n'est contredite.
 7. **Les familles ne sont pas prévenues automatiquement** : un bouton mène à « Écrire aux parents ».
 8. Le repos de chaque semaine se règle dans « Années scolaires » (D175, D-090) : dit ici, avec le lien.
 
-## D-093 · 2026-12-28 · PROPOSÉE — l'écran « L'école » (B34)
+## D-093 · 2026-12-28 · VALIDÉE — l'écran « L'école » (B34)
 Règles préalables (fiche écrite avant le code) : D13, D61, D66, D97, D102, D106, D162, D163, D166, D-010, D-012,
 D-024, D-052, D-091. Une décision de la référence est adaptée : point 1.
 1. **L'école corrige son nom, son statut (publique, privée) et son enseignement** **[ADAPTATION]**, avec la
