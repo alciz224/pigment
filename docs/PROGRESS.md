@@ -696,9 +696,9 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-D-089 proposée (« Réinscriptions », B30), à valider. Ensuite : « Années scolaires » (`reglages.annee`),
+D-089 validée. En cours : « Années scolaires » (`reglages.annee`),
 où l'on ouvre l'année suivante ; l'écran des réinscriptions y renvoie déjà.
-- B30, D-089 proposée : `vues/reinscrire.rs`, cocher ceux qui reviennent, annuler une erreur, payer
+- B30, D-089 validée : `vues/reinscrire.rs`, cocher ceux qui reviennent, annuler une erreur, payer
   avant la rentrée, la caisse entre deux années (E-130 à E-132).
 - B29, D-088 validée : `vues/fin_annee.rs`, propositions confirmées en un geste, choix élève par
   élève, à revoir après réouverture, attentes d'examen après la clôture, carte `decisions` (E-129).

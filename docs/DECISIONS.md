@@ -2033,7 +2033,7 @@ complétée (points 2 et 3).
    carte sur « Aujourd'hui » **[AMÉLIORATION]**. La décision porte la date du jour, ramenée au
    dernier jour de l'année si on décide après **[HYPOTHÈSE]**.
 
-## D-089 · 2026-12-28 · PROPOSÉE — l'écran « Réinscriptions » (B30)
+## D-089 · 2026-12-28 · VALIDÉE — l'écran « Réinscriptions » (B30)
 Règles préalables (fiche écrite avant le code) : D25, D34, D63, D66, D68, D85, D90, D96, D143,
 D-018, D-023 (5), D-033, D-054, D-062, D-064, D-065, D-088. Aucune décision validée n'est
 contredite ; D-033 et D-062 sont complétées (points 5 et 6).
