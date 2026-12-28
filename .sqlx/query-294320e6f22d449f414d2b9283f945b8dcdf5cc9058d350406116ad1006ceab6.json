@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT n.code, n.libelle,\n                  c.code IN ('PRIMAIRE', 'COLLEGE', 'LYCEE')\n                  AND n.ordre = (SELECT max(ordre) FROM niveau x WHERE x.cycle_id = n.cycle_id\n                                    AND x.deleted_at IS NULL) AS \"examen!\",\n                  s.id AS \"suivant_id?\", s.code AS \"suivant_code?\", s.libelle AS \"suivant_libelle?\"\n             FROM niveau n JOIN cycle c ON c.id = n.cycle_id\n             LEFT JOIN niveau s ON s.id = outil_niveau_suivant(n.id)\n            WHERE n.id = $1",
+  "query": "SELECT n.code, n.libelle,\n                  c.code IN ('PRIMAIRE', 'COLLEGE', 'LYCEE')\n                  AND n.ordre = (SELECT max(ordre) FROM niveau x WHERE x.cycle_id = n.cycle_id\n                                    AND x.deleted_at IS NULL) AS \"examen!\",\n                  c.code = 'PRESCOLAIRE' AS \"maternelle!\",\n                  s.id AS \"suivant_id?\", s.code AS \"suivant_code?\", s.libelle AS \"suivant_libelle?\"\n             FROM niveau n JOIN cycle c ON c.id = n.cycle_id\n             LEFT JOIN niveau s ON s.id = outil_niveau_suivant(n.id)\n            WHERE n.id = $1",
   "describe": {
     "columns": [
       {
@@ -33,6 +33,12 @@
       },
       {
         "ordinal": 3,
+        "name": "maternelle!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
         "name": "suivant_id?",
         "type_info": "Uuid",
         "origin": {
@@ -43,7 +49,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "suivant_code?",
         "type_info": "Text",
         "origin": {
@@ -54,7 +60,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "suivant_libelle?",
         "type_info": "Text",
         "origin": {
@@ -74,10 +80,11 @@
       false,
       false,
       null,
+      null,
       true,
       true,
       true
     ]
   },
-  "hash": "b01eb1b52813cdce13c54d3e71cd4577b18d8cbf72f7954338b1af974fcbb4be"
+  "hash": "294320e6f22d449f414d2b9283f945b8dcdf5cc9058d350406116ad1006ceab6"
 }

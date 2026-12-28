@@ -1129,7 +1129,58 @@ try {
   assert.equal((dense.toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []).length, 3, "14 matières : une page par élève");
   etape("bulletins : appréciations, félicitations, phrases proposées, trois pages imprimées");
 
-  // 31. Se déconnecter ramène à la connexion.
+  // 31. « Décisions de fin d'année » (D-088) : pas avant la dernière clôture ; puis confirmer ce
+  //     qui est proposé, choisir pour un élève, et passer au suivant. Le deuxième trimestre se
+  //     clôture au 1er avril 2027 (seule la date envoyée change).
+  await menu.getByRole("button", { name: "Décisions de fin d'année" }).click();
+  await page.locator(".absent-savoir", { hasText: "Reste : 2e trimestre" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("78-fin-annee-pas-encore");
+  await page.route("**/bureau/cloture**", (r) => r.continue({ postData: JSON.stringify({ ...r.request().postDataJSON(), le: "2027-04-01" }) }));
+  await page.locator(".absent-savoir").getByRole("button", { name: "Clôturer la période" }).click();
+  await page.getByRole("button", { name: "Clôturer…" }).click();
+  await page.locator(".cloture-confirmer .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Période clôturée : 4 bulletins faits." }).waitFor();
+  await page.unroute("**/bureau/cloture**");
+  await menu.getByRole("button", { name: "Aujourd'hui" }).click();
+  await page.getByText("4 élèves attendent une décision").waitFor();
+  await menu.getByRole("button", { name: "Notes", exact: true }).click();
+  await menu.getByRole("button", { name: "Décisions de fin d'année" }).click();
+  const ligneFin = (nom) => page.locator(".fin-eleve", { hasText: nom });
+  await ligneFin(payeurEleve).locator(".moyennes-valeur", { hasText: "14,50" }).waitFor();
+  await page.locator("#classe-fin-annee option:checked", { hasText: "CM2 A · 4 à décider" }).waitFor({ state: "attached" });
+  // Un élève d'abord : redouble, avec l'avis du conseil ; le suivant à décider s'ouvre seul.
+  await ligneFin(absentNote).locator(".moyennes-ligne").click();
+  await page.getByRole("button", { name: "Admis", exact: true }).click();
+  assert.equal(await page.locator("#niveau-suivant option:checked").innerText(), "7ème Année");
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await capture("79-fin-annee-un-eleve");
+  await page.getByRole("button", { name: "Redouble", exact: true }).click();
+  await page.locator("#observation-fin").fill("Trop d'absences");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "redouble" }).waitFor();
+  await ligneFin(absentNote).locator(".pastille", { hasText: "Redouble" }).waitFor();
+  assert.equal(await page.locator(".fin-panneau").count(), 1, "l'élève suivant est ouvert");
+  assert.equal(await ligneFin(absentNote).locator(".fin-panneau").count(), 0);
+  await page.locator(".fin-panneau").getByRole("button", { name: "Annuler" }).click();
+  await page.getByRole("button", { name: "Confirmer les 3 propositions" }).click();
+  await page.locator(".cloture-savoir", { hasText: "3 élèves attendent le résultat de l'examen." }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("80-fin-annee-confirmer");
+  await page.locator(".cloture-confirmer .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "3 décisions enregistrées." }).waitFor();
+  await page.locator(".absent-savoir", { hasText: "Toutes les décisions de l'école sont prises" }).waitFor();
+  await page.locator(".carte-filtre", { hasText: "Redoublent" }).click();
+  await page.locator(".pied-liste", { hasText: "1 sur 4 élèves" }).waitFor();
+  assert.equal(await ligneFin(absentNote).count(), 1);
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.locator(".carte-filtre", { hasText: "toute la classe" }).click();
+  await page.locator(".pied-liste", { hasText: "4 élèves" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("81-fin-annee");
+  etape("fin d'année : refusée avant la dernière clôture, un redoublement, trois propositions confirmées");
+
+  // 32. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

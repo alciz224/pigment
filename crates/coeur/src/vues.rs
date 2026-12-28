@@ -16,6 +16,7 @@ pub mod construire;
 pub mod dispenses;
 pub mod ecrire_parents;
 pub mod edt;
+pub mod fin_annee;
 pub mod frais_eleve;
 pub mod impayes;
 pub mod incidents;

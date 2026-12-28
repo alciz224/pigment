@@ -182,6 +182,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     comparer au pire temps mesuré, sur une machine plus lente. (E-126)
 93. Une page à imprimer s'essaie en PDF avec le cas le plus long (matières, textes), et se regarde :
     l'écran ne montre ni les débordements ni le fond imprimé. (E-128)
+94. Un écran qui remplace des routes par les siennes garde les anciennes au catalogue tant qu'elles
+    sont servies ; après tout changement de route, lancer `cargo test -p synchro --test bureau`. (E-129)
 
 ## Journal
 
@@ -1097,3 +1099,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : l'essai d'impression comptait 6 pages pour 3 élèves ; le bas de page était gris.
 - Cause : la mise en page n'avait été regardée qu'avec deux matières ; le fond de l'écran s'imprimait.
 - Correction : version papier resserrée au-delà de huit matières, fond blanc. Parade : règle 93.
+
+### E-129 · 2026-12-28 · Bureau · Deux routes servies n'étaient plus dans aucun écran
+- Symptôme : `le_catalogue_des_ecrans_couvre_le_bureau` échouait en fin de vérification complète.
+- Cause : les routes de « Décisions de fin d'année » avaient remplacé les anciennes au catalogue.
+- Correction : anciennes et nouvelles y figurent. Parade : règle 94.

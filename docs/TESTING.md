@@ -981,3 +981,18 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   bloque la remise.
 - Ensemble : 523 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
   les autres (déjà noté en D-080) et réussit seul.
+
+### Phase 10, B29 (2026-12-28, D-088) — décisions de fin d'année
+- `fin_annee_ecran.rs` (8 tests) : avant la dernière clôture et classe rouverte ; confirmer ce que
+  l'on a vu, double envoi, changer d'avis, saut de classe, date ramenée dans l'année ; classe
+  suivante et élève sans classe ; après une réouverture ; tout près, série, sans moyenne ;
+  maternelle ; année clôturée et année suivante ; droits et recherche.
+- Parcours étape 31 : refus avant la clôture, un redoublement avec avis, l'élève suivant ouvert,
+  trois propositions confirmées. La clôture du 2e trimestre y est datée du 1er avril 2027.
+- Contre-épreuves constatées (restaurées) : 16 sur le moteur, 1 sur l'écran (élève suivant). Deux
+  n'étaient pas vues d'abord (droit de lecture sans classe, observation gardée à la mise à jour) :
+  tests complétés, puis vues.
+- École de 3 000 élèves (copie de la base de mesure, vrai navigateur) : écran affiché en 148 ms,
+  50 décisions confirmées en 223 ms.
+- Ensemble : 531 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
+  les autres (déjà noté en D-080) et réussit seul.

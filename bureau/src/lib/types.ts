@@ -1327,3 +1327,54 @@ export interface Feuille {
   distinction_choisie: string | null;
   distinction_motif: string | null;
 }
+
+// « Décisions de fin d'année » (B29, D-088). Identifiants et codes : jamais montrés.
+export type GroupeDecisions = "tous" | "a_decider" | "admis" | "redoublent" | "en_attente" | "a_revoir";
+export type DecisionFinAnnee = "admis" | "redouble" | "en_attente_examen";
+export interface Ailleurs {
+  annee: string;
+  classe: string | null;
+  phrase: string;
+  bouton: string;
+}
+export interface LigneFinAnnee {
+  inscription: string;
+  eleve: string;
+  nom_affiche: string;
+  rang: string | null;
+  moyenne: string | null;
+  periodes: { libelle: string; moyenne: string }[];
+  etat: string | null;
+  ton: string;
+  signaux: string[];
+  infos: string[];
+  observation: string | null;
+  a_decider: boolean;
+  modifiable: boolean;
+  decision: DecisionFinAnnee | null;
+  niveau: string | null;
+  serie: string | null;
+  version: number | null;
+}
+export interface EcranFinAnnee {
+  titre: string;
+  resume: string;
+  annees: { annee: string; libelle: string; choisie: boolean }[];
+  annee: string | null;
+  classes: ClasseChoix[];
+  classe: string | null;
+  nature: string;
+  suite: { ecran: string; bouton: string } | null;
+  ailleurs: Ailleurs[];
+  a_confirmer: { appel: string; a_savoir: string[]; bouton: string; vues: { inscription: string; decision: DecisionFinAnnee }[] } | null;
+  definitif: string | null;
+  choix: { decision: DecisionFinAnnee; libelle: string }[];
+  niveaux: { code: string; libelle: string; series: { code: string; libelle: string }[] }[];
+  cartes: { groupe: GroupeDecisions; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  lignes: LigneFinAnnee[];
+  compte: string;
+  vide: string | null;
+  filtre: boolean;
+  bloque: string | null;
+  fait: string | null;
+}

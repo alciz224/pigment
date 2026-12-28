@@ -110,7 +110,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `notes.moyennes` Moyennes de la classe | Les moyennes d'une classe pour une période, et les notes qui manquent encore. | evaluation.gerer_siennes, evaluation.gerer_toutes, periode.cloturer | moyennes, evaluation/moyennes_provisoires |
 | `notes.cloturer` Clôturer la période | Ce qui manque encore, puis un bouton : les bulletins sont faits. | periode.cloturer, reouverture.ouvrir, reouverture.fermer | cloture, cloture/cloturer, cloture/rouvrir, cloture/terminer, evaluation/preparer_cloture, evaluation/cloturer_periode, evaluation/rouvrir_periode, evaluation/reouvertures, evaluation/fermer_reouverture |
 | `notes.bulletins` Bulletins | Lire, apprécier et imprimer les bulletins d'une classe. | bulletin.apprecier_siennes, bulletin.apprecier_toutes, distinction.accorder, periode.cloturer | bulletins, bulletins/feuille, bulletins/feuilles, bulletins/apprecier, bulletins/phrases, bulletins/distinguer, evaluation/bulletins, evaluation/bulletin, evaluation/apprecier_bulletin, evaluation/apprecier_matiere, evaluation/accorder_distinction, evaluation/retirer_distinction |
-| `notes.fin_d_annee` Décisions de fin d'année | Admis, redouble : la décision est proposée, on confirme ou on corrige. | decision.gerer | evaluation/preparer_decisions, evaluation/decider |
+| `notes.fin_d_annee` Décisions de fin d'année | Admis, redouble : la décision est proposée, on confirme ou on corrige. | decision.gerer | evaluation/preparer_decisions, evaluation/decider, fin_annee, fin_annee/confirmer, fin_annee/choisir |
 | `notes.examens_blancs` Examens blancs | Organiser une session, ses épreuves, publier les résultats. | examen_blanc.gerer, examen_blanc.noter_siennes | examens/sessions, examens/creer_session, examens/retirer_session, examens/ajouter_epreuve, examens/retirer_epreuve, examens/lancer_session, examens/publier_session, examens/rouvrir_session, examens/resultats |
 | `notes.examens_nationaux` Résultats des examens nationaux | Recopier les résultats officiels reçus (l'examen lui-même n'est pas de l'école). | examen_national.saisir | examens/candidats, examens/releves, examens/enregistrer_releves, examens/corriger_releve, examens/retirer_releve |
 
@@ -428,6 +428,12 @@ Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, comm
 Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
+
+### 5.27 Décisions de fin d'année (`notes.fin_d_annee`, B29, D-088)
+Classe (ce qu'il lui reste à décider) et année ; « Confirmer les N propositions », avec ce que cela
+fera ; cartes (élèves, à décider, admis, redoublent, en attente, à revoir) ; une ligne par élève :
+rang, proposition en pointillé ou décision pleine, moyenne. Au clic : périodes, trois boutons, niveau,
+série, observation. Avant la dernière clôture : la phrase et un bouton vers la clôture.
 
 ### 5.26 Bulletins (`notes.bulletins`, B28, D-087)
 Classe (avec son cycle et son niveau) et période ; cartes (bulletins, à apprécier, distinctions, à

@@ -279,6 +279,44 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
             );
         }
 
+        if a("decision.gerer") {
+            // Toutes les périodes de la classe clôturées, aucune rouverte (D-023 point 2).
+            let n = sqlx::query_scalar!(
+                r#"SELECT count(*) AS "n!" FROM inscription i JOIN classe c ON c.id = i.classe_id
+                    WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.statut = 'inscrit'
+                      AND i.deleted_at IS NULL
+                      AND NOT EXISTS (SELECT 1 FROM decision_fin_annee d
+                                       WHERE d.inscription_id = i.id AND d.deleted_at IS NULL)
+                      AND EXISTS (SELECT 1 FROM calendrier k
+                                   WHERE k.annee_scolaire_id = c.annee_scolaire_id
+                                     AND k.cycle_id = c.cycle_id AND k.deleted_at IS NULL)
+                      AND NOT EXISTS (SELECT 1 FROM calendrier k
+                                        JOIN calendrier_periode cp ON cp.calendrier_id = k.id
+                                       WHERE k.annee_scolaire_id = c.annee_scolaire_id
+                                         AND k.cycle_id = c.cycle_id AND k.deleted_at IS NULL
+                                         AND cp.deleted_at IS NULL AND NOT cp.cloturee)
+                      AND NOT EXISTS (SELECT 1 FROM reouverture_periode r
+                                       WHERE r.classe_id = c.id AND r.fermee_le IS NULL
+                                         AND r.deleted_at IS NULL)"#,
+                ctx.ecole_id.0,
+                annee.0
+            )
+            .fetch_one(&mut *cx)
+            .await?;
+            carte(
+                "decisions",
+                "Décisions de fin d'année",
+                n,
+                format!(
+                    "{} une décision : admis ou redouble.",
+                    accorder(n, "élève attend", "élèves attendent")
+                ),
+                "notes.fin_d_annee",
+                Importante,
+                None,
+            );
+        }
+
         if a("caisse.arreter") {
             let r = sqlx::query!(
                 r#"SELECT count(*) AS "n!", coalesce(sum(montant), 0)::bigint AS "total!"

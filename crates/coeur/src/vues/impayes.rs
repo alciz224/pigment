@@ -184,7 +184,7 @@ fn pluriel(n: i64, un: &str, plusieurs: &str) -> String {
     format!("{} {}", nombre(n), if n > 1 { plusieurs } else { un })
 }
 
-async fn annees(
+pub(super) async fn annees(
     cx: &mut PgConnection,
     ctx: &Contexte,
     travail: Option<AnneeScolaireId>,

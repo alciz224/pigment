@@ -198,11 +198,15 @@ pub fn classer<K: Ord + Clone>(moyennes: &[(K, Option<f64>)]) -> BTreeMap<K, Opt
 /// redouble ; rien sans moyenne.
 pub fn proposer_decision(
     niveau_a_examen: bool,
+    maternelle: bool,
     moyenne: Option<f64>,
     base: Centiemes,
 ) -> Option<DecisionFinAnnee> {
     if niveau_a_examen {
         return Some(DecisionFinAnnee::EnAttenteExamen);
+    }
+    if maternelle && moyenne.is_none() {
+        return Some(DecisionFinAnnee::Admis);
     }
     let m = arrondir(moyenne?).en_centiemes();
     Some(if m * 2 >= base.en_centiemes() {
@@ -210,6 +214,13 @@ pub fn proposer_decision(
     } else {
         DecisionFinAnnee::Redouble
     })
+}
+
+/// Tout près de la barre, juste en dessous : à moins d'un vingtième de la base (9,00 à 9,99 sur
+/// 20). Le conseil regarde ces élèves un par un **[HYPOTHÈSE]** (D-088).
+pub fn tout_pres_de_la_moyenne(moyenne: f64, base: Centiemes) -> bool {
+    let (m, b) = (arrondir(moyenne).en_centiemes(), base.en_centiemes());
+    m * 2 < b && m * 20 >= b * 9
 }
 
 /// D-019, critère « niveau scolaire » : le groupe d'un élève selon sa dernière moyenne
@@ -504,21 +515,32 @@ mod tests {
     fn proposition_de_fin_d_annee() {
         let vingt = Centiemes::depuis_centiemes(2000);
         assert_eq!(
-            proposer_decision(true, None, vingt),
+            proposer_decision(true, false, None, vingt),
             Some(DecisionFinAnnee::EnAttenteExamen)
         );
-        assert_eq!(proposer_decision(false, None, vingt), None);
+        assert_eq!(proposer_decision(false, false, None, vingt), None);
+        // La maternelle n'a pas de notes : le passage est proposé, sauf si elle en a.
         assert_eq!(
-            proposer_decision(false, Some(10.0), vingt),
+            proposer_decision(false, true, None, vingt),
+            Some(DecisionFinAnnee::Admis)
+        );
+        assert_eq!(
+            proposer_decision(false, true, Some(5.0), vingt),
+            Some(DecisionFinAnnee::Redouble)
+        );
+        let pres = |m| tout_pres_de_la_moyenne(m, vingt);
+        assert!(pres(9.0) && pres(9.99) && !pres(8.99) && !pres(9.995) && !pres(10.0));
+        assert_eq!(
+            proposer_decision(false, false, Some(10.0), vingt),
             Some(DecisionFinAnnee::Admis)
         );
         // 9,995 s'arrondit à 10 : admis.
         assert_eq!(
-            proposer_decision(false, Some(9.995), vingt),
+            proposer_decision(false, false, Some(9.995), vingt),
             Some(DecisionFinAnnee::Admis)
         );
         assert_eq!(
-            proposer_decision(false, Some(9.99), vingt),
+            proposer_decision(false, false, Some(9.99), vingt),
             Some(DecisionFinAnnee::Redouble)
         );
     }

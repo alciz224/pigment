@@ -1,0 +1,67 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT ON (i.id, bp.periode_id) i.id AS inscription,\n                  (cp.poids_moyenne_annuelle * 100)::int8 AS \"poids!\",\n                  b.moyenne_generale::float8 AS moyenne, cp.date_debut, ph.libelle\n             FROM inscription i\n             JOIN inscription j ON j.eleve_id = i.eleve_id AND j.annee_scolaire_id = i.annee_scolaire_id\n                               AND j.deleted_at IS NULL\n             JOIN bulletin b ON b.inscription_id = j.id AND b.statut = 'valide' AND b.deleted_at IS NULL\n             JOIN calendrier_periode bp ON bp.id = b.calendrier_periode_id\n             JOIN calendrier_periode cp ON cp.calendrier_id = $2 AND cp.periode_id = bp.periode_id\n                                       AND cp.deleted_at IS NULL\n             JOIN periode ph ON ph.id = cp.periode_id\n            WHERE i.id = ANY($1)\n            ORDER BY i.id, bp.periode_id, b.date_generation DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inscription",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "poids!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "moyenne",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "03231e3997ae63113dc6e7894decf7f87c78e7566414d25cefdd325094a8b18f"
+}

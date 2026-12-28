@@ -337,6 +337,15 @@ bureau! {
     "/bureau/bulletins" => bulletins_ecran {
         vue: Option<coeur::vues::bulletins::DemandeBulletins>, le: Option<Date>,
     } |p, c, d| coeur::vues::bulletins::ecran_bulletins(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/fin_annee" => fin_annee_ecran { vue: Option<coeur::vues::fin_annee::VueDecisions> }
+        |p, c, d| coeur::vues::fin_annee::ecran_fin_annee(&p, &c, &d.vue.unwrap_or_default());
+    "/bureau/fin_annee/confirmer" => fin_annee_confirmer {
+        classe: ClasseId, vues: Vec<coeur::vues::fin_annee::PropositionVue>, le: Option<Date>,
+    } |p, c, d| coeur::vues::fin_annee::confirmer(&p, &c, d.classe, &d.vues, aujourd_hui(d.le));
+    "/bureau/fin_annee/choisir" => fin_annee_choisir {
+        vue: coeur::vues::fin_annee::VueDecisions, classe: ClasseId,
+        envoi: ev::decisions::LigneDecision, le: Option<Date>,
+    } |p, c, d| coeur::vues::fin_annee::choisir(&p, &c, &d.vue, d.classe, d.envoi, aujourd_hui(d.le));
     "/bureau/bulletins/feuille" => bulletins_feuille { bulletin: BulletinId, le: Option<Date> }
         |p, c, d| coeur::vues::bulletins::feuille(&p, &c, d.bulletin, aujourd_hui(d.le));
     "/bureau/bulletins/feuilles" => bulletins_feuilles {

@@ -480,6 +480,7 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .carte-filtre-nombre { font-size: 1.85rem; font-weight: 750; line-height: 1.15; color: var(--academique); }
 .carte-filtre-detail { font-size: 0.78rem; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .carte-filtre.attention .carte-filtre-tete, .carte-filtre.attention .carte-filtre-nombre { color: var(--attention); }
+.carte-filtre.alerte .carte-filtre-tete, .carte-filtre.alerte .carte-filtre-nombre { color: var(--alerte); }
 .carte-filtre.bon .carte-filtre-tete { color: var(--succes); }
 .carte-filtre.actif {
   background: var(--degrade); border-color: transparent; box-shadow: 0 10px 24px rgb(20 48 107 / 0.25);
@@ -1107,6 +1108,19 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .choix-niveau { flex: none; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--educatif-clair); color: var(--educatif); font-size: 0.83rem; font-weight: 600; white-space: nowrap; }
 
 /* --- Bulletins (B28, D-087) --- */
+/* « Décisions de fin d'année » (D-088). */
+.pastille.fin-proposee { background: none; border: 1px dashed var(--educatif); color: var(--academique); }
+.fin-panneau { margin: 0 1.25rem 1rem; gap: 0.9rem; }
+.fin-panneau p { margin: 0; }
+.fin-periodes { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; }
+.fin-periodes strong { color: var(--academique); font-variant-numeric: tabular-nums; }
+.fin-choix { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.fin-choix button { flex: 1 1 10rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; margin: 0; min-height: 46px; }
+.fin-choix .choisie { background: var(--educatif); border-color: var(--educatif); color: #fff; }
+.fin-suite { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.9rem; }
+.fin-panneau .panneau-actions button { width: auto; margin: 0; min-height: 44px; padding: 0.5rem 1.1rem; }
+.fin-panneau .fin-fiche { margin-right: auto; padding-left: 0; }
+
 .bulletin-imprimer, .bulletin-gestes .principal, .bulletin-remplir .principal { width: auto; margin: 0; padding: 0 1.2rem; min-height: 44px; }
 .bulletin-remplir { margin: 0 0 1.4rem; }
 .bulletin-remplir p { margin: 0; }

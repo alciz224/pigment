@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM inscription i JOIN classe c ON c.id = i.classe_id\n                    WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.statut = 'inscrit'\n                      AND i.deleted_at IS NULL\n                      AND NOT EXISTS (SELECT 1 FROM decision_fin_annee d\n                                       WHERE d.inscription_id = i.id AND d.deleted_at IS NULL)\n                      AND EXISTS (SELECT 1 FROM calendrier k\n                                   WHERE k.annee_scolaire_id = c.annee_scolaire_id\n                                     AND k.cycle_id = c.cycle_id AND k.deleted_at IS NULL)\n                      AND NOT EXISTS (SELECT 1 FROM calendrier k\n                                        JOIN calendrier_periode cp ON cp.calendrier_id = k.id\n                                       WHERE k.annee_scolaire_id = c.annee_scolaire_id\n                                         AND k.cycle_id = c.cycle_id AND k.deleted_at IS NULL\n                                         AND cp.deleted_at IS NULL AND NOT cp.cloturee)\n                      AND NOT EXISTS (SELECT 1 FROM reouverture_periode r\n                                       WHERE r.classe_id = c.id AND r.fermee_le IS NULL\n                                         AND r.deleted_at IS NULL)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5a24a4e654ed7cbde545645903dd29dd43fe5cfc9bc8273049beadb1bbed8363"
+}

@@ -381,6 +381,9 @@ pub const ESPACES: &[Espace] = &[
                 &[
                     "/bureau/evaluation/preparer_decisions",
                     "/bureau/evaluation/decider",
+                    "/bureau/fin_annee",
+                    "/bureau/fin_annee/confirmer",
+                    "/bureau/fin_annee/choisir",
                 ],
             ),
             e(

@@ -7,10 +7,11 @@ use coeur::annee::calendrier::{
 };
 use coeur::annee::classes::{DemandeClasse, attribuer, creer_classe};
 use coeur::annee::programme::{DemandeProgramme, poser_programme};
-use coeur::annee::{DemandeAnnee, ouvrir_annee};
+use coeur::annee::{DemandeAnnee, demarrer_annee, ouvrir_annee};
 use coeur::contexte::Contexte;
 use coeur::etablissement::structure::{DemandeEnseignant, creer_enseignant};
 use coeur::evaluation::notes::{LigneNote, saisir_notes};
+use coeur::evaluation::periodes::cloturer_periode;
 use coeur::evaluation::{DemandeEvaluation, DemandePonderation, creer_evaluation, ponderer};
 use coeur::scolarite::eleves::{DemandeInscription, EleveAInscrire, EtatCivil, inscrire};
 use coeur::scolarite::repartition::placer_plusieurs;
@@ -410,4 +411,30 @@ pub async fn ajouter_un_frais(pool: &PgPool, m: &Monde, code: &str, libelle: &st
     rattraper_frais(pool, &m.ctx, m.annee)
         .await
         .expect("rattrapage");
+}
+
+/// Bah 12 puis 14 (13 sur l'année), Camara 8 puis 9 (8,5), Diallo sans note ; les deux
+/// trimestres clôturés si `tout`, sinon le premier seulement. L'année est en cours.
+pub async fn une_annee_notee(pool: &PgPool, m: &Monde, tout: bool) {
+    let (a, b) = (m.eleves[0], m.eleves[1]);
+    let v: i64 = sqlx::query_scalar("SELECT version FROM annee_scolaire WHERE id = $1")
+        .bind(m.annee.0)
+        .fetch_one(pool)
+        .await
+        .expect("version");
+    demarrer_annee(pool, &m.ctx, m.annee, v)
+        .await
+        .expect("démarrer");
+    let t1 = evaluation(pool, &m.ctx, m.maths, "COMPO", date!(2026 - 12 - 10)).await;
+    noter(pool, &m.ctx, t1, &[notee(a, "12"), notee(b, "8")]).await;
+    let t2 = evaluation(pool, &m.ctx, m.maths, "COMPO", date!(2027 - 03 - 10)).await;
+    noter(pool, &m.ctx, t2, &[notee(a, "14"), notee(b, "9")]).await;
+    cloturer_periode(pool, &m.ctx, m.t1, true)
+        .await
+        .expect("T1");
+    if tout {
+        cloturer_periode(pool, &m.ctx, m.t2, true)
+            .await
+            .expect("T2");
+    }
 }

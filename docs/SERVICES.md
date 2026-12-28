@@ -2090,3 +2090,13 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
 - `reprendre_les_phrases(vue, le)` : remplit les appréciations générales vides ;
   `distinguer(bulletin, distinction ou rien, motif, le)`.
 - `finances::impayes::bulletins_retenus` : les élèves dont la remise est bloquée ce jour-là.
+
+## Phase 10, B29 — décisions de fin d'année (`coeur::vues::fin_annee`, D-088)
+- Tout demande `decision.gerer`. `ecran_fin_annee(ctx, vue {annee, classe, groupe, texte})` : groupes
+  `tous`, `a_decider`, `admis`, `redoublent`, `en_attente`, `a_revoir`. Par défaut : l'année de
+  travail (sinon la dernière), la première classe où il reste à décider.
+- `confirmer(classe, vues [{inscription, decision}], le)` : n'écrit que les propositions encore
+  identiques. `choisir(vue, classe, envoi, le)` : une décision par `decider`, son refus rendu tel quel.
+- `preparer_decisions` rend aussi la moyenne de chaque période ; `proposer_decision` propose le
+  passage en maternelle sans moyenne ; `tout_pres_de_la_moyenne` (un vingtième de la base).
+- Carte `decisions` d'« Aujourd'hui » : élèves sans décision des classes entièrement clôturées.

@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.code, n.libelle, s.code AS \"serie?\", s.libelle AS \"serie_libelle?\"\n             FROM niveau x JOIN cycle cx ON cx.id = x.cycle_id\n             JOIN niveau n ON n.deleted_at IS NULL AND n.actif\n             JOIN cycle cn ON cn.id = n.cycle_id AND cn.deleted_at IS NULL AND cn.actif\n             LEFT JOIN niveau_serie ns ON ns.niveau_id = n.id AND ns.deleted_at IS NULL\n             LEFT JOIN serie s ON s.id = ns.serie_id AND s.deleted_at IS NULL\n            WHERE x.code = $1 AND x.deleted_at IS NULL\n              AND (cn.ordre > cx.ordre OR (n.cycle_id = x.cycle_id AND n.ordre > x.ordre))\n            ORDER BY cn.ordre, n.ordre, s.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "serie?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "serie_libelle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "4d9746eb16bc7d7f22f95ceb4f7544efc8b34830df3fb08dec1cbbc105161176"
+}

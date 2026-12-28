@@ -46,6 +46,13 @@ pub struct DecisionLue {
     pub version: i64,
 }
 
+/// La moyenne générale d'un bulletin.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct MoyenneDePeriode {
+    pub libelle: String,
+    pub moyenne: Option<Centiemes>,
+}
+
 /// Un élève de la classe face à sa décision.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct EleveADecider {
@@ -57,6 +64,8 @@ pub struct EleveADecider {
     pub moyenne_exacte: Option<f64>,
     pub moyenne_annuelle: Option<Centiemes>,
     pub rang_annuel: Option<u32>,
+    /// La moyenne de chaque période qui compte, dans l'ordre de l'année.
+    pub periodes: Vec<MoyenneDePeriode>,
     /// Proposition (jamais écrite d'office).
     pub proposition: Option<DecisionFinAnnee>,
     /// Série proposée pour le niveau suivant : la sienne si ce niveau la propose.
@@ -148,16 +157,23 @@ async fn periodes_cloturees(
     Ok(ouvertes == 0 && rouvertes == 0)
 }
 
-/// Le niveau d'après et si le niveau actuel finit un cycle à examen.
-async fn niveaux(
-    cx: &mut PgConnection,
-    niveau: Uuid,
-) -> Result<(NiveauVu, Option<(Uuid, NiveauVu)>, bool), Erreur> {
+/// Le niveau de la classe, celui d'après, et ce qui change la proposition.
+struct Niveaux {
+    actuel: NiveauVu,
+    suivant: Option<(Uuid, NiveauVu)>,
+    /// Il finit un cycle à examen.
+    examen: bool,
+    /// La maternelle n'a pas de notes : le passage est proposé **[HYPOTHÈSE]** (D-088).
+    maternelle: bool,
+}
+
+async fn niveaux(cx: &mut PgConnection, niveau: Uuid) -> Result<Niveaux, Erreur> {
     let n = sqlx::query!(
         r#"SELECT n.code, n.libelle,
                   c.code IN ('PRIMAIRE', 'COLLEGE', 'LYCEE')
                   AND n.ordre = (SELECT max(ordre) FROM niveau x WHERE x.cycle_id = n.cycle_id
                                     AND x.deleted_at IS NULL) AS "examen!",
+                  c.code = 'PRESCOLAIRE' AS "maternelle!",
                   s.id AS "suivant_id?", s.code AS "suivant_code?", s.libelle AS "suivant_libelle?"
              FROM niveau n JOIN cycle c ON c.id = n.cycle_id
              LEFT JOIN niveau s ON s.id = outil_niveau_suivant(n.id)
@@ -170,14 +186,15 @@ async fn niveaux(
         (Some(id), Some(code), Some(libelle)) => Some((id, NiveauVu { code, libelle })),
         _ => None,
     };
-    Ok((
-        NiveauVu {
+    Ok(Niveaux {
+        actuel: NiveauVu {
             code: n.code,
             libelle: n.libelle,
         },
         suivant,
-        n.examen,
-    ))
+        examen: n.examen,
+        maternelle: n.maternelle,
+    })
 }
 
 /// Les élèves inscrits dans la classe, leur moyenne et leur rang annuels, leur décision.
@@ -185,8 +202,7 @@ async fn calculer(
     cx: &mut PgConnection,
     c: &ClasseLue,
     classe: ClasseId,
-    niveau_suivant: Option<Uuid>,
-    niveau_a_examen: bool,
+    niveaux: &Niveaux,
 ) -> Result<Vec<EleveADecider>, Erreur> {
     let inscrits = sqlx::query!(
         r#"SELECT i.id, el.nom, el.prenom, i.suffixe_homonyme, s.code AS "serie?"
@@ -201,11 +217,12 @@ async fn calculer(
     let ids: Vec<Uuid> = inscrits.iter().map(|i| i.id).collect();
 
     // Un bulletin valide par période nationale (le plus récent), sur toute la chaîne.
+    let mut detail: BTreeMap<Uuid, Vec<(Date, MoyenneDePeriode)>> = BTreeMap::new();
     let mut periodes: BTreeMap<Uuid, Vec<(Centiemes, Option<f64>)>> = BTreeMap::new();
     for b in sqlx::query!(
         r#"SELECT DISTINCT ON (i.id, bp.periode_id) i.id AS inscription,
                   (cp.poids_moyenne_annuelle * 100)::int8 AS "poids!",
-                  b.moyenne_generale::float8 AS moyenne
+                  b.moyenne_generale::float8 AS moyenne, cp.date_debut, ph.libelle
              FROM inscription i
              JOIN inscription j ON j.eleve_id = i.eleve_id AND j.annee_scolaire_id = i.annee_scolaire_id
                                AND j.deleted_at IS NULL
@@ -213,6 +230,7 @@ async fn calculer(
              JOIN calendrier_periode bp ON bp.id = b.calendrier_periode_id
              JOIN calendrier_periode cp ON cp.calendrier_id = $2 AND cp.periode_id = bp.periode_id
                                        AND cp.deleted_at IS NULL
+             JOIN periode ph ON ph.id = cp.periode_id
             WHERE i.id = ANY($1)
             ORDER BY i.id, bp.periode_id, b.date_generation DESC"#,
         &ids,
@@ -221,6 +239,13 @@ async fn calculer(
     .fetch_all(&mut *cx)
     .await?
     {
+        detail.entry(b.inscription).or_default().push((
+            b.date_debut,
+            MoyenneDePeriode {
+                libelle: b.libelle,
+                moyenne: b.moyenne.map(arrondir),
+            },
+        ));
         periodes
             .entry(b.inscription)
             .or_default()
@@ -262,7 +287,7 @@ async fn calculer(
         );
     }
 
-    let series_suivantes: BTreeSet<String> = match niveau_suivant {
+    let series_suivantes: BTreeSet<String> = match niveaux.suivant.as_ref().map(|s| s.0) {
         Some(n) => sqlx::query_scalar!(
             "SELECT s.code FROM niveau_serie ns JOIN serie s ON s.id = ns.serie_id
               WHERE ns.niveau_id = $1 AND ns.deleted_at IS NULL",
@@ -286,7 +311,12 @@ async fn calculer(
             moyenne_exacte: m,
             moyenne_annuelle: m.map(arrondir),
             rang_annuel: rangs.get(&i.id).copied().flatten(),
-            proposition: proposer_decision(niveau_a_examen, m, c.base),
+            periodes: {
+                let mut p = detail.remove(&i.id).unwrap_or_default();
+                p.sort_by_key(|(debut, _)| *debut);
+                p.into_iter().map(|(_, m)| m).collect()
+            },
+            proposition: proposer_decision(niveaux.examen, niveaux.maternelle, m, c.base),
             serie_proposee: i.serie.filter(|s| series_suivantes.contains(s)),
             decision: decisions.remove(&i.id),
         })
@@ -302,16 +332,16 @@ pub async fn preparer_decisions(
     let mut tx = pool.begin().await?;
     droits::de(&mut tx, ctx).await?.exiger("decision.gerer")?;
     let c = lire_classe(&mut tx, ctx, classe).await?;
-    let (niveau, suivant, examen) = niveaux(&mut tx, c.niveau).await?;
+    let n = niveaux(&mut tx, c.niveau).await?;
     let fermees = periodes_cloturees(&mut tx, &c, classe, false).await?;
-    let eleves = calculer(&mut tx, &c, classe, suivant.as_ref().map(|s| s.0), examen).await?;
+    let eleves = calculer(&mut tx, &c, classe, &n).await?;
     tx.commit().await?;
     Ok(DecisionsDeClasse {
         classe,
         base_notation: c.base,
-        niveau,
-        niveau_suivant: suivant.map(|s| s.1),
-        niveau_a_examen: examen,
+        niveau: n.actuel,
+        niveau_suivant: n.suivant.map(|s| s.1),
+        niveau_a_examen: n.examen,
         periodes_cloturees: fermees,
         eleves,
     })
@@ -404,8 +434,8 @@ pub async fn decider(
                 "La date de décision doit tomber dans l'année scolaire.",
             ));
         }
-        let (_, suivant, examen) = niveaux(&mut tx, c.niveau).await?;
-        let suivant_id = suivant.as_ref().map(|s| s.0);
+        let n = niveaux(&mut tx, c.niveau).await?;
+        let suivant_id = n.suivant.as_ref().map(|s| s.0);
         // Les inscriptions de la classe se lisent en partage : un départ ou un changement de
         // classe attend la décision.
         sqlx::query_scalar!(
@@ -415,7 +445,7 @@ pub async fn decider(
         )
         .fetch_all(&mut *tx)
         .await?;
-        let eleves: BTreeMap<Uuid, EleveADecider> = calculer(&mut tx, &c, classe, suivant_id, examen)
+        let eleves: BTreeMap<Uuid, EleveADecider> = calculer(&mut tx, &c, classe, &n)
             .await?
             .into_iter()
             .map(|e| (e.inscription.0, e))

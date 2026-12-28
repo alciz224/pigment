@@ -2008,3 +2008,27 @@ validée n'est contredite ; D-022 point 5 est complétée (point 5).
    s'impriment que si l'école imprime les sanctions **[HYPOTHÈSE]**.
 7. **Cycle et niveau visibles** (question du porteur du projet) : les classes sont groupées
    « Primaire · CM2 » dans Bulletins, Moyennes et Notes de conduite **[AMÉLIORATION]**.
+
+## D-088 · 2026-12-28 · PROPOSÉE — l'écran « Décisions de fin d'année » (B29)
+Règles préalables (fiche écrite avant le code) : D33, D34, D42, D44, D46 (4), D111, D133, D-023,
+D-061 point 6, D-064, D-087 point 7. Aucune décision validée n'est contredite ; D-023 point 1 est
+complétée (points 2 et 3).
+1. **Proposer, puis confirmer en un geste** : la confirmation dit combien passent, redoublent,
+   attendent l'examen, et combien restent à regarder. N'est enregistré que ce que la personne a vu ;
+   ce qui a changé entre-temps est écarté et signalé **[AMÉLIORATION]**.
+2. **Tout près de la moyenne** (de 9 à 9,99 sur 20) : le redoublement reste proposé, mais jamais
+   dans le geste d'ensemble ; le conseil regarde l'élève **[HYPOTHÈSE]**. De même sans moyenne, ou
+   si une série est à choisir.
+3. **La maternelle n'a pas de notes** : le passage est proposé **[HYPOTHÈSE]**.
+4. **Élève par élève** : moyenne de chaque période, « Redouble déjà cette année », la décision, le
+   niveau (saut de classe possible), la série, l'avis du conseil ; enregistrer ouvre l'élève suivant
+   à décider **[AMÉLIORATION]**.
+5. **Après une réouverture** (D46) : « À revoir » seulement si la nouvelle moyenne propose autre
+   chose que la décision prise ; sinon la moyenne et le rang se mettent à jour, sur confirmation
+   **[AMÉLIORATION]**.
+6. **Année clôturée** (D34) : seuls ceux qui attendaient l'examen se décident, une fois, et l'écran
+   le dit avant. L'année suivante rappelle les résultats encore attendus **[AMÉLIORATION]**.
+7. **Déjà réinscrit ailleurs que la décision ne le dit** : signalé, pas refusé **[AMÉLIORATION]**.
+8. **Avancer dans l'école** : la première classe à décider s'ouvre, puis la suivante est proposée ;
+   carte sur « Aujourd'hui » **[AMÉLIORATION]**. La décision porte la date du jour, ramenée au
+   dernier jour de l'année si on décide après **[HYPOTHÈSE]**.
