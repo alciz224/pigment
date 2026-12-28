@@ -2250,7 +2250,7 @@ Règles préalables (fiche écrite avant le code) : D38, D80, D89, D148, D173, D
     pour trente minutes, sur le réseau de l'école.
 12. **Pas fait** : l'application du téléphone (Flutter, D-035) n'existe pas encore ; l'image attend son lecteur.
 
-## D-098 · 2026-12-28 · PROPOSÉE — l'écran « Frais et tarifs » (B39)
+## D-098 · 2026-12-28 · VALIDÉE (2026-12-28, porteur du projet) — l'écran « Frais et tarifs » (B39)
 Règles préalables (fiche écrite avant le code) : D60 à D68, D143, D-008, D-032, D-033, D-064, D-091.
 1. **Quatre cartes** : ce que l'école demande, les réductions, les modes de paiement, ce qui arrive en cas d'impayé.
    L'année se choisit ; une année close se lit seulement (D143).

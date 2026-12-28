@@ -696,7 +696,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait et vérifié : « Frais et tarifs » (`reglages.frais`, B39) ; D-098 proposée, à valider. Un montant pour plusieurs
+Fait et vérifié : « Frais et tarifs » (`reglages.frais`, B39) ; D-098 validée. Un montant pour plusieurs
 niveaux d'un coup ; inscription ou réinscription, pas les deux (`vues/frais_tarifs.rs`, E-149, E-150). 654 tests.
 Ensuite : « Règles de conduite » (`reglages.discipline`).
 - B38, D-097 validée : `synchro::postes`, un code court relie un poste ou un téléphone ; notes des téléphones à
