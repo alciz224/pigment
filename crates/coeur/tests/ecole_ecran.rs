@@ -353,13 +353,16 @@ async fn une_salle_et_ses_classes(pool: PgPool) {
     assert_eq!(la(&e, "Salle 1").usage, "CM2 A et CM2 B");
     assert_eq!(
         la(&e, "Salle 1").a_savoir,
-        ["Plus d'élèves que de places : CM2 A (3)."]
+        [
+            "2 classes ont cette salle : à des heures différentes, ou à corriger.",
+            "Plus d'élèves que de places : CM2 A (3)."
+        ]
     );
     assert_eq!(
         retrait(&pool, &m, "Salle 1").await,
         Err("SALLE_UTILISEE".into())
     );
-    // Assez de places : plus rien à dire. Une version périmée est refusée.
+    // Assez de places : reste à dire que deux classes l'ont. Une version périmée est refusée.
     let grande = DemandeSalle {
         capacite: Some(3),
         ..petite
@@ -367,7 +370,10 @@ async fn une_salle_et_ses_classes(pool: PgPool) {
     let e = changer_salle(&pool, &m.ctx, s1, v1, &grande)
         .await
         .expect("modifier");
-    assert!(la(&e, "Salle 1").a_savoir.is_empty());
+    assert_eq!(
+        la(&e, "Salle 1").a_savoir,
+        ["2 classes ont cette salle : à des heures différentes, ou à corriger."]
+    );
     assert_eq!(la(&e, "Salle 1").detail, "3 places");
     assert_eq!(
         code(changer_salle(&pool, &m.ctx, s1, v1, &grande).await),
@@ -594,9 +600,9 @@ async fn deux_classes_en_meme_temps(pool: PgPool) {
     let e = changer_salle(&pool, &m.ctx, id, v, &salle("Cour"))
         .await
         .expect("une seule classe");
-    assert!(
-        la(&e, "Cour").a_savoir.is_empty(),
-        "à des heures différentes"
+    assert_eq!(
+        la(&e, "Cour").a_savoir,
+        ["2 classes ont cette salle : à des heures différentes, ou à corriger."]
     );
     executer(&pool, "ALTER TABLE seance DISABLE TRIGGER USER").await;
     executer(

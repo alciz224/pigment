@@ -2147,3 +2147,6 @@ D-024, D-052, D-091. Une décision de la référence est adaptée : point 1.
 6. **Pas trop strict** (D102, D106) : trop d'élèves pour les places, ou deux classes en même temps dans une salle
    qui n'en accueille qu'une : c'est écrit, jamais refusé.
 7. **[HYPOTHÈSE]** un terrain de sport accueille d'ordinaire plusieurs classes à la fois : coché d'avance.
+8. **Deux classes dans une salle** (remarque du porteur du projet, 2026-12-28) : l'écran le dit, « 2 classes ont
+   cette salle : à des heures différentes, ou à corriger. » Rien n'est bloqué ; rien n'est dit pour une salle
+   partagée, ni quand l'emploi du temps montre déjà les deux classes à la même heure (phrase plus précise).

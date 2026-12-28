@@ -396,6 +396,13 @@ async fn lire_salles(
             .map(|c| format!("{} ({})", c.nom, c.eleves))
             .collect();
         let mut a_savoir = Vec::new();
+        // Deux classes dans une salle : double vacation, ou erreur (remarque du 28/12, D-093).
+        let n_classes = siennes.iter().filter(|c| Some(c.an) == annee).count();
+        if n_classes > 1 && !s.partageable && !ensemble.iter().any(|e| e.salle == s.id) {
+            a_savoir.push(format!(
+                "{n_classes} classes ont cette salle : à des heures différentes, ou à corriger."
+            ));
+        }
         if !trop.is_empty() {
             a_savoir.push(format!(
                 "Plus d'élèves que de places : {}.",
