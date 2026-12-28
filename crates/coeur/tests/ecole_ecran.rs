@@ -509,6 +509,12 @@ async fn une_salle_et_l_emploi_du_temps(pool: PgPool) {
             la(&voir(&pool, &m).await, "Atelier").retenue.is_some(),
             retenue
         );
+        if retenue {
+            assert_eq!(
+                retrait(&pool, &m, "Atelier").await,
+                Err("SALLE_UTILISEE".into())
+            );
+        }
     }
     // La version suivante ne met plus rien au labo : l'ancienne, finie, ne retient plus.
     let trois = suite(&pool, &m, deux.v, date!(2026 - 10 - 26), None).await;
