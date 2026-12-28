@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM (\n             SELECT DISTINCT table_nom, ligne_id FROM journal_modification\n              WHERE seq > $1 AND table_nom = ANY($2)) x",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "19f96da8b8ef8164ff75dd1efaad8ede9dba0fbbd6baeea45c97adcfdf0369e6"
+}

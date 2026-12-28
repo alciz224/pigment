@@ -1,0 +1,110 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.adresse, l.liee_le, p.essayee_le AS \"essayee_le?\", p.reussie_le,\n                  p.resultat AS \"resultat?\", p.message, p.non_passees AS \"non_passees?\",\n                  p.non_passees_le\n             FROM liaison_cloud l LEFT JOIN passe_synchro p ON p.id = l.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "adresse",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "liaison_cloud",
+            "name": "adresse"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "liee_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "liaison_cloud",
+            "name": "liee_le"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "essayee_le?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "passe_synchro",
+            "name": "essayee_le"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "reussie_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "passe_synchro",
+            "name": "reussie_le"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "resultat?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "passe_synchro",
+            "name": "resultat"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "passe_synchro",
+            "name": "message"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "non_passees?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "passe_synchro",
+            "name": "non_passees"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "non_passees_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "passe_synchro",
+            "name": "non_passees_le"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "4bf9adbf20784fef06be6294feb13e9e92675e99a424c0ce2695e738f4a81757"
+}

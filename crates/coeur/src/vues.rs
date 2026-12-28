@@ -284,6 +284,16 @@ pub(crate) fn heure(t: OffsetDateTime) -> String {
     format!("{:02}:{:02}", t.hour(), t.minute())
 }
 
+/// « aujourd'hui à 14:05 », « hier à 08:30 », « lundi 28 décembre 2026 à 17:10 ».
+pub fn quand(t: OffsetDateTime, maintenant: OffsetDateTime) -> String {
+    let jour = match (maintenant.date() - t.date()).whole_days() {
+        0 => "aujourd'hui".to_owned(),
+        1 => "hier".to_owned(),
+        _ => incidents::jour_fr(t.date()),
+    };
+    format!("{jour} à {}", heure(t))
+}
+
 fn pluriel(n: usize, un: &str, plusieurs: &str) -> String {
     format!("{n} {}", if n > 1 { plusieurs } else { un })
 }

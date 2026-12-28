@@ -54,6 +54,7 @@ pub const TABLES: &[Table] = &[
     t("conflit_sync", Locale, Partout),
     t("installation", Locale, EcoleSeulement),
     t("liaison_cloud", Locale, EcoleSeulement),
+    t("passe_synchro", Locale, EcoleSeulement),
     t("cle_appareil", Locale, EcoleSeulement),
     t("session_appareil", Locale, EcoleSeulement),
     t("tentative_session", Locale, EcoleSeulement),

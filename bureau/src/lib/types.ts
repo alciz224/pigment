@@ -1743,3 +1743,23 @@ export interface EcranDroits {
   fait: string | null;
   ensuite: Renvoi | null;
 }
+
+// --- Synchronisation (B37, D-096) ---
+export interface EcranSynchro {
+  titre: string;
+  resume: string;
+  relie: boolean;
+  en_cours: boolean;
+  etat: { ton: "bon" | "neutre" | "attention" | "alerte"; titre: string; detail: string };
+  faits: { libelle: string; valeur: string }[];
+  adresse: string | null;
+  peut_relier: boolean;
+  conflits: {
+    id: string;
+    titre: string;
+    detail: string;
+    differences: { quoi: string; ici: string; cloud: string }[];
+    a_trancher: boolean;
+  }[];
+  fait: string | null;
+}

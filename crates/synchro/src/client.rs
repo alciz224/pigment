@@ -68,6 +68,7 @@ impl ClientCloud {
         #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
         let http = reqwest::Client::builder()
+            .connect_timeout(Duration::from_secs(15))
             .timeout(Duration::from_secs(120))
             .build()
             .map_err(Erreur::technique)?;
@@ -136,22 +137,32 @@ impl ClientCloud {
         .await
     }
 
-    /// Envoie au cloud tout ce qu'il n'a pas encore, par lots.
-    pub async fn monter(&self, pool: &PgPool, limite: i64) -> Result<Bilan, Erreur> {
-        let (ecole, _) = contexte::installation(&mut *pool.acquire().await?).await?;
-        let jeton = self.jeton().await?;
+    /// Où en est le cloud pour `ecole`. La clé d'une autre école est refusée : son état n'est
+    /// pas le nôtre, et rien ne doit partir (le cloud refuserait aussi le dépôt).
+    async fn etat(&self, jeton: &str, ecole: EcoleId) -> Result<Etat, Erreur> {
         let etat: Etat = self
-            .appel(self.http.get(self.url("/sync/etat")).bearer_auth(&jeton))
+            .appel(self.http.get(self.url("/sync/etat")).bearer_auth(jeton))
             .await?;
-        // La clé est déjà rattachée à une autre école : son état n'est pas le nôtre, et rien
-        // ne doit partir (le cloud refuserait aussi le dépôt).
         if etat.ecole.is_some_and(|e| e != ecole.0) {
             return Err(Erreur::metier(
                 "AUTRE_ECOLE",
                 "Cette clé appartient à une autre école : rien n'est envoyé.",
             ));
         }
-        let mut depuis = etat.dernier_recu;
+        Ok(etat)
+    }
+
+    /// Le cloud répond, connaît la clé, et elle n'est pas à une autre école. N'écrit rien ici.
+    pub async fn verifier(&self, ecole: EcoleId) -> Result<(), Erreur> {
+        let jeton = self.jeton().await?;
+        self.etat(&jeton, ecole).await.map(|_| ())
+    }
+
+    /// Envoie au cloud tout ce qu'il n'a pas encore, par lots.
+    pub async fn monter(&self, pool: &PgPool, limite: i64) -> Result<Bilan, Erreur> {
+        let (ecole, _) = contexte::installation(&mut *pool.acquire().await?).await?;
+        let jeton = self.jeton().await?;
+        let mut depuis = self.etat(&jeton, ecole).await?.dernier_recu;
         let mut bilan = Bilan::default();
         loop {
             let paquet = preparer_paquet(pool, ecole.0, Sens::Montant, depuis, limite).await?;

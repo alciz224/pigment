@@ -50,6 +50,7 @@ const CARTES: Record<string, Icone> = {
   demandes: Inbox,
   incidents: ShieldAlert,
   conflits: RefreshCw,
+  synchro: RefreshCw,
   avis_edt: MessageSquare,
   edt_propose: CalendarDays,
   edt_genes: CalendarOff,

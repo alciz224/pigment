@@ -1123,6 +1123,12 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "Une seule liaison au cloud par serveur d'école.",
     ),
     exact(
+        "passe_synchro_ligne_unique",
+        Integrite,
+        "PASSE_UNIQUE",
+        "Un seul état d'échange avec le cloud par serveur d'école.",
+    ),
+    exact(
         "cle_appareil_empreinte_unique",
         Integrite,
         "CLE_EN_DOUBLE",

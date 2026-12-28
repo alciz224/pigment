@@ -107,6 +107,12 @@ async fn demarrer(config: &Configuration, arguments: Vec<String>) -> Result<(), 
             }
         }
     });
+    // D-096 : l'échange avec le cloud, tout seul, dès que l'école est reliée.
+    tokio::spawn(synchro::passe::boucle(
+        pool.clone(),
+        synchro::passe::cadence(config.valeur("SYNCHRO_MINUTES").as_deref()),
+        synchro::passe::reprise(),
+    ));
     let routes = Router::new()
         .route("/sante", get(|| async { "ok" }))
         .merge(synchro::http::routeur_ecole(pool.clone()))
@@ -135,15 +141,23 @@ async fn commande(pool: &sqlx::PgPool, arguments: &[String]) -> Result<(), Strin
     let a: Vec<&str> = arguments.iter().map(String::as_str).collect();
     match a.as_slice() {
         ["synchroniser"] => {
-            let client = ClientCloud::de_la_liaison(pool).await.map_err(message)?;
-            let (montee, descente) = client.synchroniser(pool).await.map_err(message)?;
-            println!(
-                "Envoyé : {} lots ({} refus). Reçu : {} lots ({} refus).",
-                montee.lots,
-                montee.rapport.refus.len(),
-                descente.lots,
-                descente.rapport.refus.len()
-            );
+            use synchro::passe::{Passe, Resultat, passer};
+            match passer(pool).await.map_err(message)? {
+                Passe::Faite(Resultat::Reussie) => println!("Synchronisation faite."),
+                Passe::Faite(Resultat::SansInternet) => {
+                    return Err(
+                        "Le cloud n'est pas joignable (Internet ?). Rien n'est perdu.".into(),
+                    );
+                }
+                Passe::Faite(Resultat::Refusee(m)) => return Err(m),
+                Passe::Faite(Resultat::Panne) => {
+                    return Err("L'échange n'a pas abouti : voir le journal.".into());
+                }
+                Passe::DejaEnCours => println!("Une synchronisation est déjà en cours."),
+                Passe::PasDeLiaison => {
+                    return Err("Ce serveur n'est pas relié au cloud.".into());
+                }
+            }
         }
         ["exporter-fichier", chemin] => {
             let f = fichier::exporter_vers_le_cloud(pool, 500)

@@ -14,22 +14,32 @@ if ! command -v node >/dev/null || ! command -v npm >/dev/null; then
   exit 0
 fi
 [ -x "$binaire" ] || cargo build -q -p serveur-ecole
+# D-096 : un vrai cloud, pour relier l'école et échanger depuis l'écran.
+cargo build -q -p serveur-cloud
+cloud=target/debug/serveur-cloud
 base=pigment_essai_bureau
+base_cloud=pigment_essai_bureau_cloud
 port_serveur=18090
+port_cloud=18092
 port_interface=14173
 racine=$(mktemp -d)
 admin() { su postgres -c "psql -v ON_ERROR_STOP=1 -tAc \"$1\""; }
 nettoyer() {
   [ -n "${pid_serveur:-}" ] && kill "$pid_serveur" 2>/dev/null || true
   [ -n "${pid_interface:-}" ] && kill "$pid_interface" 2>/dev/null || true
+  [ -n "${pid_cloud:-}" ] && kill "$pid_cloud" 2>/dev/null || true
   admin "DROP DATABASE IF EXISTS $base WITH (FORCE)" >/dev/null
+  admin "DROP DATABASE IF EXISTS $base_cloud WITH (FORCE)" >/dev/null
   rm -rf "$racine"
 }
-echec() { echo "--- journal du serveur"; tail -20 "$racine/serveur.log" 2>/dev/null || true
+echec() { echo "--- journal du cloud"; tail -20 "$racine/cloud.log" 2>/dev/null || true
+         echo "--- journal du serveur"; tail -20 "$racine/serveur.log" 2>/dev/null || true
          echo "--- journal de l'interface"; tail -20 "$racine/interface.log" 2>/dev/null || true; }
 trap 'statut=$?; [ $statut -ne 0 ] && echec; nettoyer; exit $statut' EXIT
 admin "DROP DATABASE IF EXISTS $base WITH (FORCE)" >/dev/null
 admin "CREATE DATABASE $base OWNER school" >/dev/null
+admin "DROP DATABASE IF EXISTS $base_cloud WITH (FORCE)" >/dev/null
+admin "CREATE DATABASE $base_cloud OWNER school" >/dev/null
 export DATABASE_URL="postgres://school:school@localhost:5432/$base"
 
 echo "--- petite école (CM2 A, trois élèves) et poste inscrit"
@@ -39,6 +49,14 @@ PIGMENT_BASE_ESSAI="$DATABASE_URL" cargo test -q -p coeur --test ecole_d_essai -
 cle=$(echo "rentree2026" | "$binaire" inscrire-poste 622000111 E01 "Poste de l'essai" \
   | sed -n 's/.*: \([0-9a-f]\{64\}\)$/\1/p')
 [ -n "$cle" ] || { echo "ÉCHEC : pas de clé de poste"; exit 1; }
+
+echo "--- cloud"
+url_cloud="postgres://school:school@localhost:5432/$base_cloud"
+cle_cloud=$(DATABASE_URL="$url_cloud" "$cloud" declarer-ecole "Groupe scolaire Kaloum" 2>/dev/null \
+  | sed -n 's/.*: \([0-9a-f]\{64\}\)$/\1/p')
+[ -n "$cle_cloud" ] || { echo "ÉCHEC : pas de clé du cloud"; exit 1; }
+DATABASE_URL="$url_cloud" ADRESSE_ECOUTE=127.0.0.1:$port_cloud "$cloud" > "$racine/cloud.log" 2>&1 &
+pid_cloud=$!
 
 echo "--- serveur d'école et interface"
 ADRESSE_ECOUTE=127.0.0.1:$port_serveur "$binaire" > "$racine/serveur.log" 2>&1 &
@@ -58,4 +76,5 @@ done
 echo "--- parcours"
 PIGMENT_URL=http://127.0.0.1:$port_interface PIGMENT_CLE="$cle" \
   PIGMENT_IDENTIFIANT=622000111 PIGMENT_MOT_DE_PASSE=rentree2026 \
+  PIGMENT_CLOUD=http://127.0.0.1:$port_cloud PIGMENT_CLOUD_CLE="$cle_cloud" PIGMENT_CLOUD_PID="$pid_cloud" \
   PIGMENT_CARTE=rentree PIGMENT_CAPTURES="$captures" node essais/parcours.mjs

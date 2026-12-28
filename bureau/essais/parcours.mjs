@@ -1597,7 +1597,33 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[a-z]+\.[a-z]+_|[0-9a-f]{8}-[0-9a-f]{4}-/, "ni code ni identifiant visible");
   etape("droits particuliers : rôle réglé et rendu à l'habitude, fonction créée, renommée, retirée");
 
-  // 38. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
+  // 38. « Synchronisation » (D-096) : pas relié, clé refusée, relié, rien à envoyer ; puis le cloud s'arrête.
+  await menu.getByRole("button", { name: "Synchronisation" }).click();
+  await page.getByRole("heading", { name: "Pas encore relié au cloud" }).waitFor();
+  await capture("125-synchro-pas-relie");
+  await page.getByRole("button", { name: "Relier au cloud…" }).click();
+  await page.locator("#synchro-adresse").fill(process.env.PIGMENT_CLOUD);
+  await page.locator("#synchro-cle").fill("a".repeat(64));
+  await page.getByRole("button", { name: "Relier", exact: true }).click();
+  await page.getByText("Le cloud ne connaît pas cette clé.").waitFor();
+  await page.locator("form.annee-panneau").scrollIntoViewIfNeeded();
+  await capture("126-synchro-cle-refusee");
+  await page.locator("#synchro-cle").fill(process.env.PIGMENT_CLOUD_CLE);
+  await page.getByRole("button", { name: "Relier", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "L'école est reliée au cloud." }).waitFor({ timeout: 30000 });
+  await page.getByRole("heading", { name: "Tout est à jour" }).waitFor({ timeout: 30000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("127-synchro-a-jour");
+  assert.ok(!(await page.locator("body").innerText()).includes(process.env.PIGMENT_CLOUD_CLE), "la clé ne se revoit pas");
+  process.kill(Number(process.env.PIGMENT_CLOUD_PID));
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: "Synchroniser maintenant" }).click();
+  await page.getByRole("heading", { name: "Le cloud n'est pas joignable" }).waitFor();
+  await capture("128-synchro-sans-internet");
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("synchronisation : clé refusée, école reliée, tout envoyé, coupure dite calmement");
+
+  // 39. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();
   await menu.getByRole("button", { name: "Années scolaires" }).click();
   await page.getByRole("heading", { name: "Années scolaires" }).waitFor();
@@ -1628,7 +1654,7 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("années : règles réglées, 2026-2027 clôturée, 2027-2028 démarrée");
 
-  // 38. Se déconnecter ramène à la connexion.
+  // 40. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

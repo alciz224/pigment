@@ -2214,3 +2214,20 @@ garde-fous de D81, `historique_droit` ; elle rend l'écran relu.
 - Refus : `DROIT_SANS_EFFET`, `FONCTION_MEME_NOM`, `MODIFIEE_ENTRE_TEMPS`, `AJUSTEMENT_ROLE_TENU`,
   `AJUSTEMENT_ROLE_INTERDIT`, `FONCTION_OCCUPEE_PAR_SOI`, `PERMISSION_NON_ATTRIBUABLE`, `HORS_ECOLE`.
 - Un droit remis à sa valeur habituelle supprime (logiquement) l'ajustement au lieu d'en garder un sans effet.
+
+## Phase 10, B37 — synchronisation (`synchro::passe`, D-096)
+- `passer(pool)` : verrou consultatif de transaction (un seul échange à la fois ; il tombe si la tâche meurt), puis
+  `ClientCloud::synchroniser`, puis la ligne unique de `passe_synchro` (table locale) : dernier essai, dernière
+  réussite, résultat (`reussie`, `sans_internet`, `refusee`, `panne`), phrase du cloud, lignes non acceptées.
+- `boucle(pool, cadence, reprise)` : lancée par `serveur-ecole`. `SYNCHRO_MINUTES` : 10 par défaut ; 0 = coupée ;
+  illisible = 10, avec un avertissement au journal.
+- La commande `serveur-ecole synchroniser` appelle la même passe.
+| Route | Permission | Ce qu'elle fait |
+|---|---|---|
+| `/bureau/synchro` | `appareil.gerer`, `conflit.consulter` ou `conflit.resoudre` | L'écran. |
+| `/bureau/synchro/lancer` | les mêmes | Lance une passe ; attend 8 s au plus, puis rend `en_cours`. |
+| `/bureau/synchro/relier {adresse, cle}` | `appareil.gerer` | Essaie la clé, l'enregistre, lance une passe. |
+| `/bureau/synchro/trancher {conflit, choix}` | `conflit.resoudre` | `trancher_a_l_ecole`, puis l'écran relu. |
+- Refus : `PAS_DE_LIAISON`, `ADRESSE_INVALIDE`, `CLE_MAL_FORMEE`, `CLE_INCONNUE`, `CLE_REVOQUEE`, `AUTRE_ECOLE`,
+  `PAS_LE_CLOUD` (l'adresse répond, mais ce n'est pas le cloud).
+- Routes du bureau : un refus de service n'est jamais un 401, réservé à la session (E-146).

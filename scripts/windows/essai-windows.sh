@@ -69,4 +69,14 @@ SELECT string_agg(relname || '=' || (xpath('/row/n/text()',
   FROM pg_stat_user_tables
 SQL
 [ "$(psql "$url" -tAc "$requete")" = "$(psql "${url%/*}/$restauree" -tAc "$requete")" ] || { echo "ÉCHEC : tables différentes"; exit 1; }
+echo "--- synchronisation automatique (D-096)"
+# Relié à un cloud absent : le serveur essaie de lui-même et le note, avec la configuration écrite par l'installateur.
+psql "$url" -qAtc "INSERT INTO liaison_cloud (id, adresse, cle) VALUES (1, 'http://127.0.0.1:9', repeat('a', 64))"
+env -u DATABASE_URL -u RUST_LOG "$racine/Program Files/Pigment/serveur-ecole" --config "$config" &
+pid=$!
+for _ in $(seq 1 60); do
+  passes=$(psql "$url" -qAtc "SELECT count(*) FROM passe_synchro"); [ "$passes" = 1 ] && break; sleep 0.25
+done
+[ "$passes" = 1 ] || { echo "ÉCHEC : la synchronisation ne part pas toute seule"; exit 1; }
+kill "$pid"; wait "$pid" 2>/dev/null || true; pid=
 echo "ESSAI WINDOWS RÉUSSI (hors tâches planifiées, pare-feu et veille)"

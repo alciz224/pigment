@@ -165,7 +165,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `reglages.frais` Frais et tarifs | Ce que l'école fait payer, combien, en combien de fois, les réductions, les modes de paiement, ce qui arrive en cas d'impayé. | finance.parametrer | finances/types_de_frais, finances/declarer_type_frais, finances/retirer_type_frais, finances/tarifs, finances/poser_tarif, finances/retirer_tarif, finances/proposer_echeancier, finances/poser_echeancier, finances/types_de_reduction, finances/declarer_type_reduction, finances/retirer_type_reduction, finances/accepter_modes, finances/politiques, finances/poser_politique, finances/retirer_politique |
 | `reglages.discipline` Règles de conduite | Types de faute et de sanction (une liste est proposée), seuils d'alerte. | discipline.parametrer | discipline/types_de_faute, discipline/declarer_type_faute, discipline/types_de_sanction, discipline/declarer_type_sanction, discipline/retirer_type, discipline/adopter_types_proposes, discipline/seuils, discipline/poser_seuil, discipline/retirer_seuil, discipline/reglages, discipline/regler |
 | `reglages.messages` Messages automatiques | Les canaux (SMS…), les modèles, quand prévenir les parents, les heures de silence. | communication.parametrer | messages/canaux, messages/regler_canal, messages/creer_modele, messages/modifier_modele, messages/regles, messages/regler_notification, messages/reconduire_regles, messages/silence, messages/regler_silence |
-| `reglages.synchro` Synchronisation | Les désaccords avec le cloud, à trancher (rares). | conflit.consulter, conflit.resoudre | synchro/conflits, synchro/trancher_conflit |
+| `reglages.synchro` Synchronisation | L'échange avec le cloud : où il en est, le lancer, relier l'école ; les désaccords (rares). | appareil.gerer, conflit.consulter, conflit.resoudre | synchro, synchro/lancer, synchro/relier, synchro/trancher, synchro/conflits, synchro/trancher_conflit |
 
 ## 4. Les composants : ce que chacun montre (P9b, D-057) **[AMÉLIORATION]**
 
@@ -219,6 +219,7 @@ Les importantes passent d'abord ; sinon l'ordre du moteur. Aucune carte : la phr
 | `impayes` | `impaye.consulter` | élèves en retard (la liste des impayés, D-054), avec le total | `argent.impayes` | normale |
 | `demandes` | `demande_portail.traiter` | demandes des parents sans réponse définitive | `messages.demandes` | importante |
 | `incidents` | `discipline.consulter` | incidents encore « signalés » | `conduite.incidents` | normale |
+| `synchro` | `appareil.gerer`, `conflit.consulter` ou `conflit.resoudre` | rien n'est parti au cloud depuis 3 jours, ou le cloud refuse la clé (école reliée seulement) | `reglages.synchro` | importante |
 | `conflits` | `conflit.consulter` ou `conflit.resoudre` | désaccords de synchronisation à trancher | `reglages.synchro` | normale |
 | `messages` | tout le personnel | ses messages non lus | `messages.boite` | normale |
 
@@ -428,6 +429,11 @@ Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, comm
 Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
+
+### 5.35 Synchronisation (`reglages.synchro`, B37, D-096)
+Un seul état, avec son icône (« Tout est à jour », « Le cloud n'est pas joignable »…), ce qui attend de partir, le
+rythme, puis « Synchroniser maintenant » et « Changer la clé… ». Une école pas encore reliée ne voit que « Relier au
+cloud… » (adresse et clé). En dessous, seulement s'il y en a, les désaccords : ici, au cloud, deux boutons.
 
 ### 5.34 Droits particuliers (`reglages.droits`, B36, D-095)
 Une carte par rôle, puis « Fonctions de l'école » et « Créer une fonction… », puis les derniers changements.

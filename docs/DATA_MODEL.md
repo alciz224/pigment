@@ -743,8 +743,10 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
   `liaison_ecole_ecole_active_unique`) et `jeton_liaison` (empreinte, expiration).
 - École seulement : `liaison_cloud` (une ligne : adresse, clé, qui l'a posée — vide après une
   restauration).
+- École seulement (B37, D-096) : `passe_synchro` (une ligne : dernier essai, dernière réussite, résultat, phrase du
+  cloud, lignes non acceptées).
 - `etat_synchro.dernier_accuse` : ce que le partenaire a confirmé avoir reçu d'ici.
-- Les tables locales (`etat_synchro`, `conflit_sync`, `liaison_ecole`, `jeton_liaison`) ne sont
+- Les tables locales (`etat_synchro`, `passe_synchro`, `conflit_sync`, `liaison_ecole`, `jeton_liaison`) ne sont
   pas journalisées (E-057).
 
 ## 10. Tranche T4 — Assiduité (section 12 de la référence, et `JourSansCours` de la section 14)

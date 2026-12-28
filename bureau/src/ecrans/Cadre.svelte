@@ -15,6 +15,7 @@
   import Ecole from "./Ecole.svelte";
   import Personnel from "./Personnel.svelte";
   import Droits from "./Droits.svelte";
+  import Synchro from "./Synchro.svelte";
   import Bulletins from "./Bulletins.svelte";
   import Moyennes from "./Moyennes.svelte";
   import Cloture from "./Cloture.svelte";
@@ -202,6 +203,8 @@
       <Personnel {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "reglages.droits"}
       <Droits {lire} {ouvrir} {visibles} {sessionFinie} />
+    {:else if courant === "reglages.synchro"}
+      <Synchro {lire} {sessionFinie} />
     {:else if courant === "reglages.ecole"}
       <Ecole {lire} {ouvrir} {visibles} {sessionFinie} nomChange={async () => (moi = (await lire<Moi>("/bureau/moi")) ?? moi)} />
     {:else if courant === "reglages.classes"}

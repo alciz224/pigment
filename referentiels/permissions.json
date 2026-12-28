@@ -598,7 +598,8 @@
       "verrouillee": false,
       "roles_par_defaut": [
         "directeur",
-        "censeur"
+        "censeur",
+        "administrateur"
       ]
     },
     {
@@ -609,7 +610,8 @@
       "verrouillee": false,
       "roles_par_defaut": [
         "directeur",
-        "censeur"
+        "censeur",
+        "administrateur"
       ]
     },
     {

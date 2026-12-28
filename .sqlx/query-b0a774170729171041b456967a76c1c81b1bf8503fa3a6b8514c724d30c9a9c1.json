@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(p.reussie_le, l.liee_le) AS \"depuis!\",\n                      coalesce(p.resultat = 'refusee', false) AS \"refusee!\"\n                 FROM liaison_cloud l LEFT JOIN passe_synchro p ON p.id = l.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "depuis!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "refusee!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "b0a774170729171041b456967a76c1c81b1bf8503fa3a6b8514c724d30c9a9c1"
+}

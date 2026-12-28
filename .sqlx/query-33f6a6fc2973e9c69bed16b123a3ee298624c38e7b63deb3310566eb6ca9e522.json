@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pg_try_advisory_xact_lock($1, $2) AS \"libre!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "libre!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "33f6a6fc2973e9c69bed16b123a3ee298624c38e7b63deb3310566eb6ca9e522"
+}

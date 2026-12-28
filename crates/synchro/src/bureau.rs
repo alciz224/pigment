@@ -14,7 +14,7 @@
 
 use axum::body::Bytes;
 use axum::extract::State;
-use axum::http::HeaderMap;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
@@ -87,8 +87,10 @@ macro_rules! bureau {
                 let $c = contexte(&$p, &en_tetes).await?;
                 let $d: Corps = lire_corps(&corps)?;
                 let _ = &$d;
-                let r = $appel.await?;
-                Ok(Json(r).into_response())
+                match $appel.await {
+                    Ok(r) => Ok(Json(r).into_response()),
+                    Err(e) => Ok(refus_du_service(e.into())),
+                }
             }
         )*
 
@@ -103,6 +105,17 @@ macro_rules! bureau {
         /// Les chemins servis, pour la documentation et les tests.
         pub const CHEMINS: &[&str] = &["/bureau/compte/activer", $($chemin),*];
     };
+}
+
+/// Le refus d'un service, la session étant bonne. Un 401 dirait au bureau « session finie » et
+/// déconnecterait la personne : la clé de l'école refusée par le cloud, par exemple, est un
+/// refus comme un autre (E-146).
+fn refus_du_service(e: ErreurHttp) -> Response {
+    let mut r = e.into_response();
+    if r.status() == StatusCode::UNAUTHORIZED {
+        *r.status_mut() = StatusCode::UNPROCESSABLE_ENTITY;
+    }
+    r
 }
 
 /// Première connexion d'un compte créé par l'école : le code d'activation devient un mot de
@@ -632,6 +645,14 @@ bureau! {
     "/bureau/annee/supprimer_calendrier" => supprimer_calendrier {
         id: CalendrierId, version: i64,
     } |p, c, d| an::calendrier::supprimer_calendrier(&p, &c, d.id, d.version);
+    // B37 (D-096) : « Synchronisation ».
+    "/bureau/synchro" => synchro_ecran {} |p, c, _d| crate::passe::ecran(&p, &c);
+    "/bureau/synchro/lancer" => synchro_lancer {} |p, c, _d| crate::passe::lancer(&p, &c);
+    "/bureau/synchro/relier" => synchro_relier { adresse: String, cle: String }
+        |p, c, d| crate::passe::relier(&p, &c, &d.adresse, &d.cle);
+    "/bureau/synchro/trancher" => synchro_trancher {
+        conflit: uuid::Uuid, choix: crate::conflits::ChoixSync,
+    } |p, c, d| crate::passe::trancher(&p, &c, d.conflit, d.choix);
     "/bureau/synchro/conflits" => conflits_sync {} |p, c, d| crate::conflits::conflits_de_l_ecole(&p, &c);
     "/bureau/synchro/trancher_conflit" => trancher_conflit_sync {
         id: uuid::Uuid, choix: crate::conflits::ChoixSync,

@@ -204,6 +204,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     celui du test), et d'abord un témoin sans mutation, qui doit passer. (E-143)
 104. Un pli (`<details>`) dont l'ouverture est calculée : garder l'état dans l'écran, et essayer d'y agir **deux
     fois** de suite. (E-144)
+105. Une liste reprise de la référence (droits par défaut) se compare aussi à ses **phrases**, pas seulement à son
+    tableau : le tableau peut être en retard sur la décision.
+106. Un refus venu d'un autre serveur ne doit pas se confondre avec la session de la personne : 401 est réservé à la
+    session du poste.
 
 ## Journal
 
@@ -1217,3 +1221,16 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : sur la capture, tous les sujets repliés alors que l'essai venait d'en ouvrir deux.
 - Cause : `open` calculé était réécrit par Svelte à chaque changement de la page. L'essai ne cochait qu'une fois.
 - Correction : les sujets dépliés sont gardés dans l'écran ; l'essai vérifie qu'ils le restent. Parade : règle 104.
+
+### E-145 · 2026-12-28 · Droits · L'administrateur n'avait pas les appareils ni la synchronisation
+- Symptôme : le responsable informatique de l'école ne voyait ni « Synchronisation » ni « Postes et téléphones ».
+- Cause : le tableau et le contrat de la référence ne citent que directeur et censeur ; sa phrase sur le rôle (D80,
+  validée) donne `appareil.gerer` et `conflit.consulter` à l'administrateur. Nous avions repris le tableau.
+- Correction : `referentiels/permissions.json`. Parade : règle 105, essai `chacun_selon_ses_droits`.
+
+### E-146 · 2026-12-28 · Bureau · Une clé refusée par le cloud déconnectait la personne
+- Symptôme : au parcours, « Votre session a pris fin » après une clé fausse.
+- Cause : `CLE_INCONNUE` répond 401, juste entre l'école et le cloud ; relayé tel quel par le bureau, il y voulait dire
+  « session finie ». La réception d'un élève par code avait le même défaut.
+- Correction : dans les routes du bureau, un refus de service n'est jamais un 401. Parade : règle 106, essai
+  `une_cle_refusee_ne_deconnecte_personne`.

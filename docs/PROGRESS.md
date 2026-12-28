@@ -696,10 +696,11 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait et vérifié : « Droits particuliers » (`reglages.droits`, B36) ; D-095 proposée, à valider.
-**Manque trouvé** (2026-12-28) : la synchronisation avec le cloud ne part que par la commande `serveur-ecole
-synchroniser` ; rien ne la lance tout seul, ni sous Windows ni sous Linux. À décider et à faire avec l'écran
-« Synchronisation » (`reglages.synchro`).
+Fait et vérifié : « Synchronisation » (`reglages.synchro`, B37) ; D-096 proposée, à valider. L'échange avec le cloud
+part tout seul, sous Windows et sous Linux ; l'écran relie l'école, lance l'échange et dit où il en est
+(`synchro::passe`, E-145, E-146). 635 tests.
+Ensuite : « Postes et téléphones » (`reglages.appareils`), avec les gestes des téléphones à trancher.
+- B36, D-095 validée : `vues/droits_particuliers.rs`, droits de chaque rôle et fonctions de l'école. 625 tests.
 - B35, D-094 validée : `vues/personnel.rs`, une ligne par personne, compte et code à remettre, départ et retour ; un
   enseignant parti ne compte plus dans ses matières (E-140). 616 tests, 0 échec.
 - B34, D-093 validée : `vues/ecole.rs`, nom, lieu, cycles, salles par lot, retrait d'une salle ; un cycle retiré ne

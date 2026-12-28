@@ -42,6 +42,7 @@
 | Changements du jour | Séances à décider, remplaçants et moments libres proposés, retirer (D-078). |
 | Voir l'emploi du temps | Semaine datée, changements, jours sans cours, regard par classe, enseignant, salle, soi (D-077) ; semaine proposée et avis de l'enseignant (D-081). |
 | Notes de conduite | Activer, feuille par classe et période, rappel, refus par ligne (D-076). |
+| Synchronisation | État de l'échange avec le cloud, le lancer, relier l'école, désaccords (D-096). |
 | Conseils de discipline | Noter un conseil, sanction proposée, prononcer depuis Sanctions (D-075). |
 | Sanctions | Prononcer, tuteur informé, annuler, recours, alertes, types proposés (D-074). |
 | Incidents | Signaler, registre, élèves et rôles, classer, écrire au tuteur, types proposés (D-073). |

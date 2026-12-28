@@ -77,6 +77,9 @@ pub fn nombre(n: i64) -> String {
     format!("{signe}{}", groupes.join("\u{a0}"))
 }
 
+/// Au-delà, on signale que rien ne part plus au cloud **[HYPOTHÈSE]** (D-096).
+pub const JOURS_SANS_CLOUD: i64 = 3;
+
 fn accorder(n: i64, un: &str, plusieurs: &str) -> String {
     if n > 1 {
         format!("{} {plusieurs}", nombre(n))
@@ -602,6 +605,42 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
             Normale,
             None,
         );
+    }
+
+    // D-096 : le cloud ne reçoit plus rien. Les désaccords, eux, ont leur carte.
+    if a("appareil.gerer") || a("conflit.consulter") || a("conflit.resoudre") {
+        let l = sqlx::query!(
+            r#"SELECT coalesce(p.reussie_le, l.liee_le) AS "depuis!",
+                      coalesce(p.resultat = 'refusee', false) AS "refusee!"
+                 FROM liaison_cloud l LEFT JOIN passe_synchro p ON p.id = l.id"#
+        )
+        .fetch_optional(&mut *cx)
+        .await?;
+        if let Some(l) = l {
+            let jours = (le - l.depuis.date()).whole_days();
+            let (n, phrase) = if l.refusee {
+                (
+                    1,
+                    "Le cloud refuse l'échange : la clé est à revoir.".to_owned(),
+                )
+            } else if jours >= JOURS_SANS_CLOUD {
+                (
+                    jours,
+                    format!("Rien n'est parti au cloud depuis {jours} jours."),
+                )
+            } else {
+                (0, String::new())
+            };
+            carte(
+                "synchro",
+                "Synchronisation",
+                n,
+                phrase,
+                "reglages.synchro",
+                Importante,
+                None,
+            );
+        }
     }
 
     // Chacun lit sa boîte (sans permission, comme `boite_personnel`).

@@ -252,6 +252,16 @@ pub async fn lier_au_cloud(
     adresse: &str,
     cle: &str,
 ) -> Result<(), Erreur> {
+    let (adresse, cle) = valider(adresse, cle)?;
+    let mut tx = pool.begin().await?;
+    droits::de(&mut tx, ctx).await?.exiger("appareil.gerer")?;
+    enregistrer_liaison(&mut tx, &adresse, &cle, Some(ctx.utilisateur_id.0)).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// L'adresse et la clé, nettoyées, ou ce qui ne va pas.
+pub(crate) fn valider(adresse: &str, cle: &str) -> Result<(String, String), Erreur> {
     let adresse = adresse.trim().trim_end_matches('/');
     let cle = cle.trim().to_ascii_lowercase();
     if !(adresse.starts_with("http://") || adresse.starts_with("https://")) || adresse.contains(' ')
@@ -267,11 +277,7 @@ pub async fn lier_au_cloud(
             "La clé de liaison compte 64 caractères (chiffres et lettres a à f).",
         ));
     }
-    let mut tx = pool.begin().await?;
-    droits::de(&mut tx, ctx).await?.exiger("appareil.gerer")?;
-    enregistrer_liaison(&mut tx, adresse, &cle, Some(ctx.utilisateur_id.0)).await?;
-    tx.commit().await?;
-    Ok(())
+    Ok((adresse.to_owned(), cle))
 }
 
 pub(crate) async fn enregistrer_liaison(

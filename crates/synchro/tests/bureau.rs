@@ -290,6 +290,11 @@ async fn chaque_route_repond(pool: PgPool) {
         }
         assert_eq!(s, 401, "{chemin} sans session : {e}");
         let (s, e) = b.appel(Some(&jeton), chemin, serde_json::json!({})).await;
+        // Sans liaison, il n'y a rien à lancer : la route a répondu.
+        if *chemin == "/bureau/synchro/lancer" {
+            assert_eq!((s, e["code"].as_str()), (422, Some("PAS_DE_LIAISON")));
+            continue;
+        }
         assert!(
             s == 200 || (s == 422 && e["code"] == "CORPS_INVALIDE"),
             "{chemin} : {s} {e}"
@@ -598,4 +603,39 @@ async fn le_comptable_trouve_l_eleve_a_encaisser(pool: PgPool) {
     assert_eq!(feuille["lignes"].as_array().map(Vec::len), Some(3));
     assert_eq!(feuille["lignes"][0]["etat"], "present");
     assert!(!feuille.to_string().contains("ecole_id"));
+}
+
+/// E-146 : la clé de l'école refusée par le cloud est un refus ordinaire ; la personne reste
+/// connectée, et rien n'est gardé.
+#[sqlx::test(migrations = false)]
+async fn une_cle_refusee_ne_deconnecte_personne(pool: PgPool) {
+    notes::preparer(&pool).await;
+    let p = poste(&pool, "B01").await;
+    let b = Bureau::demarrer(&pool).await;
+    let jeton = b.session(&p.cle, DIRECTEUR).await;
+    let cloud = bases::Cloud::ouvrir(&pool).await;
+    let ecoute = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("port");
+    let adresse = format!("http://{}", ecoute.local_addr().expect("adresse"));
+    let routes = synchro::http::routeur_cloud(cloud.pool.clone());
+    tokio::spawn(async move { axum::serve(ecoute, routes).await.expect("serveur") });
+    let (s, r) = b
+        .appel(
+            Some(&jeton),
+            "/bureau/synchro/relier",
+            serde_json::json!({"adresse": adresse, "cle": "a".repeat(64)}),
+        )
+        .await;
+    assert_eq!((s, r["code"].as_str()), (422, Some("CLE_INCONNUE")), "{r}");
+    let (s, e) = b
+        .appel(Some(&jeton), "/bureau/synchro", serde_json::json!({}))
+        .await;
+    assert_eq!((s, e["relie"].as_bool()), (200, Some(false)), "{e}");
+    // Sans session, c'est toujours « reconnectez-vous ».
+    let (s, _) = b
+        .appel(None, "/bureau/synchro", serde_json::json!({}))
+        .await;
+    assert_eq!(s, 401);
+    cloud.fermer().await;
 }

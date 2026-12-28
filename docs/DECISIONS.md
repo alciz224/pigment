@@ -2176,7 +2176,7 @@ D-034, D-055, D-064, D-080.
 9. **Pas fait** : une personne sans compte qui n'enseigne pas (gardien, cuisinière) n'a pas de fiche, la référence
    n'en prévoit pas ; pas d'import d'une liste d'enseignants ; pas de « changer mon mot de passe » une fois entré.
 
-## D-095 · 2026-12-28 · PROPOSÉE — l'écran « Droits particuliers » (B36)
+## D-095 · 2026-12-28 · VALIDÉE (2026-12-28, porteur du projet) — l'écran « Droits particuliers » (B36)
 Règles préalables (fiche écrite avant le code) : D47, D79, D80, D81, D82, D83, D145, D-008, D-064, D-094.
 1. **Une carte par rôle** : combien de personnes, réglage habituel ou nombre de changements. On l'ouvre, on coche,
    on enregistre : tout ou rien.
@@ -2197,3 +2197,26 @@ Règles préalables (fiche écrite avant le code) : D47, D79, D80, D81, D82, D83
 9. Deux postes à la fois : le second relit avant d'écrire.
 10. **Pas fait** : toute l'histoire des droits, page par page ; un droit donné à une seule personne (la référence
     ne le prévoit pas : on crée une fonction).
+
+## D-096 · 2026-12-28 · PROPOSÉE — l'écran « Synchronisation » (B37)
+Règles préalables (fiche écrite avant le code) : D80, D-008, D-025, D-026, D-039, D-053, D-056, D-095.
+1. **L'échange part tout seul** : au démarrage du serveur d'école, puis toutes les 10 minutes **[HYPOTHÈSE]** ; sans
+   Internet, nouvel essai toutes les 2 minutes **[HYPOTHÈSE]**. La boucle est dans le programme : elle vaut pour
+   Windows et pour Linux. Le réglage `SYNCHRO_MINUTES` change le rythme ; 0 coupe l'envoi automatique.
+2. **« Synchroniser maintenant »** : l'échange se fait au serveur et continue si l'on quitte l'écran.
+3. **Un seul échange à la fois**, qu'il vienne de la boucle, du bouton ou de la commande `synchroniser`.
+4. **Un état en mots simples** **[AMÉLIORATION]** : tout est à jour, tant de changements à envoyer, pas d'Internet
+   (« rien n'est perdu »), clé refusée. Une coupure n'est pas une alerte.
+5. **Trois jours sans envoi** **[HYPOTHÈSE]**, ou clé refusée : l'écran le signale, et une carte sur « Aujourd'hui »
+   pour ceux que cela concerne. Une école qui n'est pas reliée n'est jamais relancée.
+6. **Relier l'école depuis l'écran** **[AMÉLIORATION]** : l'adresse et la clé. La clé est essayée d'abord ; inconnue,
+   révoquée ou d'une autre école, elle n'est pas gardée. Sans Internet elle est gardée, et c'est dit. Elle ne se
+   revoit jamais. `https://` s'ajoute seul.
+7. **Désaccords** : l'écran s'ouvre aussi à `conflit.consulter` ; trancher demande `conflit.resoudre`.
+8. **Rôle administrateur** : il reçoit par défaut `appareil.gerer` et `conflit.consulter`, comme D80 le prévoit et
+   comme nos données l'avaient oublié (E-145). Une école déjà reliée le reçoit au prochain échange ; une école
+   jamais reliée, non.
+9. **Conséquence à connaître** (D-039) : les messages automatiques partent désormais au rythme de l'échange. Une
+   absence notée par erreur puis corrigée après une dizaine de minutes peut avoir déjà été annoncée.
+10. **Pas fait** : l'échange par clé USB depuis l'écran (les commandes existent) ; les gestes des téléphones à
+    trancher (avec « Postes et téléphones »).

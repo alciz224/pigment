@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO passe_synchro (id, essayee_le, reussie_le, resultat, message, non_passees, non_passees_le)\n         VALUES (1, clock_timestamp(), CASE WHEN $1 = 'reussie' THEN clock_timestamp() END, $1, $2, $3,\n                 CASE WHEN $3 > 0 THEN clock_timestamp() END)\n         ON CONFLICT (id) DO UPDATE\n            SET essayee_le = EXCLUDED.essayee_le,\n                reussie_le = coalesce(EXCLUDED.reussie_le, passe_synchro.reussie_le),\n                resultat = EXCLUDED.resultat, message = EXCLUDED.message,\n                non_passees = CASE WHEN EXCLUDED.non_passees > 0 THEN EXCLUDED.non_passees\n                                   ELSE passe_synchro.non_passees END,\n                non_passees_le = coalesce(EXCLUDED.non_passees_le, passe_synchro.non_passees_le)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1f60533527aa3aa253b17918a14caf8f115f089b8ef7a1a91ec4361fd5d1cc6e"
+}

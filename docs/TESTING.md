@@ -1091,3 +1091,17 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Question du porteur du projet : où agissent les cases des parents ? Essai ajouté (`synchro/tests/portail.rs`, vrai
   cloud local) : décochée à l'école, la lecture reste ouverte au cloud jusqu'à la synchronisation, puis est refusée ;
   les autres restent ; recochée, elle revient. Ajouté après l'ensemble ci-dessus ; ce fichier rejoué : 12 réussis.
+
+### Phase 10, B37 (2026-12-28, D-096) — la synchronisation
+- `synchro/tests/passe.rs` (6 tests, vrai cloud local) : relier (clé inconnue, d'une autre école, adresse d'un autre
+  site : rien n'est gardé), échanger, clé révoquée puis remplacée ; coupure puis reprise par la boucle seule ; un seul
+  échange à la fois, et le verrou tombe si la tâche est coupée ; droits ; trois jours sans envoi ; lignes refusées.
+- `synchro/tests/bureau.rs` : une clé refusée ne déconnecte personne (E-146, trouvée par le parcours).
+- Parcours étape 38, avec un vrai `serveur-cloud` : clé refusée, école reliée, tout envoyé, cloud arrêté.
+- Essais Windows et Linux : relié à un cloud absent, le serveur essaie de lui-même et le note.
+- Contre-épreuves : 14. Treize vues d'emblée ; « relier sans droit » ne l'était pas (le droit est vérifié deux fois) :
+  essai renforcé, vue ensuite.
+- École de 3 000 élèves (copie, cloud local, machine chargée) : premier envoi complet 124 s (114 890 fiches), écran
+  25 ms à la fin ; un échange sans rien à envoyer 135 ms environ.
+- Ensemble : 635 tests ; 2 échecs, le compte des droits par défaut (158 devenu 160, E-145), mis à jour ; ce fichier
+  rejoué seul : 5 réussis. Clippy, format, essais Windows, bureau et Linux réussis.

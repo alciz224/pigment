@@ -946,9 +946,13 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "reglages.synchro",
                 "Synchronisation",
-                "Les désaccords avec le cloud, à trancher (rares).",
-                &["conflit.consulter", "conflit.resoudre"],
+                "L'échange avec le cloud : où il en est, le lancer, relier l'école ; les désaccords (rares).",
+                &["appareil.gerer", "conflit.consulter", "conflit.resoudre"],
                 &[
+                    "/bureau/synchro",
+                    "/bureau/synchro/lancer",
+                    "/bureau/synchro/relier",
+                    "/bureau/synchro/trancher",
                     "/bureau/synchro/conflits",
                     "/bureau/synchro/trancher_conflit",
                 ],

@@ -42,7 +42,7 @@ async fn premier_chargement_complet(pool: PgPool) {
         ("periode", 5),
         ("role", 10),
         ("permission", 81),
-        ("role_permission", 158),
+        ("role_permission", 160),
     ] {
         assert_eq!(
             compter(&pool, &format!("SELECT count(*) FROM {table}")).await,
@@ -143,7 +143,7 @@ async fn modification_retrait_et_retour(pool: PgPool) {
     );
     assert_eq!(
         compter(&pool, "SELECT count(*) FROM role_permission").await,
-        158
+        160
     );
     assert_eq!(
         compter(
@@ -151,7 +151,7 @@ async fn modification_retrait_et_retour(pool: PgPool) {
             "SELECT count(*) FROM role_permission WHERE deleted_at IS NULL"
         )
         .await,
-        157
+        159
     );
 
     // Retour à la première version : tout revit, sous les mêmes identifiants.
@@ -169,7 +169,7 @@ async fn modification_retrait_et_retour(pool: PgPool) {
             "SELECT count(*) FROM role_permission WHERE deleted_at IS NULL"
         )
         .await,
-        158
+        160
     );
 }
 
