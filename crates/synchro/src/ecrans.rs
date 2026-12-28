@@ -166,6 +166,10 @@ pub const ESPACES: &[Espace] = &[
                 &[
                     "/bureau/scolarite/proposer_reinscriptions",
                     "/bureau/scolarite/reinscrire",
+                    "/bureau/reinscrire",
+                    "/bureau/reinscrire/apercu",
+                    "/bureau/reinscrire/confirmer",
+                    "/bureau/reinscrire/annuler",
                 ],
             ),
             e(

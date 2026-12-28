@@ -9,7 +9,8 @@
     valeur = $bindable(),
     change,
     disabled = false,
-  }: { id: string; classes: ClasseChoix[]; valeur: string; change: () => void; disabled?: boolean } = $props();
+    toutes = "",
+  }: { id: string; classes: ClasseChoix[]; valeur: string; change: () => void; disabled?: boolean; toutes?: string } = $props();
 
   const groupes = $derived(
     classes.reduce<{ groupe: string; classes: ClasseChoix[] }[]>((g, c) => {
@@ -24,11 +25,12 @@
 <label class="saisie outil-classe choix-classe">
   <School size={18} />
   <select {id} bind:value={valeur} onchange={change} {disabled} aria-label="Classe">
+    {#if toutes}<option value="">{toutes}</option>{/if}
     {#each groupes as g (g.groupe)}
       <optgroup label={g.groupe}>
         {#each g.classes as c (c.classe)}<option value={c.classe}>{c.libelle}</option>{/each}
       </optgroup>
     {/each}
   </select>
-  <span class="choix-niveau">{choisi}</span>
+  {#if choisi}<span class="choix-niveau">{choisi}</span>{/if}
 </label>

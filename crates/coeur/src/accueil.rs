@@ -17,6 +17,7 @@ use uuid::Uuid;
 use crate::Erreur;
 use crate::acces::droits;
 use crate::contexte::Contexte;
+use crate::scolarite::reinscription::{annees_ouvertes, precedente};
 
 /// Une carte importante passe avant les autres et se montre en couleur.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
@@ -84,7 +85,8 @@ fn accorder(n: i64, un: &str, plusieurs: &str) -> String {
     }
 }
 
-/// L'année de travail de l'école : celle en cours, sinon la plus récente en préparation.
+/// L'année de travail de l'école : celle en cours, sinon la première en préparation : la
+/// suivante ne compte qu'après la clôture de l'ancienne (D90 de la référence, D-089).
 pub(crate) async fn annee_de_travail(
     cx: &mut PgConnection,
     ecole: EcoleId,
@@ -93,7 +95,7 @@ pub(crate) async fn annee_de_travail(
         r#"SELECT s.id, a.libelle, s.statut
              FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id
             WHERE s.ecole_id = $1 AND s.deleted_at IS NULL AND s.statut IN ('en_cours', 'preparation')
-            ORDER BY (s.statut = 'en_cours') DESC, s.date_debut DESC
+            ORDER BY (s.statut = 'en_cours') DESC, s.date_debut
             LIMIT 1"#,
         ecole.0
     )
@@ -146,6 +148,46 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
             ),
             "aujourdhui.rentree",
             Importante,
+            None,
+        );
+    }
+
+    // Les élèves de l'an dernier pas encore réinscrits, jusqu'à un mois après la rentrée ; les
+    // autres sont alors simplement partis (D-044 point 8, D-089).
+    if a("eleve.gerer")
+        && let Some(suivante) = annees_ouvertes(&mut cx, ctx).await?.into_iter().next()
+        && le <= suivante.debut.saturating_add(time::Duration::days(30))
+        && let Some(avant) = precedente(&mut cx, ctx, suivante.id).await?
+    {
+        let n = sqlx::query_scalar!(
+            r#"SELECT count(*) AS "n!" FROM inscription i
+                 JOIN decision_fin_annee d ON d.inscription_id = i.id AND d.deleted_at IS NULL
+                                          AND d.decision IN ('admis', 'redouble')
+                 JOIN niveau v ON v.id = d.niveau_suivant_id
+                 JOIN ecole_cycle ec ON ec.ecole_id = i.ecole_id AND ec.cycle_id = v.cycle_id
+                                    AND ec.deleted_at IS NULL
+                WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.statut = 'inscrit'
+                  AND i.deleted_at IS NULL
+                  AND NOT EXISTS (SELECT 1 FROM inscription x
+                                   WHERE x.eleve_id = i.eleve_id AND x.annee_scolaire_id = $3
+                                     AND x.deleted_at IS NULL)"#,
+            ctx.ecole_id.0,
+            avant,
+            suivante.id.0
+        )
+        .fetch_one(&mut *cx)
+        .await?;
+        carte(
+            "reinscriptions",
+            "Réinscriptions",
+            n,
+            format!(
+                "{} à réinscrire en {}.",
+                accorder(n, "élève", "élèves"),
+                suivante.libelle
+            ),
+            "eleves.reinscrire",
+            Normale,
             None,
         );
     }

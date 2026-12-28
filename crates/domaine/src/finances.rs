@@ -501,10 +501,27 @@ pub struct Ligne<T> {
     pub montant: i64,
 }
 
+/// Le premier jour où une année accepte un paiement ou un arrêté : son début ou, s'il n'est pas
+/// encore arrivé, le jour où l'école l'a ouverte (on réinscrit et on paie avant la rentrée,
+/// D-089). Une date d'avant la rentrée n'est jamais future.
+pub fn premier_jour_de_caisse(
+    debut: Date,
+    ouverte_le: Date,
+    date: Date,
+    aujourd_hui: Date,
+) -> Date {
+    if date < debut && date <= aujourd_hui {
+        debut.min(ouverte_le)
+    } else {
+        debut
+    }
+}
+
 /// Un encaissement : la somme des lignes fait le montant du reçu, aucune ligne ne dépasse
 /// le restant dû de son frais (pas de trop-perçu, D66). `restants` : chaque frais réglable
 /// et ce qu'il en reste.
 ///
+/// `debut` : la première date permise (voir [`premier_jour_de_caisse`]).
 /// `fin` : la dernière date permise, soit la fin de l'année, soit aujourd'hui s'il est plus
 /// tard (un arriéré se paie après la fin de l'année, jamais à une date future).
 pub fn verifier_paiement<T: Copy + PartialEq>(
@@ -1243,6 +1260,19 @@ mod tests {
             numero_de_recu("GN1", "SRV", 2026, 12_345),
             "GN1-SRV-2026-12345"
         );
+    }
+
+    #[test]
+    fn on_paie_des_que_l_annee_est_ouverte() {
+        let (debut, ouverte) = (date!(2027 - 10 - 01), date!(2027 - 07 - 10));
+        let p = |d, auj| premier_jour_de_caisse(debut, ouverte, d, auj);
+        let septembre = date!(2027 - 09 - 15);
+        assert_eq!(p(septembre, septembre), ouverte);
+        assert_eq!(p(date!(2027 - 09 - 16), septembre), debut, "pas demain");
+        assert_eq!(p(debut, debut), debut);
+        // Ouverte après son début : le début compte toujours.
+        let tard = date!(2027 - 11 - 02);
+        assert_eq!(premier_jour_de_caisse(debut, tard, septembre, tard), debut);
     }
 
     #[test]

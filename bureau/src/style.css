@@ -1213,3 +1213,27 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
   .impression :is(.papier-reperes, .papier-date) { margin-inline: 0; }
   .papier, .papier * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* --- Réinscriptions (B30, D-089) --- */
+.reins-ligne { display: flex; align-items: center; gap: 0.9rem; }
+.reins-ligne > :last-child:not(.moyennes-ligne) { margin-right: 1.25rem; }
+.reins-ligne.cochee { background: var(--educatif-clair); }
+.reins-ligne > .moyennes-ligne { flex: 1; min-width: 0; }
+.reins-ligne > .moyennes-ligne:not(:last-child) { padding-right: 0; }
+.reins-case { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; border: 2px solid rgb(37 99 235 / 0.45); background: var(--surface); color: transparent; }
+.cochee .reins-case { background: var(--educatif); border-color: var(--educatif); color: #fff; }
+.reins-case.sans { border-color: transparent; background: none; }
+.reins-ligne .moyennes-ligne > .reins-case svg, .reins-ligne .moyennes-ligne > svg { flex: none; }
+.reins-serie { flex: none; width: auto; min-height: 42px; margin: 0; padding: 0.35rem 0.6rem; border: 1px solid var(--trait); border-radius: 10px; background: var(--surface); font: inherit; color: var(--texte); }
+.reins-fiche { flex: none; width: auto; margin: 0; padding: 0.5rem; }
+.reins-barre { position: sticky; bottom: 1rem; z-index: 5; display: flex; align-items: center; gap: 1rem; margin: 1rem 0 0; padding: 0.7rem 0.8rem 0.7rem 1.3rem; border-radius: 14px; background: var(--surface); border: 1px solid rgb(37 99 235 / 0.35); box-shadow: 0 10px 30px rgb(20 48 107 / 0.2); }
+.reins-barre strong { flex: 1; color: var(--academique); }
+.reins-barre button { width: auto; margin: 0; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 46px; }
+.reins-barre .principal { padding: 0.5rem 1.6rem; }
+.reins-refus { margin: 0 0 1.2rem; }
+.reins-refus li > svg { flex: none; }
+.reins-tout { display: inline-flex; align-items: center; gap: 0.35rem; width: auto; margin: 0 0 0 auto; }
+.autre-annee { margin: 0.8rem 1.25rem 1.1rem; }
+.autre-annee > span { flex: 1; }
+.autre-annee button { width: auto; margin: 0; }
+.reins-cartes { grid-template-columns: repeat(auto-fit, minmax(8.4rem, 1fr)); }

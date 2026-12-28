@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM inscription i\n                 JOIN decision_fin_annee d ON d.inscription_id = i.id AND d.deleted_at IS NULL\n                                          AND d.decision IN ('admis', 'redouble')\n                 JOIN niveau v ON v.id = d.niveau_suivant_id\n                 JOIN ecole_cycle ec ON ec.ecole_id = i.ecole_id AND ec.cycle_id = v.cycle_id\n                                    AND ec.deleted_at IS NULL\n                WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.statut = 'inscrit'\n                  AND i.deleted_at IS NULL\n                  AND NOT EXISTS (SELECT 1 FROM inscription x\n                                   WHERE x.eleve_id = i.eleve_id AND x.annee_scolaire_id = $3\n                                     AND x.deleted_at IS NULL)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "eb3c31264c7d0a84d40cba89d0d980472bff9896d23e10016fb3a58f6a83d95d"
+}

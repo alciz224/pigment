@@ -1180,7 +1180,74 @@ try {
   await capture("81-fin-annee");
   etape("fin d'année : refusée avant la dernière clôture, un redoublement, trois propositions confirmées");
 
-  // 32. Se déconnecter ramène à la connexion.
+  // 32. « Réinscriptions » (D-089) : pas d'année suivante ; puis ouverte (par le moteur, l'écran
+  //     des années viendra), cocher, vérifier, réinscrire, encaisser avant la rentrée d'une année
+  //     à l'autre, et annuler une réinscription faite par erreur.
+  const demande = page.waitForRequest("**/bureau/reinscrire");
+  await menu.getByRole("button", { name: "Élèves", exact: true }).click();
+  await menu.getByRole("button", { name: "Réinscriptions" }).click();
+  const { authorization } = (await demande).headers();
+  await page.getByText("Pas encore d'année suivante").waitFor();
+  await capture("85-reinscrire-pas-encore");
+  const ecrire = async (chemin, demande) => {
+    const r = await page.request.post(url + chemin, { headers: { authorization, "x-heure-appareil": new Date().toISOString() }, data: { demande } });
+    assert.ok(r.ok(), await r.text());
+    return r.json();
+  };
+  const suivante = await ecrire("/bureau/annee/ouvrir_annee", { annee: "2027-2028", date_debut: "2027-10-01", date_fin: "2028-06-30" });
+  await ecrire("/bureau/finances/poser_tarif", { annee: suivante.id, type_frais: "SCOLARITE", cycle: null, niveau: null, montant: 700000 });
+  await menu.getByRole("button", { name: "Aujourd'hui" }).click();
+  await page.locator(".carte", { hasText: "à réinscrire en 2027-2028" }).waitFor();
+  await menu.getByRole("button", { name: "Élèves", exact: true }).click();
+  await menu.getByRole("button", { name: "Réinscriptions" }).click();
+  await page.getByRole("heading", { name: "Réinscriptions · 2027-2028" }).waitFor();
+  await page.locator(".absent-savoir", { hasText: "3 élèves attendent le résultat de l'examen." }).waitFor();
+  const ligneReins = (nom) => page.locator(".reins-eleve", { hasText: nom });
+  assert.equal(await page.getByRole("checkbox").count(), 1);
+  await ligneReins(absentNote).getByRole("checkbox").click();
+  await page.locator(".reins-barre", { hasText: "1 élève coché" }).waitFor();
+  // Le coché le reste d'une recherche à l'autre.
+  await page.getByLabel("Chercher un élève").fill("zzz");
+  await page.getByText("Aucun élève à ce nom dans").waitFor();
+  await page.locator(".reins-barre", { hasText: "1 élève coché" }).waitFor();
+  await page.getByRole("button", { name: "Tous les élèves" }).click();
+  await ligneReins(absentNote).locator('[aria-checked="true"]').waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("86-reinscrire-cocher");
+  await page.getByRole("button", { name: "Réinscrire…" }).click();
+  await page.locator(".cloture-savoir", { hasText: "1 élève redouble en CM2." }).waitFor();
+  await capture("87-reinscrire-confirmer");
+  await page.locator(".cloture-confirmer .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Réinscription faite" }).waitFor();
+  await ligneReins(absentNote).locator(".moyennes-ligne").click();
+  await ligneReins(absentNote).getByRole("button", { name: "Encaisser" }).waitFor();
+  await page.locator(".reins-eleve").last().scrollIntoViewIfNeeded();
+  await capture("88-reinscrire-faite");
+  await ligneReins(absentNote).getByRole("button", { name: "Encaisser" }).click();
+  await page.getByRole("heading", { name: /· 2027-2028/ }).first().waitFor();
+  await page.locator(".autre-annee", { hasText: "Pour 2026-2027" }).waitFor();
+  await page.locator("#montant").fill("50000");
+  await page.getByRole("button", { name: "Encaisser 50" }).waitFor();
+  await capture("89-encaisser-annee-suivante");
+  await page.locator(".autre-annee button").click();
+  await page.locator(".autre-annee", { hasText: "Pour 2027-2028, il reste 750" }).waitFor();
+  await page.locator(".autre-annee button").click();
+  await page.locator(".autre-annee", { hasText: "Pour 2026-2027" }).waitFor();
+  await page.locator("#montant").fill("50000");
+  await page.getByRole("button", { name: "Encaisser 50" }).click();
+  await page.getByText("50 000 GNF").first().waitFor();
+  // Payée : on n'annule plus, le moteur dit quoi faire.
+  await menu.getByRole("button", { name: "Élèves", exact: true }).click();
+  await menu.getByRole("button", { name: "Réinscriptions" }).click();
+  await ligneReins(absentNote).locator(".moyennes-ligne").click();
+  await ligneReins(absentNote).getByRole("button", { name: "Annuler…" }).click();
+  await ligneReins(absentNote).getByRole("button", { name: "Annuler la réinscription" }).click();
+  await page.getByRole("alert").filter({ hasText: "annuler d'abord le reçu" }).waitFor();
+  await ligneReins(absentNote).getByRole("button", { name: "Garder" }).click();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("réinscriptions : année suivante, un redoublement coché puis réinscrit, payé avant la rentrée, plus annulable");
+
+  // 33. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

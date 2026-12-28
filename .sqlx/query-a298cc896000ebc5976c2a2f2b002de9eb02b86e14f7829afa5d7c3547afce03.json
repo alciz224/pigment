@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT i.id, i.eleve_id, el.nom, el.prenom, c.nom AS \"classe?\", d.decision AS \"decision?\",\n                  n.code AS \"niveau?\", s.code AS \"serie?\",\n                  EXISTS (SELECT 1 FROM inscription x\n                           WHERE x.annee_scolaire_id = $3 AND x.eleve_id = i.eleve_id\n                             AND x.deleted_at IS NULL) AS \"deja!\"\n             FROM inscription i\n             JOIN eleve el ON el.id = i.eleve_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN decision_fin_annee d ON d.inscription_id = i.id AND d.deleted_at IS NULL\n             LEFT JOIN niveau n ON n.id = d.niveau_suivant_id\n             LEFT JOIN serie s ON s.id = d.serie_suivante_id\n            WHERE i.annee_scolaire_id = $1 AND i.ecole_id = $2 AND i.statut = 'inscrit'\n              AND i.deleted_at IS NULL\n            ORDER BY c.nom, el.nom_recherche, el.prenom, i.id",
+  "query": "SELECT i.id, i.eleve_id, el.nom, el.prenom, c.nom AS \"classe?\", d.decision AS \"decision?\",\n                  n.code AS \"niveau?\", s.code AS \"serie?\",\n                  EXISTS (SELECT 1 FROM inscription x\n                           WHERE x.annee_scolaire_id = $3 AND x.eleve_id = i.eleve_id\n                             AND x.statut = 'inscrit' AND x.deleted_at IS NULL) AS \"deja!\"\n             FROM inscription i\n             JOIN eleve el ON el.id = i.eleve_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN decision_fin_annee d ON d.inscription_id = i.id AND d.deleted_at IS NULL\n             LEFT JOIN niveau n ON n.id = d.niveau_suivant_id\n             LEFT JOIN serie s ON s.id = d.serie_suivante_id\n            WHERE i.annee_scolaire_id = $1 AND i.ecole_id = $2 AND i.statut = 'inscrit'\n              AND i.deleted_at IS NULL\n            ORDER BY c.nom, el.nom_recherche, el.prenom, i.id",
   "describe": {
     "columns": [
       {
@@ -117,5 +117,5 @@
       null
     ]
   },
-  "hash": "26045942ab766c3cb96c6fc1e60118879f317eb75bd068ce1146b46806ae18eb"
+  "hash": "a298cc896000ebc5976c2a2f2b002de9eb02b86e14f7829afa5d7c3547afce03"
 }

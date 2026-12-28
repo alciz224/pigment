@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT date_debut, date_fin FROM annee_scolaire\n              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR SHARE",
+  "query": "SELECT date_debut, date_fin, (created_at AT TIME ZONE 'UTC')::date AS \"ouverte_le!\"\n                 FROM annee_scolaire\n                WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR SHARE",
   "describe": {
     "columns": [
       {
@@ -24,6 +24,12 @@
             "name": "date_fin"
           }
         }
+      },
+      {
+        "ordinal": 2,
+        "name": "ouverte_le!",
+        "type_info": "Date",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -34,8 +40,9 @@
     },
     "nullable": [
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "1451218c86c62e7996f357ea9c2381b352554b6862f00a599b9d4b5428b00006"
+  "hash": "43b25ab5072b448660f5d04d87a6ad407b6170fa90717f6e43c466e150d5b29c"
 }

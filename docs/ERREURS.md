@@ -184,6 +184,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     l'écran ne montre ni les débordements ni le fond imprimé. (E-128)
 94. Un écran qui remplace des routes par les siennes garde les anciennes au catalogue tant qu'elles
     sont servies ; après tout changement de route, lancer `cargo test -p synchro --test bureau`. (E-129)
+95. De l'ouverture de l'année suivante à la clôture de l'ancienne, deux années vivent ensemble : tout
+    essai qui touche un élève, l'argent ou l'année se refait avec les deux ouvertes. (E-130 à E-132)
 
 ## Journal
 
@@ -1104,3 +1106,19 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : `le_catalogue_des_ecrans_couvre_le_bureau` échouait en fin de vérification complète.
 - Cause : les routes de « Décisions de fin d'année » avaient remplacé les anciennes au catalogue.
 - Correction : anciennes et nouvelles y figurent. Parade : règle 94.
+
+### E-130 · 2026-12-28 · Finances · On ne pouvait pas payer avant la rentrée
+- Symptôme : un paiement ou un arrêté daté d'avant le premier jour de l'année était refusé
+  (`DATE_HORS_ANNEE`), alors que les familles réinscrivent et paient en août et septembre.
+- Cause : D-033 n'avait traité que l'après (arriérés), pas l'avant.
+- Correction : `premier_jour_de_caisse`, `paiement_controler`, `arreter_caisse`. Parade : règle 95.
+
+### E-131 · 2026-12-28 · Année · Ouvrir l'année suivante faisait basculer toute l'application
+- Symptôme : dans l'essai du bureau, dès l'année suivante ouverte, les écrans montraient celle-ci, vide.
+- Cause : sans année démarrée, `annee_de_travail` prenait la plus récente au lieu de la première (D90).
+- Correction : ordre des dates. Vu par une capture, pas par les tests. Parade : règle 95.
+
+### E-132 · 2026-12-28 · Caisse · Le reste dû de l'année en cours était introuvable après réinscription
+- Symptôme : la recherche n'ouvrait que la dernière inscription, donc la nouvelle année.
+- Cause : la lecture supposait une seule inscription ouverte par élève.
+- Correction : inscription de l'année de travail, et passage d'une année à l'autre. Parade : règle 95.

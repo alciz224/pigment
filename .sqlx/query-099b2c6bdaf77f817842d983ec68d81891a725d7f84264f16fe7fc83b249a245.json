@@ -1,0 +1,265 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.eleve_id, e.nom, e.prenom, e.sexe, e.nom_recherche, i.suffixe_homonyme,\n                  m.matricule AS \"matricule?\", i.classe_id, c.nom AS \"classe?\",\n                  d.decision AS \"decision?\", n.code AS \"niveau?\", n.libelle AS \"niveau_libelle?\",\n                  s.code AS \"serie?\",\n                  EXISTS (SELECT 1 FROM ecole_cycle ec\n                           WHERE ec.ecole_id = i.ecole_id AND ec.cycle_id = n.cycle_id\n                             AND ec.deleted_at IS NULL) AS \"propose!\",\n                  x.id AS \"x_id?\", x.statut AS \"x_statut?\", x.date_sortie AS \"x_sortie?\",\n                  x.code AS \"x_niveau?\", x.libelle AS \"x_libelle?\", x.classe AS \"x_classe?\"\n             FROM inscription i\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN niveau ni ON ni.id = i.niveau_id\n             JOIN cycle y ON y.id = ni.cycle_id\n             LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN decision_fin_annee d ON d.inscription_id = i.id AND d.deleted_at IS NULL\n             LEFT JOIN niveau n ON n.id = d.niveau_suivant_id\n             LEFT JOIN serie s ON s.id = d.serie_suivante_id\n             LEFT JOIN (\n                 SELECT DISTINCT ON (j.eleve_id) j.eleve_id, j.id, j.statut, j.date_sortie,\n                        nj.code, nj.libelle, cj.nom AS classe\n                   FROM inscription j JOIN niveau nj ON nj.id = j.niveau_id\n                   LEFT JOIN classe cj ON cj.id = j.classe_id\n                  WHERE j.annee_scolaire_id = $3 AND j.ecole_id = $1 AND j.deleted_at IS NULL\n                  ORDER BY j.eleve_id, (j.statut = 'inscrit') DESC, j.date_entree DESC\n             ) x ON x.eleve_id = i.eleve_id\n            WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.statut = 'inscrit'\n              AND i.deleted_at IS NULL\n            ORDER BY y.ordre, ni.ordre, c.nom, e.nom_recherche, e.prenom, i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "nom_recherche",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_recherche"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "matricule?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matricule_ecole",
+            "name": "matricule"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "classe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "decision?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "decision"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "niveau?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "niveau_libelle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "serie?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "propose!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "x_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "x_statut?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "x_sortie?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "date_sortie"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "x_niveau?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "x_libelle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "x_classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "099b2c6bdaf77f817842d983ec68d81891a725d7f84264f16fe7fc83b249a245"
+}

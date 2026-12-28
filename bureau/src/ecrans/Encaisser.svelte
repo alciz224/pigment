@@ -15,6 +15,8 @@
   import UserPlus from "@lucide/svelte/icons/user-plus";
   import User from "@lucide/svelte/icons/user";
   import Hash from "@lucide/svelte/icons/hash";
+  import Info from "@lucide/svelte/icons/info";
+  import ArrowRight from "@lucide/svelte/icons/arrow-right";
   import X from "@lucide/svelte/icons/x";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
@@ -92,11 +94,24 @@
     });
     if (!c || n !== lecture) return;
     caisse = c;
+    // Un frère ajouté est pris dans l'année du reçu : le moteur rend la bonne inscription.
+    inscriptions = c.eleves.map((e) => e.inscription);
     if (!garderSaisie) {
       mode = c.modes[0]?.code ?? "";
       payeur = c.payeur_propose;
       reference = "";
     }
+  }
+
+  // Un reçu ne règle qu'une année (D66) : on passe au compte de l'autre.
+  async function autreAnnee(inscription: string) {
+    inscriptions = [inscription];
+    montant = "";
+    choisis = null;
+    refus = "";
+    await relire(false);
+    await tick();
+    document.querySelector<HTMLInputElement>("#montant")?.focus();
   }
 
   async function choisir(e: EleveACaisse) {
@@ -297,6 +312,9 @@
           <p class={["reste", e.retard && "en-retard"]}>
             <strong>{e.reste}</strong>{#if e.retard}<span>{e.retard}</span>{/if}
           </p>
+          {#each e.autres_annees as a (a.inscription)}
+            <p class="info autre-annee"><Info size={18} /><span>{a.phrase}</span><button type="button" class="secondaire" onclick={() => autreAnnee(a.inscription)}>{a.bouton} <ArrowRight size={16} /></button></p>
+          {/each}
         </div>
       {/each}
       {#if ajout}

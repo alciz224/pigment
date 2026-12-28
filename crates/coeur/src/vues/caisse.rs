@@ -11,7 +11,7 @@ use time::Date;
 use super::nom_affiche;
 use crate::Erreur;
 use crate::acces::droits;
-use crate::accueil::gnf;
+use crate::accueil::{annee_de_travail, gnf};
 use crate::assiduite::date_fr;
 use crate::contexte::Contexte;
 use crate::finances::{caisse, compte};
@@ -37,8 +37,8 @@ pub struct EleveACaisse {
 }
 
 /// La case de recherche de la caisse : la recherche des élèves de l'école (D-058), réservée ici
-/// à qui encaisse ; chaque élève avec sa dernière inscription (ses arriérés restent payables,
-/// D143).
+/// à qui encaisse ; chaque élève avec son inscription de l'année de travail, sinon la dernière ;
+/// l'encaissement mène à ce qu'il doit pour une autre année (D143, D-089).
 pub async fn chercher(
     pool: &PgPool,
     ctx: &Contexte,
@@ -91,6 +91,20 @@ pub struct EleveEncaisse {
     pub reste_gnf: i64,
     /// « dont 50 000 GNF en retard ».
     pub retard: Option<String>,
+    /// Ce qu'il doit pour d'autres années, à régler par un autre reçu (D66) ; seulement quand
+    /// le reçu ne porte qu'un élève.
+    pub autres_annees: Vec<AutreAnnee>,
+}
+
+/// Un arriéré, ou les frais de l'année où il est déjà réinscrit (D-089).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct AutreAnnee {
+    /// Pour ouvrir ce compte (jamais montré).
+    pub inscription: InscriptionId,
+    /// « Pour 2026-2027, il reste 200 000 GNF à payer. »
+    pub phrase: String,
+    /// « Voir 2026-2027 ».
+    pub bouton: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -160,12 +174,42 @@ pub async fn encaissement(
         ));
     }
     let mut cx = pool.acquire().await?;
+    let travail = annee_de_travail(&mut cx, ctx.ecole_id).await?;
+    // Le frère ajouté est trouvé dans l'année de travail ; le reçu peut porter sur une autre :
+    // on prend son inscription de l'année du premier élève.
+    let demandes: Vec<uuid::Uuid> = inscriptions.iter().map(|i| i.0).collect();
+    let mut inscriptions: Vec<InscriptionId> = Vec::new();
+    for r in sqlx::query!(
+        r#"SELECT coalesce((SELECT x.id FROM inscription x
+                              JOIN inscription p ON p.id = $1[1]
+                             WHERE x.eleve_id = i.eleve_id AND x.ecole_id = $2
+                               AND x.annee_scolaire_id = p.annee_scolaire_id
+                               AND p.annee_scolaire_id <> i.annee_scolaire_id
+                               AND x.deleted_at IS NULL
+                             ORDER BY (x.statut = 'inscrit') DESC, x.date_entree DESC LIMIT 1),
+                           d.id) AS "id!"
+             FROM unnest($1::uuid[]) WITH ORDINALITY AS d (id, rang)
+             LEFT JOIN inscription i ON i.id = d.id AND i.ecole_id = $2
+            ORDER BY d.rang"#,
+        &demandes,
+        ctx.ecole_id.0
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    {
+        if !inscriptions.contains(&InscriptionId(r.id)) {
+            inscriptions.push(InscriptionId(r.id));
+        }
+    }
+    let inscriptions = inscriptions.as_slice();
     let ids: Vec<uuid::Uuid> = inscriptions.iter().map(|i| i.0).collect();
     let infos = sqlx::query!(
-        r#"SELECT i.id, i.annee_scolaire_id, e.nom, e.prenom, i.suffixe_homonyme,
-                  c.nom AS "classe?"
+        r#"SELECT i.id, i.eleve_id, i.annee_scolaire_id, e.nom, e.prenom, i.suffixe_homonyme,
+                  c.nom AS "classe?", a.libelle AS annee
              FROM inscription i
              JOIN eleve e ON e.id = i.eleve_id
+             JOIN annee_scolaire s ON s.id = i.annee_scolaire_id
+             JOIN annee a ON a.id = s.annee_id
              LEFT JOIN classe c ON c.id = i.classe_id
             WHERE i.id = ANY($1) AND i.ecole_id = $2 AND i.deleted_at IS NULL"#,
         &ids,
@@ -228,10 +272,47 @@ pub async fn encaissement(
                 }
             })
             .collect();
+        // L'année se dit quand ce n'est pas celle où l'on travaille.
+        let classe = match (&r.classe, travail.as_ref().is_some_and(|t| t.0.0 == annee)) {
+            (c, true) => c.clone(),
+            (Some(c), false) => Some(format!("{c} · {}", r.annee)),
+            (None, false) => Some(r.annee.clone()),
+        };
+        let mut autres_annees = Vec::new();
+        if inscriptions.len() == 1 {
+            for a in sqlx::query!(
+                "SELECT i.id, a.libelle FROM inscription i
+                   JOIN annee_scolaire s ON s.id = i.annee_scolaire_id
+                   JOIN annee a ON a.id = s.annee_id
+                  WHERE i.eleve_id = $1 AND i.ecole_id = $2 AND i.annee_scolaire_id <> $3
+                    AND i.deleted_at IS NULL
+                    AND EXISTS (SELECT 1 FROM frais_du f WHERE f.inscription_id = i.id
+                                   AND f.statut = 'actif' AND f.deleted_at IS NULL)
+                  ORDER BY s.date_debut, i.date_entree",
+                r.eleve_id,
+                ctx.ecole_id.0,
+                annee
+            )
+            .fetch_all(&mut *cx)
+            .await?
+            {
+                let reste = compte::compte(pool, ctx, InscriptionId(a.id), le)
+                    .await?
+                    .restant;
+                if reste > 0 {
+                    autres_annees.push(AutreAnnee {
+                        inscription: InscriptionId(a.id),
+                        phrase: format!("Pour {}, il reste {} à payer.", a.libelle, gnf(reste)),
+                        bouton: format!("Voir {}", a.libelle),
+                    });
+                }
+            }
+        }
         eleves.push(EleveEncaisse {
+            autres_annees,
             inscription: *i,
             nom_affiche: nom_affiche(&r.nom, &r.prenom, r.suffixe_homonyme),
-            classe: r.classe.clone(),
+            classe,
             frais,
             reste: reste_phrase(c.restant),
             reste_gnf: c.restant,

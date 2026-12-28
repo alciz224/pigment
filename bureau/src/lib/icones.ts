@@ -19,6 +19,8 @@ import HandCoins from "@lucide/svelte/icons/hand-coins";
 import Inbox from "@lucide/svelte/icons/inbox";
 import RefreshCw from "@lucide/svelte/icons/refresh-cw";
 import FileCheck from "@lucide/svelte/icons/file-check";
+import GraduationCap from "@lucide/svelte/icons/graduation-cap";
+import UserCheck from "@lucide/svelte/icons/user-check";
 import LayoutGrid from "@lucide/svelte/icons/layout-grid";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -53,6 +55,8 @@ const CARTES: Record<string, Icone> = {
   edt_genes: CalendarOff,
   edt_absents: UserRoundX,
   messages: MessageSquare,
+  decisions: GraduationCap,
+  reinscriptions: UserCheck,
 };
 
 export const iconeEspace = (code: string): Icone => ESPACES[code] ?? LayoutGrid;

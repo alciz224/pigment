@@ -2032,3 +2032,29 @@ complétée (points 2 et 3).
 8. **Avancer dans l'école** : la première classe à décider s'ouvre, puis la suivante est proposée ;
    carte sur « Aujourd'hui » **[AMÉLIORATION]**. La décision porte la date du jour, ramenée au
    dernier jour de l'année si on décide après **[HYPOTHÈSE]**.
+
+## D-089 · 2026-12-28 · PROPOSÉE — l'écran « Réinscriptions » (B30)
+Règles préalables (fiche écrite avant le code) : D25, D34, D63, D66, D68, D85, D90, D96, D143,
+D-018, D-023 (5), D-033, D-054, D-062, D-064, D-065, D-088. Aucune décision validée n'est
+contredite ; D-033 et D-062 sont complétées (points 5 et 6).
+1. **On coche ceux dont la famille revient**, au niveau que donne la décision ; personne n'est coché
+   d'avance. Les cochés le restent d'une recherche à l'autre (une famille vient avec plusieurs
+   enfants) ; « Tout cocher » prend la liste montrée **[AMÉLIORATION]**. La classe vient ensuite, à la
+   répartition (D96).
+2. **La confirmation dit ce qui va se passer** : combien passent, redoublent, les frais ajoutés. Si
+   la décision a changé entre-temps, rien n'est écrit pour cet élève. Une fois l'année commencée, on
+   donne la date d'arrivée ; la série se choisit là où le niveau en a **[AMÉLIORATION]**.
+3. **Une dette ne bloque que si l'école a posé cette règle** (D143, D-032) ; la ligne mène à la
+   caisse ou aux impayés (dérogation, D68).
+4. **Annuler une réinscription faite par erreur** **[AMÉLIORATION]** : elle disparaît avec ses frais
+   et reste au journal. Refusé si un frais est payé (annuler d'abord le reçu), ou si l'élève a déjà
+   des notes, des absences ou un dossier : c'est alors un départ.
+5. **Payer avant la rentrée** : un paiement est accepté dès que l'année est ouverte dans l'école,
+   jamais à une date future ; la caisse s'arrête le soir aussi entre deux années **[HYPOTHÈSE]**.
+6. **À la caisse, deux années** : l'élève se retrouve dans l'année en cours même s'il est déjà
+   réinscrit ; son compte dit ce qu'il doit pour l'autre année et y mène. Un reçu ne règle toujours
+   qu'une année (D66) ; un frère ajouté est pris dans l'année du reçu **[AMÉLIORATION]**.
+7. **L'année de travail reste l'ancienne jusqu'à sa clôture** (D90), même si l'école n'a pas appuyé
+   sur « démarrer ».
+8. **Carte sur « Aujourd'hui »** jusqu'à 30 jours après la rentrée ; ensuite, ceux qui ne sont pas
+   revenus sont simplement partis **[HYPOTHÈSE]**.

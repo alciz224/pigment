@@ -810,3 +810,69 @@ async fn deux_accords_ou_deux_politiques_en_meme_temps(pool: PgPool) {
         1
     );
 }
+
+/// D-089 : l'ancienne année finie (pas encore clôturée) et la nouvelle ouverte, la caisse
+/// encaisse et s'arrête le soir ; jamais avant l'ouverture de l'année, ni à une date future.
+#[sqlx::test(migrations = false)]
+async fn la_caisse_entre_deux_annees(pool: PgPool) {
+    let m = ouvrir(&pool).await;
+    let fa = scolarite(&pool, &m, m.eleves[0]).await;
+    let jour = aujourd_hui();
+    let hier = finir_hier(&pool, &m).await;
+    let nouvelle = annee_suivante(
+        &pool,
+        &m,
+        jour + Duration::days(40),
+        jour + Duration::days(240),
+    )
+    .await;
+    payer(&pool, &m, m.annee, jour, fa, 100_000)
+        .await
+        .expect("arriéré");
+    let i = inscrire(
+        &pool,
+        &m.ctx,
+        &reinscription(nouvelle, eleve_de(&pool, m.eleves[1]).await),
+    )
+    .await
+    .expect("réinscrit")
+    .inscription;
+    let f = scolarite(&pool, &m, i).await;
+    payer(&pool, &m, nouvelle, jour, f, 50_000)
+        .await
+        .expect("avant la rentrée");
+    for d in [hier, jour + Duration::days(1)] {
+        assert_eq!(
+            code(payer(&pool, &m, nouvelle, d, f, 1_000).await),
+            "DATE_HORS_ANNEE"
+        );
+    }
+    let base = |quand: &str| {
+        format!(
+            "INSERT INTO paiement (id, ecole_id, annee_scolaire_id, numero_recu, appareil_code,
+                                   sequence, date_paiement, montant, mode_paiement_id,
+                                   payeur_nom, encaisse_par, modifie_par, appareil_id)
+             SELECT gen_random_uuid(), ecole_id, annee_scolaire_id, 'X-9', appareil_code, 9,
+                    {quand}, montant, mode_paiement_id, payeur_nom, encaisse_par,
+                    modifie_par, appareil_id
+               FROM paiement WHERE annee_scolaire_id = '{}'",
+            nouvelle.0
+        )
+    };
+    for quand in ["current_date - 1", "current_date + 1"] {
+        assert_eq!(refus(&pool, &base(quand)).await.code(), "DATE_HORS_ANNEE");
+    }
+    // Le soir : l'arrêté compte les deux reçus, avant la rentrée comme après la fin.
+    let a = arreter_caisse(&pool, &m.ctx, nouvelle, jour, 150_000, None)
+        .await
+        .expect("arrêté avant la rentrée");
+    assert_eq!(a.ecart, 0);
+    assert_eq!(
+        code(arreter_caisse(&pool, &m.ctx, nouvelle, hier, 0, None).await),
+        "DATE_HORS_ANNEE"
+    );
+    assert_eq!(
+        code(arreter_caisse(&pool, &m.ctx, nouvelle, jour + Duration::days(1), 0, None).await),
+        "DATE_HORS_ANNEE"
+    );
+}

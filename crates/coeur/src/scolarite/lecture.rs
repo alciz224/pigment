@@ -157,9 +157,10 @@ pub struct EleveTrouve {
     pub prenom: String,
     pub sexe: Sexe,
     pub date_naissance: Option<Date>,
-    /// Code de la dernière année où l'élève a été inscrit dans l'école.
+    /// Code de l'année de l'inscription montrée.
     pub derniere_annee: String,
-    /// Sa dernière inscription dans l'école (pour ouvrir son compte, sa fiche) et sa classe.
+    /// L'inscription de l'année de travail, sinon la dernière (comme sa fiche) : un élève déjà
+    /// réinscrit reste dans sa classe actuelle jusqu'à la clôture (D-089).
     pub inscription: InscriptionId,
     pub classe: Option<String>,
 }
@@ -180,6 +181,9 @@ pub async fn rechercher_eleves(
     }
     let mut cx = pool.acquire().await?;
     exiger_chercheur(&mut cx, ctx).await?;
+    let travail = crate::accueil::annee_de_travail(&mut cx, ctx.ecole_id)
+        .await?
+        .map(|a| a.0.0);
     let motif = format!(
         "%{}%",
         cle.replace('\\', "\\\\")
@@ -188,17 +192,14 @@ pub async fn rechercher_eleves(
     );
     let lignes = sqlx::query!(
         r#"SELECT e.id, m.matricule AS "matricule?", e.nom, e.prenom, e.sexe, e.date_naissance,
-                  (SELECT a.code FROM inscription i
-                     JOIN annee_scolaire s ON s.id = i.annee_scolaire_id
-                     JOIN annee a ON a.id = s.annee_id
-                    WHERE i.eleve_id = e.id AND i.ecole_id = $1 AND i.deleted_at IS NULL
-                    ORDER BY s.date_debut DESC LIMIT 1) AS "derniere_annee!",
-                  d.id AS "inscription!", c.nom AS "classe?"
+                  d.annee AS "derniere_annee!", d.id AS "inscription!", c.nom AS "classe?"
              FROM eleve e
-             JOIN LATERAL (SELECT i.id, i.classe_id FROM inscription i
+             JOIN LATERAL (SELECT i.id, i.classe_id, a.code AS annee FROM inscription i
                              JOIN annee_scolaire s ON s.id = i.annee_scolaire_id
+                             JOIN annee a ON a.id = s.annee_id
                             WHERE i.eleve_id = e.id AND i.ecole_id = $1 AND i.deleted_at IS NULL
-                            ORDER BY s.date_debut DESC, i.date_entree DESC, i.id DESC
+                            ORDER BY (s.id = $4) DESC NULLS LAST, s.date_debut DESC,
+                                     i.date_entree DESC, i.id DESC
                             LIMIT 1) d ON true
              LEFT JOIN classe c ON c.id = d.classe_id
              LEFT JOIN matricule_ecole m ON m.ecole_id = $1 AND m.eleve_id = e.id
@@ -210,7 +211,8 @@ pub async fn rechercher_eleves(
             LIMIT 50"#,
         ctx.ecole_id.0,
         motif,
-        texte.trim()
+        texte.trim(),
+        travail
     )
     .fetch_all(&mut *cx)
     .await?;

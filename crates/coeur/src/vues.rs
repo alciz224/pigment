@@ -25,6 +25,7 @@ pub mod liste;
 pub mod ma_caisse;
 pub mod moyennes;
 pub mod publication;
+pub mod reinscrire;
 pub mod repartir;
 pub mod sanctions;
 

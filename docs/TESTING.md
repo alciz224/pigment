@@ -996,3 +996,19 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   50 décisions confirmées en 223 ms.
 - Ensemble : 531 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
   les autres (déjà noté en D-080) et réussit seul.
+
+### Phase 10, B30 (2026-12-28, D-089) — réinscriptions
+- `reinscrire_ecran.rs` (8 tests) : sans année suivante ; cocher, vérifier, réinscrire, décision
+  changée entre-temps, filtres et matricule ; quittent l'école, série à choisir ; dette, dérogation ;
+  annuler (payée, commencée, refaite) ; deux postes en même temps (réinscrire deux fois, payer et
+  annuler) ; après la rentrée, partie puis revenue ; la caisse entre deux inscriptions.
+  `impayes.rs` : payer et arrêter la caisse entre deux années, refus de la base compris.
+- Parcours étape 32 : pas d'année suivante, puis ouverte (par une route : l'écran des années n'existe
+  pas encore), un redoublant réinscrit, 50 000 GNF payés avant la rentrée, annulation refusée. C'est
+  une capture de ce parcours qui a montré E-131.
+- Contre-épreuves constatées (restaurées) : 18. Une n'était pas vue d'abord (un parti compté comme
+  réinscrit dans l'ancienne lecture) : test complété, puis vue.
+- École de 3 000 élèves (copie de la base de mesure, décisions ajoutées, 249 élèves bloqués par une
+  dette, vrai navigateur) : écran 823 ms, aperçu 848 ms, 45 élèves réinscrits en 1,3 s.
+- Ensemble : 541 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
+  les autres (déjà noté en D-080) et réussit seul.

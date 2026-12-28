@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.id, a.libelle, s.statut\n             FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id\n            WHERE s.ecole_id = $1 AND s.deleted_at IS NULL AND s.statut IN ('en_cours', 'preparation')\n            ORDER BY (s.statut = 'en_cours') DESC, s.date_debut DESC\n            LIMIT 1",
+  "query": "SELECT s.id, a.libelle, s.statut\n             FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id\n            WHERE s.ecole_id = $1 AND s.deleted_at IS NULL AND s.statut IN ('en_cours', 'preparation')\n            ORDER BY (s.statut = 'en_cours') DESC, s.date_debut\n            LIMIT 1",
   "describe": {
     "columns": [
       {
@@ -48,5 +48,5 @@
       false
     ]
   },
-  "hash": "8c0d88ce72931c69e7bd61ce1242e30e72124a9b4d5aa6ddf0698a9a5a338a8b"
+  "hash": "d75673382aa90e64f93222898887912623965c3ab0394520048974b5c1e3ca95"
 }

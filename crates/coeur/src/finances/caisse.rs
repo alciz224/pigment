@@ -6,8 +6,8 @@
 
 use domaine::enums::{StatutArrete, StatutPaiement};
 use domaine::finances::{
-    Ligne, code_ecole, en_lettres, message_d_arrete, numero_de_recu, repartir_sur_les_frais,
-    restant_du, verifier_arrete, verifier_paiement,
+    Ligne, code_ecole, en_lettres, message_d_arrete, numero_de_recu, premier_jour_de_caisse,
+    repartir_sur_les_frais, restant_du, verifier_arrete, verifier_paiement,
 };
 use domaine::id::{AnneeScolaireId, ArreteId, FraisId, InscriptionId, PaiementId, TuteurId};
 use sqlx::{PgConnection, PgPool};
@@ -84,8 +84,9 @@ pub async fn encaisser(
         }
         // Une année close ou finie reste payable : ses arriérés se règlent (D143).
         let dates = sqlx::query!(
-            "SELECT date_debut, date_fin FROM annee_scolaire
-              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR SHARE",
+            r#"SELECT date_debut, date_fin, (created_at AT TIME ZONE 'UTC')::date AS "ouverte_le!"
+                 FROM annee_scolaire
+                WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR SHARE"#,
             d.annee.0,
             ctx.ecole_id.0
         )
@@ -150,7 +151,7 @@ pub async fn encaisser(
             d.montant,
             &d.payeur,
             date,
-            dates.date_debut,
+            premier_jour_de_caisse(dates.date_debut, dates.ouverte_le, date, aujourd_hui()),
             dates.date_fin.max(aujourd_hui()),
             &d.lignes,
             &restants,
@@ -848,7 +849,15 @@ pub async fn arreter_caisse(
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("caisse.arreter")?;
         let dates = annee_ouverte(&mut tx, ctx, annee.0).await?;
-        if jour < dates.debut || jour > dates.fin {
+        // Entre deux années aussi, la caisse s'arrête le soir (arriérés, réinscriptions).
+        let ouverte_le = sqlx::query_scalar!(
+            r#"SELECT (created_at AT TIME ZONE 'UTC')::date AS "x!" FROM annee_scolaire WHERE id = $1"#,
+            annee.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        let premier = premier_jour_de_caisse(dates.debut, ouverte_le, jour, aujourd_hui());
+        if jour < premier || jour > dates.fin.max(aujourd_hui()) {
             return Err(Erreur::validation(
                 "DATE_HORS_ANNEE",
                 "Ce jour ne tombe pas dans l'année scolaire.",

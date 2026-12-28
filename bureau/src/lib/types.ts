@@ -226,6 +226,7 @@ export interface EleveEncaisse {
   reste: string;
   reste_gnf: number;
   retard: string | null;
+  autres_annees: { inscription: string; phrase: string; bouton: string }[];
 }
 
 export interface EnvoiPaiement {
@@ -1377,4 +1378,54 @@ export interface EcranFinAnnee {
   filtre: boolean;
   bloque: string | null;
   fait: string | null;
+}
+
+// « Réinscriptions » (B30, D-089). Identifiants et codes : jamais montrés.
+export type GroupeReinscription = "tous" | "a_reinscrire" | "reinscrits" | "bloques" | "pas_encore" | "quittent";
+export interface ChoixReinscription {
+  inscription: string;
+  niveau: string | null;
+  serie: string | null;
+}
+export interface LigneReinscription extends ChoixReinscription {
+  eleve: string;
+  nom_affiche: string;
+  detail: string;
+  etat: string;
+  ton: string;
+  signaux: string[];
+  cochable: boolean;
+  series: { code: string; libelle: string }[];
+  encaisser: string | null;
+  bloque: boolean;
+  annulable: string | null;
+}
+export interface EcranReinscription {
+  titre: string;
+  resume: string;
+  annees: { annee: string; libelle: string; choisie: boolean }[];
+  annee: string | null;
+  classes: ClasseChoix[];
+  classe: string | null;
+  toutes: string;
+  nature: string;
+  decisions: { phrase: string; suite: { ecran: string; bouton: string } } | null;
+  cartes: { groupe: GroupeReinscription; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  lignes: LigneReinscription[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  bloque: string | null;
+  ouvrir_annee: { ecran: string; bouton: string } | null;
+  fait: string | null;
+  refus: string[];
+  repartir: { ecran: string; bouton: string } | null;
+}
+export interface ApercuReinscription {
+  titre: string;
+  a_savoir: string[];
+  arrivee: { date: string; debut: string; fin: string; aide: string } | null;
+  bouton: string;
 }

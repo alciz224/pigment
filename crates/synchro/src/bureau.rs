@@ -1149,6 +1149,19 @@ bureau! {
     "/bureau/scolarite/importer_eleves" => importer_eleves {
         demande: sc::import::DemandeImport, date_entree: Option<Date>,
     } |p, c, d| sc::import::importer_eleves(&p, &c, &d.demande, d.date_entree);
+    "/bureau/reinscrire" => reinscrire_ecran { vue: Option<coeur::vues::reinscrire::VueReinscription> }
+        |p, c, d| coeur::vues::reinscrire::ecran_reinscription(&p, &c, &d.vue.unwrap_or_default());
+    "/bureau/reinscrire/apercu" => reinscrire_apercu {
+        annee: AnneeScolaireId, choix: Vec<sc::reinscription::ChoixReinscription>, le: Option<Date>,
+    } |p, c, d| coeur::vues::reinscrire::apercu(&p, &c, d.annee, &d.choix, aujourd_hui(d.le));
+    "/bureau/reinscrire/confirmer" => reinscrire_confirmer {
+        vue: coeur::vues::reinscrire::VueReinscription, annee: AnneeScolaireId,
+        choix: Vec<sc::reinscription::ChoixReinscription>, arrivee: Option<Date>,
+    } |p, c, d| coeur::vues::reinscrire::confirmer(&p, &c, &d.vue, d.annee, &d.choix, d.arrivee);
+    "/bureau/reinscrire/annuler" => reinscrire_annuler {
+        vue: coeur::vues::reinscrire::VueReinscription, annee: AnneeScolaireId,
+        inscription: InscriptionId,
+    } |p, c, d| coeur::vues::reinscrire::annuler(&p, &c, &d.vue, d.annee, d.inscription);
     "/bureau/scolarite/proposer_reinscriptions" => proposer_reinscriptions { annee: AnneeScolaireId }
         |p, c, d| sc::reinscription::proposer_reinscriptions(&p, &c, d.annee);
     "/bureau/scolarite/reinscrire" => reinscrire {

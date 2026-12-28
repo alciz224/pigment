@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce((SELECT x.id FROM inscription x\n                              JOIN inscription p ON p.id = $1[1]\n                             WHERE x.eleve_id = i.eleve_id AND x.ecole_id = $2\n                               AND x.annee_scolaire_id = p.annee_scolaire_id\n                               AND p.annee_scolaire_id <> i.annee_scolaire_id\n                               AND x.deleted_at IS NULL\n                             ORDER BY (x.statut = 'inscrit') DESC, x.date_entree DESC LIMIT 1),\n                           d.id) AS \"id!\"\n             FROM unnest($1::uuid[]) WITH ORDINALITY AS d (id, rang)\n             LEFT JOIN inscription i ON i.id = d.id AND i.ecole_id = $2\n            ORDER BY d.rang",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5667f6a03157eae3f431c964d9f21c20a589e186d9d0aebc5e60faf4006ee37d"
+}

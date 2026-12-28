@@ -87,7 +87,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `eleves.inscrire` Inscrire un élève | Nom, prénom, date de naissance, classe, un tuteur : le reste est proposé. | eleve.gerer | scolarite/inscrire, scolarite/rechercher_doublons |
 | `eleves.importer` Importer une liste | Un fichier de la classe, contrôlé ligne par ligne avant d'être enregistré. | eleve.gerer | scolarite/controler_import, scolarite/importer_eleves |
 | `eleves.classes` Répartir dans les classes | Placer les inscrits (une proposition est faite), changer un élève de classe. | repartition.gerer | scolarite/proposer_repartition, scolarite/placer, scolarite/placer_plusieurs, scolarite/retirer_de_la_classe, scolarite/changer_de_classe |
-| `eleves.reinscrire` Réinscriptions | Les élèves de l'an passé, au niveau décidé, à cocher. | eleve.gerer | scolarite/proposer_reinscriptions, scolarite/reinscrire |
+| `eleves.reinscrire` Réinscriptions | Les élèves de l'an passé, au niveau décidé, à cocher. | eleve.gerer | scolarite/proposer_reinscriptions, scolarite/reinscrire, reinscrire, reinscrire/apercu, reinscrire/confirmer, reinscrire/annuler |
 | `eleves.depart` Départs et exeats | Émettre un exeat, constater un départ, voir les absents de longue durée. | transfert.gerer | scolarite/emettre_transfert, scolarite/annuler_transfert, scolarite/transferts, scolarite/dossier_de_transfert, scolarite/dossier_de_fin_d_annee, scolarite/quitter, scolarite/partis_sans_exeat |
 | `eleves.arrivee` Recevoir un élève transféré | Saisir le code de l'exeat : le dossier arrive, il reste à choisir la classe. | transfert.gerer | scolarite/recevoir_par_code, scolarite/recevoir_transfert, scolarite/recevoir_fin_d_annee, scolarite/transfert_recu |
 | `eleves.doublons` Fiches en double | Deux fiches pour le même enfant : les fusionner, ou dire qu'elles sont différentes. | eleve.fusionner_local | scolarite/ecarter_doublon, scolarite/fusionner_eleves |
@@ -428,6 +428,12 @@ Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, comm
 Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
+
+### 5.28 Réinscriptions (`eleves.reinscrire`, B30, D-089)
+Année (s'il y en a plusieurs), cartes (élèves, à réinscrire, réinscrits, puis s'il y en a : bloqués,
+pas encore, quittent) ; recherche et classe ; une case par élève à réinscrire, avec « Passe en CM2 ».
+La barre du bas compte les cochés ; « Réinscrire… » dit ce que cela fera. Les autres lignes s'ouvrent :
+fiche, encaisser, impayés, annuler. Sans année suivante : la phrase et un bouton pour l'ouvrir.
 
 ### 5.27 Décisions de fin d'année (`notes.fin_d_annee`, B29, D-088)
 Classe (ce qu'il lui reste à décider) et année ; « Confirmer les N propositions », avec ce que cela

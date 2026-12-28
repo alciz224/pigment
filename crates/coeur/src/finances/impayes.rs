@@ -709,39 +709,73 @@ pub(crate) async fn reinscription_bloquee(
     eleve: Uuid,
     annee: Uuid,
 ) -> Result<Option<String>, Erreur> {
-    let precedentes = sqlx::query!(
-        "SELECT DISTINCT ON (i.annee_scolaire_id) i.id, i.annee_scolaire_id
-           FROM inscription i
-           JOIN annee_scolaire a ON a.id = i.annee_scolaire_id
-          WHERE i.ecole_id = $1 AND i.eleve_id = $2 AND i.deleted_at IS NULL
-            AND a.date_debut < (SELECT date_debut FROM annee_scolaire WHERE id = $3)
+    Ok(reinscriptions_bloquees(cx, ctx, &[eleve], annee)
+        .await?
+        .remove(&eleve)
+        .map(|b| message_de_blocage(Consequence::BloquerReinscription, b.restant)))
+}
+
+/// La dette qui bloque un élève, et l'inscription où elle se règle (la plus ancienne d'abord).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Blocage {
+    pub inscription: Uuid,
+    pub restant: i64,
+}
+
+/// [`reinscription_bloquee`] pour beaucoup d'élèves : le calcul complet n'est fait que pour
+/// ceux qui ont un retard (D-054).
+pub(crate) async fn reinscriptions_bloquees(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    eleves: &[Uuid],
+    annee: Uuid,
+) -> Result<std::collections::BTreeMap<Uuid, Blocage>, Erreur> {
+    let mut bloques = std::collections::BTreeMap::new();
+    let annees = sqlx::query_scalar!(
+        "SELECT a.id FROM annee_scolaire a
+          WHERE a.ecole_id = $1 AND a.deleted_at IS NULL
+            AND a.date_debut < (SELECT date_debut FROM annee_scolaire WHERE id = $2)
             AND EXISTS (SELECT 1 FROM politique_impaye p
-                         WHERE p.annee_scolaire_id = i.annee_scolaire_id AND p.actif
+                         WHERE p.annee_scolaire_id = a.id AND p.actif
                            AND p.consequence = 'bloquer_reinscription' AND p.deleted_at IS NULL)
-          ORDER BY i.annee_scolaire_id, i.date_entree DESC",
+          ORDER BY a.date_debut",
         ctx.ecole_id.0,
-        eleve,
         annee
     )
     .fetch_all(&mut *cx)
     .await?;
     let jour = aujourd_hui();
-    for p in precedentes {
-        let s = situation(
-            &mut *cx,
-            ctx.ecole_id,
-            p.id,
-            eleve,
-            p.annee_scolaire_id,
-            jour,
+    for a in annees {
+        let en_retard: Vec<Uuid> = eleves_en_retard(cx, ctx.ecole_id, a, Some(eleves), jour)
+            .await?
+            .into_iter()
+            .collect();
+        let inscriptions = sqlx::query!(
+            "SELECT DISTINCT ON (eleve_id) id, eleve_id FROM inscription
+              WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND eleve_id = ANY($3)
+                AND deleted_at IS NULL
+              ORDER BY eleve_id, date_entree DESC",
+            ctx.ecole_id.0,
+            a,
+            &en_retard
         )
+        .fetch_all(&mut *cx)
         .await?;
-        if s.consequences.contains(&Consequence::BloquerReinscription) {
-            return Ok(Some(message_de_blocage(
-                Consequence::BloquerReinscription,
-                s.compte.restant,
-            )));
+        for i in inscriptions {
+            if bloques.contains_key(&i.eleve_id) {
+                continue;
+            }
+            let s = situation(cx, ctx.ecole_id, i.id, i.eleve_id, a, jour).await?;
+            if s.consequences.contains(&Consequence::BloquerReinscription) {
+                bloques.insert(
+                    i.eleve_id,
+                    Blocage {
+                        inscription: i.id,
+                        restant: s.compte.restant,
+                    },
+                );
+            }
         }
     }
-    Ok(None)
+    Ok(bloques)
 }

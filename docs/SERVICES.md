@@ -2100,3 +2100,20 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
 - `preparer_decisions` rend aussi la moyenne de chaque période ; `proposer_decision` propose le
   passage en maternelle sans moyenne ; `tout_pres_de_la_moyenne` (un vingtième de la base).
 - Carte `decisions` d'« Aujourd'hui » : élèves sans décision des classes entièrement clôturées.
+
+## Phase 10, B30 — réinscriptions (`coeur::vues::reinscrire`, D-089)
+- Tout demande `eleve.gerer`. `ecran_reinscription(ctx, vue {annee, classe, groupe, texte, page})` :
+  groupes `tous`, `a_reinscrire`, `reinscrits`, `bloques`, `pas_encore`, `quittent`. Par défaut : la
+  dernière année non clôturée qui en suit une autre. Une classe entière sur une page.
+- `apercu(annee, choix [{inscription, niveau, serie}], le)` : refus `ANNEE_FERMEE`,
+  `RIEN_A_REINSCRIRE`, `SERIE_REQUISE`. `confirmer(vue, annee, choix, arrivee)` :
+  `scolarite::reinscription::reinscrire_choix`, un refus par élève (`DECISION_CHANGEE`…).
+- `annuler_reinscription(inscription)` : refus `ELEVE_PARTI`, `PAS_UNE_REINSCRIPTION`,
+  `REINSCRIPTION_PAYEE`, `REINSCRIPTION_COMMENCEE`. Retire échéances, réductions, frais, tutelles et
+  inscription ; frais verrouillés dans l'ordre de la caisse. La base refuse aussi de retirer un frais
+  payé (`FRAIS_PAYE`).
+- `finances::impayes::reinscriptions_bloquees` : les dettes de beaucoup d'élèves en une lecture.
+- `encaisser`, `arreter_caisse` : dès l'ouverture de l'année (`domaine::finances::premier_jour_de_caisse`).
+  `vues::caisse::encaissement` rend `autres_annees` et prend le frère dans l'année du reçu.
+- `annee_de_travail` : celle en cours, sinon la première en préparation (D90).
+- Carte `reinscriptions` d'« Aujourd'hui ».
