@@ -859,6 +859,12 @@ pub const ESPACES: &[Espace] = &[
                 "Donner ou retirer une permission à un rôle, créer une fonction propre à l'école.",
                 &["permission.configurer"],
                 &[
+                    "/bureau/droits",
+                    "/bureau/droits/regler",
+                    "/bureau/droits/habituel",
+                    "/bureau/droits/creer",
+                    "/bureau/droits/renommer",
+                    "/bureau/droits/retirer",
                     "/bureau/acces/ajuster_permission",
                     "/bureau/acces/annuler_ajustement",
                     "/bureau/acces/creer_fonction",

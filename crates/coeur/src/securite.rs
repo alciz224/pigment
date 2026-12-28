@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 use argon2::password_hash::phc::PasswordHash;
 use argon2::password_hash::{PasswordHasher, PasswordVerifier};
 use argon2::{Algorithm, Argon2, Params, Version};
-use domaine::connexion::{ALPHABET_CODE_ACTIVATION, LONGUEUR_CODE_ACTIVATION};
+use domaine::connexion::{ALPHABET_CODE_NEUF, LONGUEUR_CODE_ACTIVATION};
 
 use crate::Erreur;
 
@@ -45,7 +45,7 @@ pub fn verifier_factice(secret: &str) {
 
 /// Un code d'activation : 8 majuscules ou chiffres, tirés sans biais.
 pub fn code_activation() -> Result<String, Erreur> {
-    code_au_hasard(ALPHABET_CODE_ACTIVATION, LONGUEUR_CODE_ACTIVATION)
+    code_au_hasard(ALPHABET_CODE_NEUF, LONGUEUR_CODE_ACTIVATION)
 }
 
 /// Des octets tirés au hasard.
@@ -158,7 +158,7 @@ mod tests {
     fn codes_d_activation() {
         let a = code_activation().expect("code");
         assert_eq!(a.len(), 8);
-        assert!(a.bytes().all(|c| ALPHABET_CODE_ACTIVATION.contains(&c)));
+        assert!(a.bytes().all(|c| ALPHABET_CODE_NEUF.contains(&c)));
         assert_ne!(a, code_activation().expect("code"));
     }
 }

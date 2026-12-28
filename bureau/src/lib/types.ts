@@ -1704,3 +1704,42 @@ export interface EcranPersonnel {
   ensuite: Renvoi | null;
   remise: { nom_affiche: string; identifiant: string; code: string; phrase: string } | null;
 }
+
+// --- Droits particuliers (B36, D-095) ---
+export interface CarteRole {
+  cible: Cible;
+  libelle: string;
+  detail: string;
+  personnes: string | null;
+  etat: string;
+  ton: string;
+}
+export interface DroitVu {
+  code: string;
+  libelle: string;
+  accorde: boolean;
+  habituel: boolean | null;
+  fixe: boolean;
+}
+export interface FicheRole {
+  cible: Cible;
+  libelle: string;
+  detail: string;
+  fonction: boolean;
+  groupes: { titre: string; droits: DroitVu[] }[];
+  avant: string[];
+  bloque: string | null;
+  ecart: boolean;
+  retirer: string | null;
+}
+export interface EcranDroits {
+  titre: string;
+  resume: string;
+  roles: CarteRole[];
+  fonctions: CarteRole[];
+  modeles: { role: string; libelle: string }[];
+  fiche: FicheRole | null;
+  changements: { quand: string; qui: string; quoi: string[] }[] | null;
+  fait: string | null;
+  ensuite: Renvoi | null;
+}

@@ -60,6 +60,31 @@ async fn ajouter_permission(
     .await
 }
 
+pub(super) async fn inserer_fonction(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    code: &str,
+    libelle: &Texte,
+    portail: Portail,
+) -> Result<FonctionId, Erreur> {
+    let id = FonctionId::nouveau();
+    sqlx::query!(
+        "INSERT INTO fonction (id, ecole_id, code, libelle, portail, modifie_par, appareil_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+        id.0,
+        ctx.ecole_id.0,
+        code,
+        libelle.as_str(),
+        portail.as_str(),
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .execute(&mut *tx)
+    .await?;
+    tracer(tx, ctx, TableTracee::Fonction, id.0, Action::Creation, None).await?;
+    Ok(id)
+}
+
 pub async fn creer_fonction(
     pool: &PgPool,
     ctx: &Contexte,
@@ -89,29 +114,7 @@ pub async fn creer_fonction(
                 modele,
             )?);
         }
-        let id = FonctionId::nouveau();
-        sqlx::query!(
-            "INSERT INTO fonction (id, ecole_id, code, libelle, portail, modifie_par, appareil_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)",
-            id.0,
-            ctx.ecole_id.0,
-            code.as_str(),
-            libelle.as_str(),
-            d.portail.as_str(),
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .execute(&mut *tx)
-        .await?;
-        tracer(
-            &mut tx,
-            ctx,
-            TableTracee::Fonction,
-            id.0,
-            Action::Creation,
-            None,
-        )
-        .await?;
+        let id = inserer_fonction(&mut tx, ctx, code.as_str(), &libelle, d.portail).await?;
         for p in &permissions {
             ajouter_permission(&mut tx, ctx, id.0, p).await?;
         }
@@ -122,7 +125,7 @@ pub async fn creer_fonction(
 }
 
 /// La fonction active de l'école portant ce code, verrouillée.
-async fn fonction_active(
+pub(super) async fn fonction_active(
     cx: &mut PgConnection,
     ctx: &Contexte,
     code: &str,
@@ -131,6 +134,43 @@ async fn fonction_active(
     .fetch_optional(&mut *cx)
     .await?;
     id.ok_or(Erreur::Introuvable { entite: "fonction" })
+}
+
+/// Ajoute ce qui manque, retire ce qui est en trop ; renvoie (ajoutées, retirées).
+pub(super) async fn poser_permissions(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    fonction: Uuid,
+    voulues: &BTreeSet<String>,
+) -> Result<(usize, usize), Erreur> {
+    let actuelles: Vec<(Uuid, String)> = sqlx::query!("SELECT fp.id, p.code FROM fonction_permission fp JOIN permission p ON p.id = fp.permission_id
+          WHERE fp.fonction_id = $1 AND fp.deleted_at IS NULL", fonction).map(|r| (r.id, r.code))
+    .fetch_all(&mut *tx)
+    .await?;
+    let deja: BTreeSet<&str> = actuelles.iter().map(|(_, c)| c.as_str()).collect();
+    let mut ajoutees = 0;
+    for p in voulues.iter().filter(|p| !deja.contains(p.as_str())) {
+        ajouter_permission(tx, ctx, fonction, p).await?;
+        ajoutees += 1;
+    }
+    let mut retirees = 0;
+    for (lien, _) in actuelles.iter().filter(|(_, p)| !voulues.contains(p)) {
+        let avant = photo(tx, TableTracee::FonctionPermission, *lien).await?;
+        sqlx::query!("UPDATE fonction_permission SET deleted_at = now(), modifie_par = $2, appareil_id = $3 WHERE id = $1", lien, ctx.utilisateur_id.0, ctx.appareil_id.0)
+            .execute(&mut *tx)
+            .await?;
+        tracer(
+            tx,
+            ctx,
+            TableTracee::FonctionPermission,
+            *lien,
+            Action::Suppression,
+            avant,
+        )
+        .await?;
+        retirees += 1;
+    }
+    Ok((ajoutees, retirees))
 }
 
 /// Remplace les permissions de la fonction par celles demandées : ajoute ce qui manque, retire
@@ -146,27 +186,10 @@ pub async fn definir_permissions_fonction(
         droits::verrouiller(&mut tx, ctx.ecole_id).await?;
         let dr = droits::de(&mut tx, ctx).await?;
         peut_configurer_fonction(&dr.catalogue, &dr.situation, Some(code))?;
-        let voulues = permissions_attribuables(&dr.catalogue, permissions.iter().map(String::as_str))?;
+        let voulues =
+            permissions_attribuables(&dr.catalogue, permissions.iter().map(String::as_str))?;
         let fonction = fonction_active(&mut tx, ctx, code).await?;
-        let actuelles: Vec<(Uuid, String)> = sqlx::query!("SELECT fp.id, p.code FROM fonction_permission fp JOIN permission p ON p.id = fp.permission_id
-              WHERE fp.fonction_id = $1 AND fp.deleted_at IS NULL", fonction).map(|r| (r.id, r.code))
-        .fetch_all(&mut *tx)
-        .await?;
-        let deja: BTreeSet<&str> = actuelles.iter().map(|(_, c)| c.as_str()).collect();
-        let mut ajoutees = 0;
-        for p in voulues.iter().filter(|p| !deja.contains(p.as_str())) {
-            ajouter_permission(&mut tx, ctx, fonction, p).await?;
-            ajoutees += 1;
-        }
-        let mut retirees = 0;
-        for (lien, _) in actuelles.iter().filter(|(_, p)| !voulues.contains(p)) {
-            let avant = photo(&mut tx, TableTracee::FonctionPermission, *lien).await?;
-            sqlx::query!("UPDATE fonction_permission SET deleted_at = now(), modifie_par = $2, appareil_id = $3 WHERE id = $1", lien, ctx.utilisateur_id.0, ctx.appareil_id.0)
-                .execute(&mut *tx)
-                .await?;
-            tracer(&mut tx, ctx, TableTracee::FonctionPermission, *lien, Action::Suppression, avant).await?;
-            retirees += 1;
-        }
+        let (ajoutees, retirees) = poser_permissions(&mut tx, ctx, fonction, &voulues).await?;
         tx.commit().await?;
         Ok((ajoutees, retirees))
     })

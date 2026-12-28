@@ -2175,3 +2175,25 @@ D-034, D-055, D-064, D-080.
    les fiches.
 9. **Pas fait** : une personne sans compte qui n'enseigne pas (gardien, cuisinière) n'a pas de fiche, la référence
    n'en prévoit pas ; pas d'import d'une liste d'enseignants ; pas de « changer mon mot de passe » une fois entré.
+
+## D-095 · 2026-12-28 · PROPOSÉE — l'écran « Droits particuliers » (B36)
+Règles préalables (fiche écrite avant le code) : D47, D79, D80, D81, D82, D83, D145, D-008, D-064, D-094.
+1. **Une carte par rôle** : combien de personnes, réglage habituel ou nombre de changements. On l'ouvre, on coche,
+   on enregistre : tout ou rien.
+2. **Des mots de tous les jours** **[AMÉLIORATION]** : chaque droit a une phrase courte (« Encaisser et remettre un
+   reçu »), rangée par sujet. Un essai vérifie qu'aucun droit de l'école n'en manque.
+3. **Seulement ce qui sert** **[AMÉLIORATION]** : aux parents et aux élèves, ce qu'ils voient sur le portail (D79) ;
+   « ses classes » aux seuls enseignants. Le moteur refuse un droit qui n'aurait aucun effet.
+4. **Ce qui ne se règle pas** (D47, D81) : le directeur, qui peut tout ; un droit fixé par le pays (cadenas) ; son
+   propre rôle et la fonction qu'on occupe. L'écran le montre et dit pourquoi.
+5. **Revenir au réglage habituel** en un geste **[AMÉLIORATION]** ; revenir droit par droit n'en laisse pas de trace
+   inutile, l'histoire garde tout.
+6. **Fonctions de l'école** (D82, D83) : un nom, et si l'on veut les droits d'un rôle pour partir, copiés sans lien.
+   **[AMÉLIORATION]** ni code ni portail à choisir : le portail vient du rôle copié. Deux noms qui se confondent
+   sont refusés. On la renomme, on la retire ; qui n'a plus d'autre rôle est nommé.
+7. Une fonction retirée ne se rallume pas : le même nom en crée une neuve, et personne ne retrouve d'anciens droits
+   sans qu'on les lui donne.
+8. **Derniers changements** (D81) : les dix derniers gestes, qui et quand, si `droits.historique_consulter`.
+9. Deux postes à la fois : le second relit avant d'écrire.
+10. **Pas fait** : toute l'histoire des droits, page par page ; un droit donné à une seule personne (la référence
+    ne le prévoit pas : on crée une fonction).

@@ -429,6 +429,20 @@ bureau! {
     "/bureau/personnel/revenir" => personnel_revenir {
         vue: coeur::vues::personnel::Filtres, qui: ac::personnel::Personne,
     } |p, c, d| coeur::vues::personnel::revenir(&p, &c, &d.vue, d.qui);
+    // B36 (D-095) : « Droits particuliers ».
+    "/bureau/droits" => droits_ecran { vue: Option<coeur::vues::droits_particuliers::VueDroits> }
+        |p, c, d| coeur::vues::droits_particuliers::ecran_droits(&p, &c, &d.vue.unwrap_or_default());
+    "/bureau/droits/regler" => droits_regler {
+        cible: ac::CibleAffectation, avant: Vec<String>, voulus: Vec<String>,
+    } |p, c, d| coeur::vues::droits_particuliers::regler(&p, &c, &d.cible, &d.avant, &d.voulus);
+    "/bureau/droits/habituel" => droits_habituel { role: String, avant: Vec<String> }
+        |p, c, d| coeur::vues::droits_particuliers::remettre_habituel(&p, &c, &d.role, &d.avant);
+    "/bureau/droits/creer" => droits_creer { nom: String, modele: Option<String> }
+        |p, c, d| coeur::vues::droits_particuliers::creer(&p, &c, &d.nom, d.modele.as_deref());
+    "/bureau/droits/renommer" => droits_renommer { fonction: String, avant: String, nom: String }
+        |p, c, d| coeur::vues::droits_particuliers::renommer(&p, &c, &d.fonction, &d.avant, &d.nom);
+    "/bureau/droits/retirer" => droits_retirer { fonction: String }
+        |p, c, d| coeur::vues::droits_particuliers::retirer(&p, &c, &d.fonction);
     "/bureau/classes" => classes_ecran { vue: Option<coeur::vues::classes::VueClasses> }
         |p, c, d| coeur::vues::classes::ecran_classes(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/classes/ouvrir" => classes_ouvrir {

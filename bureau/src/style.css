@@ -1401,3 +1401,38 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .personnel-remise .secondaire { flex: none; width: auto; margin: 0; }
 .personnel-remise-aide { font-size: 0.92rem; opacity: 0.92; }
 .personnel-code { font-size: 2.1rem; font-weight: 700; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; user-select: all; }
+
+/* Droits particuliers (B36) */
+.droits-titre { margin: 1.6rem 0 0.8rem; font-size: 1.15rem; color: var(--academique); }
+.droits-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.9rem; margin: 0; padding: 0; list-style: none; }
+.droits-carte { width: 100%; height: 100%; display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.9rem; align-content: start; padding: 1rem 1.1rem; border: 1px solid transparent; border-radius: 14px; background: var(--surface); box-shadow: var(--ombre); text-align: left; color: inherit; cursor: pointer; }
+.droits-carte:hover { border-color: var(--educatif); }
+.droits-carte > svg { grid-row: span 3; margin-top: 0.15rem; color: var(--educatif); }
+.droits-carte strong { color: var(--academique); font-size: 1.05rem; }
+.droits-carte .doux { font-size: 0.9rem; }
+.droits-carte-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin-top: 0.4rem; font-size: 0.9rem; }
+.droits-carte-pied .pastille { margin: 0; }
+.droits-retour { margin-bottom: 0.9rem; }
+.droits-fiche { overflow: visible; display: grid; gap: 0; padding-block: 0.4rem; }
+.droits-groupe + .droits-groupe { border-top: 1px solid var(--trait); }
+.droits-groupe summary { display: flex; align-items: center; gap: 0.7rem; padding: 0.95rem 0.2rem; list-style: none; cursor: pointer; }
+.droits-groupe summary::-webkit-details-marker { display: none; }
+.droits-groupe summary > svg { color: var(--educatif); transition: transform 0.15s; }
+.droits-groupe[open] summary > svg { transform: rotate(180deg); }
+.droits-groupe summary strong { flex: 1; color: var(--academique); font-size: 1.03rem; }
+.droits-groupe summary .pastille { margin: 0; }
+.droits-groupe .droits-liste { padding-bottom: 1.1rem; }
+.droits-nouvelle { width: 100%; margin-top: 0.9rem; }
+.choisie .pastille.info { background: var(--surface); }
+.droits-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0.5rem; }
+.droits-droit { display: flex; align-items: center; gap: 0.7rem; min-height: 2.9rem; padding: 0.5rem 0.8rem; border: 1px solid var(--trait); border-radius: 12px; background: var(--surface); text-align: left; color: inherit; cursor: pointer; }
+.droits-droit > span:nth-child(2) { flex: 1; }
+.droits-droit.choisie { border-color: var(--educatif); background: var(--educatif-clair); }
+.droits-droit:disabled { cursor: default; opacity: 1; }
+.droits-droit .pastille { flex: none; margin: 0; }
+.droits-droit > svg { flex: none; color: var(--doux); }
+.droits-actions { position: sticky; bottom: 0; padding: 0.9rem 0; background: var(--surface); border-top: 1px solid var(--trait); }
+.droits-histoire { margin: 0; padding: 0.4rem 1.2rem; list-style: none; }
+.droits-histoire li { display: grid; gap: 0.15rem; padding: 0.8rem 0; }
+.droits-histoire li + li { border-top: 1px solid var(--trait); }
+.droits-histoire .doux { font-size: 0.9rem; }

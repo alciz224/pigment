@@ -2199,3 +2199,18 @@ droits relus, rôles tracés (`historique_droit`) ; elle rend l'écran relu.
   `COMPTE_VERIFIE`, `CODE_POUR_SOI`, `IDENTIFIANT_DEJA_UTILISE`, `RESERVE_AU_DIRECTEUR`, `MODIFIEE_ENTRE_TEMPS`.
 - Téléphone, matricule et sexe vont sur la fiche d'enseignant : pour les autres, seul l'identifiant est gardé.
 - L'application de bureau laisse passer `/bureau/compte/activer` sans session, et elle seule.
+
+## Phase 10, B36 — droits particuliers (`coeur::acces::particuliers`, `coeur::vues::droits_particuliers`, D-095)
+Permission : `permission.configurer`. Chaque écriture : une transaction, `droits::verrouiller`, droits relus,
+garde-fous de D81, `historique_droit` ; elle rend l'écran relu.
+| Route | Ce qu'elle fait |
+|---|---|
+| `/bureau/droits {vue: {cible?}}` | Les cartes et les derniers changements, ou la fiche d'un rôle ou d'une fonction. |
+| `/bureau/droits/regler {cible, avant, voulus}` | Remplace les droits réglables. `avant` : ceux de l'écran. |
+| `/bureau/droits/habituel {role, avant}` | Ôte tous les écarts de l'école pour ce rôle. |
+| `/bureau/droits/creer {nom, modele?}` | Crée la fonction ; son code vient du nom. |
+| `/bureau/droits/renommer {fonction, avant, nom}` | Change son nom. |
+| `/bureau/droits/retirer {fonction}` | La désactive ; nomme qui n'a plus de rôle. |
+- Refus : `DROIT_SANS_EFFET`, `FONCTION_MEME_NOM`, `MODIFIEE_ENTRE_TEMPS`, `AJUSTEMENT_ROLE_TENU`,
+  `AJUSTEMENT_ROLE_INTERDIT`, `FONCTION_OCCUPEE_PAR_SOI`, `PERMISSION_NON_ATTRIBUABLE`, `HORS_ECOLE`.
+- Un droit remis à sa valeur habituelle supprime (logiquement) l'ajustement au lieu d'en garder un sans effet.

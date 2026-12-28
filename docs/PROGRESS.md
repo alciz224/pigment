@@ -696,7 +696,9 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-D-093 validée, phrase ajoutée pour une salle à deux classes. En cours : « Personnel » (`reglages.personnel`, B35).
+En cours : « Droits particuliers » (`reglages.droits`, B36, D-095 proposée).
+- B35, D-094 validée : `vues/personnel.rs`, une ligne par personne, compte et code à remettre, départ et retour ; un
+  enseignant parti ne compte plus dans ses matières (E-140). 616 tests, 0 échec.
 - B34, D-093 validée : `vues/ecole.rs`, nom, lieu, cycles, salles par lot, retrait d'une salle ; un cycle retiré ne
   revient plus et garde ses élèves (E-139). 605 tests, 0 échec.
 - B33, D-092 validée : `vues/jours.rs`, `domaine::jours`, fêtes et vacances proposées, la déclaration la plus

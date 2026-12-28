@@ -294,16 +294,33 @@ async fn ajuster_permission_une_fois(
     droits::verrouiller(&mut tx, ctx.ecole_id).await?;
     let d = droits::de(&mut tx, ctx).await?;
     peut_ajuster(&d.catalogue, &d.situation, role, permission)?;
-    let ids = ids_ajustement(&mut tx, role, permission).await?;
-    match ajustement_existant(&mut tx, ctx, ids).await? {
+    regler_ajustement(&mut tx, ctx, role, permission, Some(accordee)).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Pose l'écart de l'école sur ce droit, ou l'ôte (`None` : retour au réglage du pays). Le verrou
+/// des droits et les garde-fous sont à la charge de l'appelant.
+pub(super) async fn regler_ajustement(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    role: &str,
+    permission: &str,
+    ecart: Option<bool>,
+) -> Result<(), Erreur> {
+    let Some(accordee) = ecart else {
+        return oter_ajustement(tx, ctx, role, permission).await.map(|_| ());
+    };
+    let ids = ids_ajustement(tx, role, permission).await?;
+    match ajustement_existant(tx, ctx, ids).await? {
         Some((_, deja)) if deja == accordee => {}
         Some((id, _)) => {
-            let avant = photo(&mut tx, TableTracee::AjustementPermission, id).await?;
+            let avant = photo(tx, TableTracee::AjustementPermission, id).await?;
             sqlx::query!("UPDATE ajustement_permission SET accordee = $2, modifie_par = $3, appareil_id = $4 WHERE id = $1", id, accordee, ctx.utilisateur_id.0, ctx.appareil_id.0)
                 .execute(&mut *tx)
                 .await?;
             tracer(
-                &mut tx,
+                tx,
                 ctx,
                 TableTracee::AjustementPermission,
                 id,
@@ -319,7 +336,7 @@ async fn ajuster_permission_une_fois(
             .execute(&mut *tx)
             .await?;
             tracer(
-                &mut tx,
+                tx,
                 ctx,
                 TableTracee::AjustementPermission,
                 id,
@@ -329,8 +346,34 @@ async fn ajuster_permission_une_fois(
             .await?;
         }
     }
-    tx.commit().await?;
     Ok(())
+}
+
+/// Supprime logiquement l'écart ; faux s'il n'y en avait pas.
+async fn oter_ajustement(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    role: &str,
+    permission: &str,
+) -> Result<bool, Erreur> {
+    let ids = ids_ajustement(tx, role, permission).await?;
+    let Some((id, _)) = ajustement_existant(tx, ctx, ids).await? else {
+        return Ok(false);
+    };
+    let avant = photo(tx, TableTracee::AjustementPermission, id).await?;
+    sqlx::query!("UPDATE ajustement_permission SET deleted_at = now(), modifie_par = $2, appareil_id = $3 WHERE id = $1", id, ctx.utilisateur_id.0, ctx.appareil_id.0)
+        .execute(&mut *tx)
+        .await?;
+    tracer(
+        tx,
+        ctx,
+        TableTracee::AjustementPermission,
+        id,
+        Action::Suppression,
+        avant,
+    )
+    .await?;
+    Ok(true)
 }
 
 /// Revient au droit par défaut national : l'ajustement est supprimé logiquement.
@@ -353,26 +396,12 @@ async fn annuler_ajustement_une_fois(
     droits::verrouiller(&mut tx, ctx.ecole_id).await?;
     let d = droits::de(&mut tx, ctx).await?;
     peut_ajuster(&d.catalogue, &d.situation, role, permission)?;
-    let ids = ids_ajustement(&mut tx, role, permission).await?;
-    let Some((id, _)) = ajustement_existant(&mut tx, ctx, ids).await? else {
+    if !oter_ajustement(&mut tx, ctx, role, permission).await? {
         return Err(Erreur::metier(
             "AJUSTEMENT_ABSENT",
             "Ce rôle n'a pas d'ajustement pour cette permission.",
         ));
-    };
-    let avant = photo(&mut tx, TableTracee::AjustementPermission, id).await?;
-    sqlx::query!("UPDATE ajustement_permission SET deleted_at = now(), modifie_par = $2, appareil_id = $3 WHERE id = $1", id, ctx.utilisateur_id.0, ctx.appareil_id.0)
-        .execute(&mut *tx)
-        .await?;
-    tracer(
-        &mut tx,
-        ctx,
-        TableTracee::AjustementPermission,
-        id,
-        Action::Suppression,
-        avant,
-    )
-    .await?;
+    }
     tx.commit().await?;
     Ok(())
 }

@@ -6,8 +6,8 @@
 //! fournisseur (SMS, e-mail ; P5).
 
 use domaine::connexion::{
-    ALPHABET_CODE_ACTIVATION, EtatDuCompte, Identifiant, normaliser_code_activation,
-    verifier_connexion, verifier_mot_de_passe,
+    ALPHABET_CODE_NEUF, EtatDuCompte, Identifiant, normaliser_code_activation, verifier_connexion,
+    verifier_mot_de_passe,
 };
 use domaine::id::{DemandeCodeId, UtilisateurId};
 use domaine::portail::{
@@ -537,7 +537,7 @@ pub async fn code_de_liaison(
             .unwrap_or_else(|_| OffsetDateTime::now_utc() + DUREE_CODE_LIAISON);
         let expire = expire_le.unix_timestamp();
         let signature = securite::signer(&graine, &message_qr(utilisateur.0, expire))?;
-        let court = securite::code_au_hasard(ALPHABET_CODE_ACTIVATION, LONGUEUR_CODE_COURT)?;
+        let court = securite::code_au_hasard(ALPHABET_CODE_NEUF, LONGUEUR_CODE_COURT)?;
         sqlx::query!(
             "UPDATE code_liaison SET deleted_at = now()
               WHERE utilisateur_id = $1 AND deleted_at IS NULL",

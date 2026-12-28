@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.code AS \"role?\", f.code AS \"fonction?\",\n                  count(DISTINCT a.utilisateur_id) AS \"nombre!\"\n             FROM affectation a\n             JOIN utilisateur u ON u.id = a.utilisateur_id AND u.actif AND u.deleted_at IS NULL\n             LEFT JOIN role r ON r.id = a.role_id\n             LEFT JOIN fonction f ON f.id = a.fonction_id AND f.actif AND f.deleted_at IS NULL\n            WHERE a.ecole_id = $1 AND a.actif AND a.deleted_at IS NULL\n              AND a.date_debut <= current_date AND (a.date_fin IS NULL OR a.date_fin > current_date)\n            GROUP BY r.code, f.code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "role?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "role",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "fonction?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fonction",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nombre!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "f4c41ed2101437231f71a1db7672f5ce4b4783993672429663431eb02f392a3a"
+}

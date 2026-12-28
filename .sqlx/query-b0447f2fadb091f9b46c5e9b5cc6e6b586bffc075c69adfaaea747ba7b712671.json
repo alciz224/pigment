@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH tenu AS (\n               SELECT a.utilisateur_id, a.role_id, f.code\n                 FROM affectation a\n                 LEFT JOIN fonction f ON f.id = a.fonction_id\n                WHERE a.ecole_id = $1 AND a.actif AND a.deleted_at IS NULL\n                  AND a.date_debut <= current_date\n                  AND (a.date_fin IS NULL OR a.date_fin > current_date)\n                  AND (a.role_id IS NOT NULL OR (f.actif AND f.deleted_at IS NULL))\n           )\n           SELECT u.nom, u.prenom FROM utilisateur u\n            WHERE u.actif AND u.deleted_at IS NULL\n              AND EXISTS (SELECT 1 FROM tenu t WHERE t.utilisateur_id = u.id AND t.code = $2)\n              AND NOT EXISTS (SELECT 1 FROM tenu t WHERE t.utilisateur_id = u.id\n                                 AND (t.role_id IS NOT NULL OR t.code <> $2))\n            ORDER BY u.nom, u.prenom",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "prenom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "b0447f2fadb091f9b46c5e9b5cc6e6b586bffc075c69adfaaea747ba7b712671"
+}

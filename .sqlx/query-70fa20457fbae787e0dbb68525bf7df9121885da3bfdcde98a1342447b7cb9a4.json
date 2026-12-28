@@ -1,0 +1,184 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH gestes AS (\n               SELECT date, auteur_id FROM historique_droit\n                WHERE ecole_id = $1 AND deleted_at IS NULL\n                GROUP BY date, auteur_id ORDER BY date DESC, auteur_id LIMIT $2\n           )\n           SELECT h.date, h.auteur_id, a.nom, a.prenom, h.table_nom, h.action,\n                  h.avant->>'libelle' AS \"ancien_nom?\", l.v->>'libelle' AS \"nouveau_nom?\",\n                  coalesce((l.v->>'actif')::boolean, true) AS \"actif!\",\n                  coalesce((l.v->>'accordee')::boolean, true) AS \"accordee!\",\n                  r.libelle AS \"role?\", f.libelle AS \"fonction?\", p.code AS \"permission?\",\n                  EXISTS (SELECT 1 FROM role_permission rp WHERE rp.role_id = r.id\n                             AND rp.permission_id = p.id AND rp.deleted_at IS NULL) AS \"habituel!\",\n                  v.nom AS \"nom_vise?\", v.prenom AS \"prenom_vise?\"\n             FROM gestes g\n             JOIN historique_droit h ON h.date = g.date AND h.auteur_id = g.auteur_id\n                                    AND h.ecole_id = $1\n             JOIN utilisateur a ON a.id = h.auteur_id\n             CROSS JOIN LATERAL (SELECT coalesce(h.apres, h.avant) AS v) l\n             LEFT JOIN role r ON r.id = (l.v->>'role_id')::uuid\n             LEFT JOIN fonction f ON f.id = coalesce((l.v->>'fonction_id')::uuid,\n                                         CASE WHEN h.table_nom = 'fonction' THEN h.ligne_id END)\n             LEFT JOIN permission p ON p.id = (l.v->>'permission_id')::uuid\n             LEFT JOIN utilisateur v ON v.id = (l.v->>'utilisateur_id')::uuid\n            ORDER BY h.date DESC, h.auteur_id, h.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "date",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "historique_droit",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "auteur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "historique_droit",
+            "name": "auteur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "table_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "historique_droit",
+            "name": "table_nom"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "action",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "historique_droit",
+            "name": "action"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "ancien_nom?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "nouveau_nom?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "actif!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "accordee!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "role?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "role",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "fonction?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fonction",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "permission?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "permission",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "habituel!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "nom_vise?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "prenom_vise?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "prenom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "70fa20457fbae787e0dbb68525bf7df9121885da3bfdcde98a1342447b7cb9a4"
+}

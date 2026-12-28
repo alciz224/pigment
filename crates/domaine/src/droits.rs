@@ -39,7 +39,7 @@ pub struct Catalogue {
 }
 
 impl Catalogue {
-    fn permissions_ecole(&self) -> impl Iterator<Item = &String> {
+    pub fn permissions_ecole(&self) -> impl Iterator<Item = &String> {
         self.permissions
             .values()
             .filter(|p| p.portee == PorteeRole::Ecole)

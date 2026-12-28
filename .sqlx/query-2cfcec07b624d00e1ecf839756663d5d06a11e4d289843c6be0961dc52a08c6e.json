@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT fp.id, p.code FROM fonction_permission fp JOIN permission p ON p.id = fp.permission_id\n              WHERE fp.fonction_id = $1 AND fp.deleted_at IS NULL",
+  "query": "SELECT fp.id, p.code FROM fonction_permission fp JOIN permission p ON p.id = fp.permission_id\n          WHERE fp.fonction_id = $1 AND fp.deleted_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "3fda0e40e4891b6399032cc756538ec73ea511f7ca625a26d0699f7f1cc7844d"
+  "hash": "2cfcec07b624d00e1ecf839756663d5d06a11e4d289843c6be0961dc52a08c6e"
 }

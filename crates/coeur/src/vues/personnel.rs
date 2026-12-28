@@ -136,7 +136,7 @@ pub struct EcranPersonnel {
     pub remise: Option<Remise>,
 }
 
-fn detail_role(code: &str) -> &'static str {
+pub(super) fn detail_role(code: &str) -> &'static str {
     match code {
         "directeur" => "Tout dans l'école",
         "censeur" => "Classes, emploi du temps, notes",

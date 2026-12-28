@@ -1069,3 +1069,13 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - École de 3 000 élèves (copie de la base de mesure, vrai navigateur) : écran 124 ms ; 20 salles ajoutées 145 ms.
   Vu là : deux alertes par salle, mal alignées ; réunies en une ligne.
 - Ensemble : 605 tests, 0 échec. Essais Windows, bureau et Linux réussis (Linux lancé seul, après les autres, D-080).
+
+### Phase 10, B35 (2026-12-28, D-094) — le personnel
+- `personnel_ecran.rs` (10 tests) : une ligne par personne et ce que chacun voit ; ajouts, homonyme et numéro connu
+  signalés ; rôles, code, correction, départ et retour ; un enseignant parti ne compte plus (E-140). En même temps :
+  la même personne ajoutée par deux postes, avec et sans compte.
+- Parcours étape 36 : ajouts, code remis et utilisé à la première connexion, rôles changés, départ et retour.
+- Contre-épreuves (copies du projet) : 30, dont 28 vues. « Identifiant pris » ne peut pas l'être : la base refuse
+  déjà avec le même code. « Verrou de l'ajout » ne l'était pas : essai ajouté sans compte (rejoué avec B36).
+- École de 3 000 élèves, 67 personnes (copie de la base de mesure, vrai navigateur) : écran 143 ms ; page 120 ms.
+- Ensemble : 616 tests, 0 échec. Essais Windows, bureau et Linux réussis (Linux lancé seul, après les autres, D-080).

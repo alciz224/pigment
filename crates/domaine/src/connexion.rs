@@ -100,6 +100,10 @@ pub fn verifier_mot_de_passe(mot_de_passe: &str) -> Result<(), ErreurValeur> {
 pub const LONGUEUR_CODE_ACTIVATION: usize = 8;
 pub const ALPHABET_CODE_ACTIVATION: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
+/// Ce qu'un code **neuf** peut contenir : ni O ni 0, ni I ni 1, qui se confondent à la main.
+/// Ceux déjà remis restent valables (E-141).
+pub const ALPHABET_CODE_NEUF: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
 /// Code saisi : espaces retirés, majuscules.
 pub fn normaliser_code_activation(code: &str) -> String {
     code.chars()
@@ -235,5 +239,11 @@ mod tests {
         assert!(verifier_mot_de_passe("court").is_err());
         assert!(verifier_mot_de_passe("rentrée26").is_ok());
         assert_eq!(normaliser_code_activation(" ab12 cd34 "), "AB12CD34");
+        assert!(!ALPHABET_CODE_NEUF.iter().any(|c| b"O0I1".contains(c)));
+        assert!(
+            ALPHABET_CODE_NEUF
+                .iter()
+                .all(|c| ALPHABET_CODE_ACTIVATION.contains(c))
+        );
     }
 }

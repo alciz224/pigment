@@ -29,6 +29,7 @@
 | Réinscriptions | Cocher ceux qui reviennent, vérifier, réinscrire ; régler une dette ; annuler une erreur (D-089). |
 | Années scolaires | Ouvrir l'année suivante, poser les périodes de chaque cycle, régler l'appel, démarrer, clôturer (D-090). |
 | Jours sans cours | Fêtes, vacances et empêchements ; propositions de l'année d'avant et du pays ; absences, évaluations et cours touchés (D-092). |
+| Droits particuliers | Ce que chaque rôle peut faire, à cocher ; fonctions de l'école ; derniers changements (D-095). |
 | Personnel | Une ligne par personne : ajouter, rôles, compte et code à remettre, corriger, départ et retour (D-094). |
 | L'école | Nom, lieu, cycles proposés, salles ajoutées par lot, places et usage (D-093). |
 | Classes et programme | Ouvrir des classes ou reprendre celles d'avant, salle et titulaire, coefficients et heures par niveau et par série (D-091). |

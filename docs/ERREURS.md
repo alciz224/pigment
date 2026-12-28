@@ -198,6 +198,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     année à l'autre, et ce qui peut naître pendant le retrait. (E-139)
 101. Désactiver une personne ou une chose (`actif = false`) : chercher toutes les lectures qui comptent encore ce qui
     s'y rattache (« attribué » ne veut pas dire « enseigné »). (E-140)
+102. Ce qu'une personne recopie à la main (code, clé) évite les signes qui se confondent, et ce qui a déjà été
+    remis reste accepté. (E-141)
 
 ## Journal
 
@@ -1190,3 +1192,14 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   laissait ses matières. Vu en lisant l'existant pour B35.
 - Cause : ces lectures cherchaient une attribution, sans regarder si l'enseignant était en activité.
 - Correction : les six requêtes joignent l'enseignant actif. Parade : règle 101.
+
+### E-141 · 2026-12-28 · Comptes · Un code remis à la main mêlait O et 0, I et 1
+- Symptôme : le code « OYC7 6O1Y » sur la capture de « Personnel » ; recopié avec un zéro, il est refusé.
+- Cause : l'alphabet des codes avait toutes les lettres et tous les chiffres, bien que le code soit lu et recopié.
+- Correction : les codes neufs (activation et code court du portail) n'ont ni O, 0, I ni 1 ; ceux déjà remis restent
+  valables. Parade : règle 102.
+
+### E-142 · 2026-12-28 · Droits · Le directeur apparaissait comme un rôle changé par l'école
+- Symptôme : « 1 rôle changé » dans une école qui n'avait rien changé. Vu par le premier essai de B36.
+- Cause : le directeur a tous les droits par calcul (D47), pas par la liste des droits habituels.
+- Correction : son réglage habituel est « tout ».
