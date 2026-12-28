@@ -1,0 +1,110 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT k.id, k.version, t.code AS type_periode, (k.base_notation * 100)::int8 AS \"base!\",\n                  k.afficher_rang,\n                  EXISTS (SELECT 1 FROM bulletin b WHERE b.calendrier_id = k.id AND b.deleted_at IS NULL)\n                      AS \"bulletins!\",\n                  EXISTS (SELECT 1 FROM evaluation e WHERE e.calendrier_id = k.id AND e.deleted_at IS NULL)\n                      OR EXISTS (SELECT 1 FROM session_examen_blanc s\n                                   JOIN calendrier_periode p ON p.id = s.calendrier_periode_id\n                                  WHERE p.calendrier_id = k.id AND s.deleted_at IS NULL) AS \"evaluations!\",\n                  EXISTS (SELECT 1 FROM note_conduite n\n                            JOIN calendrier_periode p ON p.id = n.calendrier_periode_id\n                           WHERE p.calendrier_id = k.id AND n.deleted_at IS NULL) AS \"conduite!\",\n                  EXISTS (SELECT 1 FROM decision_fin_annee d JOIN inscription i ON i.id = d.inscription_id\n                            JOIN niveau v ON v.id = i.niveau_id\n                           WHERE i.annee_scolaire_id = k.annee_scolaire_id AND v.cycle_id = k.cycle_id\n                             AND d.deleted_at IS NULL AND i.deleted_at IS NULL) AS \"decisions!\",\n                  EXISTS (SELECT 1 FROM classe c WHERE c.annee_scolaire_id = k.annee_scolaire_id\n                             AND c.cycle_id = k.cycle_id AND c.deleted_at IS NULL) AS \"classes!\"\n             FROM calendrier k JOIN type_periode t ON t.id = k.type_periode_id\n             JOIN annee_scolaire s ON s.id = k.annee_scolaire_id\n            WHERE k.ecole_id = $1 AND k.cycle_id = $2 AND k.deleted_at IS NULL\n              AND s.deleted_at IS NULL\n              AND CASE WHEN $4 THEN s.date_debut < $5 ELSE s.id = $3 END\n            ORDER BY s.date_debut DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "calendrier",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "calendrier",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "type_periode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_periode",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "base!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "afficher_rang",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "calendrier",
+            "name": "afficher_rang"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "bulletins!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "evaluations!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "conduite!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "decisions!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "classes!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "5d8062d07dad3f2fae7ee1216b5133d6de8484a2b4092d0c9fd51cfd7357d597"
+}

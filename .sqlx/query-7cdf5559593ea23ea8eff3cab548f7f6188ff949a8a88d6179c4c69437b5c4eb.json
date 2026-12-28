@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE calendrier SET type_periode_id = $2, base_notation = $3::int8 / 100.0,\n                            afficher_rang = $4, modifie_par = $5, appareil_id = $6\n                      WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7cdf5559593ea23ea8eff3cab548f7f6188ff949a8a88d6179c4c69437b5c4eb"
+}

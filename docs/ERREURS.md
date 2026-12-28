@@ -186,6 +186,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     sont servies ; après tout changement de route, lancer `cargo test -p synchro --test bureau`. (E-129)
 95. De l'ouverture de l'année suivante à la clôture de l'ancienne, deux années vivent ensemble : tout
     essai qui touche un élève, l'argent ou l'année se refait avec les deux ouvertes. (E-130 à E-132)
+96. Toute annulation d'un parent se vérifie contre la naissance d'un enfant au même instant, dans la
+    base aussi ; et tout passage d'état demande : « l'ancien état peut-il encore se terminer ? »
+97. Une contre-épreuve « non vue » s'explique avant de compléter le test : elle peut montrer un défaut
+    des données. Une liste datée se vérifie dans dix ans aussi. (E-136)
 
 ## Journal
 
@@ -1122,3 +1126,26 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : la recherche n'ouvrait que la dernière inscription, donc la nouvelle année.
 - Cause : la lecture supposait une seule inscription ouverte par élève.
 - Correction : inscription de l'année de travail, et passage d'une année à l'autre. Parade : règle 95.
+
+### E-133 · 2026-12-28 · Année · Démarrer la nouvelle année enfermait l'ancienne
+- Symptôme : une école qui n'a jamais appuyé sur « démarrer » pouvait démarrer l'année suivante ;
+  l'ancienne, en préparation, ne pouvait alors plus ni démarrer ni se clôturer.
+- Cause : seul « une année déjà en cours » était vérifié (D90). Vu en relisant l'essai du bureau.
+- Correction : `ANNEE_PRECEDENTE_OUVERTE`, dit d'avance à l'écran. Parade : règle 96.
+
+### E-134 · 2026-12-28 · Année · Une ligne pouvait naître dans une année annulée
+- Cause : la base ne regardait que « clôturée ». Le service relisait l'année, la base non.
+- Correction : `outil_annee_presente`, essai de concurrence avec la création d'une classe. Parade : règle 96.
+
+### E-135 · 2026-12-28 · Outils · Disque plein pendant la compilation
+- Symptôme : l'éditeur de liens s'arrête (« Bus error »), 100 % du disque.
+- Cause : compilations incrémentales et informations de débogage accumulées dans `target/`, et bases
+  `_sqlx_test*` laissées par des essais interrompus.
+- Correction : `CARGO_INCREMENTAL=0`, `CARGO_PROFILE_DEV_DEBUG=0`, `CARGO_PROFILE_TEST_DEBUG=0` ;
+  `target/debug` se refabrique, il peut être vidé.
+
+### E-136 · 2026-12-28 · Référentiel · Plus d'année à ouvrir après 2027-2028
+- Symptôme : la contre-épreuve « saut d'année » n'était pas vue ; la liste nationale s'arrêtait là.
+- Cause : liste reprise telle quelle de la référence. Une école hors ligne aurait été bloquée en 2028,
+  sans bouton ni explication.
+- Correction : années jusqu'à 2039-2040 ; une école neuve n'en voit que deux. Parade : règle 97.

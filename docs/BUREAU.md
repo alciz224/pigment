@@ -27,6 +27,7 @@
 | Construire l'emploi du temps | Horaires (communs, par niveau, par classe, plusieurs pauses), maître et spécialistes, semaine type, conflits, génération (D-079, D-080) ; montrer aux enseignants, répondre aux avis, publier (D-081). |
 | Décisions de fin d'année | Confirmer les propositions, choisir élève par élève, revoir après une réouverture, trancher les attentes d'examen (D-088). |
 | Réinscriptions | Cocher ceux qui reviennent, vérifier, réinscrire ; régler une dette ; annuler une erreur (D-089). |
+| Années scolaires | Ouvrir l'année suivante, poser les périodes de chaque cycle, régler l'appel, démarrer, clôturer (D-090). |
 | Bulletins | Lire, apprécier sur la feuille, phrases proposées, distinctions, remise bloquée, imprimer un élève ou la classe (D-087). |
 | Clôturer la période | Ce qui manque par classe, clôture confirmée, rouvrir une classe, terminer (D-086). |
 | Moyennes de la classe | Moyennes, rangs, mentions, notes manquantes, « Saisir » ; celles des bulletins après clôture (D-085). |

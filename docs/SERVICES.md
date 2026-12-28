@@ -2117,3 +2117,19 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
   `vues::caisse::encaissement` rend `autres_annees` et prend le frère dans l'année du reçu.
 - `annee_de_travail` : celle en cours, sinon la première en préparation (D90).
 - Carte `reinscriptions` d'« Aujourd'hui ».
+
+## Phase 10, B31 — années scolaires (`coeur::vues::annee`, D-090)
+- `ecran_annees(ctx, annee?, le)` : `annee.gerer` ou `calendrier.gerer`. Les actions `ouvrir`,
+  `annuler`, `regler_dates`, `regler_appel`, `demarrer`, `cloturer` (`annee.gerer`), `regler_cycle`,
+  `retirer_cycle` (`calendrier.gerer`) rendent l'écran relu et une phrase `fait`.
+- `annee::annuler_ouverture(annee, version)` : refus `ANNEE_DEMARREE`, `ANNEE_UTILISEE`. L'année, puis
+  ses calendriers, périodes, poids, programme, tarifs, politiques et règles reprises.
+- `annee::regler_calendrier(annee, reglage {cycle, version, type_periode, base_notation, afficher_rang,
+  periodes, types})` : crée ou corrige tout le calendrier d'un cycle en une transaction. Refus
+  `PERIODES_INCOMPLETES`, version dépassée, et ceux de la base : `PERIODE_UTILISEE`,
+  `PERIODE_RETRECIE`, `PERIODE_AUTRE_DECOUPAGE`, `POIDS_FIGES`, `BASE_UTILISEE`.
+- `annee::reste_avant_cloture` : le même compte sert au service et à l'écran.
+- `ouvrir_annee`, `parametrer_annee` : `DATES_AUTRE_ANNEE`, `ANNEES_CHEVAUCHEES`, `ANNEE_RETRECIE`.
+- `demarrer_annee` : refus `ANNEE_PRECEDENTE_OUVERTE` si une année plus ancienne est encore en
+  préparation.
+- Base : `ANNEE_ANNULEE`, rien ne naît dans une année annulée, même pendant l'annulation.

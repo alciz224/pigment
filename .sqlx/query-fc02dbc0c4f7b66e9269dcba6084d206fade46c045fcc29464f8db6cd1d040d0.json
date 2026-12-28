@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.code AS type_periode, t.libelle AS decoupage, p.code, p.libelle\n           FROM type_periode t JOIN periode p ON p.type_periode_id = t.id AND p.actif\n                AND p.deleted_at IS NULL\n          WHERE t.actif AND t.deleted_at IS NULL\n          ORDER BY t.code DESC, p.ordre",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "type_periode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_periode",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "decoupage",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_periode",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "fc02dbc0c4f7b66e9269dcba6084d206fade46c045fcc29464f8db6cd1d040d0"
+}

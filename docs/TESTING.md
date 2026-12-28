@@ -1012,3 +1012,17 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   dette, vrai navigateur) : écran 823 ms, aperçu 848 ms, 45 élèves réinscrits en 1,3 s.
 - Ensemble : 541 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
   les autres (déjà noté en D-080) et réussit seul.
+
+### Phase 10, B31 (2026-12-28, D-090) — années scolaires
+- `annees_ecran.rs` (13 tests) : école neuve ; la suivante pendant l'année ; année jamais démarrée ;
+  corriger un calendrier, changer de découpage ; clôturer avec obstacles ; annuler une ouverture ; dates et
+  règles ; droits ; cycle ajouté. En même temps : évaluation et correction des dates, deux calendriers,
+  annulation et création d'une classe. `domaine::annee` : dates, partage, périodes manquantes.
+- Parcours étapes 32 et 33 : la suivante ouverte par l'écran (faute de frappe refusée), calendrier posé, pas
+  démarrée avant l'ancienne ; appel et jours réglés, 2026-2027 démarrée puis clôturée, 2027-2028 démarrée.
+- Contre-épreuves constatées (copie du projet) : 23. Une n'était pas vue d'abord (saut d'année) : la
+  liste nationale s'arrêtait à 2027-2028 (E-136) ; corrigée, puis vue.
+- École de 3 000 élèves (copie de la base de mesure, vrai navigateur) : écran 62 ms, ouverture 125 ms.
+- Ensemble : 557 tests. Au dernier passage complet, 556 réussis et 1 échec, un compte d'années figé à 3
+  dans `referentiels.rs` ; corrigé, puis `referentiels`, `annee` et `annees_ecran` relancés, sans échec.
+  Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec les autres (D-080) et réussit seul.

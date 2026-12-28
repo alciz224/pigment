@@ -2,6 +2,8 @@
 
 Données de départ reprises de `alciz224/scolaire-guinee` (`referentiels/` et
 `contracts/permissions.json`), sans modification. Chaque fichier porte sa version.
+Exception : `temps.json` va jusqu'à 2039-2040 (la référence s'arrête à 2027-2028), pour qu'une école
+hors ligne puisse toujours ouvrir son année (D-090).
 
 - Écrits au cloud, copiés dans les écoles ; une école ne les modifie jamais.
 - Un code retiré d'une version ultérieure est **désactivé**, jamais supprimé (D05).

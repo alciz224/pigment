@@ -2058,3 +2058,29 @@ contredite ; D-033 et D-062 sont complétées (points 5 et 6).
    sur « démarrer ».
 8. **Carte sur « Aujourd'hui »** jusqu'à 30 jours après la rentrée ; ensuite, ceux qui ne sont pas
    revenus sont simplement partis **[HYPOTHÈSE]**.
+
+## D-090 · 2026-12-28 · PROPOSÉE — l'écran « Années scolaires » (B31)
+Règles préalables (fiche écrite avant le code) : D11, D12, D13, D28, D34, D40, D42, D43, D49, D51,
+D52, D56, D58, D61, D68, D90, D97, D156, D158, D175, D-021, D-030, D-052, D-089. Aucune décision
+validée n'est contredite ; D-052 (retirer un calendrier vide) est étendue (points 3 et 4).
+1. **Ouvrir la suivante en deux dates**. L'école retrouve le programme, les tarifs et les règles de
+   l'année d'avant ; les dates proposées sont celles d'avant, un an plus tard. Pour une école neuve :
+   1er octobre au 30 juin **[HYPOTHÈSE]**. Une date qui ne va pas avec le nom de l'année est refusée,
+   et deux années de l'école ne se chevauchent pas **[AMÉLIORATION]**. La liste nationale des années
+   va désormais jusqu'à 2039-2040 : elle s'arrêtait à 2027-2028 **[ADAPTATION]**.
+2. **Un calendrier par cycle, sur une seule fiche** : découpage (trimestres, semestres…), dates, base
+   des moyennes, poids, rang. Tout est proposé d'avance ; parts égales sans année d'avant
+   **[HYPOTHÈSE]**. Un cycle sans calendrier est signalé.
+3. **Une erreur se corrige** **[AMÉLIORATION]** : dates, poids et découpage se changent tant que cela ne
+   touche rien de déjà fait. Une période clôturée est figée (D12) ; une période ne laisse pas une
+   évaluation dehors ; le découpage se fige dès que ses périodes servent, la base dès le premier
+   bulletin, les poids dès la clôture. L'écran dit ce qui est figé et pourquoi.
+4. **Une année ouverte par erreur s'annule** tant qu'elle n'a ni classe, ni élève, ni paiement
+   **[AMÉLIORATION]**. Rien n'est effacé en base.
+5. **Démarrer et clôturer disent d'abord ce qui manque**, avec un bouton vers l'écran où le faire
+   (D34, D97, D43) ; sinon, ce que cela change. Une année clôturée ne se rouvre pas.
+6. **On ne saute pas une année** : si l'ancienne n'a jamais été démarrée, on la démarre et on la clôture
+   avant la nouvelle, sinon elle ne pourrait plus se clôturer **[AMÉLIORATION]**. Une seule année
+   se prépare à la fois **[HYPOTHÈSE]**.
+7. **Dates, jours sans cours de la semaine, appel et absences** se règlent ici (D156, D175, D-030). L'année
+   ne se raccourcit pas en laissant dehors un appel, une absence ou un emploi du temps.

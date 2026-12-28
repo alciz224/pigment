@@ -1,0 +1,61 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.code, c.libelle,\n                  EXISTS (SELECT 1 FROM ecole_cycle e WHERE e.ecole_id = $1 AND e.cycle_id = c.id\n                             AND e.deleted_at IS NULL) AS \"offert!\"\n             FROM cycle c\n            WHERE EXISTS (SELECT 1 FROM calendrier k WHERE k.annee_scolaire_id = $2\n                             AND k.cycle_id = c.id AND k.deleted_at IS NULL)\n               OR ($3 AND EXISTS (SELECT 1 FROM ecole_cycle e WHERE e.ecole_id = $1\n                                     AND e.cycle_id = c.id AND e.deleted_at IS NULL))\n            ORDER BY c.ordre",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "offert!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "9a02dff59150fe8da886a1143e7e3ece87ca5a2f282b8c4237caec51eab42d25"
+}

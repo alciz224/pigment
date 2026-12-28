@@ -1237,3 +1237,56 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .autre-annee > span { flex: 1; }
 .autre-annee button { width: auto; margin: 0; }
 .reins-cartes { grid-template-columns: repeat(auto-fit, minmax(8.4rem, 1fr)); }
+
+/* --- Années scolaires (B31, D-090) --- */
+.annees-cartes { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.annees-cartes .carte-filtre-nombre { font-size: 1.35rem; }
+.annee-nouvelle { display: flex; align-items: center; justify-content: center; gap: 0.6rem; border-style: dashed; border-color: var(--educatif); color: var(--educatif); font-weight: 600; min-height: 100%; }
+.annee-ouvrir { width: auto; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1.4rem; }
+.annee-corps { display: grid; gap: 1.1rem; }
+.annee-corps .cloture-confirmer { margin: 0; }
+.annee-tete, .annee-cycle-tete { display: flex; align-items: center; gap: 1rem; }
+.annee-tete > div, .annee-cycle-tete > div { flex: 1; min-width: 0; }
+.annee-tete h2 { display: flex; align-items: center; gap: 0.7rem; margin: 0; color: var(--academique); }
+.annee-tete p, .annee-cycle-tete p { margin: 0.2rem 0 0; }
+.annee-cycle-tete button { width: auto; margin: 0; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0.5rem 1.1rem; }
+.annee-regles { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1.1rem; }
+.annee-bloc { display: grid; align-content: start; gap: 0.55rem; padding: 1.15rem 1.35rem; border-radius: 14px; background: var(--surface); box-shadow: var(--ombre); }
+.annee-bloc h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1.05rem; color: var(--academique); }
+.annee-bloc h3 svg, .annee-titre svg { color: var(--educatif); }
+.annee-bloc > p { margin: 0; }
+.annee-bloc > .lien, .annee-annuler { justify-self: start; width: auto; display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; }
+.annee-titre { display: flex; align-items: center; gap: 0.5rem; margin: 0.7rem 0 0; font-size: 1.2rem; color: var(--academique); }
+.annee-cycle { gap: 0.8rem; }
+.annee-alerte { display: flex; align-items: center; gap: 0.45rem; color: var(--attention); font-weight: 550; }
+.annee-quand { display: flex; align-items: center; gap: 0.4rem; }
+.annee-lues, .annee-periodes, .annee-types, .annee-obstacles { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.annee-lues li { display: grid; grid-template-columns: 9rem 1fr auto; align-items: center; gap: 1rem; padding: 0.55rem 0.9rem; border-radius: 10px; background: #f7f9fe; font-variant-numeric: tabular-nums; }
+.annee-lues strong { color: var(--academique); }
+.annee-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.9rem 1rem; }
+.annee-champs > span { display: flex; flex-direction: column; justify-content: flex-end; gap: 0.4rem; }
+.annee-champs select { flex: 1; min-width: 0; }
+.annee-jours { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.annee-jours button { width: auto; margin: 0; min-height: 44px; padding: 0.45rem 1rem; }
+.annee-jours .choisie, .annee-jours .choisie:hover { background: var(--educatif); border-color: var(--educatif); color: #fff; }
+.annee-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.7rem; }
+.annee-mode { display: grid; gap: 0.2rem; margin: 0; padding: 0.8rem 1rem; text-align: left; border: 1.5px solid var(--trait); border-radius: 12px; background: #fbfcff; color: var(--doux); font: inherit; font-size: 0.92rem; cursor: pointer; }
+.annee-mode strong { color: var(--academique); font-size: 1rem; }
+.annee-mode.choisie { border-color: var(--educatif); background: var(--educatif-clair); box-shadow: 0 0 0 3px rgb(37 99 235 / 0.12); }
+.annee-periodes li { display: grid; grid-template-columns: 9rem 1fr 1fr auto; align-items: center; gap: 1rem; padding: 0.6rem 0.9rem; border-radius: 12px; background: #f7f9fe; }
+.annee-periodes strong { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--academique); }
+.annee-periodes label { display: flex; align-items: center; gap: 0.5rem; color: var(--doux); }
+.annee-periodes input, .annee-types input { min-width: 0; min-height: 42px; padding: 0.35rem 0.6rem; border: 1.5px solid var(--trait); border-radius: 10px; background: #fff; font: inherit; color: var(--texte); }
+.annee-periodes input[type="date"] { flex: 1; }
+.annee-periodes input:disabled, .saisie input:disabled { color: var(--doux); background: none; border-style: dashed; }
+.annee-poids input, .annee-types input { width: 4rem; text-align: center; }
+.annee-types { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); margin-top: 0.6rem; }
+.annee-types label { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; padding: 0.4rem 0.5rem 0.4rem 0.9rem; border-radius: 12px; background: #f7f9fe; color: var(--academique); }
+.annee-periodes input:focus, .annee-types input:focus { outline: 3px solid rgb(37 99 235 / 0.2); border-color: var(--educatif); }
+.annee-obstacles li { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.7rem 0.6rem 1rem; border-radius: 12px; background: var(--attention-clair); color: var(--academique); }
+.annee-obstacles li > svg { flex: none; color: var(--attention); }
+.annee-obstacles li > span { flex: 1; }
+.annee-obstacles button { width: auto; margin: 0; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 42px; padding: 0.4rem 1rem; }
+.annee-retirer { display: grid; gap: 0.7rem; padding: 0.9rem 1rem; border-radius: 12px; background: #f7f9fe; }
+.annee-retirer p { margin: 0; }
+.annee-panneau .panneau-actions button { width: auto; margin: 0; min-height: 46px; padding: 0.5rem 1.3rem; }

@@ -1429,3 +1429,79 @@ export interface ApercuReinscription {
   arrivee: { date: string; debut: string; fin: string; aide: string } | null;
   bouton: string;
 }
+
+// « Années scolaires » (B31, D-090). Identifiants, codes et versions : jamais montrés.
+export interface Passage {
+  action: "demarrer" | "cloturer";
+  titre: string;
+  obstacles: { phrase: string; ecran: string; bouton: string }[];
+  a_savoir: string[];
+  bouton: string;
+}
+export interface ReglesAnnee {
+  phrases_dates: string[];
+  phrases_appel: string[];
+  date_debut: string;
+  date_fin: string;
+  jours_de_repos: number[];
+  delai_abandon_jours: number;
+  mode_appel: string;
+  delai_justification_jours: number;
+  seuil_alerte_absences: number | null;
+  afficher_absences_bulletin: boolean;
+  transmettre_absences_transfert: boolean;
+  mode_a_savoir: string | null;
+}
+export interface PeriodeAPoser {
+  periode: string;
+  libelle: string;
+  date_debut: string;
+  date_fin: string;
+  poids: string;
+  fixe: boolean;
+}
+export interface CycleAnnee {
+  cycle: string;
+  libelle: string;
+  calendrier: string | null;
+  version: number | null;
+  resume: string;
+  poids: string | null;
+  alerte: string | null;
+  periodes: { libelle: string; dates: string; etat: string; ton: string; poids: string | null }[];
+  decoupages: { type_periode: string; libelle: string; periodes: PeriodeAPoser[] }[];
+  type_periode: string;
+  base_notation: string;
+  afficher_rang: boolean;
+  types: { type_evaluation: string; libelle: string; poids: string }[];
+  a_savoir: string[];
+  decoupage_fixe: boolean;
+  base_fixe: boolean;
+  poids_fixes: boolean;
+  peut_retirer: boolean;
+}
+export interface AnneeDetail {
+  annee: string;
+  version: number;
+  libelle: string;
+  etat: string;
+  ton: string;
+  phrase: string;
+  passage: Passage | null;
+  regles: ReglesAnnee;
+  cycles: CycleAnnee[];
+  sans_cycle: string | null;
+  peut_regler: boolean;
+  peut_annuler: boolean;
+}
+export interface EcranAnnees {
+  titre: string;
+  resume: string;
+  annees: { annee: string; libelle: string; etat: string; ton: string; dates: string; actif: boolean }[];
+  ouvrir: { bouton: string; choix: { annee: string; date_debut: string; date_fin: string }[]; a_savoir: string[] } | null;
+  choisie: AnneeDetail | null;
+  vide: string | null;
+  jours: { jour: number; libelle: string }[];
+  modes: { mode: string; libelle: string; detail: string }[];
+  fait: string | null;
+}

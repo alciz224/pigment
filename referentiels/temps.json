@@ -1,10 +1,22 @@
 {
-  "version": "2026.1",
+  "version": "2026.2",
   "note": "Modèles sans dates : les dates réelles appartiennent à chaque école (section 5 du modèle).",
   "annees": [
     { "code": "2025-2026", "libelle": "2025-2026" },
     { "code": "2026-2027", "libelle": "2026-2027" },
-    { "code": "2027-2028", "libelle": "2027-2028" }
+    { "code": "2027-2028", "libelle": "2027-2028" },
+    { "code": "2028-2029", "libelle": "2028-2029" },
+    { "code": "2029-2030", "libelle": "2029-2030" },
+    { "code": "2030-2031", "libelle": "2030-2031" },
+    { "code": "2031-2032", "libelle": "2031-2032" },
+    { "code": "2032-2033", "libelle": "2032-2033" },
+    { "code": "2033-2034", "libelle": "2033-2034" },
+    { "code": "2034-2035", "libelle": "2034-2035" },
+    { "code": "2035-2036", "libelle": "2035-2036" },
+    { "code": "2036-2037", "libelle": "2036-2037" },
+    { "code": "2037-2038", "libelle": "2037-2038" },
+    { "code": "2038-2039", "libelle": "2038-2039" },
+    { "code": "2039-2040", "libelle": "2039-2040" }
   ],
   "types_periode": [
     { "code": "TRIMESTRIEL", "libelle": "Trimestriel" },

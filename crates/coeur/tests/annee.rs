@@ -703,9 +703,9 @@ async fn la_base_refuse_les_periodes_incoherentes(pool: PgPool) {
             .code(),
         "PERIODE_HORS_ANNEE"
     );
-    // Un semestre dans un calendrier trimestriel : la clé composite du type l'interdit.
+    // Un semestre dans un calendrier trimestriel : le déclencheur du type l'interdit (D-090).
     let e = refus(&pool, &ligne_directe("S1", "2027-01-04", "2027-02-01")).await;
-    assert_eq!(e.famille(), coeur::Famille::Integrite);
+    assert_eq!(e.code(), "PERIODE_AUTRE_DECOUPAGE");
 }
 
 // --- Programme -------------------------------------------------------------------------
@@ -1076,7 +1076,8 @@ async fn une_annee_cloturee_refuse_toute_ecriture(pool: PgPool) {
 
 // --- Concurrence -----------------------------------------------------------------------
 
-/// Deux années démarrées au même instant : une seule passe en cours (D90, index unique).
+/// Deux années démarrées au même instant : une seule passe en cours (D90), et c'est l'ancienne
+/// (D-090) ; la base le garde aussi sans le service (index unique).
 #[sqlx::test(migrations = false)]
 async fn deux_demarrages_simultanes(pool: PgPool) {
     let ctx = installer(&pool).await;
@@ -1096,13 +1097,17 @@ async fn deux_demarrages_simultanes(pool: PgPool) {
             demarrer_annee(&pool, &ctx, a1, v1),
             demarrer_annee(&pool, &ctx, a2, v2)
         );
-        assert_eq!(
-            u8::from(r1.is_ok()) + u8::from(r2.is_ok()),
-            1,
-            "{r1:?} {r2:?}"
+        r1.expect("l'ancienne");
+        let c = code(r2);
+        assert!(
+            ["ANNEE_DEJA_EN_COURS", "ANNEE_PRECEDENTE_OUVERTE"].contains(&c.as_str()),
+            "{c}"
         );
-        let refus = r1.err().or(r2.err()).expect("un refus");
-        assert_eq!(refus.code(), "ANNEE_DEJA_EN_COURS");
+        let directe = format!(
+            "UPDATE annee_scolaire SET statut = 'en_cours' WHERE id = '{}'",
+            a2.0
+        );
+        assert_eq!(refus(&pool, &directe).await.code(), "ANNEE_DEJA_EN_COURS");
         assert_eq!(
             compter(
                 &pool,

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ponderation SET deleted_at = now(), modifie_par = $3, appareil_id = $4\n                          WHERE calendrier_id = $1 AND type_evaluation_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "752f8fea8d860e3c60fd7663a4228f2876369ff3e96d5e8c906fc72d5adfe0f8"
+}

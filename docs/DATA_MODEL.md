@@ -233,6 +233,10 @@ tirets, ex. `T03`, référence `appareils.py`), `type IN ('serveur_ecole','poste
   `inscrit` sont réparties (et, à partir de T2, ont une décision de fin d'année). Une année
   clôturée refuse toute écriture (DÉCL sur les tables annuelles, testé).
 
+- D-090 : deux années d'une école ne se chevauchent pas (`annee_scolaire_chevauchement`) ; les dates ne se
+  resserrent pas sur ce qui est daté (`ANNEE_RETRECIE`) ; suppression refusée dès qu'elle sert
+  (`ANNEE_UTILISEE`), et rien n'y naît ensuite (`ANNEE_ANNULEE`).
+
 ### `calendrier` — D11, D40, D158
 `ecole_id`, `annee_scolaire_id`, `cycle_id`, `type_periode_id`, `base_notation numeric(5,2) CHECK (> 0)`,
 `afficher_rang` bool `DEFAULT true`.
@@ -251,6 +255,10 @@ tirets, ex. `T03`, référence `appareils.py`), `type IN ('serveur_ecole','poste
 | `cloturee` | `DEFAULT false` | BD |
 | `poids_moyenne_annuelle` | `numeric(5,2) DEFAULT 1 CHECK (> 0)` (D42) | BD |
 
+- D-090 : la clé vers `(calendrier_id, type_periode_id)` est devenue un déclencheur
+  (`PERIODE_AUTRE_DECOUPAGE`, lignes non supprimées seulement) pour pouvoir changer de découpage ;
+  le chevauchement se vérifie à la fin de chaque instruction ; une période utilisée garde ses
+  évaluations dedans (`PERIODE_UTILISEE`, `PERIODE_RETRECIE`) et ses poids après clôture (`POIDS_FIGES`).
 - UNIQUE `(calendrier_id, periode_id)`.
 - **Les périodes d'un calendrier ne se chevauchent pas** : contrainte d'exclusion
   `EXCLUDE USING gist (calendrier_id WITH =, daterange(date_debut, date_fin, '[]') WITH &&) WHERE (deleted_at IS NULL)`

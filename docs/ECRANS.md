@@ -155,7 +155,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 
 | Écran | Ce qu'on y fait | Pour qui (une permission suffit) | Routes |
 |---|---|---|---|
-| `reglages.annee` Année scolaire | Ouvrir l'année, ses périodes et ses règles, la démarrer, la clôturer. | annee.gerer, calendrier.gerer | annee/annees, annee/nom_propose, annee/ouvrir_annee, annee/parametrer_annee, annee/demarrer_annee, annee/cloturer_annee, annee/calendriers, annee/ouvrir_calendrier, annee/poser_periode, annee/supprimer_calendrier, evaluation/ponderer, evaluation/retirer_ponderation, assiduite/regler_assiduite |
+| `reglages.annee` Années scolaires | Ouvrir l'année, ses périodes et ses règles, la démarrer, la clôturer. | annee.gerer, calendrier.gerer | annees, annees/ouvrir, annees/annuler, annees/dates, annees/appel, annees/demarrer, annees/cloturer, annees/calendrier, annees/retirer_calendrier, annee/annees, annee/nom_propose, annee/ouvrir_annee, annee/parametrer_annee, annee/demarrer_annee, annee/cloturer_annee, annee/calendriers, annee/ouvrir_calendrier, annee/poser_periode, annee/supprimer_calendrier, evaluation/ponderer, evaluation/retirer_ponderation, assiduite/regler_assiduite |
 | `reglages.jours` Jours sans cours | Fêtes, vacances, empêchements : l'appel n'est pas attendu ces jours-là. | jour_sans_cours.gerer | assiduite/declarer_jour_sans_cours, assiduite/modifier_jour_sans_cours, assiduite/retirer_jour_sans_cours |
 | `reglages.classes` Classes et programme | Les classes de l'année, les matières et coefficients, qui enseigne quoi. | classe.gerer, programme.gerer | annee/classes, annee/creer_classe, annee/modifier_classe, annee/programme, annee/poser_programme, annee/modifier_programme, annee/retirer_programme, annee/programme_de_la_classe, annee/attribuer, annee/confier_classe, annee/organiser_par_matiere, annee/retirer_attribution |
 | `reglages.ecole` L'école | Où elle est, ses cycles, ses salles. | ecole.situer, classe.gerer | etablissement/situer_ecole, etablissement/ajouter_cycles, etablissement/retirer_cycle, etablissement/salles, etablissement/creer_salle, etablissement/modifier_salle |
@@ -428,6 +428,12 @@ Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, comm
 Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
+
+### 5.29 Années scolaires (`reglages.annee`, B31, D-090)
+Une carte par année et une pour ouvrir la suivante. L'année choisie : une phrase, « Démarrer… » ou
+« Clôturer… » (ce qui manque avec un bouton pour y aller, sinon ce que cela change) ; deux blocs, dates
+et jours, appel et absences ; une fiche par cycle avec ses périodes. « Modifier » ouvre un seul
+formulaire à la fois ; ce qui est figé est grisé et expliqué. En bas : annuler une ouverture.
 
 ### 5.28 Réinscriptions (`eleves.reinscrire`, B30, D-089)
 Année (s'il y en a plusieurs), cartes (élèves, à réinscrire, réinscrits, puis s'il y en a : bloqués,

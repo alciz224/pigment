@@ -37,7 +37,7 @@ async fn premier_chargement_complet(pool: PgPool) {
         ("serie", 3),
         ("niveau_serie", 9),
         ("matiere", 13),
-        ("annee", 3),
+        ("annee", 15),
         ("type_periode", 2),
         ("periode", 5),
         ("role", 10),

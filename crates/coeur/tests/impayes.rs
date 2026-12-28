@@ -164,18 +164,37 @@ async fn eleve_de(pool: &PgPool, i: InscriptionId) -> EleveId {
     )
 }
 
+/// L'année suivante, puis ses dates ramenées autour d'aujourd'hui : les essais de caisse vivent
+/// à la date du jour, que le service refuserait pour « 2027-2028 » (D-090).
 async fn annee_suivante(pool: &PgPool, m: &Monde, debut: Date, fin: Date) -> AnneeScolaireId {
     let a = ouvrir_annee(
         pool,
         &m.ctx,
         &DemandeAnnee {
             annee: "2027-2028".into(),
-            date_debut: debut,
-            date_fin: fin,
+            date_debut: date!(2027 - 10 - 01),
+            date_fin: date!(2028 - 06 - 30),
         },
     )
     .await
     .expect("année suivante");
+    // Son échéancier ne tiendrait pas dans ces dates : il ne se reprend pas.
+    commun::executer(
+        pool,
+        &format!(
+            "UPDATE echeance_tarif SET deleted_at = now() WHERE annee_scolaire_id = '{}'",
+            a.id.0
+        ),
+    )
+    .await;
+    commun::executer(
+        pool,
+        &format!(
+            "UPDATE annee_scolaire SET date_debut = '{debut}', date_fin = '{fin}' WHERE id = '{}'",
+            a.id.0
+        ),
+    )
+    .await;
     a.id
 }
 

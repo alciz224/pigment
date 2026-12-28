@@ -9,6 +9,7 @@
   import NotesSaisir from "./NotesSaisir.svelte";
   import FinAnnee from "./FinAnnee.svelte";
   import Reinscrire from "./Reinscrire.svelte";
+  import Annees from "./Annees.svelte";
   import Bulletins from "./Bulletins.svelte";
   import Moyennes from "./Moyennes.svelte";
   import Cloture from "./Cloture.svelte";
@@ -188,6 +189,8 @@
       <MaCaisse {lire} {sessionFinie} />
     {:else if courant === "eleves.classes"}
       <Repartir {lire} {sessionFinie} />
+    {:else if courant === "reglages.annee"}
+      <Annees {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.reinscrire"}
       <Reinscrire {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.inscrire"}

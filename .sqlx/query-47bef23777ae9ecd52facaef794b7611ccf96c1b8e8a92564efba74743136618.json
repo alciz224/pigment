@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n                 (SELECT count(*) FROM programme WHERE annee_scolaire_id = $1 AND deleted_at IS NULL) AS \"programme!\",\n                 (SELECT count(*) FROM tarif t JOIN type_frais f ON f.id = t.type_frais_id\n                   WHERE t.annee_scolaire_id = $1 AND t.deleted_at IS NULL AND f.actif\n                     AND f.deleted_at IS NULL) AS \"tarifs!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "programme!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "tarifs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "47bef23777ae9ecd52facaef794b7611ccf96c1b8e8a92564efba74743136618"
+}

@@ -121,6 +121,81 @@ pub fn verifier_dates(debut: Date, fin: Date) -> Result<(), ErreurValeur> {
     Ok(())
 }
 
+fn jour_fr(d: Date) -> String {
+    format!("{:02}/{:02}/{}", d.day(), u8::from(d.month()), d.year())
+}
+
+/// L'année civile où commence l'année scolaire « 2026-2027 ».
+pub fn premiere_annee_civile(code: &str) -> Option<i32> {
+    let (de, a) = code.split_once('-')?;
+    let (de, a) = (de.parse::<i32>().ok()?, a.parse::<i32>().ok()?);
+    (a == de + 1).then_some(de)
+}
+
+/// Des dates qui vont avec le nom de l'année : « 2026-2027 » tient entre 2026 et 2027. Une
+/// faute de frappe d'un an décalerait tout le reste. **[AMÉLIORATION]**
+pub fn dates_de_l_annee(code: &str, debut: Date, fin: Date) -> Result<(), RefusAnnee> {
+    let Some(de) = premiere_annee_civile(code) else {
+        return Ok(());
+    };
+    if debut.year() < de || fin.year() > de + 1 || debut.year() > de + 1 {
+        return Err(refus(
+            "DATES_AUTRE_ANNEE",
+            format!(
+                "L'année {code} commence en {de} et finit en {} : vérifier l'année saisie.",
+                de + 1
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// Des périodes à proposer quand rien ne se reprend : l'année en parts égales, bout à bout.
+/// **[HYPOTHÈSE]** (l'école corrige avant d'enregistrer).
+pub fn partager(debut: Date, fin: Date, n: usize) -> Vec<(Date, Date)> {
+    let jours = (fin - debut).whole_days() + 1;
+    let n = n as i64;
+    (0..n)
+        .map(|i| {
+            (
+                debut + time::Duration::days(jours * i / n),
+                debut + time::Duration::days(jours * (i + 1) / n - 1),
+            )
+        })
+        .collect()
+}
+
+/// Les dates connues restent ; celles qui manquent se partagent la place libre entre leurs
+/// voisines. Sans place, on propose la part égale : l'école corrigera.
+pub fn completer_periodes(
+    connues: &[Option<(Date, Date)>],
+    debut: Date,
+    fin: Date,
+) -> Vec<(Date, Date)> {
+    let egales = partager(debut, fin, connues.len());
+    (0..connues.len())
+        .map(|i| {
+            if let Some(d) = connues[i] {
+                return d;
+            }
+            let avant = connues[..i].iter().rposition(Option::is_some);
+            let apres = connues[i..].iter().position(Option::is_some).map(|n| n + i);
+            let du = avant
+                .and_then(|a| connues[a]?.1.next_day())
+                .unwrap_or(debut);
+            let au = apres
+                .and_then(|a| connues[a]?.0.previous_day())
+                .unwrap_or(fin);
+            let premier = avant.map_or(0, |a| a + 1);
+            let combien = apres.unwrap_or(connues.len()) - premier;
+            if (au - du).whole_days() + 1 < 2 * combien as i64 {
+                return egales[i];
+            }
+            partager(du, au, combien)[i - premier]
+        })
+        .collect()
+}
+
 /// Les jours sans cours de la semaine, 1 = lundi … 7 = dimanche (D175) : triés, sans
 /// doublon, au moins un jour de cours.
 pub fn jours_de_repos(jours: &[i16]) -> Result<Vec<i16>, ErreurValeur> {
@@ -168,8 +243,11 @@ pub fn peut_poser_periode(
             return Err(refus(
                 "PERIODES_CHEVAUCHEES",
                 format!(
-                    "Cette période chevauche « {} » ({} → {}).",
-                    e.code, e.debut, e.fin
+                    "{} chevauche {} (du {} au {}).",
+                    nouvelle.code,
+                    e.code,
+                    jour_fr(e.debut),
+                    jour_fr(e.fin)
                 ),
             ));
         }
@@ -181,8 +259,8 @@ pub fn peut_poser_periode(
             return Err(refus(
                 "PERIODES_DESORDONNEES",
                 format!(
-                    "« {} » et cette période : les dates et l'ordre des périodes se contredisent.",
-                    e.code
+                    "{} et {} : les dates et l'ordre des périodes se contredisent.",
+                    e.code, nouvelle.code
                 ),
             ));
         }
@@ -344,6 +422,52 @@ mod tests {
             debut,
             fin,
         }
+    }
+
+    #[test]
+    fn dates_qui_vont_avec_le_nom_de_l_annee() {
+        let ok = |a, b| dates_de_l_annee("2026-2027", a, b).is_ok();
+        assert!(ok(date!(2026 - 10 - 01), date!(2027 - 06 - 30)));
+        // Une rentrée repoussée en janvier reste possible.
+        assert!(ok(date!(2027 - 01 - 10), date!(2027 - 09 - 30)));
+        assert!(!ok(date!(2025 - 10 - 01), date!(2027 - 06 - 30)));
+        assert!(!ok(date!(2026 - 10 - 01), date!(2028 - 06 - 30)));
+        assert!(!ok(date!(2028 - 10 - 01), date!(2028 - 12 - 30)));
+        assert_eq!(premiere_annee_civile("2026-2028"), None);
+    }
+
+    #[test]
+    fn l_annee_se_partage_sans_trou() {
+        let (debut, fin) = (date!(2026 - 10 - 01), date!(2027 - 06 - 30));
+        for n in 1..=4 {
+            let p = partager(debut, fin, n);
+            assert_eq!((p.len(), p[0].0, p[n - 1].1), (n, debut, fin));
+            assert!(p.windows(2).all(|w| w[0].1.next_day() == Some(w[1].0)));
+        }
+        assert_eq!(partager(debut, fin, 3)[0].1, date!(2026 - 12 - 30));
+    }
+
+    #[test]
+    fn une_periode_manquante_prend_la_place_libre() {
+        let (debut, fin) = (date!(2026 - 10 - 01), date!(2027 - 06 - 30));
+        let t1 = (date!(2026 - 10 - 01), date!(2026 - 12 - 20));
+        let t2 = (date!(2027 - 01 - 05), date!(2027 - 03 - 31));
+        assert_eq!(
+            completer_periodes(&[Some(t1), Some(t2), None], debut, fin),
+            [t1, t2, (date!(2027 - 04 - 01), fin)]
+        );
+        let trou = completer_periodes(&[Some(t1), None, None], debut, fin);
+        assert_eq!((trou[1].0, trou[2].1), (date!(2026 - 12 - 21), fin));
+        assert_eq!(trou[1].1.next_day(), Some(trou[2].0));
+        assert_eq!(
+            completer_periodes(&[None, None, None], debut, fin),
+            partager(debut, fin, 3)
+        );
+        // Plus de place : la part égale, à corriger.
+        assert_eq!(
+            completer_periodes(&[Some((debut, fin)), None], debut, fin)[1],
+            partager(debut, fin, 2)[1]
+        );
     }
 
     #[test]

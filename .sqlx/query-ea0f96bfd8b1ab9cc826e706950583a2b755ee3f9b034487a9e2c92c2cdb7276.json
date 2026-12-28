@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.code, (p.poids * 100)::int8 AS \"poids!\"\n             FROM ponderation p JOIN type_evaluation t ON t.id = p.type_evaluation_id\n            WHERE p.calendrier_id = $1 AND p.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_evaluation",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "poids!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "ea0f96bfd8b1ab9cc826e706950583a2b755ee3f9b034487a9e2c92c2cdb7276"
+}

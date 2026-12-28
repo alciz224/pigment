@@ -76,7 +76,7 @@ fn non_pondere() -> Erreur {
     )
 }
 
-async fn type_evaluation(cx: &mut PgConnection, code: &str) -> Result<Uuid, Erreur> {
+pub(crate) async fn type_evaluation(cx: &mut PgConnection, code: &str) -> Result<Uuid, Erreur> {
     sqlx::query_scalar!(
         "SELECT id FROM type_evaluation WHERE code = $1 AND actif AND deleted_at IS NULL",
         code

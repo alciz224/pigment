@@ -696,8 +696,11 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-D-089 validée. En cours : « Années scolaires » (`reglages.annee`),
-où l'on ouvre l'année suivante ; l'écran des réinscriptions y renvoie déjà.
+D-090 à valider (« Années scolaires »). Ensuite : « Classes et programme » (`reglages.classes`), que
+l'on prépare juste après avoir ouvert l'année.
+- B31, D-090 proposée : `vues/annee.rs`, ouvrir, poser les périodes, corriger, annuler, démarrer,
+  clôturer (E-133 à E-136). 557 tests. Plus tard : une école déjà installée et jamais reliée au cloud
+  ne reçoit pas les ajouts du référentiel (chargé seulement s'il est vide) ; le prévoir à la mise à jour.
 - B30, D-089 validée : `vues/reinscrire.rs`, cocher ceux qui reviennent, annuler une erreur, payer
   avant la rentrée, la caisse entre deux années (E-130 à E-132).
 - B29, D-088 validée : `vues/fin_annee.rs`, propositions confirmées en un geste, choix élève par

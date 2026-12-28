@@ -1,0 +1,135 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT version, jours_de_repos, delai_abandon_jours, mode_appel_du(id, 'infinity') AS \"mode!\",\n                  delai_justification_jours, seuil_alerte_absences, afficher_absences_bulletin,\n                  transmettre_absences_transfert,\n                  EXISTS (SELECT 1 FROM appel p WHERE p.annee_scolaire_id = s.id AND p.deleted_at IS NULL)\n                      AS \"appels!\",\n                  (SELECT count(*) FROM classe c WHERE c.annee_scolaire_id = s.id AND c.deleted_at IS NULL)\n                      AS \"classes!\",\n                  (SELECT count(*) FROM inscription i WHERE i.annee_scolaire_id = s.id\n                      AND i.statut = 'inscrit' AND i.deleted_at IS NULL) AS \"inscrits!\",\n                  (SELECT count(*) FROM decision_fin_annee f JOIN inscription i ON i.id = f.inscription_id\n                    WHERE i.annee_scolaire_id = s.id AND f.decision = 'en_attente_examen'\n                      AND f.deleted_at IS NULL) AS \"examens!\"\n             FROM annee_scolaire s WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "jours_de_repos",
+        "type_info": "Int2Array",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "jours_de_repos"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "delai_abandon_jours",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "delai_abandon_jours"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "mode!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "delai_justification_jours",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "delai_justification_jours"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "seuil_alerte_absences",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "seuil_alerte_absences"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "afficher_absences_bulletin",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "afficher_absences_bulletin"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "transmettre_absences_transfert",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "transmettre_absences_transfert"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "appels!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "classes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "inscrits!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "examens!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      false,
+      true,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "7c61c7504edfeed9d99758673c83c7754b2f2e24b98b8a8d0c152f1b05c83c0b"
+}

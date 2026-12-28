@@ -337,6 +337,32 @@ bureau! {
     "/bureau/bulletins" => bulletins_ecran {
         vue: Option<coeur::vues::bulletins::DemandeBulletins>, le: Option<Date>,
     } |p, c, d| coeur::vues::bulletins::ecran_bulletins(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    // B31 (D-090) : « Années scolaires ».
+    "/bureau/annees" => annees_ecran { annee: Option<AnneeScolaireId>, le: Option<Date> }
+        |p, c, d| coeur::vues::annee::ecran_annees(&p, &c, d.annee, aujourd_hui(d.le));
+    "/bureau/annees/ouvrir" => annees_ouvrir { demande: an::DemandeAnnee, le: Option<Date> }
+        |p, c, d| coeur::vues::annee::ouvrir(&p, &c, &d.demande, aujourd_hui(d.le));
+    "/bureau/annees/annuler" => annees_annuler {
+        annee: AnneeScolaireId, version: i64, le: Option<Date>,
+    } |p, c, d| coeur::vues::annee::annuler(&p, &c, d.annee, d.version, aujourd_hui(d.le));
+    "/bureau/annees/dates" => annees_dates {
+        annee: AnneeScolaireId, version: i64, parametres: an::ParametresAnnee, le: Option<Date>,
+    } |p, c, d| coeur::vues::annee::regler_dates(&p, &c, d.annee, d.version, &d.parametres, aujourd_hui(d.le));
+    "/bureau/annees/appel" => annees_appel {
+        annee: AnneeScolaireId, version: i64, reglages: asd::ReglagesAssiduite, le: Option<Date>,
+    } |p, c, d| coeur::vues::annee::regler_appel(&p, &c, d.annee, d.version, &d.reglages, aujourd_hui(d.le));
+    "/bureau/annees/demarrer" => annees_demarrer {
+        annee: AnneeScolaireId, version: i64, le: Option<Date>,
+    } |p, c, d| coeur::vues::annee::demarrer(&p, &c, d.annee, d.version, aujourd_hui(d.le));
+    "/bureau/annees/cloturer" => annees_cloturer {
+        annee: AnneeScolaireId, version: i64, le: Option<Date>,
+    } |p, c, d| coeur::vues::annee::cloturer(&p, &c, d.annee, d.version, aujourd_hui(d.le));
+    "/bureau/annees/calendrier" => annees_calendrier {
+        annee: AnneeScolaireId, reglage: an::calendrier::ReglageCalendrier, le: Option<Date>,
+    } |p, c, d| coeur::vues::annee::regler_cycle(&p, &c, d.annee, &d.reglage, aujourd_hui(d.le));
+    "/bureau/annees/retirer_calendrier" => annees_retirer_calendrier {
+        annee: AnneeScolaireId, calendrier: CalendrierId, version: i64, le: Option<Date>,
+    } |p, c, d| coeur::vues::annee::retirer_cycle(&p, &c, d.annee, d.calendrier, d.version, aujourd_hui(d.le));
     "/bureau/fin_annee" => fin_annee_ecran { vue: Option<coeur::vues::fin_annee::VueDecisions> }
         |p, c, d| coeur::vues::fin_annee::ecran_fin_annee(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/fin_annee/confirmer" => fin_annee_confirmer {

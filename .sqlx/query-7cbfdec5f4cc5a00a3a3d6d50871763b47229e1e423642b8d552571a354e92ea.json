@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE calendrier_periode SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n                          WHERE calendrier_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7cbfdec5f4cc5a00a3a3d6d50871763b47229e1e423642b8d552571a354e92ea"
+}

@@ -12,7 +12,7 @@ pub mod programme;
 
 use std::borrow::Cow;
 
-use domaine::annee::{RefusAnnee, jours_de_repos, peut_passer, verifier_dates};
+use domaine::annee::{RefusAnnee, dates_de_l_annee, jours_de_repos, peut_passer, verifier_dates};
 use domaine::enums::StatutAnnee;
 use domaine::id::AnneeScolaireId;
 use sqlx::{PgConnection, PgPool};
@@ -114,6 +114,7 @@ pub async fn ouvrir_annee(
         .fetch_optional(&mut *tx)
         .await?
         .ok_or_else(|| inconnu("ANNEE_INCONNUE", "Année", &d.annee))?;
+        dates_de_l_annee(&d.annee, d.date_debut, d.date_fin)?;
         let precedente = sqlx::query!(
             "SELECT id FROM annee_scolaire
               WHERE ecole_id = $1 AND deleted_at IS NULL
@@ -247,6 +248,13 @@ pub async fn parametrer_annee(
                 "Cette année scolaire est clôturée : elle ne se modifie plus.",
             ));
         }
+        let nom = sqlx::query_scalar!(
+            "SELECT a.code FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id WHERE s.id = $1",
+            annee.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        dates_de_l_annee(&nom, p.date_debut, p.date_fin)?;
         let nouvelle = sqlx::query_scalar!(
             "UPDATE annee_scolaire
                 SET date_debut = $3, date_fin = $4, jours_de_repos = $5, delai_abandon_jours = $6,
@@ -321,6 +329,25 @@ pub async fn demarrer_annee(
                 format!("L'année {code} est encore en cours : la clôturer d'abord."),
             ));
         }
+        // On ne saute pas une année : l'ancienne, jamais démarrée, ne pourrait plus se clôturer.
+        let sautee = sqlx::query_scalar!(
+            "SELECT a.code FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id
+              WHERE s.ecole_id = $1 AND s.statut = 'preparation' AND s.deleted_at IS NULL
+                AND s.date_debut < (SELECT date_debut FROM annee_scolaire WHERE id = $2)
+              ORDER BY s.date_debut LIMIT 1",
+            ctx.ecole_id.0,
+            annee.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(code) = sautee {
+            return Err(Erreur::metier(
+                "ANNEE_PRECEDENTE_OUVERTE",
+                format!(
+                    "L'année {code} n'est pas terminée : la démarrer, puis la clôturer d'abord."
+                ),
+            ));
+        }
         let nouvelle = sqlx::query_scalar!(
             "UPDATE annee_scolaire SET statut = 'en_cours', modifie_par = $3, appareil_id = $4
               WHERE id = $1 AND ecole_id = $2 RETURNING version",
@@ -335,6 +362,38 @@ pub async fn demarrer_annee(
         Ok(nouvelle)
     })
     .await
+}
+
+/// Ce qui empêche encore de clôturer l'année.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct ResteAvantCloture {
+    pub sans_classe: i64,
+    pub periodes: i64,
+    pub reouvertures: i64,
+    pub sans_decision: i64,
+}
+
+pub(crate) async fn reste_avant_cloture(
+    cx: &mut PgConnection,
+    annee: AnneeScolaireId,
+) -> Result<ResteAvantCloture, Erreur> {
+    Ok(sqlx::query_as!(
+        ResteAvantCloture,
+        r#"SELECT
+             (SELECT count(*) FROM inscription WHERE annee_scolaire_id = $1
+                 AND statut = 'inscrit' AND classe_id IS NULL AND deleted_at IS NULL) AS "sans_classe!",
+             (SELECT count(*) FROM calendrier_periode WHERE annee_scolaire_id = $1
+                 AND NOT cloturee AND deleted_at IS NULL) AS "periodes!",
+             (SELECT count(*) FROM reouverture_periode WHERE annee_scolaire_id = $1
+                 AND fermee_le IS NULL AND deleted_at IS NULL) AS "reouvertures!",
+             (SELECT count(*) FROM inscription i WHERE i.annee_scolaire_id = $1
+                 AND i.statut = 'inscrit' AND i.deleted_at IS NULL
+                 AND NOT EXISTS (SELECT 1 FROM decision_fin_annee d
+                                  WHERE d.inscription_id = i.id AND d.deleted_at IS NULL)) AS "sans_decision!""#,
+        annee.0
+    )
+    .fetch_one(&mut *cx)
+    .await?)
 }
 
 /// En cours → clôturée, si chaque élève inscrit est dans une classe. Ensuite, plus aucune
@@ -354,47 +413,26 @@ pub async fn cloturer_annee(
         peut_passer(statut, StatutAnnee::Cloturee)?;
         // Tout élève encore inscrit est dans une classe : sinon il n'aurait ni notes ni
         // décision. Une répartition simultanée écrit une inscription, donc attend la clôture
-        // (verrou partagé sur l'année) puis est refusée.
-        let non_reparties = sqlx::query_scalar!(
-            r#"SELECT count(*) AS "n!" FROM inscription
-                WHERE annee_scolaire_id = $1 AND statut = 'inscrit' AND classe_id IS NULL
-                  AND deleted_at IS NULL"#,
-            annee.0
-        )
-        .fetch_one(&mut *tx)
-        .await?;
-        if non_reparties > 0 {
+        // (verrou partagé sur l'année) puis est refusée. Toutes les périodes sont clôturées,
+        // aucune réouverture n'est en cours, chaque élève inscrit a sa décision (D34, D97). La
+        // base le vérifie aussi, après le verrou de la ligne.
+        let r = reste_avant_cloture(&mut tx, annee).await?;
+        if r.sans_classe > 0 {
             return Err(Erreur::metier(
                 "INSCRIPTIONS_NON_REPARTIES",
-                format!("{non_reparties} élève(s) inscrit(s) dans aucune classe : les répartir avant de clôturer."),
+                format!("{} élève(s) inscrit(s) dans aucune classe : les répartir avant de clôturer.", r.sans_classe),
             ));
         }
-        // Toutes les périodes clôturées, aucune réouverture en cours, une décision pour chaque
-        // élève inscrit (D34, D97). La base le vérifie aussi, après le verrou de la ligne.
-        let restes = sqlx::query!(
-            r#"SELECT
-                 (SELECT count(*) FROM calendrier_periode WHERE annee_scolaire_id = $1
-                     AND NOT cloturee AND deleted_at IS NULL)
-                 + (SELECT count(*) FROM reouverture_periode WHERE annee_scolaire_id = $1
-                     AND fermee_le IS NULL AND deleted_at IS NULL) AS "periodes!",
-                 (SELECT count(*) FROM inscription i WHERE i.annee_scolaire_id = $1
-                     AND i.statut = 'inscrit' AND i.deleted_at IS NULL
-                     AND NOT EXISTS (SELECT 1 FROM decision_fin_annee d
-                                      WHERE d.inscription_id = i.id AND d.deleted_at IS NULL)) AS "decisions!""#,
-            annee.0
-        )
-        .fetch_one(&mut *tx)
-        .await?;
-        if restes.periodes > 0 {
+        if r.periodes + r.reouvertures > 0 {
             return Err(Erreur::metier(
                 "PERIODES_NON_CLOTUREES",
-                format!("{} période(s) ou réouverture(s) encore ouverte(s) : les clôturer avant l'année.", restes.periodes),
+                format!("{} période(s) ou réouverture(s) encore ouverte(s) : les clôturer avant l'année.", r.periodes + r.reouvertures),
             ));
         }
-        if restes.decisions > 0 {
+        if r.sans_decision > 0 {
             return Err(Erreur::metier(
                 "DECISIONS_MANQUANTES",
-                format!("{} élève(s) sans décision de fin d'année.", restes.decisions),
+                format!("{} élève(s) sans décision de fin d'année.", r.sans_decision),
             ));
         }
         let nouvelle = sqlx::query_scalar!(
@@ -411,6 +449,62 @@ pub async fn cloturer_annee(
         .await?;
         tx.commit().await?;
         Ok(nouvelle)
+    })
+    .await
+}
+
+/// Annule une année ouverte par erreur : encore en préparation, sans classe, élève, paiement ni
+/// jour sans cours (`ANNEE_UTILISEE`, gardé par la base). Ce que l'ouverture avait repris
+/// (programme, tarifs, politiques) et ses calendriers disparaissent avec elle ; tout reste au
+/// journal. **[AMÉLIORATION]**
+pub async fn annuler_ouverture(
+    pool: &PgPool,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    version: i64,
+) -> Result<(), Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("annee.gerer")?;
+        if statut_verrouille(&mut tx, ctx, annee, version).await? != StatutAnnee::Preparation {
+            return Err(Erreur::metier(
+                "ANNEE_DEMARREE",
+                "Cette année a déjà démarré : son ouverture ne s'annule plus.",
+            ));
+        }
+        // L'année d'abord : c'est elle qui dit si l'école y travaille déjà.
+        sqlx::query!(
+            "UPDATE annee_scolaire SET deleted_at = now(), modifie_par = $2, appareil_id = $3
+              WHERE id = $1",
+            annee.0,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?;
+        for table in [
+            "ponderation",
+            "calendrier_periode",
+            "calendrier",
+            "programme",
+            "echeance_tarif",
+            "tarif",
+            "politique_impaye",
+            "regle_notification",
+            "seuil_alerte_discipline",
+        ] {
+            sqlx::query(sqlx::AssertSqlSafe(format!(
+                "UPDATE {table} SET deleted_at = now(), modifie_par = $2, appareil_id = $3
+                  WHERE annee_scolaire_id = $1 AND deleted_at IS NULL"
+            )))
+            .bind(annee.0)
+            .bind(ctx.utilisateur_id.0)
+            .bind(ctx.appareil_id.0)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(())
     })
     .await
 }

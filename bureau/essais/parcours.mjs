@@ -1194,7 +1194,40 @@ try {
     assert.ok(r.ok(), await r.text());
     return r.json();
   };
-  const suivante = await ecrire("/bureau/annee/ouvrir_annee", { annee: "2027-2028", date_debut: "2027-10-01", date_fin: "2028-06-30" });
+  // « Années scolaires » (D-090) : ouvrir la suivante, poser le calendrier du primaire.
+  await page.getByRole("button", { name: "Ouvrir l'année" }).click();
+  await page.getByRole("heading", { name: "Années scolaires" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("93-annees");
+  await page.getByRole("button", { name: "Ouvrir 2027-2028…" }).click();
+  assert.equal(await page.locator("#annee-debut").inputValue(), "2027-10-01");
+  await capture("94-annee-ouvrir");
+  await page.locator("#annee-debut").fill("2026-10-01");
+  await page.getByRole("button", { name: "Ouvrir 2027-2028", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "commence en 2027 et finit en 2028" }).waitFor();
+  await page.locator("#annee-debut").fill("2027-10-01");
+  await page.getByRole("button", { name: "Ouvrir 2027-2028", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "2027-2028 est ouverte." }).waitFor();
+  await page.getByRole("button", { name: "Poser le calendrier" }).first().click();
+  await page.getByLabel("Fin du 1er trimestre").waitFor();
+  await page.getByRole("radio", { name: "Semestriel" }).click();
+  assert.equal(await page.locator(".annee-periodes li").count(), 2);
+  await page.getByRole("radio", { name: "Trimestriel" }).click();
+  assert.equal(await page.locator(".annee-periodes li").count(), 3);
+  await page.locator("form.annee-panneau").scrollIntoViewIfNeeded();
+  await capture("95-annee-calendrier");
+  await page.getByRole("button", { name: "Enregistrer le calendrier" }).click();
+  await page.locator(".bandeau-fait", { hasText: "calendrier enregistré" }).waitFor();
+  assert.equal(await page.locator(".annee-lues li").count(), 3);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("96-annee-preparee");
+  await page.getByRole("button", { name: "Démarrer 2027-2028…" }).click();
+  await page.locator(".annee-obstacles", { hasText: "2026-2027 n'a jamais été démarrée" }).waitFor();
+  await page.getByRole("button", { name: "Fermer" }).click();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("années : la suivante ouverte (faute de frappe refusée), son calendrier posé, pas démarrée avant la clôture");
+  const lues = await page.request.post(url + "/bureau/annee/annees", { headers: { authorization, "x-heure-appareil": new Date().toISOString() }, data: {} });
+  const suivante = (await lues.json()).find((x) => x.annee === "2027-2028");
   await ecrire("/bureau/finances/poser_tarif", { annee: suivante.id, type_frais: "SCOLARITE", cycle: null, niveau: null, montant: 700000 });
   await menu.getByRole("button", { name: "Aujourd'hui" }).click();
   await page.locator(".carte", { hasText: "à réinscrire en 2027-2028" }).waitFor();
@@ -1247,7 +1280,38 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("réinscriptions : année suivante, un redoublement coché puis réinscrit, payé avant la rentrée, plus annulable");
 
-  // 33. Se déconnecter ramène à la connexion.
+  // 33. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
+  await menu.getByRole("button", { name: "Réglages", exact: true }).click();
+  await menu.getByRole("button", { name: "Années scolaires" }).click();
+  await page.getByRole("heading", { name: "Années scolaires" }).waitFor();
+  await page.locator(".annee-tete", { hasText: "2026-2027" }).waitFor();
+  await page.getByRole("button", { name: "Modifier l'appel et les absences" }).click();
+  await page.locator("#regle-justification").fill("5");
+  await page.locator("form.annee-panneau").scrollIntoViewIfNeeded();
+  await capture("97-annee-appel");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "Appel et absences enregistrés." }).waitFor();
+  await page.getByText("Une absence se justifie dans les 5 jours.").waitFor();
+  await page.getByRole("button", { name: "Modifier les dates et les jours" }).click();
+  await page.getByRole("button", { name: "samedi" }).click();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.getByText("Pas de cours les samedi et dimanche.").waitFor();
+  await page.getByRole("button", { name: "Démarrer 2026-2027…" }).click();
+  await page.locator("form.annee-panneau .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "2026-2027 est l'année en cours." }).waitFor();
+  await page.getByRole("button", { name: "Clôturer 2026-2027…" }).click();
+  await page.locator("form.annee-panneau").waitFor();
+  await capture("98-annee-cloturer");
+  await page.locator("form.annee-panneau .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "2026-2027 est clôturée. 2027-2028 peut maintenant démarrer." }).waitFor();
+  await page.getByRole("button", { name: "Démarrer 2027-2028…" }).click();
+  await page.locator("form.annee-panneau .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "2027-2028 est l'année en cours." }).waitFor();
+  await capture("99-annee-demarree");
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("années : règles réglées, 2026-2027 clôturée, 2027-2028 démarrée");
+
+  // 34. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

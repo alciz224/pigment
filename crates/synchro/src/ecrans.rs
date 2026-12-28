@@ -737,10 +737,19 @@ pub const ESPACES: &[Espace] = &[
         ecrans: &[
             e(
                 "reglages.annee",
-                "Année scolaire",
+                "Années scolaires",
                 "Ouvrir l'année, ses périodes et ses règles, la démarrer, la clôturer.",
                 &["annee.gerer", "calendrier.gerer"],
                 &[
+                    "/bureau/annees",
+                    "/bureau/annees/ouvrir",
+                    "/bureau/annees/annuler",
+                    "/bureau/annees/dates",
+                    "/bureau/annees/appel",
+                    "/bureau/annees/demarrer",
+                    "/bureau/annees/cloturer",
+                    "/bureau/annees/calendrier",
+                    "/bureau/annees/retirer_calendrier",
                     "/bureau/annee/annees",
                     "/bureau/annee/nom_propose",
                     "/bureau/annee/ouvrir_annee",
