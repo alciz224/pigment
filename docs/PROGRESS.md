@@ -696,8 +696,8 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Faire valider D-086, puis « Bulletins » (`notes.bulletins`).
-- B27, D-086 proposée : `vues/cloture.rs`, clôture confirmée sur ce que l'on a vu, rouvrir et
+D-086 validée. En cours : « Bulletins » (`notes.bulletins`).
+- B27, D-086 validée : `vues/cloture.rs`, clôture confirmée sur ce que l'on a vu, rouvrir et
   terminer, carte `reouvertures` (E-126, E-127). 516 tests, 0 échec.
 - B26, D-085 validée : `vues/moyennes.rs`, moyennes provisoires puis celles des bulletins, notes
   manquantes, ouvertes à l'enseignant pour ses classes (E-125). 512 tests, 0 échec.

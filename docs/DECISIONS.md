@@ -1967,7 +1967,7 @@ D-023, D-061 points 1 et 6, D-064, D-076 point 6. Aucune décision validée n'es
 6. **Période finie, pas encore clôturée** : on montre les élèves présents le dernier jour, ceux
    qui auront un bulletin (D-022 point 2) **[AMÉLIORATION]**.
 
-## D-086 · 2026-12-27 · PROPOSÉE — l'écran « Clôturer la période » (B27)
+## D-086 · 2026-12-27 · VALIDÉE — l'écran « Clôturer la période » (B27)
 Règles préalables (fiche écrite avant le code) : D43, D44, D46, D51, D68, D-021, D-022, D-056,
 D-061 point 6, D-064, D-085. Aucune décision validée n'est contredite.
 1. **Avant** : les classes, avec leurs notes manquantes par matière et les matières jamais évaluées
