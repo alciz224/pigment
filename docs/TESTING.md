@@ -1105,3 +1105,18 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   25 ms à la fin ; un échange sans rien à envoyer 135 ms environ.
 - Ensemble : 635 tests ; 2 échecs, le compte des droits par défaut (158 devenu 160, E-145), mis à jour ; ce fichier
   rejoué seul : 5 réussis. Clippy, format, essais Windows, bureau et Linux réussis.
+
+### Phase 10, B38 (2026-12-28, D-097) — postes et téléphones
+- `synchro/tests/postes.rs` (7 tests) : du code court à la personne connectée, code servi, remplacé ou expiré ;
+  numéros qui se suivent, trois inscriptions à la fois ; un code échangé deux fois au même moment ; retirer, renommer,
+  ne pas se couper soi-même ; heure à régler ; droits, et rien d'écrit après un refus ; notes à trancher, relues si
+  elles ont changé. Quatre tests dans le module (note dite, écart d'heure, adresse, dessin).
+- Parcours étape 27 bis : un poste relié pour de vrai dans un second navigateur ; un téléphone joué par l'essai (son
+  application n'existe pas encore) : relié, notes en conflit, saisie refusée, puis retiré (403).
+- Contre-épreuves : 14. Onze vues d'emblée, trois non (E-148) ; essais renforcés, vues ensuite.
+- École de 3 000 élèves, par la route : écran 10 ms (270 ms avant E-147), inscrire 20 ms, relier 5 ms.
+  « Clôturer la période » 166 → 58 ms, « Bulletins » 78 → 25 ms, « Moyennes » 87 → 18 ms ; les autres lectures
+  changent peu, parfois un peu plus lentes d'une mesure à l'autre, toutes loin de leur seuil.
+- Ensemble, sur le code final : 646 tests, 0 échec ; clippy, format, essais Windows, Linux et bureau réussis.
+- `bureau/src-tauri` : clippy et tests réussis sous Linux. L'image à scanner, relue sur la capture par un décodeur,
+  donne bien l'adresse et le code ; pas encore essayée avec un vrai téléphone.

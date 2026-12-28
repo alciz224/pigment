@@ -17,6 +17,7 @@ import ListChecks from "@lucide/svelte/icons/list-checks";
 import Receipt from "@lucide/svelte/icons/receipt";
 import HandCoins from "@lucide/svelte/icons/hand-coins";
 import Inbox from "@lucide/svelte/icons/inbox";
+import Smartphone from "@lucide/svelte/icons/smartphone";
 import RefreshCw from "@lucide/svelte/icons/refresh-cw";
 import FileCheck from "@lucide/svelte/icons/file-check";
 import GraduationCap from "@lucide/svelte/icons/graduation-cap";
@@ -51,6 +52,7 @@ const CARTES: Record<string, Icone> = {
   incidents: ShieldAlert,
   conflits: RefreshCw,
   synchro: RefreshCw,
+  saisies: Smartphone,
   avis_edt: MessageSquare,
   edt_propose: CalendarDays,
   edt_genes: CalendarOff,

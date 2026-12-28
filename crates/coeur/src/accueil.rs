@@ -607,6 +607,27 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
         );
     }
 
+    // D-097 : une note saisie sur un téléphone et changée ici entre-temps (D38).
+    if a("conflit.consulter") || a("conflit.resoudre") {
+        let n = sqlx::query_scalar!(
+            r#"SELECT count(*) AS "n!" FROM geste_recu WHERE statut = 'conflit'"#
+        )
+        .fetch_one(&mut *cx)
+        .await?;
+        carte(
+            "saisies",
+            "Saisies des téléphones",
+            n,
+            format!(
+                "{} à trancher : des notes ont changé ici entre-temps.",
+                accorder(n, "saisie", "saisies")
+            ),
+            "reglages.appareils",
+            Normale,
+            None,
+        );
+    }
+
     // D-096 : le cloud ne reçoit plus rien. Les désaccords, eux, ont leur carte.
     if a("appareil.gerer") || a("conflit.consulter") || a("conflit.resoudre") {
         let l = sqlx::query!(

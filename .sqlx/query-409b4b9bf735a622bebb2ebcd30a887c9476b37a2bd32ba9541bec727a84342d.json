@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(e.libelle, t.libelle) AS \"quoi!\", m.libelle AS matiere, c.nom AS classe,\n                  e.date\n             FROM evaluation e\n             JOIN type_evaluation t ON t.id = e.type_evaluation_id\n             JOIN attribution a ON a.id = e.attribution_id\n             JOIN programme p ON p.id = a.programme_id\n             JOIN matiere m ON m.id = p.matiere_id\n             JOIN classe c ON c.id = e.classe_id\n            WHERE e.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "quoi!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "classe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "date"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "409b4b9bf735a622bebb2ebcd30a887c9476b37a2bd32ba9541bec727a84342d"
+}

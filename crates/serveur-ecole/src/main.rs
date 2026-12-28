@@ -122,6 +122,9 @@ async fn demarrer(config: &Configuration, arguments: Vec<String>) -> Result<(), 
     let ecoute = tokio::net::TcpListener::bind(&adresse)
         .await
         .map_err(|e| format!("Impossible d'écouter sur {adresse} : {e}"))?;
+    if let Ok(a) = ecoute.local_addr() {
+        synchro::postes::noter_ecoute(a);
+    }
     tracing::info!(%adresse, "serveur démarré");
     axum::serve(ecoute, routes)
         .with_graceful_shutdown(async {

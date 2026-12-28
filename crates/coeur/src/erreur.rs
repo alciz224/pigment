@@ -1129,6 +1129,12 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "Un seul état d'échange avec le cloud par serveur d'école.",
     ),
     exact(
+        "code_appareil_empreinte_unique",
+        Integrite,
+        "CODE_APPAREIL_EN_DOUBLE",
+        "Ce code vient d'être donné à un autre appareil : recommencer.",
+    ),
+    exact(
         "cle_appareil_empreinte_unique",
         Integrite,
         "CLE_EN_DOUBLE",
@@ -1139,6 +1145,12 @@ pub const TRADUCTIONS: &[Traduction] = &[
         Integrite,
         "JETON_EN_DOUBLE",
         "Jeton de session en double.",
+    ),
+    exact(
+        "code_appareil_dates_coherentes",
+        Integrite,
+        "CODE_APPAREIL_INCOHERENT",
+        "Code d'appareil incohérent : il expire avant d'être donné.",
     ),
     exact(
         "session_appareil_dates_coherentes",

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO cle_appareil (appareil_id, empreinte) VALUES ($1, $2)\n         ON CONFLICT (appareil_id) DO UPDATE SET empreinte = EXCLUDED.empreinte, creee_le = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7939d53de29df5264042bd3e425d1dfb00081794414b877e0954565aa18866d3"
+}

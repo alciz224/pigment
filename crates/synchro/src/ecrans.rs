@@ -875,9 +875,15 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "reglages.appareils",
                 "Postes et téléphones",
-                "Inscrire un poste ou un téléphone, en retirer un perdu.",
-                &["appareil.gerer"],
+                "Inscrire un poste ou un téléphone, en retirer un perdu ; les notes saisies sur un téléphone à trancher (rares).",
+                &["appareil.gerer", "conflit.consulter", "conflit.resoudre"],
                 &[
+                    "/bureau/appareils",
+                    "/bureau/appareils/inscrire",
+                    "/bureau/appareils/code",
+                    "/bureau/appareils/renommer",
+                    "/bureau/appareils/retirer",
+                    "/bureau/appareils/trancher",
                     "/bureau/acces/appareils",
                     "/bureau/acces/inscrire_appareil",
                     "/bureau/acces/nouvelle_cle_appareil",

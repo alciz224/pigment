@@ -91,5 +91,5 @@
     {envoi ? "Un instant…" : "Entrer"}
   </button>
   <button type="button" class="lien" onclick={() => changer(!premiere)}>{premiere ? "J'ai déjà un mot de passe" : "J'ai un code : première connexion"}</button>
-  <button type="button" class="lien" onclick={relier}>Relier ce poste à une autre école</button>
+  <button type="button" class="lien" onclick={relier}>Relier ce poste à nouveau</button>
 </Formulaire>

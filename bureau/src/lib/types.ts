@@ -1763,3 +1763,52 @@ export interface EcranSynchro {
   }[];
   fait: string | null;
 }
+
+// --- Postes et téléphones (B38, D-097) ---
+export type GroupeAppareils = "tous" | "postes" | "telephones" | "a_relier" | "retires";
+export interface LigneAppareil {
+  code: string;
+  nom: string;
+  genre: "serveur" | "poste" | "telephone";
+  sorte: string;
+  groupes: GroupeAppareils[];
+  usage: string;
+  etat: { ton: "doux" | "info" | "attention"; texte: string } | null;
+  code_donne: "en_attente" | "servi" | "expire" | null;
+  note: string | null;
+  peut_renommer: boolean;
+  peut_relier: boolean;
+  peut_retirer: boolean;
+  retirer: string;
+}
+export interface SaisieEnConflit {
+  saisie: string;
+  vu: string;
+  titre: string;
+  detail: string;
+  notes: { eleve: string; telephone: string; ici: string; ici_par: string | null }[];
+  peut_trancher: boolean;
+  pourquoi: string | null;
+}
+export interface EcranAppareils {
+  titre: string;
+  resume: string;
+  peut_gerer: boolean;
+  cartes: { groupe: GroupeAppareils; titre: string; nombre: number; detail: string; vide: string }[];
+  lignes: LigneAppareil[];
+  vide: string | null;
+  conflits: SaisieEnConflit[];
+  refusees: { titre: string; raison: string; detail: string }[];
+  remise: {
+    appareil: string;
+    nom: string;
+    code: string;
+    adresse: string | null;
+    dessin: { cote: number; trace: string } | null;
+    phrase: string;
+    limite: string;
+    relie: string;
+    trop_tard: string;
+  } | null;
+  fait: string | null;
+}

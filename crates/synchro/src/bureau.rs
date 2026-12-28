@@ -645,6 +645,19 @@ bureau! {
     "/bureau/annee/supprimer_calendrier" => supprimer_calendrier {
         id: CalendrierId, version: i64,
     } |p, c, d| an::calendrier::supprimer_calendrier(&p, &c, d.id, d.version);
+    // B38 (D-097) : « Postes et téléphones ».
+    "/bureau/appareils" => appareils_ecran {} |p, c, _d| crate::postes::ecran(&p, &c);
+    "/bureau/appareils/inscrire" => appareils_inscrire { genre: crate::postes::Genre, nom: String }
+        |p, c, d| crate::postes::inscrire(&p, &c, d.genre, &d.nom);
+    "/bureau/appareils/code" => appareils_code { appareil: String }
+        |p, c, d| crate::postes::nouveau_code(&p, &c, &d.appareil);
+    "/bureau/appareils/renommer" => appareils_renommer { appareil: String, avant: String, nom: String }
+        |p, c, d| crate::postes::renommer(&p, &c, &d.appareil, &d.avant, &d.nom);
+    "/bureau/appareils/retirer" => appareils_retirer { appareil: String }
+        |p, c, d| crate::postes::retirer(&p, &c, &d.appareil);
+    "/bureau/appareils/trancher" => appareils_trancher {
+        saisie: uuid::Uuid, choix: crate::geste::Choix, vu: String,
+    } |p, c, d| crate::postes::trancher(&p, &c, d.saisie, d.choix, &d.vu);
     // B37 (D-096) : « Synchronisation ».
     "/bureau/synchro" => synchro_ecran {} |p, c, _d| crate::passe::ecran(&p, &c);
     "/bureau/synchro/lancer" => synchro_lancer {} |p, c, _d| crate::passe::lancer(&p, &c);

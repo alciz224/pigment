@@ -1,0 +1,133 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.code, a.nom, a.type AS genre, a.actif,\n                  k.appareil_id IS NOT NULL AS \"cle!\",\n                  c.expire_le AS \"code_expire?\", c.utilise_le IS NOT NULL AS \"code_servi!\",\n                  e.vu_le AS \"vu_le?\", e.ecart_horloge_secondes AS \"ecart?\",\n                  s.personne AS \"personne?\"\n             FROM appareil a\n             LEFT JOIN cle_appareil k ON k.appareil_id = a.id\n             LEFT JOIN code_appareil c ON c.appareil_id = a.id\n             LEFT JOIN etat_appareil e ON e.appareil_id = a.id\n             LEFT JOIN LATERAL (\n                 SELECT upper(u.nom) || ' ' || u.prenom AS personne\n                   FROM session_appareil s JOIN utilisateur u ON u.id = s.utilisateur_id\n                  WHERE s.appareil_id = a.id ORDER BY s.ouverte_le DESC LIMIT 1) s ON true\n            WHERE a.ecole_id = $1 AND a.deleted_at IS NULL\n            ORDER BY a.actif DESC, a.type = 'serveur_ecole' DESC, a.type = 'poste' DESC,\n                     lower(a.nom), a.code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appareil",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appareil",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appareil",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "genre",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appareil",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "actif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "appareil",
+            "name": "actif"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "cle!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "code_expire?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "code_appareil",
+            "name": "expire_le"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "code_servi!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "vu_le?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "etat_appareil",
+            "name": "vu_le"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "ecart?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "etat_appareil",
+            "name": "ecart_horloge_secondes"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "personne?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      null,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "451c16b04ff6c55c44d175414d5eaf5eddf38fc2c0cd13e4f17638a9e57e0206"
+}

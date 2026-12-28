@@ -59,7 +59,8 @@ DATABASE_URL="$url_cloud" ADRESSE_ECOUTE=127.0.0.1:$port_cloud "$cloud" > "$raci
 pid_cloud=$!
 
 echo "--- serveur d'école et interface"
-ADRESSE_ECOUTE=127.0.0.1:$port_serveur "$binaire" > "$racine/serveur.log" 2>&1 &
+# Ouvert au réseau : l'écran « Postes et téléphones » donne une vraie adresse (D-097).
+ADRESSE_ECOUTE=0.0.0.0:$port_serveur "$binaire" > "$racine/serveur.log" 2>&1 &
 pid_serveur=$!
 cd bureau
 [ -d node_modules ] || npm ci --no-audit --no-fund >/dev/null

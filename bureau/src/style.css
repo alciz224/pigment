@@ -1461,3 +1461,29 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .synchro-actions .principal { width: auto; margin: 0; min-height: 48px; padding: 0.5rem 1.4rem; }
 .synchro-conflits { display: grid; gap: 0.9rem; margin: 0; padding: 0; list-style: none; }
 .synchro-conflits li { display: grid; gap: 0.4rem; padding: 1.1rem 1.3rem; }
+
+/* Postes et téléphones (B38) */
+.appareil-remise .appareil-dessin { flex: none; width: 11.5rem; height: 11.5rem; border-radius: 12px; background: #fff; }
+.appareil-codes { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 2.4rem; margin: 0.4rem 0; }
+.appareil-codes dt { font-size: 0.86rem; opacity: 0.85; }
+.appareil-codes dd { margin: 0; }
+.appareil-adresse { font-size: 1.45rem; font-weight: 650; font-variant-numeric: tabular-nums; user-select: all; line-height: 2.6rem; }
+.appareil-remise .personnel-remise-aide svg { vertical-align: -0.15em; }
+.appareil-icone { flex: none; width: 2.6rem; height: 2.6rem; display: grid; place-items: center; border-radius: 12px; background: var(--educatif-clair); color: var(--educatif); }
+.appareil-numero { flex: none; color: var(--doux); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.appareil-panneau { display: grid; gap: 0.8rem; max-width: 40rem; }
+.appareil-panneau p { margin: 0; }
+.appareil-choix { justify-content: flex-start; flex-wrap: wrap; }
+.appareil-choix .secondaire, .appareil-choix .principal { width: auto; flex: none; margin: 0; }
+.appareil-conflit { margin-bottom: 1.2rem; padding: 1.1rem 1.3rem; border-left: 4px solid var(--attention); }
+.appareil-conflit header { display: flex; gap: 0.8rem; color: var(--attention); }
+.appareil-conflit header div { display: grid; }
+.appareil-conflit header strong { color: var(--academique); font-size: 1.05rem; }
+.appareil-notes { width: 100%; margin: 0.8rem 0; border-collapse: collapse; }
+.appareil-notes th { text-align: left; font-size: 0.86rem; font-weight: 600; color: var(--doux); }
+.appareil-notes th, .appareil-notes td { padding: 0.5rem 0.6rem 0.5rem 0; border-bottom: 1px solid var(--trait); }
+.appareil-notes .doux { margin-left: 0.4rem; }
+.appareil-refusees { margin-top: 1.2rem; padding: 0.2rem 1.3rem; }
+.annee-panneau + .personnel-cartes { margin-top: 1.2rem; }
+.appareil-refusees ul { margin: 0; padding: 0 0 0.8rem; list-style: none; display: grid; gap: 0.7rem; }
+.appareil-refusees li .doux { display: block; font-size: 0.9rem; }

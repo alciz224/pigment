@@ -40,14 +40,17 @@ const etape = (texte) => console.log(`- ${texte}`);
 try {
   await page.goto(url);
 
-  // 1. Relier le poste : sans clé, une phrase ; puis la vraie clé.
+  // 1. Relier le poste : sans code, une phrase ; un mauvais code ; puis la clé de l'installation.
   await page.getByRole("heading", { name: "Relier ce poste à l'école" }).waitFor();
   await page.getByLabel("Adresse du serveur de l'école").fill("192.168.1.10:8080");
   await capture("1-relier-le-poste");
   await page.getByRole("button", { name: "Relier le poste" }).click();
-  await page.getByRole("alert").filter({ hasText: "Donner la clé du poste" }).waitFor();
-  etape("poste sans clé : refus en français");
-  await page.getByLabel("Clé du poste").fill(cle);
+  await page.getByRole("alert").filter({ hasText: "Donner le code du poste" }).waitFor();
+  await page.getByLabel("Code du poste").fill("ABCD EFGH");
+  await page.getByRole("button", { name: "Relier le poste" }).click();
+  await page.getByRole("alert").filter({ hasText: "Ce code n'est pas bon" }).waitFor();
+  etape("poste sans code, puis mauvais code : refus en français");
+  await page.getByLabel("Code du poste").fill(cle);
   await page.getByRole("button", { name: "Relier le poste" }).click();
 
   // 2. Connexion : un mauvais mot de passe est refusé par le moteur, en français.
@@ -1008,6 +1011,150 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("67-dispenses");
   etape(`dispenses : ${absentNote} dispensé(e) de ${matiereNotee}, note revue, retrait refusé, dates changées`);
+
+  // 27 bis. « Postes et téléphones » (D-097) : un poste ajouté puis relié pour de vrai avec son code
+  //     court dans un second navigateur ; un téléphone et son image à scanner ; des notes saisies
+  //     dessus pendant qu'elles changent ici, à trancher ; renommer, retirer.
+  await menu.getByRole("button", { name: "Réglages", exact: true }).click();
+  await menu.getByRole("button", { name: "Postes et téléphones" }).click();
+  const appareil = (nom) => page.locator(".personnel-ligne", { hasText: nom });
+  const ajouterAppareil = async (sorte, nom) => {
+    await page.getByRole("button", { name: "Ajouter un poste ou un téléphone…" }).click();
+    await page.getByRole("button", { name: sorte }).click();
+    await page.locator("#appareil-nom").fill(nom);
+    if (sorte === "Un poste") await capture("129-appareil-ajouter");
+    await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+    await page.locator(".appareil-remise", { hasText: nom }).waitFor();
+    return (await page.locator(".personnel-code").innerText()).trim();
+  };
+  await appareil("Poste de l'essai").locator(".pastille", { hasText: "Vous êtes ici" }).waitFor();
+  const codeCaisse = await ajouterAppareil("Un poste", "Caisse");
+  assert.match(codeCaisse, /^[A-Z2-9]{4} [A-Z2-9]{4}$/);
+  await appareil("Caisse").locator(".pastille", { hasText: "À relier" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("130-appareil-code-du-poste");
+  const adresseMontree = page.locator(".appareil-adresse").innerText();
+  const second = await (await navigateur.newContext({ viewport: { width: 1280, height: 800 }, locale: "fr-FR" })).newPage();
+  await second.goto(url);
+  const adresseDonnee = (await adresseMontree).trim();
+  assert.match(adresseDonnee, /^\d+\.\d+\.\d+\.\d+:18090$/);
+  assert.ok(!adresseDonnee.startsWith("127."), "une adresse que les autres postes peuvent joindre");
+  await second.getByLabel("Adresse du serveur de l'école").fill(adresseDonnee);
+  await second.getByLabel("Code du poste").fill(codeCaisse.toLowerCase());
+  await second.getByRole("button", { name: "Relier le poste" }).click();
+  await second.getByLabel("Identifiant").fill(identifiant);
+  await second.getByLabel("Mot de passe").fill(motDePasse);
+  await second.getByRole("button", { name: "Entrer" }).click();
+  await second.locator("nav").first().waitFor();
+  await page.locator(".bandeau-fait", { hasText: "« Caisse » est relié" }).waitFor({ timeout: 15000 });
+  assert.equal(await page.locator(".appareil-remise").count(), 0, "le code servi n'est plus montré");
+  assert.equal(await appareil("Caisse").locator(".pastille").count(), 0);
+  etape("postes : « Caisse » ajoutée, reliée avec son code court dans un second navigateur, dit aussitôt");
+
+  const codeTel = await ajouterAppareil("Un téléphone ou une tablette", "Téléphone de Sylla");
+  await page.locator(".appareil-dessin path").waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("131-appareil-telephone");
+  // Le téléphone : l'application n'existe pas encore, l'essai parle au serveur comme elle le fera.
+  const tel = async (methode, chemin, corps, jeton) => {
+    const r = await fetch(url + chemin, {
+      method: methode,
+      headers: { "Content-Type": "application/json", "X-Heure-Appareil": new Date().toISOString(), ...(jeton && { Authorization: `Bearer ${jeton}` }) },
+      body: corps && JSON.stringify(corps),
+    });
+    return { statut: r.status, json: await r.json() };
+  };
+  const relie = await tel("POST", "/appareil/relier", { code: codeTel });
+  assert.equal(relie.statut, 200, JSON.stringify(relie.json));
+  assert.equal((await tel("POST", "/appareil/relier", { code: codeTel })).statut, 422, "un code ne sert qu'une fois");
+  const session = await tel("POST", "/appareil/session", { cle: relie.json.cle, identifiant: "622000555", mot_de_passe: motDePasse });
+  assert.equal(session.statut, 200, JSON.stringify(session.json));
+  const { jeton } = session.json;
+  // Il reçoit tout ce qui est à l'enseignant, lot par lot.
+  const lignesRecues = [];
+  let [depuis, perimetre] = [0, ""];
+  for (;;) {
+    const recu = (await tel("GET", `/appareil/tirage?depuis=${depuis}&perimetre=${perimetre}&limite=2000`, undefined, jeton)).json;
+    lignesRecues.push(...recu.paquet.lignes);
+    if (recu.paquet.jusqu_a === depuis) break;
+    [depuis, perimetre] = [recu.paquet.jusqu_a, recu.perimetre];
+  }
+  const table = (nom) => lignesRecues.filter((l) => l.table === nom).map((l) => l.colonnes);
+  const laMatiere = table("matiere").find((m) => m.libelle === "Mathématiques");
+  const programmes = table("programme").filter((p) => p.matiere_id === laMatiere?.id).map((p) => p.id);
+  const coursTel = table("attribution").find((c) => programmes.includes(c.programme_id));
+  assert.ok(coursTel, "le cours de maths de l'enseignant est sur le téléphone");
+  const inscrit = table("inscription").find((i) => i.classe_id === coursTel.classe_id);
+  // Un devoir créé sur le téléphone ; la direction y met 12, depuis le poste « Caisse ».
+  const devoir = crypto.randomUUID();
+  const periodeTel = table("calendrier_periode").sort((a, b) => a.date_debut.localeCompare(b.date_debut))[0];
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const jourDuDevoir = aujourdhui < periodeTel.date_debut || aujourdhui > periodeTel.date_fin ? periodeTel.date_debut : aujourdhui;
+  const cree = await tel("POST", "/appareil/gestes", [{
+    cle: crypto.randomUUID(),
+    fait_le: new Date().toISOString(),
+    nature: "creer_evaluation",
+    evaluation: devoir,
+    demande: { attribution: coursTel.id, type_evaluation: "DEVOIR", libelle: "Devoir sur les fractions", date: jourDuDevoir, note_sur: "20", compte_dans_moyenne: true },
+  }], jeton);
+  assert.equal(cree.json.accuses?.[0].statut, "applique", JSON.stringify(cree.json));
+  const cleCaisse = await second.evaluate(() => JSON.parse(localStorage.getItem("pigment.poste")).cle);
+  const direction = (await tel("POST", "/appareil/session", { cle: cleCaisse, identifiant, mot_de_passe: motDePasse })).json.jeton;
+  const noterIci = async (statut, valeur, version) => {
+    const r = await tel("POST", "/bureau/evaluation/saisir_notes", { evaluation: devoir, lignes: [{ inscription: inscrit.id, statut, valeur, version }] }, direction);
+    assert.equal(r.statut, 200, JSON.stringify(r.json));
+    return r.json;
+  };
+  await noterIci("notee", "12", null);
+  const saisie = (evaluation, valeur) => ({
+    cle: crypto.randomUUID(),
+    fait_le: new Date().toISOString(),
+    nature: "saisir_notes",
+    evaluation,
+    lignes: [{ inscription: inscrit.id, statut: "notee", valeur, version: null }],
+  });
+  const envoye = await tel("POST", "/appareil/gestes", [saisie(devoir, "15,5"), saisie(crypto.randomUUID(), "9")], jeton);
+  const accuses = envoye.json.accuses;
+  assert.deepEqual(accuses.map((a) => a.statut), ["conflit", "refuse"], JSON.stringify(accuses));
+  await page.locator(".appareil-conflit", { hasText: "15,5" }).waitFor({ timeout: 15000 });
+  await page.locator(".bandeau-fait", { hasText: "est relié" }).waitFor({ timeout: 15000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("132-appareil-notes-a-trancher");
+  await menu.getByRole("button", { name: "Aujourd'hui" }).click();
+  await page.getByText("1 saisie à trancher").click();
+  await page.getByRole("button", { name: "Garder celles d'ici" }).click();
+  await page.getByRole("button", { name: "Oui, garder celles d'ici" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Les notes d'ici restent." }).waitFor();
+  assert.equal(await page.locator(".appareil-conflit").count(), 0);
+  await page.locator(".appareil-refusees summary").click();
+  await page.locator(".appareil-refusees li").waitFor();
+  await page.locator(".appareil-refusees").scrollIntoViewIfNeeded();
+  await capture("133-appareil-saisies-refusees");
+  etape("téléphone : image à scanner, relié, notes en conflit dites sur « Aujourd'hui » puis tranchées, saisie refusée lisible");
+
+  // Le devoir de l'essai s'en va : les moyennes qui suivent ne comptent que le français.
+  await noterIci("non_saisie", null, 1);
+  assert.equal((await tel("POST", "/bureau/evaluation/supprimer_evaluation", { evaluation: devoir, version: 1 }, direction)).statut, 200);
+
+  await appareil("Téléphone de Sylla").locator(".personnel-tete").click();
+  await page.getByRole("button", { name: "Changer le nom" }).click();
+  await page.locator("#appareil-nom").fill("Tablette du CM2");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await page.locator(".bandeau-fait", { hasText: "« Tablette du CM2 »" }).waitFor();
+  await appareil("Tablette du CM2").locator(".personnel-tete").click();
+  await page.getByRole("button", { name: "Perdu ou volé : retirer…" }).click();
+  await capture("134-appareil-retirer");
+  await page.getByRole("button", { name: "Oui, retirer" }).click();
+  await page.locator(".bandeau-fait", { hasText: "est retiré : il n'ouvre plus rien" }).waitFor();
+  assert.equal((await tel("GET", "/appareil/tirage?depuis=0", undefined, jeton)).statut, 403, "retiré : plus rien");
+  await page.locator(".carte-filtre", { hasText: "Retirés" }).click();
+  await appareil("Tablette du CM2").waitFor();
+  await page.getByRole("button", { name: "Effacer les filtres" }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await capture("135-appareils");
+  await second.context().close();
+  etape("téléphone renommé, puis retiré : il n'ouvre plus rien");
 
   // 28. « Moyennes de la classe » (D-085) : les notes du parcours donnent les moyennes et les
   //     rangs, l'élève dispensé n'est pas classé, une matière sans évaluation se dit ; « Saisir »

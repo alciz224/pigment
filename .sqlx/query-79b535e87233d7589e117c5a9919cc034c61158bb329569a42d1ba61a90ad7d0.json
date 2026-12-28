@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(max(substr(code, 2)::int8), 0) + 1 AS \"n!\" FROM appareil\n            WHERE ecole_id = $1 AND code ~ ('^' || $2::text || '[0-9]{1,8}$')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "79b535e87233d7589e117c5a9919cc034c61158bb329569a42d1ba61a90ad7d0"
+}

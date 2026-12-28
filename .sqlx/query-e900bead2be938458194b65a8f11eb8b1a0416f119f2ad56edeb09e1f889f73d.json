@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO code_appareil (appareil_id, empreinte, expire_le)\n         VALUES ($1, $2, now() + make_interval(mins => $3))\n         ON CONFLICT (appareil_id) DO UPDATE\n            SET empreinte = EXCLUDED.empreinte, donne_le = now(), expire_le = EXCLUDED.expire_le,\n                utilise_le = NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e900bead2be938458194b65a8f11eb8b1a0416f119f2ad56edeb09e1f889f73d"
+}

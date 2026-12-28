@@ -15,7 +15,7 @@ export interface PosteVu {
 
 interface Transport {
   poste(): Promise<PosteVu | null>;
-  configurerPoste(adresse: string, cle: string): Promise<void>;
+  configurerPoste(adresse: string, code: string): Promise<void>;
   connecter(identifiant: string, motDePasse: string): Promise<void>;
   appeler<T>(chemin: string, corps: object): Promise<T>;
   deconnecter(): Promise<void>;
@@ -50,7 +50,7 @@ async function invoquer<T>(commande: string, args: Record<string, unknown> = {})
 
 const tauri: Transport = {
   poste: () => invoquer("poste"),
-  configurerPoste: (adresse, cle) => invoquer("configurer_poste", { adresse, cle }),
+  configurerPoste: (adresse, code) => invoquer("configurer_poste", { adresse, code }),
   connecter: (identifiant, motDePasse) =>
     invoquer("connecter", { identifiant, motDePasse }),
   appeler: (chemin, corps) => invoquer("appeler", { chemin, corps }),
@@ -100,11 +100,16 @@ const navigateur: Transport = {
     const p = localStorage.getItem(CLE);
     return p ? { adresse: JSON.parse(p).adresse } : null;
   },
-  async configurerPoste(adresse, cle) {
-    if (!cle.trim()) {
-      throw { code: "CLE_VIDE", message: "Donner la clé du poste (elle a été affichée à son inscription).", statut: 0 } satisfies Refus;
+  async configurerPoste(adresse, code) {
+    let cle = code.trim().toLowerCase();
+    if (!cle) {
+      throw { code: "CODE_VIDE", message: "Donner le code du poste (écran « Postes et téléphones »).", statut: 0 } satisfies Refus;
     }
-    localStorage.setItem(CLE, JSON.stringify({ adresse: adresse.trim(), cle: cle.trim().toLowerCase() }));
+    // Un code court s'échange contre la clé ; la clé de l'installation se garde telle quelle.
+    if (!/^[0-9a-f]{64}$/.test(cle)) {
+      cle = (await envoyer<{ cle: string }>("POST", "/appareil/relier", { code })).cle;
+    }
+    localStorage.setItem(CLE, JSON.stringify({ adresse: adresse.trim(), cle }));
   },
   async connecter(identifiant, motDePasse) {
     const p = JSON.parse(localStorage.getItem(CLE) ?? "{}");

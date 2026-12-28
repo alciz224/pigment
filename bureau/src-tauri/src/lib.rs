@@ -106,24 +106,45 @@ async fn poste(etat: State<'_, Partage>) -> Result<Option<PosteVu>, Refus> {
     }))
 }
 
-/// Une seule fois par poste : l'adresse du serveur et la clé donnée à l'inscription du poste.
+/// La longue clé donnée par la commande d'installation, plutôt qu'un code court.
+fn est_une_cle(texte: &str) -> bool {
+    texte.len() == 64 && texte.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Une seule fois par poste : l'adresse du serveur et le code donné à l'écran « Postes et
+/// téléphones », échangé aussitôt contre la clé du poste (D-097). La clé de l'installation se
+/// garde telle quelle.
 #[tauri::command]
 async fn configurer_poste(
     etat: State<'_, Partage>,
     adresse: String,
-    cle: String,
+    code: String,
 ) -> Result<(), Refus> {
-    let cle = cle.trim().to_lowercase();
+    let adresse = adresse_normale(&adresse)?;
+    let mut cle = code.trim().to_lowercase();
     if cle.is_empty() {
         return Err(Refus::local(
-            "CLE_VIDE",
-            "Donner la clé du poste (elle a été affichée à son inscription).",
+            "CODE_VIDE",
+            "Donner le code du poste (écran « Postes et téléphones »).",
         ));
     }
-    let poste = Poste {
-        adresse: adresse_normale(&adresse)?,
-        cle,
-    };
+    if !est_une_cle(&cle) {
+        let client = etat.lock().await.client.clone();
+        let r = reponse(
+            client
+                .post(format!("{adresse}/appareil/relier"))
+                .json(&serde_json::json!({ "code": code }))
+                .send()
+                .await,
+        )
+        .await?;
+        cle = r
+            .get("cle")
+            .and_then(Value::as_str)
+            .ok_or_else(|| Refus::local("POSTE", "Réponse inattendue du serveur."))?
+            .to_owned();
+    }
+    let poste = Poste { adresse, cle };
     let mut e = etat.lock().await;
     let texte =
         serde_json::to_string(&poste).map_err(|_| Refus::local("POSTE", "Clé illisible."))?;
@@ -290,5 +311,12 @@ mod tests {
         );
         assert!(adresse_normale("").is_err());
         assert!(adresse_normale("192.168 .1.10").is_err());
+    }
+
+    #[test]
+    fn un_code_court_n_est_pas_une_cle() {
+        assert!(est_une_cle(&"0a".repeat(32)));
+        assert!(!est_une_cle("abcd efgh"));
+        assert!(!est_une_cle(&"zz".repeat(32)));
     }
 }

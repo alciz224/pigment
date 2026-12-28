@@ -161,7 +161,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `reglages.ecole` L'école | Son nom, où elle est, ses cycles, ses salles. | ecole.situer, classe.gerer | ecole, ecole/corriger, ecole/situer, ecole/ajouter_cycle, ecole/retirer_cycle, ecole/ajouter_salles, ecole/modifier_salle, ecole/retirer_salle, etablissement/situer_ecole, etablissement/ajouter_cycles, etablissement/retirer_cycle, etablissement/salles, etablissement/creer_salle, etablissement/modifier_salle |
 | `reglages.personnel` Personnel | Les enseignants et le personnel, leurs comptes et leurs rôles. | utilisateur.affecter, enseignant.gerer | personnel, personnel/ajouter, personnel/corriger, personnel/roles, personnel/ouvrir_compte, personnel/code, personnel/partir, personnel/revenir, acces/personnel, acces/creer_compte, acces/affecter, acces/retirer_affectation, etablissement/enseignants, etablissement/creer_enseignant, etablissement/modifier_enseignant, etablissement/retirer_enseignant |
 | `reglages.droits` Droits particuliers | Donner ou retirer une permission à un rôle, créer une fonction propre à l'école. | permission.configurer | droits, droits/regler, droits/habituel, droits/creer, droits/renommer, droits/retirer, acces/ajuster_permission, acces/annuler_ajustement, acces/creer_fonction, acces/definir_permissions_fonction, acces/desactiver_fonction |
-| `reglages.appareils` Postes et téléphones | Inscrire un poste ou un téléphone, en retirer un perdu. | appareil.gerer | acces/appareils, acces/inscrire_appareil, acces/nouvelle_cle_appareil, acces/revoquer_appareil |
+| `reglages.appareils` Postes et téléphones | Inscrire un poste ou un téléphone, en retirer un perdu ; les notes saisies sur un téléphone à trancher (rares). | appareil.gerer, conflit.consulter, conflit.resoudre | appareils, appareils/inscrire, appareils/code, appareils/renommer, appareils/retirer, appareils/trancher, acces/appareils, acces/inscrire_appareil, acces/nouvelle_cle_appareil, acces/revoquer_appareil |
 | `reglages.frais` Frais et tarifs | Ce que l'école fait payer, combien, en combien de fois, les réductions, les modes de paiement, ce qui arrive en cas d'impayé. | finance.parametrer | finances/types_de_frais, finances/declarer_type_frais, finances/retirer_type_frais, finances/tarifs, finances/poser_tarif, finances/retirer_tarif, finances/proposer_echeancier, finances/poser_echeancier, finances/types_de_reduction, finances/declarer_type_reduction, finances/retirer_type_reduction, finances/accepter_modes, finances/politiques, finances/poser_politique, finances/retirer_politique |
 | `reglages.discipline` Règles de conduite | Types de faute et de sanction (une liste est proposée), seuils d'alerte. | discipline.parametrer | discipline/types_de_faute, discipline/declarer_type_faute, discipline/types_de_sanction, discipline/declarer_type_sanction, discipline/retirer_type, discipline/adopter_types_proposes, discipline/seuils, discipline/poser_seuil, discipline/retirer_seuil, discipline/reglages, discipline/regler |
 | `reglages.messages` Messages automatiques | Les canaux (SMS…), les modèles, quand prévenir les parents, les heures de silence. | communication.parametrer | messages/canaux, messages/regler_canal, messages/creer_modele, messages/modifier_modele, messages/regles, messages/regler_notification, messages/reconduire_regles, messages/silence, messages/regler_silence |
@@ -220,6 +220,7 @@ Les importantes passent d'abord ; sinon l'ordre du moteur. Aucune carte : la phr
 | `demandes` | `demande_portail.traiter` | demandes des parents sans réponse définitive | `messages.demandes` | importante |
 | `incidents` | `discipline.consulter` | incidents encore « signalés » | `conduite.incidents` | normale |
 | `synchro` | `appareil.gerer`, `conflit.consulter` ou `conflit.resoudre` | rien n'est parti au cloud depuis 3 jours, ou le cloud refuse la clé (école reliée seulement) | `reglages.synchro` | importante |
+| `saisies` | `conflit.consulter` ou `conflit.resoudre` | saisies de téléphone dont une note a changé entre-temps ici | `reglages.appareils` | normale |
 | `conflits` | `conflit.consulter` ou `conflit.resoudre` | désaccords de synchronisation à trancher | `reglages.synchro` | normale |
 | `messages` | tout le personnel | ses messages non lus | `messages.boite` | normale |
 
@@ -429,6 +430,13 @@ Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, comm
 Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
+
+### 5.36 Postes et téléphones (`reglages.appareils`, B38, D-097)
+S'il y en a, d'abord les notes à trancher : sur le téléphone, ici, deux boutons et une confirmation. « Ajouter un
+poste ou un téléphone… » : la sorte et le nom ; puis l'adresse et le code en grand, avec l'image à scanner pour un
+téléphone ; l'écran se relit seul et dit « est relié ». Cartes Tous, Postes, Téléphones, À relier, Retirés ;
+recherche ; une ligne par appareil (qui, quand, état, numéro), qui s'ouvre : nouveau code, nom, retirer. En bas,
+repliées, les saisies refusées des trente derniers jours.
 
 ### 5.35 Synchronisation (`reglages.synchro`, B37, D-096)
 Un seul état, avec son icône (« Tout est à jour », « Le cloud n'est pas joignable »…), ce qui attend de partir, le

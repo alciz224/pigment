@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.code FROM code_appareil c JOIN appareil a ON a.id = c.appareil_id\n          WHERE c.empreinte = $1 AND c.utilise_le IS NULL AND c.expire_le > now()\n            AND a.actif AND a.deleted_at IS NULL AND a.ecole_id = $2\n            FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appareil",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appareil",
+            "name": "code"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "8310e933cba62927ed8fa604c8e6dbf1818df6f8ee6c18b92f30bdc3a83bd076"
+}

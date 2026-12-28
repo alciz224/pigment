@@ -284,6 +284,11 @@ pub(crate) fn heure(t: OffsetDateTime) -> String {
     format!("{:02}:{:02}", t.hour(), t.minute())
 }
 
+/// « lundi 28 décembre 2026 ».
+pub fn jour(d: Date) -> String {
+    incidents::jour_fr(d)
+}
+
 /// « aujourd'hui à 14:05 », « hier à 08:30 », « lundi 28 décembre 2026 à 17:10 ».
 pub fn quand(t: OffsetDateTime, maintenant: OffsetDateTime) -> String {
     let jour = match (maintenant.date() - t.date()).whole_days() {

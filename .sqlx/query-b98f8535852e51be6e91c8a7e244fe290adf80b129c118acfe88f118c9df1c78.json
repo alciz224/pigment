@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE code_appareil SET utilise_le = now() WHERE appareil_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b98f8535852e51be6e91c8a7e244fe290adf80b129c118acfe88f118c9df1c78"
+}

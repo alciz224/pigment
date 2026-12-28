@@ -16,6 +16,7 @@
   import Personnel from "./Personnel.svelte";
   import Droits from "./Droits.svelte";
   import Synchro from "./Synchro.svelte";
+  import Appareils from "./Appareils.svelte";
   import Bulletins from "./Bulletins.svelte";
   import Moyennes from "./Moyennes.svelte";
   import Cloture from "./Cloture.svelte";
@@ -203,6 +204,8 @@
       <Personnel {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "reglages.droits"}
       <Droits {lire} {ouvrir} {visibles} {sessionFinie} />
+    {:else if courant === "reglages.appareils"}
+      <Appareils {lire} {sessionFinie} />
     {:else if courant === "reglages.synchro"}
       <Synchro {lire} {sessionFinie} />
     {:else if courant === "reglages.ecole"}

@@ -428,6 +428,27 @@ pub async fn trancher_geste(
     cle: Uuid,
     choix: Choix,
 ) -> Result<Accuse, Erreur> {
+    trancher_geste_vu(pool, ctx, cle, choix, None).await
+}
+
+/// Ce que la personne a sous les yeux : les versions des notes d'ici, en une empreinte.
+pub(crate) fn vu(versions: &BTreeMap<Uuid, Option<i64>>) -> String {
+    let texte: String = versions
+        .iter()
+        .map(|(i, v)| format!("{i}:{};", v.unwrap_or(0)))
+        .collect();
+    crate::liaison::empreinte(&texte)
+}
+
+/// [`trancher_geste`], en refusant d'écraser une note changée depuis que l'écran l'a montrée
+/// (`lu` : l'empreinte rendue avec l'écran).
+pub(crate) async fn trancher_geste_vu(
+    pool: &PgPool,
+    ctx: &Contexte,
+    cle: Uuid,
+    choix: Choix,
+    lu: Option<&str>,
+) -> Result<Accuse, Erreur> {
     let mut tx = pool.begin().await?;
     coeur::acces::droits::de(&mut tx, ctx)
         .await?
@@ -470,6 +491,13 @@ pub async fn trancher_geste(
                 .collect();
             let ids: Vec<Uuid> = en_conflit.iter().map(|i| i.0).collect();
             let actuelles = notes_du_serveur(pool, evaluation, &ids).await?;
+            let versions = ids
+                .iter()
+                .map(|i| (*i, actuelles.get(i).and_then(|n| n["version"].as_i64())))
+                .collect();
+            if lu.is_some_and(|lu| lu != vu(&versions)) {
+                return Err(Erreur::modifiee_entre_temps());
+            }
             // La valeur de l'appareil, sur la version actuelle du serveur.
             let a_ecrire: Vec<LigneNote> = lignes
                 .into_iter()

@@ -25,6 +25,7 @@ pub mod http;
 pub mod liaison;
 pub mod passe;
 pub mod portail;
+pub mod postes;
 mod reception;
 pub mod restauration;
 pub mod tirage;

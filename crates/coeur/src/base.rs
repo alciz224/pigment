@@ -5,7 +5,7 @@
 //! deux dossiers ne produisent jamais le même numéro.
 
 use sqlx::migrate::{Migration, Migrator};
-use sqlx::postgres::{PgPool, PgPoolOptions};
+use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
 
 static COMMUN: Migrator = sqlx::migrate!("../../migrations/commun");
 static ECOLE: Migrator = sqlx::migrate!("../../migrations/ecole");
@@ -31,9 +31,12 @@ pub fn migrateur(serveur: Serveur) -> Migrator {
 /// Ouvre le pool de connexions et met la base à jour (T14 de la référence : les
 /// migrations sont jouées au démarrage, l'école n'a rien à lancer à la main).
 pub async fn ouvrir(url: &str, serveur: Serveur) -> Result<PgPool, crate::Erreur> {
+    // Nos requêtes sont courtes : PostgreSQL passait plus de temps à les compiler (« jit »)
+    // qu'à les exécuter, 250 ms pour quatre appareils (E-147).
+    let options = url.parse::<PgConnectOptions>()?.options([("jit", "off")]);
     let pool = PgPoolOptions::new()
         .max_connections(10)
-        .connect(url)
+        .connect_with(options)
         .await?;
     migrateur(serveur)
         .run(&pool)

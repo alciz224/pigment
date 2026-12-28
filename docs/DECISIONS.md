@@ -2198,7 +2198,7 @@ Règles préalables (fiche écrite avant le code) : D47, D79, D80, D81, D82, D83
 10. **Pas fait** : toute l'histoire des droits, page par page ; un droit donné à une seule personne (la référence
     ne le prévoit pas : on crée une fonction).
 
-## D-096 · 2026-12-28 · PROPOSÉE — l'écran « Synchronisation » (B37)
+## D-096 · 2026-12-28 · VALIDÉE (2026-12-28, porteur du projet) — l'écran « Synchronisation » (B37)
 Règles préalables (fiche écrite avant le code) : D80, D-008, D-025, D-026, D-039, D-053, D-056, D-095.
 1. **L'échange part tout seul** : au démarrage du serveur d'école, puis toutes les 10 minutes **[HYPOTHÈSE]** ; sans
    Internet, nouvel essai toutes les 2 minutes **[HYPOTHÈSE]**. La boucle est dans le programme : elle vaut pour
@@ -2219,4 +2219,33 @@ Règles préalables (fiche écrite avant le code) : D80, D-008, D-025, D-026, D-
 9. **Conséquence à connaître** (D-039) : les messages automatiques partent désormais au rythme de l'échange. Une
    absence notée par erreur puis corrigée après une dizaine de minutes peut avoir déjà été annoncée.
 10. **Pas fait** : l'échange par clé USB depuis l'écran (les commandes existent) ; les gestes des téléphones à
-    trancher (avec « Postes et téléphones »).
+    trancher (avec « Postes et téléphones », fait : D-097).
+
+## D-097 · 2026-12-28 · PROPOSÉE — l'écran « Postes et téléphones » (B38)
+Règles préalables (fiche écrite avant le code) : D38, D80, D89, D148, D173, D174, D-008, D-026, D-053, D-064, D-096.
+1. **Un code court au lieu de la longue clé** **[AMÉLIORATION]** : huit lettres et chiffres faciles à recopier, bons
+   30 minutes **[HYPOTHÈSE]** et une seule fois. **Écart avec D-026, point 1**, qui montrait la clé une fois à
+   l'écran : désormais l'appareil échange le code contre sa clé, et personne ne la voit. La commande
+   d'installation `inscrire-poste` garde sa longue clé, pour le premier poste ; l'écran du poste accepte les deux.
+2. **Ajouter** : un poste, ou un téléphone (ou une tablette), et son nom. Le numéro (P02, T14) se choisit seul et ne
+   ressert jamais (D148). Pour un poste : l'adresse du serveur et le code. Pour un téléphone : une image à scanner,
+   qui contient l'adresse et le code, rien d'autre ; l'école se présente d'elle-même à l'échange (D173).
+3. **L'adresse à recopier est trouvée par le serveur**, sous Windows comme sous Linux. S'il n'est pas ouvert au
+   réseau, l'écran le dit au lieu de donner une adresse injoignable. L'écran annonce quand l'appareil est relié.
+4. **La liste** : qui s'en est servi en dernier et quand, ce qui reste à relier, l'heure à régler au-delà de cinq
+   minutes (D174). Cartes de filtre et recherche (D-064). Le serveur s'y voit, sans s'ajouter ni se retirer (D89).
+5. **Nouveau code** : l'ancien accès vaut jusqu'à ce que le nouveau code serve ; alors les sessions se ferment.
+6. **Perdu ou volé** : retiré, il n'ouvre plus rien, tout de suite ; ce qui est arrivé reste. Retrouvé, il s'inscrit
+   de nouveau. **[AMÉLIORATION]** on ne retire pas le poste où l'on est : on ne se coupe pas soi-même.
+7. **Changer le nom** **[AMÉLIORATION]**.
+8. **Notes à trancher** (D38, D-026, point 5) : une note saisie sur un téléphone pendant qu'elle changeait ici. Les
+   deux valeurs côte à côte, avec qui a noté ici ; l'auteur de la saisie ne choisit pas. **[AMÉLIORATION]** si la
+   note d'ici a encore changé depuis l'affichage, on relit avant d'écraser. Une carte le dit sur « Aujourd'hui ».
+9. **Saisies refusées** des trente derniers jours, repliées, avec la raison **[AMÉLIORATION]** : pour aider
+   l'enseignant dont le téléphone a dit non.
+10. **Qui** : les appareils avec `appareil.gerer` ; les notes à trancher se voient avec `conflit.consulter` et se
+    tranchent avec `conflit.resoudre` (l'administrateur voit, la direction choisit, D80).
+11. **Dépendance** : `qrcode` 0.15 (sans ses options d'image), pour l'image à scanner. L'écrire soi-même serait long
+    et risqué ; elle n'en tire aucune autre. Le code n'a pas de limite d'essais : mille milliards de possibilités
+    pour trente minutes, sur le réseau de l'école.
+12. **Pas fait** : l'application du téléphone (Flutter, D-035) n'existe pas encore ; l'image attend son lecteur.

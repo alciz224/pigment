@@ -208,6 +208,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     tableau : le tableau peut être en retard sur la décision.
 106. Un refus venu d'un autre serveur ne doit pas se confondre avec la session de la personne : 401 est réservé à la
     session du poste.
+107. Un écran lent se mesure sur l'école de 3 000 élèves **par la route réelle**, et la lenteur s'explique avant
+    d'être acceptée : comparer à un écran voisin, puis au journal des requêtes lentes.
+108. Un essai de droit vérifie aussi que **rien n'a été écrit** : un refus rendu après l'écriture passe inaperçu.
 
 ## Journal
 
@@ -1234,3 +1237,16 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   « session finie ». La réception d'un élève par code avait le même défaut.
 - Correction : dans les routes du bureau, un refus de service n'est jamais un 401. Parade : règle 106, essai
   `une_cle_refusee_ne_deconnecte_personne`.
+
+### E-147 · 2026-12-28 · Base · PostgreSQL compilait des requêtes qui n'en avaient pas besoin
+- Symptôme : « Postes et téléphones » en 270 ms pour quatre appareils ; la même requête à la main, moins de 1 ms.
+- Cause : sans statistiques sur les petites tables, PostgreSQL croit la requête lourde et la compile (`jit`) à chaque
+  appel. D'autres écrans le payaient aussi.
+- Correction : `jit` coupé à la connexion des deux serveurs (`coeur::base::ouvrir`). L'écran passe à 10 ms.
+  Parade : règle 107.
+
+### E-148 · 2026-12-28 · Essais · Trois protections de B38 n'étaient pas vraiment essayées
+- Symptôme : retirées en contre-épreuve, les essais passaient encore (verrou du code, verrou du numéro, droit).
+- Cause : deux demandes « à la fois » ne se croisaient presque jamais ; le refus de droit venait après l'écriture.
+- Correction : le croisement est provoqué (le code est retenu, puis lâché), quinze inscriptions par trois, et l'essai
+  vérifie que rien n'a changé. Parade : règle 108.

@@ -696,10 +696,11 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait et vérifié : « Synchronisation » (`reglages.synchro`, B37) ; D-096 proposée, à valider. L'échange avec le cloud
-part tout seul, sous Windows et sous Linux ; l'écran relie l'école, lance l'échange et dit où il en est
-(`synchro::passe`, E-145, E-146). 635 tests.
-Ensuite : « Postes et téléphones » (`reglages.appareils`), avec les gestes des téléphones à trancher.
+Fait et vérifié : « Postes et téléphones » (`reglages.appareils`, B38) ; D-097 proposée, à valider. Un code court
+relie un poste ou un téléphone ; notes des téléphones à trancher (`synchro::postes`). 646 tests.
+Ensuite : « Frais et tarifs » (`reglages.frais`).
+- B37, D-096 validée : `synchro::passe`, échange avec le cloud tout seul, sous Windows et sous Linux ; l'écran relie
+  l'école, lance l'échange et dit où il en est (E-145, E-146). 635 tests.
 - B36, D-095 validée : `vues/droits_particuliers.rs`, droits de chaque rôle et fonctions de l'école. 625 tests.
 - B35, D-094 validée : `vues/personnel.rs`, une ligne par personne, compte et code à remettre, départ et retour ; un
   enseignant parti ne compte plus dans ses matières (E-140). 616 tests, 0 échec.

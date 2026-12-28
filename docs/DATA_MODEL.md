@@ -745,6 +745,8 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
   restauration).
 - École seulement (B37, D-096) : `passe_synchro` (une ligne : dernier essai, dernière réussite, résultat, phrase du
   cloud, lignes non acceptées).
+- École seulement (B38, D-097) : `code_appareil` (un code court par appareil : empreinte, donné le, expire le,
+  servi le).
 - `etat_synchro.dernier_accuse` : ce que le partenaire a confirmé avoir reçu d'ici.
 - Les tables locales (`etat_synchro`, `passe_synchro`, `conflit_sync`, `liaison_ecole`, `jeton_liaison`) ne sont
   pas journalisées (E-057).

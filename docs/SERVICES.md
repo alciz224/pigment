@@ -2231,3 +2231,20 @@ garde-fous de D81, `historique_droit` ; elle rend l'écran relu.
 - Refus : `PAS_DE_LIAISON`, `ADRESSE_INVALIDE`, `CLE_MAL_FORMEE`, `CLE_INCONNUE`, `CLE_REVOQUEE`, `AUTRE_ECOLE`,
   `PAS_LE_CLOUD` (l'adresse répond, mais ce n'est pas le cloud).
 - Routes du bureau : un refus de service n'est jamais un 401, réservé à la session (E-146).
+
+## Phase 10, B38 — postes et téléphones (`synchro::postes`, D-097)
+| Route | Permission | Ce qu'elle fait |
+|---|---|---|
+| `/bureau/appareils` | `appareil.gerer`, `conflit.consulter` ou `conflit.resoudre` | L'écran ; chacun n'y voit que sa partie. |
+| `/bureau/appareils/inscrire {genre, nom}` | `appareil.gerer` | Numéro suivant (`P..`, `T..`, sous le verrou de l'école), appareil, code court. |
+| `/bureau/appareils/code {appareil}` | `appareil.gerer` | Un nouveau code remplace le précédent ; l'accès actuel tient jusqu'à l'échange. |
+| `/bureau/appareils/renommer {appareil, avant, nom}` | `appareil.gerer` | Change le nom. |
+| `/bureau/appareils/retirer {appareil}` | `appareil.gerer` | `revoquer_appareil`, jamais le poste où l'on est. |
+| `/bureau/appareils/trancher {saisie, choix, vu}` | `conflit.resoudre` | `trancher_geste`, si les notes d'ici sont encore celles que l'écran montrait. |
+| `POST /appareil/relier {code}` | aucune (pas encore de session) | Échange le code contre la clé, une seule fois : clé neuve, anciennes sessions fermées. |
+- Un appareil se désigne par son numéro (« T03 »). L'empreinte seule du code est gardée (`code_appareil`).
+- L'adresse montrée vient de `noter_ecoute` (le programme dit où il écoute) et de la carte réseau, relue à chaque
+  fois ; rien si le serveur n'écoute que lui-même.
+- Refus : `CODE_APPAREIL_INCONNU` (422 : faux, servi, expiré ou appareil retiré, sans dire lequel),
+  `POSTE_OU_L_ON_EST`, `SERVEUR_SANS_CODE`, `APPAREIL_DEJA_REVOQUE`, `APPAREIL_NOM_DEJA_UTILISE`,
+  `MODIFIEE_ENTRE_TEMPS`, `AUTEUR_DU_GESTE`.

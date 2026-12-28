@@ -192,7 +192,7 @@ pub struct Session {
 fn cle_inconnue() -> Erreur {
     Erreur::metier(
         "CLE_APPAREIL_INCONNUE",
-        "Cet appareil n'est pas reconnu par l'école : scanner à nouveau son code d'inscription.",
+        "Cet appareil n'est pas reconnu par l'école : demander un nouveau code à la direction.",
     )
 }
 

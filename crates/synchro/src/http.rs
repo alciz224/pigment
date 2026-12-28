@@ -290,6 +290,19 @@ pub struct Accuses {
     pub accuses: Vec<geste::Accuse>,
 }
 
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct DemandeRelier {
+    pub code: String,
+}
+
+/// Un code court contre la clé de l'appareil (D-097). Sans session : il n'y en a pas encore.
+async fn relier_appareil(
+    State(pool): State<PgPool>,
+    Lu(d): Lu<DemandeRelier>,
+) -> Resultat<appareil::AppareilInscrit> {
+    Ok(Json(crate::postes::relier(&pool, &d.code).await?))
+}
+
 /// Les routes des appareils au serveur d'école.
 pub fn routeur_ecole(pool: PgPool) -> Router {
     Router::new()
@@ -297,6 +310,7 @@ pub fn routeur_ecole(pool: PgPool) -> Router {
             "/appareil/session",
             post(ouvrir_session).delete(fermer_session),
         )
+        .route("/appareil/relier", post(relier_appareil))
         .route("/appareil/tirage", get(tirage))
         .route("/appareil/gestes", post(gestes))
         .layer(DefaultBodyLimit::max(64 * 1024 * 1024))
