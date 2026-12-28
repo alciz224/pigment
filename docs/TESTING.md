@@ -1076,6 +1076,15 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   la même personne ajoutée par deux postes, avec et sans compte.
 - Parcours étape 36 : ajouts, code remis et utilisé à la première connexion, rôles changés, départ et retour.
 - Contre-épreuves (copies du projet) : 30, dont 28 vues. « Identifiant pris » ne peut pas l'être : la base refuse
-  déjà avec le même code. « Verrou de l'ajout » ne l'était pas : essai ajouté sans compte (rejoué avec B36).
+  déjà avec le même code. « Verrou de l'ajout » ne l'était pas : essai ajouté sans compte, rejoué avec B36 : vue.
 - École de 3 000 élèves, 67 personnes (copie de la base de mesure, vrai navigateur) : écran 143 ms ; page 120 ms.
 - Ensemble : 616 tests, 0 échec. Essais Windows, bureau et Linux réussis (Linux lancé seul, après les autres, D-080).
+
+### Phase 10, B36 (2026-12-28, D-095) — les droits particuliers
+- `droits_ecran.rs` (6 tests) : une carte par rôle ; régler, rendre à l'habitude ; garde-fous ; créer, renommer et
+  retirer une fonction ; deux postes à la fois (un seul réglage passe, l'autre est averti).
+- Parcours étape 37 : rôle réglé et rendu à l'habitude, fonction créée, renommée, retirée ; un sujet déplié le reste
+  quand on coche (E-144).
+- Contre-épreuves (copies du projet, témoin sans mutation réussi dans chacune, E-143) : 18, toutes vues.
+- École de 3 000 élèves (copie de la base de mesure, vrai navigateur) : écran 92 ms ; fiche 62 ms ; enregistrer 110 ms.
+- Ensemble : 625 tests, 0 échec. Essais Windows, bureau et Linux réussis (Linux lancé seul, après les autres, D-080).

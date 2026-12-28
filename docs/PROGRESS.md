@@ -696,7 +696,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-En cours : « Droits particuliers » (`reglages.droits`, B36, D-095 proposée).
+Fait et vérifié : « Droits particuliers » (`reglages.droits`, B36) ; D-095 proposée, à valider.
 - B35, D-094 validée : `vues/personnel.rs`, une ligne par personne, compte et code à remettre, départ et retour ; un
   enseignant parti ne compte plus dans ses matières (E-140). 616 tests, 0 échec.
 - B34, D-093 validée : `vues/ecole.rs`, nom, lieu, cycles, salles par lot, retrait d'une salle ; un cycle retiré ne

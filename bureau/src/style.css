@@ -1433,7 +1433,8 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .droits-droit > svg { flex: none; color: var(--doux); }
 .droits-actions { position: sticky; bottom: 0; padding: 0.9rem 0; background: var(--surface); border-top: 1px solid var(--trait); }
 .droits-actions .panneau-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.6rem; }
-.droits-actions .panneau-actions button { width: auto; margin: 0; }
+.droits-actions .panneau-actions button { width: auto; margin: 0; min-height: 46px; padding: 0.5rem 1.3rem; }
+.droits-fiche { margin-top: 0.9rem; }
 .droits-histoire { margin: 0; padding: 0.4rem 1.2rem; list-style: none; }
 .droits-histoire li { display: grid; gap: 0.15rem; padding: 0.8rem 0; }
 .droits-histoire li + li { border-top: 1px solid var(--trait); }
