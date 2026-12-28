@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO politique_impaye (id, ecole_id, annee_scolaire_id, type_frais_id, consequence,\n                                           jours_apres_echeance, montant_minimum, modifie_par,\n                                           appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\n             ON CONFLICT (ecole_id, annee_scolaire_id, consequence, type_frais_id)\n                WHERE deleted_at IS NULL\n             DO UPDATE SET jours_apres_echeance = EXCLUDED.jours_apres_echeance,\n                           montant_minimum = EXCLUDED.montant_minimum, actif = true,\n                           modifie_par = EXCLUDED.modifie_par, appareil_id = EXCLUDED.appareil_id\n                     WHERE NOT politique_impaye.actif",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int4",
+        "Int8",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8134ef509d397c8efaee00b8f1c20e122a46c3c7674fac740018a896054eda8f"
+}

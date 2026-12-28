@@ -43,6 +43,7 @@
 | Voir l'emploi du temps | Semaine datée, changements, jours sans cours, regard par classe, enseignant, salle, soi (D-077) ; semaine proposée et avis de l'enseignant (D-081). |
 | Notes de conduite | Activer, feuille par classe et période, rappel, refus par ligne (D-076). |
 | Postes et téléphones | Ajouter un appareil et le relier avec un code court, nom, nouveau code, retirer ; notes des téléphones à trancher (D-097). |
+| Frais et tarifs | Ce que l'école demande, à qui, combien et quand ; réductions, modes de paiement, règles d'impayé (D-098). |
 | Synchronisation | État de l'échange avec le cloud, le lancer, relier l'école, désaccords (D-096). |
 | Conseils de discipline | Noter un conseil, sanction proposée, prononcer depuis Sanctions (D-075). |
 | Sanctions | Prononcer, tuteur informé, annuler, recours, alertes, types proposés (D-074). |

@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE type_frais SET actif = $4, modifie_par = $5, appareil_id = $6\n              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6afc5fffb6a2501b7882772a96026ecb61ce9fc0d1f61948ad2a1631aeb8ba7d"
+}

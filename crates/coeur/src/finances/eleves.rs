@@ -216,7 +216,7 @@ async fn creer_frais(
 }
 
 /// Crée les frais des types **obligatoires** qu'une inscription en cours n'a pas encore sur
-/// sa chaîne ; un frais annulé par l'école n'est pas recréé **[HYPOTHÈSE]**. Rend combien.
+/// sa chaîne (inscription ou réinscription, pas les deux : D-098) ; un frais annulé par l'école n'est pas recréé **[HYPOTHÈSE]**. Rend combien.
 /// Un tarif manquant ne fait jamais échouer l'appelant (l'inscription).
 pub(crate) async fn creer_frais_obligatoires(
     cx: &mut PgConnection,
@@ -230,6 +230,7 @@ pub(crate) async fn creer_frais_obligatoires(
     let types = sqlx::query_scalar!(
         "SELECT t.id FROM type_frais t
           WHERE t.ecole_id = $1 AND t.actif AND t.obligatoire AND t.deleted_at IS NULL
+            AND frais_demande_a(t.id, t.categorie, t.ecole_id, $2, $3)
             AND NOT EXISTS (SELECT 1 FROM frais_du f
                              WHERE f.ecole_id = t.ecole_id AND f.eleve_id = $2
                                AND f.annee_scolaire_id = $3 AND f.type_frais_id = t.id

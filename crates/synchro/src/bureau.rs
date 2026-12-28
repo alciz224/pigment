@@ -23,6 +23,7 @@ use coeur::discipline as di;
 use coeur::emploi_du_temps as edt;
 use coeur::examens::blancs as ex;
 use coeur::examens::nationaux as en;
+use coeur::vues::frais_tarifs as ft;
 use coeur::{Erreur, acces as ac, annee as an, assiduite as asd, etablissement as et};
 use coeur::{evaluation as ev, finances as fi, messages as me, portail as po, scolarite as sc};
 use domaine::enums::{DemiJournee, StatutAbsence, StatutIncident, StatutInscription};
@@ -472,6 +473,50 @@ bureau! {
     "/bureau/classes/programme" => classes_programme {
         annee: AnneeScolaireId, feuille: an::programme::FeuilleProgramme,
     } |p, c, d| coeur::vues::classes::enregistrer(&p, &c, d.annee, &d.feuille);
+    // B39 (D-098) : « Frais et tarifs ».
+    "/bureau/tarifs" => tarifs_ecran { vue: Option<ft::VueFrais> }
+        |p, c, d| ft::ecran_frais(&p, &c, &d.vue.unwrap_or_default());
+    "/bureau/tarifs/frais" => tarifs_frais {
+        annee: Option<AnneeScolaireId>, frais: Option<TypeFraisId>, version: Option<i64>,
+        fiche: fi::reglages::FicheFrais,
+    } |p, c, d| ft::enregistrer(&p, &c, d.annee, d.frais.zip(d.version), &d.fiche);
+    "/bureau/tarifs/activer" => tarifs_activer {
+        annee: Option<AnneeScolaireId>, frais: TypeFraisId, version: i64, actif: bool,
+    } |p, c, d| ft::activer(&p, &c, d.annee, d.frais, d.version, d.actif);
+    "/bureau/tarifs/dates" => tarifs_dates {
+        annee: AnneeScolaireId, pour: fi::reglages::Pour, montant: i64, partir: fi::reglages::Partir,
+    } |p, c, d| fi::reglages::proposer_dates(&p, &c, d.annee, &d.pour, d.montant, &d.partir);
+    "/bureau/tarifs/poser" => tarifs_poser {
+        annee: AnneeScolaireId, frais: TypeFraisId, pour: Vec<fi::reglages::Pour>,
+        montant: fi::reglages::Montant,
+    } |p, c, d| ft::poser(&p, &c, d.annee, d.frais, &d.pour, &d.montant);
+    "/bureau/tarifs/changer" => tarifs_changer {
+        annee: AnneeScolaireId, tarif: TarifId, version: i64, montant: fi::reglages::Montant,
+    } |p, c, d| ft::changer(&p, &c, d.annee, d.tarif, d.version, &d.montant);
+    "/bureau/tarifs/retirer" => tarifs_retirer {
+        annee: AnneeScolaireId, tarif: TarifId, version: i64,
+    } |p, c, d| ft::retirer_montant(&p, &c, d.annee, d.tarif, d.version);
+    "/bureau/tarifs/rattraper" => tarifs_rattraper { annee: AnneeScolaireId }
+        |p, c, d| ft::rattraper(&p, &c, d.annee);
+    "/bureau/tarifs/reduction" => tarifs_reduction {
+        annee: Option<AnneeScolaireId>, reduction: Option<TypeReductionId>, version: Option<i64>,
+        fiche: fi::reglages::FicheReduction,
+    } |p, c, d| ft::reduction(&p, &c, d.annee, d.reduction.zip(d.version), &d.fiche);
+    "/bureau/tarifs/retirer_reduction" => tarifs_retirer_reduction {
+        annee: Option<AnneeScolaireId>, reduction: TypeReductionId, version: i64,
+    } |p, c, d| ft::retirer_reduction(&p, &c, d.annee, d.reduction, d.version);
+    "/bureau/tarifs/modes" => tarifs_modes { annee: Option<AnneeScolaireId>, codes: Vec<String> }
+        |p, c, d| ft::modes(&p, &c, d.annee, &d.codes);
+    "/bureau/tarifs/regle" => tarifs_regle {
+        annee: AnneeScolaireId, consequence: domaine::enums::Consequence, frais: Option<TypeFraisId>,
+        fiche: fi::reglages::FicheRegle,
+    } |p, c, d| ft::regle(&p, &c, d.annee, d.consequence, d.frais, &d.fiche);
+    "/bureau/tarifs/changer_regle" => tarifs_changer_regle {
+        annee: AnneeScolaireId, regle: PolitiqueId, version: i64, fiche: fi::reglages::FicheRegle,
+    } |p, c, d| ft::changer_regle(&p, &c, d.annee, d.regle, d.version, &d.fiche);
+    "/bureau/tarifs/retirer_regle" => tarifs_retirer_regle {
+        annee: AnneeScolaireId, regle: PolitiqueId, version: i64,
+    } |p, c, d| ft::retirer_regle(&p, &c, d.annee, d.regle, d.version);
     "/bureau/fin_annee" => fin_annee_ecran { vue: Option<coeur::vues::fin_annee::VueDecisions> }
         |p, c, d| coeur::vues::fin_annee::ecran_fin_annee(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/fin_annee/confirmer" => fin_annee_confirmer {

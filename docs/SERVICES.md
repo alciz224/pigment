@@ -2248,3 +2248,21 @@ garde-fous de D81, `historique_droit` ; elle rend l'écran relu.
 - Refus : `CODE_APPAREIL_INCONNU` (422 : faux, servi, expiré ou appareil retiré, sans dire lequel),
   `POSTE_OU_L_ON_EST`, `SERVEUR_SANS_CODE`, `APPAREIL_DEJA_REVOQUE`, `APPAREIL_NOM_DEJA_UTILISE`,
   `MODIFIEE_ENTRE_TEMPS`, `AUTEUR_DU_GESTE`.
+
+## Phase 10, B39 — frais et tarifs (`vues::frais_tarifs`, `finances::reglages`, D-098)
+Toutes demandent `finance.parametrer` ; `rattraper` demande `frais.gerer`. Chacune rend l'écran à jour.
+| Route `/bureau/tarifs…` | Ce qu'elle fait |
+|---|---|
+| (rien) `{vue}` | L'écran : l'année choisie, les quatre cartes. |
+| `/frais`, `/activer` | Déclarer ou corriger un frais ; le retirer ou le remettre. |
+| `/dates` | Propose les dates, d'un modèle ou des dates actuelles ramenées au nouveau montant. N'écrit rien. |
+| `/poser` | Un montant et ses dates pour plusieurs cycles ou niveaux : tout, ou rien. |
+| `/changer`, `/retirer` | Corriger ou retirer un montant. |
+| `/rattraper` | `rattraper_frais` : ajoute les frais demandés à tous qui manquent. |
+| `/reduction`, `/retirer_reduction` | Les réductions. |
+| `/modes` | Les modes de paiement acceptés. |
+| `/regle`, `/changer_regle`, `/retirer_regle` | Ce qui arrive en cas d'impayé. |
+- `frais_demande_a` (fonction SQL) dit si un frais d'inscription ou de réinscription concerne un élève. La création
+  des frais et la liste des manquants passent toutes deux par elle.
+- Modifier porte la version lue (`MODIFIEE_ENTRE_TEMPS`). Refus : `FRAIS_MEME_NOM`, `REDUCTION_MEME_NOM`,
+  `PORTEE_VIDE`, `ECHEANCIER_INCOMPLET`, `REGLE_DEJA_POSEE`, `TARIF_EN_DOUBLE`, `ANNEE_CLOTUREE`.

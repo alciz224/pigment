@@ -128,7 +128,7 @@ pub struct FraisEleve {
     pub bloque: Option<String>,
 }
 
-fn categorie(c: CategorieFrais) -> &'static str {
+pub(crate) fn categorie(c: CategorieFrais) -> &'static str {
     match c {
         CategorieFrais::Scolarite => "Scolarité",
         CategorieFrais::Inscription => "Inscription",

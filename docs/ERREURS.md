@@ -211,6 +211,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 107. Un écran lent se mesure sur l'école de 3 000 élèves **par la route réelle**, et la lenteur s'explique avant
     d'être acceptée : comparer à un écran voisin, puis au journal des requêtes lentes.
 108. Un essai de droit vérifie aussi que **rien n'a été écrit** : un refus rendu après l'écriture passe inaperçu.
+109. Deux choix qui s'excluent dans la vie (inscription ou réinscription) s'essaient **ensemble** : seuls, ils
+    semblent justes.
+110. Un partage se recalcule depuis le total, jamais depuis des parts déjà arrondies.
 
 ## Journal
 
@@ -1250,3 +1253,20 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : deux demandes « à la fois » ne se croisaient presque jamais ; le refus de droit venait après l'écriture.
 - Correction : le croisement est provoqué (le code est retenu, puis lâché), quinze inscriptions par trois, et l'essai
   vérifie que rien n'a changé. Parade : règle 108.
+
+### E-149 · 2026-12-28 · Finances · Des parts rondes devenaient 99 999
+- Symptôme : 250 000 en trois fois, porté à 300 000 : 99 999, 99 999, 100 002. Vu au parcours du bureau.
+- Cause : `reajuster` calculait chaque part depuis l'ancienne, déjà arrondie.
+- Correction : des parts égales se repartagent depuis le nouveau montant. Parade : règle 110, essai
+  `les_dates_font_le_montant`.
+
+### E-150 · 2026-12-28 · Finances · Inscription et réinscription demandées au même élève
+- Symptôme : une école avec les deux frais demandés à tous réclamait les deux à chaque élève. Trouvé en écrivant
+  la fiche des règles, avant le code.
+- Cause : la règle « demandé à tous » (D63) ne regardait pas la sorte de frais.
+- Correction : `frais_demande_a` (D-098, point 6). Parade : règle 109, essai `inscription_ou_reinscription`.
+
+### E-151 · 2026-12-28 · Essais · Le verrou des noms de frais n'était pas prouvé
+- Symptôme : retiré en contre-épreuve, l'essai « deux postes à la fois » passait encore.
+- Cause : comme en E-148, les deux demandes ne se croisaient pas ; l'unicité en base rattrapait parfois le reste.
+- Correction : l'essai tient le verrou et vérifie que l'autre poste attend. Parade : règle 108 et E-148.

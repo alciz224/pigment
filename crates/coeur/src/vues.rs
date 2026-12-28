@@ -22,6 +22,7 @@ pub mod ecrire_parents;
 pub mod edt;
 pub mod fin_annee;
 pub mod frais_eleve;
+pub mod frais_tarifs;
 pub mod impayes;
 pub mod incidents;
 pub mod indisponibilites;

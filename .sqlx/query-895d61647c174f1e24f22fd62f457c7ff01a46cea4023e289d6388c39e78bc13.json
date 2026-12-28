@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE type_reduction SET libelle = $4, mode = $5, valeur_defaut = $6,\n                                               modifie_par = $7, appareil_id = $8\n                      WHERE id = $1 AND ecole_id = $2 AND version = $3 AND actif\n                        AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Text",
+        "Text",
+        "Int8",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "895d61647c174f1e24f22fd62f457c7ff01a46cea4023e289d6388c39e78bc13"
+}

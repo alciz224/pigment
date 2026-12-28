@@ -1120,3 +1120,15 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Ensemble, sur le code final : 646 tests, 0 échec ; clippy, format, essais Windows, Linux et bureau réussis.
 - `bureau/src-tauri` : clippy et tests réussis sous Linux. L'image à scanner, relue sur la capture par un décodeur,
   donne bien l'adresse et le code ; pas encore essayée avec un vrai téléphone.
+
+### Phase 10, B39 (2026-12-28, D-098) — frais et tarifs
+- `coeur/tests/frais_tarifs_ecran.rs` (7 tests) : déclarer, chiffrer pour plusieurs niveaux, retirer et remettre ;
+  les dates font le montant, des parts égales le restent ; inscription ou réinscription ; première année ;
+  réductions, modes et règles ; droits et année close, sans rien d'écrit ; deux postes à la fois.
+- Parcours étape 27 ter : transport chiffré pour CM1 et CM2 en trois dates, une somme fausse refusée, une réduction,
+  un mode, une règle posée puis retirée.
+- Contre-épreuves : 14. Douze vues d'emblée ; le verrou des noms, non (E-151), vu une fois l'essai renforcé ; le
+  contrôle d'année close d'une règle ne se voit pas, la base refusant aussi (`outil_proteger_annee`).
+- École de 3 000 élèves, par la route, serveur non optimisé : écran 50 à 70 ms (130 ms s'il manque des frais),
+  poser un montant 130 à 230 ms ; ajouter un frais manquant à 3 000 élèves, 9,3 s, une seule fois.
+- Ensemble, sur le code final : 654 tests, 0 échec ; clippy, format, essais Windows, Linux et bureau réussis.

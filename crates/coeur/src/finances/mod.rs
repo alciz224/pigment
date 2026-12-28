@@ -8,6 +8,7 @@ pub mod compte;
 pub mod eleves;
 pub mod impayes;
 pub mod lecture;
+pub mod reglages;
 
 use domaine::enums::CategorieFrais;
 use domaine::finances::{
@@ -265,6 +266,39 @@ async fn ecrire_echeances(
     Ok(())
 }
 
+/// Le cycle ou le niveau nommé par son code.
+async fn portee_connue(
+    cx: &mut PgConnection,
+    cycle: Option<&str>,
+    niveau: Option<&str>,
+) -> Result<(Option<Uuid>, Option<Uuid>), Erreur> {
+    let cycle = match cycle {
+        None => None,
+        Some(c) => Some(
+            sqlx::query_scalar!(
+                "SELECT id FROM cycle WHERE code = $1 AND deleted_at IS NULL",
+                c
+            )
+            .fetch_optional(&mut *cx)
+            .await?
+            .ok_or_else(|| inconnu("CYCLE_INCONNU", "Cycle", c))?,
+        ),
+    };
+    let niveau = match niveau {
+        None => None,
+        Some(n) => Some(
+            sqlx::query_scalar!(
+                "SELECT id FROM niveau WHERE code = $1 AND deleted_at IS NULL",
+                n
+            )
+            .fetch_optional(&mut *cx)
+            .await?
+            .ok_or_else(|| inconnu("NIVEAU_INCONNU", "Niveau", n))?,
+        ),
+    };
+    Ok((cycle, niveau))
+}
+
 /// Fixe le montant d'un type de frais pour l'école, un cycle ou un niveau ; la même portée
 /// reposée change le montant.
 pub async fn poser_tarif(
@@ -298,30 +332,8 @@ pub async fn poser_tarif(
                 "Ce type de frais n'est plus actif dans l'école : le redéclarer avant de lui donner un tarif.",
             ));
         }
-        let cycle = match vide(&d.cycle) {
-            None => None,
-            Some(c) => Some(
-                sqlx::query_scalar!(
-                    "SELECT id FROM cycle WHERE code = $1 AND deleted_at IS NULL",
-                    c
-                )
-                .fetch_optional(&mut *tx)
-                .await?
-                .ok_or_else(|| inconnu("CYCLE_INCONNU", "Cycle", c))?,
-            ),
-        };
-        let niveau = match vide(&d.niveau) {
-            None => None,
-            Some(n) => Some(
-                sqlx::query_scalar!(
-                    "SELECT id FROM niveau WHERE code = $1 AND deleted_at IS NULL",
-                    n
-                )
-                .fetch_optional(&mut *tx)
-                .await?
-                .ok_or_else(|| inconnu("NIVEAU_INCONNU", "Niveau", n))?,
-            ),
-        };
+        let (cycle, niveau) =
+            portee_connue(&mut tx, vide(&d.cycle), vide(&d.niveau)).await?;
         verrou(
             &mut tx,
             format!("tarif:{}:{}:{cycle:?}:{niveau:?}", d.annee.0, t.id),

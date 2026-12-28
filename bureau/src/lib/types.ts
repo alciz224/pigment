@@ -1812,3 +1812,84 @@ export interface EcranAppareils {
   } | null;
   fait: string | null;
 }
+
+// --- Frais et tarifs (B39, D-098) ---
+export type ConsequenceImpaye = "alerte" | "bloquer_delivrance_bulletin" | "bloquer_reinscription" | "signaler_exclusion";
+export interface DateProposee {
+  libelle: string;
+  date_limite: string;
+  montant: number;
+}
+export interface PourQui {
+  cycle: string | null;
+  niveau: string | null;
+}
+export interface TarifDeclare extends PourQui {
+  tarif: string;
+  version: number;
+  pour: string;
+  montant: string;
+  valeur: number;
+  dates: string;
+  sans_date: boolean;
+  echeances: DateProposee[];
+  deja: string | null;
+  peut_retirer: boolean;
+}
+export interface FraisDeclare {
+  frais: string;
+  version: number;
+  libelle: string;
+  categorie: string;
+  obligatoire: boolean;
+  qui: string;
+  tarifs: TarifDeclare[];
+  alerte: string | null;
+  a_savoir: string | null;
+  libres: (PourQui & { libelle: string })[];
+  retirer: string;
+}
+export interface ReductionDeclaree {
+  reduction: string;
+  version: number;
+  libelle: string;
+  detail: string;
+  mode: "pourcentage" | "montant";
+  valeur: number | null;
+}
+export interface RegleImpaye {
+  regle: string;
+  version: number;
+  titre: string;
+  detail: string;
+  consequence: ConsequenceImpaye;
+  jours: number;
+  minimum: number | null;
+}
+/** Le modèle est renvoyé tel quel au moteur ; vide : aucune date. */
+export interface ModeleDates {
+  libelle: string;
+  modele: object | null;
+}
+export interface EcranTarifs {
+  titre: string;
+  resume: string;
+  annee: string | null;
+  annees: { annee: string; libelle: string }[];
+  sans_annee: Renvoi | null;
+  ferme: string | null;
+  onglets: { onglet: "frais" | "reductions" | "modes" | "impayes"; libelle: string; detail: string; ton: string; actif: boolean }[];
+  onglet: "frais" | "reductions" | "modes" | "impayes";
+  peut_chiffrer: boolean;
+  frais: FraisDeclare[];
+  retires: { frais: string; version: number; libelle: string }[];
+  genres: { categorie: string; libelle: string; nom: string; obligatoire: boolean }[];
+  modeles: ModeleDates[];
+  manquants: { phrase: string; bouton: string } | null;
+  reductions: ReductionDeclaree[];
+  modes: { code: string; libelle: string; detail: string; accepte: boolean }[];
+  sans_regle: string | null;
+  regles: RegleImpaye[];
+  consequences: { consequence: ConsequenceImpaye; titre: string; aide: string }[];
+  fait: string | null;
+}

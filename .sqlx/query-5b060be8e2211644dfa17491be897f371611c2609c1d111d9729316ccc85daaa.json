@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO type_reduction (id, ecole_id, code, libelle, mode, valeur_defaut,\n                                                 modifie_par, appareil_id)\n                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n                     ON CONFLICT (id) DO UPDATE SET libelle = EXCLUDED.libelle, mode = EXCLUDED.mode,\n                            valeur_defaut = EXCLUDED.valeur_defaut, actif = true,\n                            modifie_par = EXCLUDED.modifie_par, appareil_id = EXCLUDED.appareil_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5b060be8e2211644dfa17491be897f371611c2609c1d111d9729316ccc85daaa"
+}

@@ -745,6 +745,7 @@ des notes (D29). Seul le bulletin, à la clôture de la période, les **fige** (
   restauration).
 - École seulement (B37, D-096) : `passe_synchro` (une ligne : dernier essai, dernière réussite, résultat, phrase du
   cloud, lignes non acceptées).
+- Partagé (B39, D-098) : fonction `frais_demande_a` (inscription pour les nouveaux, réinscription pour les anciens).
 - École seulement (B38, D-097) : `code_appareil` (un code court par appareil : empreinte, donné le, expire le,
   servi le).
 - `etat_synchro.dernier_accuse` : ce que le partenaire a confirmé avoir reçu d'ici.

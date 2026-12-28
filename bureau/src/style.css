@@ -1270,7 +1270,7 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .annee-jours button { width: auto; margin: 0; min-height: 44px; padding: 0.45rem 1rem; }
 .annee-jours .choisie, .annee-jours .choisie:hover { background: var(--educatif); border-color: var(--educatif); color: #fff; }
 .annee-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.7rem; }
-.annee-mode { display: grid; gap: 0.2rem; margin: 0; padding: 0.8rem 1rem; text-align: left; border: 1.5px solid var(--trait); border-radius: 12px; background: #fbfcff; color: var(--doux); font: inherit; font-size: 0.92rem; cursor: pointer; }
+.annee-mode { display: grid; align-content: start; gap: 0.2rem; margin: 0; padding: 0.8rem 1rem; text-align: left; border: 1.5px solid var(--trait); border-radius: 12px; background: #fbfcff; color: var(--doux); font: inherit; font-size: 0.92rem; cursor: pointer; }
 .annee-mode strong { color: var(--academique); font-size: 1rem; }
 .annee-mode.choisie { border-color: var(--educatif); background: var(--educatif-clair); box-shadow: 0 0 0 3px rgb(37 99 235 / 0.12); }
 .annee-periodes li { display: grid; grid-template-columns: 9rem 1fr 1fr auto; align-items: center; gap: 1rem; padding: 0.6rem 0.9rem; border-radius: 12px; background: #f7f9fe; }
@@ -1487,3 +1487,22 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .annee-panneau + .personnel-cartes { margin-top: 1.2rem; }
 .appareil-refusees ul { margin: 0; padding: 0 0 0.8rem; list-style: none; display: grid; gap: 0.7rem; }
 .appareil-refusees li .doux { display: block; font-size: 0.9rem; }
+
+/* Frais et tarifs (B39) */
+.tarif-carte .annee-tete h3 { font-size: 1.15rem; }
+.tarif-carte .annee-tete p { margin: 0.1rem 0 0; }
+.tarif-carte .annee-tete .lien { flex: none; width: auto; display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; min-height: 40px; }
+.tarif-ligne > div { display: grid; grid-template-columns: 11rem 9rem 1fr; align-items: center; }
+.tarif-somme { font-weight: 700; color: var(--educatif); font-variant-numeric: tabular-nums; }
+.tarif-savoir { display: flex; align-items: center; gap: 0.45rem; }
+.tarif-savoir svg { flex: none; }
+.tarif-court { padding: 0.35rem 1.35rem; }
+.tarif-court .annee-panneau { margin: 0.6rem 0; }
+.tarif-regle strong { min-width: 16rem; }
+.tarif-form { gap: 1rem; }
+.tarif-form .etiquette { display: block; margin-bottom: 0.4rem; }
+.tarif-montant { max-width: 20rem; }
+.tarif-dates { display: grid; gap: 0.5rem; max-width: 44rem; }
+.tarif-dates input { min-width: 0; min-height: 42px; padding: 0.35rem 0.7rem; border: 1.5px solid var(--trait); border-radius: 10px; background: #fff; font: inherit; color: var(--texte); font-variant-numeric: tabular-nums; }
+.tarif-dates .lien { width: auto; margin: 0; display: inline-flex; align-items: center; gap: 0.35rem; justify-self: start; }
+.tarif-pour .large { font-weight: 650; }

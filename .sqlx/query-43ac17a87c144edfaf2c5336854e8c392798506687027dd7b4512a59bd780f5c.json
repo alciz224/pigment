@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.code, n.libelle, y.code AS cycle, y.libelle AS cycle_libelle\n           FROM ecole_cycle ec\n           JOIN cycle y ON y.id = ec.cycle_id\n           JOIN niveau n ON n.cycle_id = y.id AND n.actif AND n.deleted_at IS NULL\n          WHERE ec.ecole_id = $1 AND ec.deleted_at IS NULL\n          ORDER BY y.ordre, n.ordre",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "cycle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "cycle_libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "43ac17a87c144edfaf2c5336854e8c392798506687027dd7b4512a59bd780f5c"
+}

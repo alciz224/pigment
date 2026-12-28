@@ -229,6 +229,8 @@ pub struct FraisManquant {
     pub nom: String,
     pub prenom: String,
     pub type_frais: String,
+    /// « Scolarité », pour une phrase.
+    pub libelle: String,
 }
 
 /// Les élèves en cours qui n'ont pas un frais obligatoire que leur tarif prévoit (tarif
@@ -241,13 +243,14 @@ pub async fn frais_manquants(
     let mut cx = pool.acquire().await?;
     droits::de(&mut cx, ctx).await?.exiger("frais.gerer")?;
     Ok(sqlx::query!(
-        "SELECT i.id, e.nom, e.prenom, t.code
+        "SELECT i.id, e.nom, e.prenom, t.code, t.libelle
            FROM inscription i
            JOIN eleve e ON e.id = i.eleve_id
            JOIN type_frais t ON t.ecole_id = i.ecole_id AND t.actif AND t.obligatoire
                             AND t.deleted_at IS NULL
           WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.statut = 'inscrit'
             AND i.deleted_at IS NULL
+            AND frais_demande_a(t.id, t.categorie, i.ecole_id, i.eleve_id, i.annee_scolaire_id)
             AND EXISTS (SELECT 1 FROM tarif r
                          WHERE r.annee_scolaire_id = i.annee_scolaire_id AND r.type_frais_id = t.id
                            AND r.deleted_at IS NULL
@@ -269,6 +272,7 @@ pub async fn frais_manquants(
         nom: r.nom,
         prenom: r.prenom,
         type_frais: r.code,
+        libelle: r.libelle,
     })
     .collect())
 }

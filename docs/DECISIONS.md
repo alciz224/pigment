@@ -2221,7 +2221,7 @@ Règles préalables (fiche écrite avant le code) : D80, D-008, D-025, D-026, D-
 10. **Pas fait** : l'échange par clé USB depuis l'écran (les commandes existent) ; les gestes des téléphones à
     trancher (avec « Postes et téléphones », fait : D-097).
 
-## D-097 · 2026-12-28 · PROPOSÉE — l'écran « Postes et téléphones » (B38)
+## D-097 · 2026-12-28 · VALIDÉE (2026-12-28, porteur du projet) — l'écran « Postes et téléphones » (B38)
 Règles préalables (fiche écrite avant le code) : D38, D80, D89, D148, D173, D174, D-008, D-026, D-053, D-064, D-096.
 1. **Un code court au lieu de la longue clé** **[AMÉLIORATION]** : huit lettres et chiffres faciles à recopier, bons
    30 minutes **[HYPOTHÈSE]** et une seule fois. **Écart avec D-026, point 1**, qui montrait la clé une fois à
@@ -2249,3 +2249,27 @@ Règles préalables (fiche écrite avant le code) : D38, D80, D89, D148, D173, D
     et risqué ; elle n'en tire aucune autre. Le code n'a pas de limite d'essais : mille milliards de possibilités
     pour trente minutes, sur le réseau de l'école.
 12. **Pas fait** : l'application du téléphone (Flutter, D-035) n'existe pas encore ; l'image attend son lecteur.
+
+## D-098 · 2026-12-28 · PROPOSÉE — l'écran « Frais et tarifs » (B39)
+Règles préalables (fiche écrite avant le code) : D60 à D68, D143, D-008, D-032, D-033, D-064, D-091.
+1. **Quatre cartes** : ce que l'école demande, les réductions, les modes de paiement, ce qui arrive en cas d'impayé.
+   L'année se choisit ; une année close se lit seulement (D143).
+2. **Un frais se déclare par son nom**, demandé à tous ou sur demande (D60). Son code se déduit et ne se voit pas.
+   Un frais retiré reste chez les élèves qui le doivent ; reprendre son nom le remet.
+3. **Le même montant pour plusieurs niveaux d'un coup** **[AMÉLIORATION]** ; le plus précis l'emporte (D61). L'écran
+   dit à qui le frais n'est pas demandé, faute de montant.
+4. **Le montant et ses dates s'enregistrent ensemble** : modèles proposés, lignes modifiables, somme exacte (D62). Si
+   le montant change, les dates suivent, et des parts égales restent égales. Sans date : permis, et signalé (D-032).
+5. **Un élève déjà inscrit garde son montant** (D61) : l'écran le dit. S'il lui manque un frais demandé à tous, un
+   bouton l'ajoute à tous ceux qui ne l'ont pas (D63) ; il faut aussi `frais.gerer`.
+6. **Inscription ou réinscription, pas les deux** **[AMÉLIORATION]**. La référence ne le précise pas : une école qui
+   demandait les deux à tous les réclamait tous les deux au même élève. Désormais la réinscription est pour qui était
+   déjà inscrit dans l'école une année précédente ; l'inscription pour les autres. Sans frais de réinscription chiffré
+   cette année-là, l'inscription se demande à tous **[HYPOTHÈSE]**.
+7. **La première année**, le moteur ne connaît pas les anciens élèves : tous sont nouveaux. L'écran prévient.
+8. **Réductions** : en pourcentage ou en francs, valeur facultative ; en retirer une garde celles accordées (D64).
+9. **Modes de paiement** : au moins un ; l'écran dit lesquels demandent un numéro (D65).
+10. **En cas d'impayé** : sans règle, rien n'est bloqué ; l'application n'exclut jamais d'elle-même (D68, D-032).
+11. **Deux postes à la fois** : ce qui a changé entre-temps se relit avant d'être écrasé ; rien n'est posé deux fois.
+12. **Pas fait** : corriger d'un coup le montant des élèves déjà inscrits ; il se corrige élève par élève
+    (« Frais de l'élève »).

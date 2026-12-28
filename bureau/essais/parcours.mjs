@@ -1156,6 +1156,74 @@ try {
   await second.context().close();
   etape("téléphone renommé, puis retiré : il n'ouvre plus rien");
 
+  // 27 ter. « Frais et tarifs » (D-098) : un frais ajouté, chiffré pour deux niveaux avec ses dates,
+  //     le même nom refusé, les dates suivent le montant ; réduction, modes, règle d'impayé.
+  await menu.getByRole("button", { name: "Réglages", exact: true }).click();
+  await menu.getByRole("button", { name: "Frais et tarifs" }).click();
+  await page.locator(".tarif-carte", { hasText: "Scolarité" }).getByText("En 3 fois : 31/10/2026, 31/01/2027 et 30/04/2027").waitFor();
+  await page.locator(".tarif-carte", { hasText: "Tenue" }).getByText("Aucune date : à payer avant la fin de l'année").waitFor();
+  await capture("136-tarifs");
+  await page.getByRole("button", { name: "Ajouter un frais…" }).click();
+  await page.getByRole("button", { name: "Cantine", exact: true }).click();
+  await page.getByRole("button", { name: "Ajouter ce frais" }).click();
+  await page.getByText("« Cantine » existe déjà").waitFor();
+  await page.getByRole("button", { name: "Transport", exact: true }).click();
+  assert.equal(await page.locator("#frais-nom").inputValue(), "Transport", "le nom proposé suit le choix");
+  assert.equal(await page.getByRole("button", { name: /^Sur demande/ }).getAttribute("aria-pressed"), "true");
+  await capture("137-tarifs-ajouter");
+  await page.getByRole("button", { name: "Ajouter ce frais" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Transport est ajouté." }).waitFor();
+  const transport = page.locator(".tarif-carte", { hasText: "Transport" });
+  await transport.getByText("Aucun montant : personne ne le doit encore.").waitFor();
+  await transport.getByRole("button", { name: "Fixer le montant" }).click();
+  const qui = page.getByRole("group", { name: /^Pour qui/ });
+  await qui.locator("button", { hasText: /^CM1$/ }).click();
+  await qui.locator("button", { hasText: /^CM2$/ }).click();
+  assert.equal(await qui.locator('button[aria-pressed="true"]').count(), 2, "« Toute l'école » se retire");
+  await page.locator("#tarif-montant").fill("250000");
+  await page.getByRole("button", { name: "En 3 fois" }).click();
+  await page.locator(".tarif-dates .ligne-echeance").nth(2).waitFor();
+  await page.locator("#tarif-montant").fill("300000");
+  await page.locator("#tarif-montant").blur();
+  await page.waitForFunction(() => [...document.querySelectorAll('.tarif-dates input[inputmode="numeric"]')].every((x) => x.value.replace(/\D/g, "") === "100000"));
+  await page.locator('.tarif-dates input[inputmode="numeric"]').first().fill("50000");
+  await page.getByRole("button", { name: "Enregistrer le montant" }).click();
+  await page.locator(".refus", { hasText: "à ajouter" }).waitFor();
+  await page.locator(".tarif-form").scrollIntoViewIfNeeded();
+  await capture("138-tarifs-montant");
+  await page.locator('.tarif-dates input[inputmode="numeric"]').first().fill("100000");
+  await page.getByRole("button", { name: "Enregistrer le montant" }).click();
+  await page.locator(".bandeau-fait", { hasText: "montant enregistré" }).waitFor();
+  assert.equal(await transport.locator(".tarif-ligne").count(), 2, "deux niveaux d'un coup");
+  await transport.scrollIntoViewIfNeeded();
+  await capture("139-tarifs-niveaux");
+  await page.locator(".carte-filtre", { hasText: "Réductions" }).click();
+  await page.getByRole("button", { name: "Ajouter une réduction…" }).click();
+  await page.locator("#reduction-nom").fill("Enfant du personnel");
+  await page.locator("#reduction-valeur").fill("50");
+  await page.getByRole("button", { name: "Ajouter cette réduction" }).click();
+  await page.getByText("50 % du frais").waitFor();
+  await capture("140-tarifs-reductions");
+  await page.locator(".carte-filtre", { hasText: "Modes de paiement" }).click();
+  await page.getByRole("checkbox", { name: /^Chèque/ }).click();
+  await capture("141-tarifs-modes");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "Modes de paiement enregistrés." }).waitFor();
+  await page.locator(".carte-filtre", { hasText: "En cas d'impayé" }).click();
+  await page.getByText("Après 30 jours de retard · tous les frais").waitFor();
+  await page.getByRole("button", { name: "Ajouter une règle…" }).click();
+  await page.getByRole("button", { name: /^Bloquer la réinscription/ }).click();
+  await page.locator("#regle-frais").selectOption({ label: "Transport" });
+  await page.locator("#regle-minimum").fill("50000");
+  await capture("142-tarifs-regle");
+  await page.getByRole("button", { name: "Ajouter cette règle" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Règle ajoutée." }).waitFor();
+  await page.getByRole("button", { name: /^Retirer : Bloquer la réinscription/ }).click();
+  await page.getByRole("button", { name: "Retirer", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "Règle retirée" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-|_/, "ni identifiant ni code visible");
+  etape("frais et tarifs : transport chiffré pour CM1 et CM2 en trois dates, réduction, mode et règle");
+
   // 28. « Moyennes de la classe » (D-085) : les notes du parcours donnent les moyennes et les
   //     rangs, l'élève dispensé n'est pas classé, une matière sans évaluation se dit ; « Saisir »
   //     ouvre le cours, et on revient à la même classe.

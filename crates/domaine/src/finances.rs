@@ -99,11 +99,24 @@ pub fn repartir(montant: i64, parts: usize) -> Result<Vec<i64>, RefusScolarite> 
 }
 
 /// Recalcule les montants d'un échéancier pour un nouveau montant, **en proportion** des
-/// anciens ; dates et libellés gardés, le reste de l'arrondi sur la dernière.
+/// anciens ; dates et libellés gardés, le reste de l'arrondi sur la dernière. **Des parts égales
+/// restent égales** : 250 000 en trois, porté à 300 000, fait 100 000 trois fois, pas 99 999.
 pub fn reajuster(echeances: &[Echeance], montant: i64) -> Result<Vec<Echeance>, RefusScolarite> {
     let ancien: i64 = echeances.iter().map(|e| e.montant).sum();
     if echeances.is_empty() || ancien <= 0 {
         return Ok(Vec::new());
+    }
+    if let Ok(egales) = repartir(ancien, echeances.len())
+        && echeances.iter().map(|e| e.montant).eq(egales)
+    {
+        return Ok(echeances
+            .iter()
+            .zip(repartir(montant, echeances.len())?)
+            .map(|(e, montant)| Echeance {
+                montant,
+                ..e.clone()
+            })
+            .collect());
     }
     let mut v: Vec<Echeance> = echeances
         .iter()

@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT type_frais_id, count(*) AS \"n!\" FROM frais_du\n            WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND statut = 'actif'\n              AND deleted_at IS NULL GROUP BY type_frais_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "type_frais_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "type_frais_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "9f53cb2fa71ef4ef3f9137cebd575ed144a5205cee308c69b3e94f378cdf39e6"
+}

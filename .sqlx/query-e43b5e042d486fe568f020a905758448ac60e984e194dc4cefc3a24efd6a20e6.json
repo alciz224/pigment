@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.code, m.libelle, m.reference_obligatoire,\n                  e.id IS NOT NULL AS \"accepte!\"\n             FROM mode_paiement m\n             LEFT JOIN ecole_mode_paiement e ON e.mode_paiement_id = m.id AND e.ecole_id = $1\n                                            AND e.deleted_at IS NULL\n            WHERE m.deleted_at IS NULL AND (m.actif OR e.id IS NOT NULL)\n            ORDER BY (m.code = 'AUTRE'), m.reference_obligatoire, m.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mode_paiement",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mode_paiement",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "reference_obligatoire",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "mode_paiement",
+            "name": "reference_obligatoire"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "accepte!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "e43b5e042d486fe568f020a905758448ac60e984e194dc4cefc3a24efd6a20e6"
+}
