@@ -629,7 +629,7 @@ pub async fn ecran_reinscription(
         (
             GroupeReinscription::PasEncore,
             "Pas encore",
-            "décision ou examen",
+            "on attend encore",
             "neutre",
         ),
         (
