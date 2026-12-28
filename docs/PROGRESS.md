@@ -696,7 +696,9 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-« L'école » (`reglages.ecole`, B34, D-093 proposée) : écrite et essayée ; vérification complète et contre-épreuves en cours.
+Faire valider D-093 (« L'école », B34), puis l'écran « Personnel » (`reglages.personnel`).
+- B34, D-093 proposée : `vues/ecole.rs`, nom, lieu, cycles, salles par lot, retrait d'une salle ; un cycle retiré ne
+  revient plus et garde ses élèves (E-139). 605 tests, 0 échec.
 - B33, D-092 validée : `vues/jours.rs`, `domaine::jours`, fêtes et vacances proposées, la déclaration la plus
   précise explique le jour (E-138). 593 tests, 0 échec.
 - B32, D-091 validée : `vues/classes.rs`, plusieurs classes d'un coup, reprendre celles d'avant, retirer

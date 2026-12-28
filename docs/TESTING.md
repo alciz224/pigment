@@ -1056,3 +1056,16 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - École de 3 000 élèves (copie de la base de mesure, vrai navigateur) : écran 155 ms ; toute l'année déclarée
   (8 130 absences comptées) 132 ms ; retrait 163 ms.
 - Ensemble : 593 tests, 0 échec. Essais Windows, bureau et Linux réussis (Linux lancé seul, après les autres, D-080).
+
+### Phase 10, B34 (2026-12-28, D-093) — l'école
+- `ecole_ecran.rs` (10 tests) : nom, statut, lieu, droits et versions ; cycles ajoutés, retirés, gardés avec leurs
+  élèves ; un cycle retiré ne revient pas à l'ouverture de l'année ; plusieurs salles ou aucune, noms libres dans
+  l'ordre naturel ; salle et classes, salle et emploi du temps (version finie, copie, changement à venir) ; deux
+  classes en même temps. En même temps : retrait contre classe et contre programme (le calendrier et
+  l'inscription passent par le même déclencheur, non essayés en concurrence).
+- Parcours étape 35 : lieu choisi, quatre salles d'un coup, nom corrigé et relu dans le menu.
+- Contre-épreuves (copies du projet) : 22. Une n'était pas vue d'abord (changement à venir oublié par la base) :
+  l'essai ne regardait que l'écran ; il demande maintenant aussi le retrait, puis vue.
+- École de 3 000 élèves (copie de la base de mesure, vrai navigateur) : écran 124 ms ; 20 salles ajoutées 145 ms.
+  Vu là : deux alertes par salle, mal alignées ; réunies en une ligne.
+- Ensemble : 605 tests, 0 échec. Essais Windows, bureau et Linux réussis (Linux lancé seul, après les autres, D-080).
