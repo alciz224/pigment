@@ -696,8 +696,8 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Faire valider D-088, puis « Réinscrire » (`eleves.reinscrire`), qui suit ces décisions.
-- B29, D-088 proposée : `vues/fin_annee.rs`, propositions confirmées en un geste, choix élève par
+D-088 validée. En cours : « Réinscrire » (`eleves.reinscrire`), qui suit ces décisions.
+- B29, D-088 validée : `vues/fin_annee.rs`, propositions confirmées en un geste, choix élève par
   élève, à revoir après réouverture, attentes d'examen après la clôture, carte `decisions` (E-129).
   531 tests, 0 échec. Plus tard : liste des résultats de fin d'année à imprimer et à afficher.
 - B28, D-087 validée : `vues/bulletins.rs`, feuille où l'on écrit, phrases proposées, distinctions,

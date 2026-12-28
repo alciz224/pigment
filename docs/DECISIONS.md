@@ -2009,7 +2009,7 @@ validée n'est contredite ; D-022 point 5 est complétée (point 5).
 7. **Cycle et niveau visibles** (question du porteur du projet) : les classes sont groupées
    « Primaire · CM2 » dans Bulletins, Moyennes et Notes de conduite **[AMÉLIORATION]**.
 
-## D-088 · 2026-12-28 · PROPOSÉE — l'écran « Décisions de fin d'année » (B29)
+## D-088 · 2026-12-28 · VALIDÉE — l'écran « Décisions de fin d'année » (B29)
 Règles préalables (fiche écrite avant le code) : D33, D34, D42, D44, D46 (4), D111, D133, D-023,
 D-061 point 6, D-064, D-087 point 7. Aucune décision validée n'est contredite ; D-023 point 1 est
 complétée (points 2 et 3).
