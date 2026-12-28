@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE enseignant SET utilisateur_id = $2, actif = true, modifie_par = $3, appareil_id = $4\n                  WHERE id = $1 AND (utilisateur_id IS DISTINCT FROM $2 OR NOT actif)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "20f2e80111fe42eb5157d6882ebb450e105847cb4f53b871a48216f38bc33498"
+}

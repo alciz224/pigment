@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT nom AS \"nom!\", prenom AS \"prenom!\" FROM enseignant\n            WHERE ecole_id = $1 AND actif AND deleted_at IS NULL\n            UNION\n           SELECT u.nom, u.prenom FROM affectation a JOIN utilisateur u ON u.id = a.utilisateur_id\n            WHERE a.ecole_id = $1 AND a.actif AND a.deleted_at IS NULL AND u.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "prenom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "1f16465520869cd54dd5b7af4d9f433ffa0d79f2ca0ce3f025f393338831b404"
+}

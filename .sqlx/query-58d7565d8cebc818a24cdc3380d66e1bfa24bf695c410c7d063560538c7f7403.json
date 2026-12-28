@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.utilisateur_id, r.code AS \"role?\", f.code AS \"fonction?\"\n             FROM affectation a\n             LEFT JOIN role r ON r.id = a.role_id\n             LEFT JOIN fonction f ON f.id = a.fonction_id AND f.actif AND f.deleted_at IS NULL\n            WHERE a.ecole_id = $1 AND a.actif AND a.deleted_at IS NULL\n              AND a.date_debut <= current_date AND (a.date_fin IS NULL OR a.date_fin > current_date)\n            ORDER BY r.code IS NULL, r.code, f.code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "utilisateur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "affectation",
+            "name": "utilisateur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "role?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "role",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "fonction?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fonction",
+            "name": "code"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "58d7565d8cebc818a24cdc3380d66e1bfa24bf695c410c7d063560538c7f7403"
+}

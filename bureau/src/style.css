@@ -1370,3 +1370,34 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .ecole-noms { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.7rem; }
 .ecole-noms input { min-width: 0; }
 .ecole-alerte { flex-basis: 100%; }
+
+/* --- Personnel (B35, D-094) --- */
+.personnel-nouveau { width: 100%; margin-bottom: 1.2rem; }
+.personnel-cartes { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.personnel-liste { padding: 0.3rem 1rem; }
+.personnel-ligne + .personnel-ligne { border-top: 1px solid var(--trait); }
+.personnel-tete { width: 100%; display: flex; align-items: center; gap: 1rem; padding: 0.85rem 0.4rem; background: none; border: 0; border-radius: 12px; text-align: left; color: inherit; cursor: pointer; }
+.personnel-tete:hover { background: var(--educatif-clair); }
+.personnel-tete .avatar-eleve, .personnel-tete .pastille { flex: none; margin: 0; }
+.personnel-texte { flex: 1; min-width: 0; display: grid; gap: 0.1rem; }
+.personnel-texte strong { color: var(--academique); font-size: 1.03rem; }
+.personnel-texte .doux { font-size: 0.92rem; }
+.personnel-chevron { flex: none; display: inline-flex; color: var(--educatif); transition: transform 0.15s; }
+.personnel-chevron.ouvert { transform: rotate(180deg); }
+.personnel-detail { display: grid; gap: 0.7rem; padding: 0.2rem 0.4rem 1.1rem 4rem; }
+.personnel-detail > p { margin: 0; }
+.personnel-faits { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+.personnel-faits span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.personnel-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.6rem; }
+.personnel-role { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.9rem; border: 1px solid var(--trait); border-radius: 12px; background: var(--surface); text-align: left; color: inherit; cursor: pointer; }
+.personnel-role > span:last-child { display: grid; }
+.personnel-role strong { color: var(--academique); }
+.personnel-role .doux { font-size: 0.86rem; }
+.personnel-role.choisie { border-color: var(--educatif); background: var(--educatif-clair); }
+.personnel-coche { flex: none; width: 1.35rem; height: 1.35rem; display: grid; place-items: center; border: 1.5px solid var(--trait); border-radius: 6px; color: #fff; }
+.choisie .personnel-coche { background: var(--educatif); border-color: var(--educatif); }
+.personnel-remise { display: flex; align-items: center; gap: 1.2rem; margin-bottom: 1.2rem; padding: 1.2rem 1.4rem; border-radius: 14px; background: var(--degrade); color: #fff; }
+.personnel-remise > div { flex: 1; display: grid; gap: 0.3rem; }
+.personnel-remise .secondaire { flex: none; width: auto; margin: 0; }
+.personnel-remise-aide { font-size: 0.92rem; opacity: 0.92; }
+.personnel-code { font-size: 2.1rem; font-weight: 700; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; user-select: all; }

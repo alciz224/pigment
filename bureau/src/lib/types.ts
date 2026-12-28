@@ -1657,3 +1657,50 @@ export interface EcranEcole {
   fait: string | null;
   ensuite: Renvoi | null;
 }
+
+// --- Personnel (B35, D-094) ---
+export type Cible = { Role: string } | { Fonction: string };
+export type GroupePersonnel = "tous" | "enseignants" | "autres" | "sans_compte" | "a_activer" | "partis";
+export interface RoleAuChoix {
+  cible: Cible;
+  libelle: string;
+  detail: string;
+  sans_compte: boolean;
+}
+export interface LignePersonne {
+  compte: string | null;
+  enseignant: string | null;
+  version_fiche: number | null;
+  version_compte: number | null;
+  roles: Cible[];
+  nom_affiche: string;
+  nom: string;
+  prenom: string;
+  sexe: "M" | "F" | null;
+  telephone: string | null;
+  matricule: string | null;
+  identifiant: string | null;
+  fait_quoi: string;
+  cours: string | null;
+  etat: { texte: string; ton: string } | null;
+  parti: boolean;
+  a_confier: string | null;
+  peut: { corriger: boolean; roles: boolean; ouvrir_compte: boolean; code: boolean; partir: boolean; revenir: boolean };
+  bloque: string | null;
+}
+export interface EcranPersonnel {
+  titre: string;
+  resume: string;
+  cartes: { groupe: GroupePersonnel; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  lignes: LignePersonne[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  roles: RoleAuChoix[];
+  peut_comptes: boolean;
+  fait: string | null;
+  ensuite: Renvoi | null;
+  remise: { nom_affiche: string; identifiant: string; code: string; phrase: string } | null;
+}

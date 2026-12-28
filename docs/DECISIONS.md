@@ -2150,3 +2150,28 @@ D-024, D-052, D-091. Une décision de la référence est adaptée : point 1.
 8. **Deux classes dans une salle** (remarque du porteur du projet, 2026-12-28) : l'écran le dit, « 2 classes ont
    cette salle : à des heures différentes, ou à corriger. » Rien n'est bloqué ; rien n'est dit pour une salle
    partagée, ni quand l'emploi du temps montre déjà les deux classes à la même heure (phrase plus précise).
+
+## D-094 · 2026-12-28 · PROPOSÉE — l'écran « Personnel » (B35)
+Règles préalables (fiche écrite avant le code) : D10, D35, D77, D81, D82, D83, D84, D145, D152, D-010 à D-015,
+D-034, D-055, D-064, D-080.
+1. **Une ligne par personne** **[AMÉLIORATION]** : sa fiche d'enseignant et son compte sont réunis ; ce qu'elle fait,
+   ce qu'elle enseigne, si elle se connecte. Le censeur ne voit que les enseignants, rien de leurs comptes.
+2. **Un seul geste pour ajouter** : nom, prénom, rôles. La fiche, le compte et les rôles naissent ensemble ou pas du
+   tout. Un enseignant peut ne pas avoir de compte (D10) ; les autres rôles se tiennent dans l'application, donc
+   avec un compte.
+3. **Une personne, un seul compte** (D35) : un numéro déjà connu (un parent, par exemple) est signalé ; on confirme
+   que c'est la même personne et elle garde son mot de passe. Un nom déjà présent est signalé, jamais bloqué.
+4. **Le code s'affiche une fois** (D84), à remettre en main propre. **[AMÉLIORATION]** la page de connexion a
+   « J'ai un code : première connexion » : rien ne permettait encore de s'en servir au bureau.
+5. **Le rôle d'enseignant et la fiche vont ensemble** : donner le rôle crée ou retrouve la fiche, le retirer la met de
+   côté. Deux postes à la fois : le second relit avant d'écrire.
+6. **Prendre la main sur un compte, c'est avoir ses droits** **[AMÉLIORATION]** : un nouveau code, un autre identifiant
+   ou un départ demande de pouvoir donner chacun des rôles de la personne. Un administrateur n'entre donc pas à la
+   place du directeur (D81). Personne ne le fait pour soi. Un compte au contact vérifié n'est qu'à la personne :
+   « Mot de passe oublié » sur le portail.
+7. **Départ et retour** : plus de rôle, sessions fermées, rien d'effacé ; les cours laissés sont annoncés avec le
+   bouton pour les confier. Un enseignant parti ne compte plus comme enseignant de ses matières (E-140).
+8. **[HYPOTHÈSE]** l'administrateur, qui tient les comptes, peut en ouvrir un à un enseignant déjà noté, sans tenir
+   les fiches.
+9. **Pas fait** : une personne sans compte qui n'enseigne pas (gardien, cuisinière) n'a pas de fiche, la référence
+   n'en prévoit pas ; pas d'import d'une liste d'enseignants ; pas de « changer mon mot de passe » une fois entré.

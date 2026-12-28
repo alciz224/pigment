@@ -355,7 +355,8 @@ pub async fn programme_de_la_classe_vue(
         .collect();
     let retenues = programme_de_la_classe(&calcul, c.serie_id);
     let attributions = sqlx::query!(
-        r#"SELECT a.id, a.version, a.programme_id, a.enseignant_id, e.prenom || ' ' || e.nom AS "nom!"
+        r#"SELECT a.id, a.version, a.programme_id, a.enseignant_id, e.prenom || ' ' || e.nom AS "nom!",
+                  e.actif
              FROM attribution a JOIN enseignant e ON e.id = a.enseignant_id
             WHERE a.classe_id = $1 AND a.deleted_at IS NULL"#,
         classe.0
@@ -363,7 +364,12 @@ pub async fn programme_de_la_classe_vue(
     .fetch_all(&mut *cx)
     .await?;
     let maitre = c.titulaire_id.filter(|_| c.maitre_unique);
-    let attribuees: Vec<Uuid> = attributions.iter().map(|a| a.programme_id).collect();
+    // Un enseignant parti n'enseigne plus : sa matière est à confier (E-140).
+    let attribuees: Vec<Uuid> = attributions
+        .iter()
+        .filter(|a| a.actif)
+        .map(|a| a.programme_id)
+        .collect();
     let sans_enseignant = matieres_sans_enseignant(&retenues, &attribuees)
         .into_iter()
         .map(|l| l.programme_id.into())

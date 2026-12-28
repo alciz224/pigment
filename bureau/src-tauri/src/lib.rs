@@ -179,6 +179,9 @@ async fn connecter(
     Ok(())
 }
 
+/// Se faire un mot de passe avec le code remis par l'école : la seule route sans session.
+const SANS_SESSION: &str = "/bureau/compte/activer";
+
 /// Un appel au moteur : `POST /bureau/...`, avec le jeton et l'heure du poste. Rien d'autre
 /// ne passe : l'écran ne peut joindre que les routes du bureau de son école.
 #[tauri::command]
@@ -195,21 +198,18 @@ async fn appeler(etat: State<'_, Partage>, chemin: String, corps: Value) -> Resu
             .unwrap_or_default();
         (e.client.clone(), adresse, e.jeton.clone())
     };
-    let jeton = jeton.ok_or_else(|| Refus {
-        code: "SESSION_FINIE".into(),
-        message: "Votre session a pris fin.".into(),
-        statut: 401,
-    })?;
-    let r = reponse(
-        client
-            .post(format!("{adresse}{chemin}"))
-            .bearer_auth(&jeton)
-            .header("X-Heure-Appareil", heure())
-            .json(&corps)
-            .send()
-            .await,
-    )
-    .await;
+    let mut demande = client
+        .post(format!("{adresse}{chemin}"))
+        .header("X-Heure-Appareil", heure());
+    if chemin != SANS_SESSION {
+        let jeton = jeton.ok_or_else(|| Refus {
+            code: "SESSION_FINIE".into(),
+            message: "Votre session a pris fin.".into(),
+            statut: 401,
+        })?;
+        demande = demande.bearer_auth(&jeton);
+    }
+    let r = reponse(demande.json(&corps).send().await).await;
     if matches!(&r, Err(refus) if refus.statut == 401) {
         etat.lock().await.jeton = None;
     }

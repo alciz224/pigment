@@ -1,0 +1,149 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH u AS (\n               SELECT * FROM utilisateur x\n                WHERE x.deleted_at IS NULL\n                  AND EXISTS (SELECT 1 FROM affectation a WHERE a.utilisateur_id = x.id\n                                 AND a.ecole_id = $1 AND a.deleted_at IS NULL)\n           ), e AS (\n               SELECT * FROM enseignant WHERE ecole_id = $1 AND deleted_at IS NULL\n           )\n           SELECT u.id AS \"compte?\", e.id AS \"fiche?\", e.version AS \"version_fiche?\",\n                  u.version AS \"version_compte?\", coalesce(e.nom, u.nom) AS \"nom!\",\n                  coalesce(e.prenom, u.prenom) AS \"prenom!\", e.sexe AS \"sexe?\",\n                  e.telephone AS \"telephone?\", e.matricule AS \"matricule?\",\n                  u.identifiant::text AS \"identifiant?\", coalesce(e.actif, false) AS \"fiche_active!\",\n                  coalesce(u.actif, true) AS \"compte_actif!\",\n                  coalesce(u.mot_de_passe_hash IS NULL AND u.id IS NOT NULL, false) AS \"a_activer!\",\n                  coalesce(u.telephone_verifie OR u.email_verifie, false) AS \"verifie!\"\n             FROM u FULL JOIN e ON e.utilisateur_id = u.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "compte?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "fiche?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "version_fiche?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "version_compte?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "nom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "prenom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "sexe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "telephone?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "telephone"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "matricule?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "matricule"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "identifiant?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "fiche_active!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "compte_actif!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "a_activer!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "verifie!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "66c3765ef9429a97ba340be14c57f2ddf17b9117505b412bbf9904e1b905970f"
+}

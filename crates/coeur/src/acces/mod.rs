@@ -6,6 +6,7 @@ pub mod comptes;
 pub mod droits;
 pub mod fonctions;
 pub mod lecture;
+pub mod personnel;
 pub mod trace;
 
 pub use affectations::{

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.version, a.programme_id, a.enseignant_id, e.prenom || ' ' || e.nom AS \"nom!\"\n             FROM attribution a JOIN enseignant e ON e.id = a.enseignant_id\n            WHERE a.classe_id = $1 AND a.deleted_at IS NULL",
+  "query": "SELECT a.id, a.version, a.programme_id, a.enseignant_id, e.prenom || ' ' || e.nom AS \"nom!\",\n                  e.actif\n             FROM attribution a JOIN enseignant e ON e.id = a.enseignant_id\n            WHERE a.classe_id = $1 AND a.deleted_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -52,6 +52,17 @@
         "name": "nom!",
         "type_info": "Text",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "actif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "actif"
+          }
+        }
       }
     ],
     "parameters": {
@@ -64,8 +75,9 @@
       false,
       false,
       false,
-      null
+      null,
+      false
     ]
   },
-  "hash": "61fe423bfc135d195807c164877602feb1c5286e547b54503e63eda47d784c63"
+  "hash": "2c6296f0dbd45eec8372dd4b577ce76a9622a28902137ed7203aa59274db932e"
 }

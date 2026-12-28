@@ -577,8 +577,10 @@ pub async fn confier_classe(
             })
             .collect();
         let attribues: HashMap<Uuid, Uuid> = sqlx::query!(
-            "SELECT programme_id, enseignant_id FROM attribution
-              WHERE classe_id = $1 AND deleted_at IS NULL",
+            // La matière d'un enseignant parti est sans personne : elle va au maître (E-140).
+            "SELECT a.programme_id, a.enseignant_id FROM attribution a
+               JOIN enseignant e ON e.id = a.enseignant_id AND e.actif
+              WHERE a.classe_id = $1 AND a.deleted_at IS NULL",
             d.classe.0
         )
         .fetch_all(&mut *tx)

@@ -159,7 +159,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `reglages.jours` Jours sans cours | Fêtes, vacances, empêchements : l'appel n'est pas attendu ces jours-là. | jour_sans_cours.gerer | jours, jours/declarer, jours/ajouter, jours/modifier, jours/retirer, assiduite/declarer_jour_sans_cours, assiduite/modifier_jour_sans_cours, assiduite/retirer_jour_sans_cours |
 | `reglages.classes` Classes et programme | Les classes de l'année, leur salle et leur titulaire, les matières et leurs coefficients. | classe.gerer, programme.gerer | classes, classes/ouvrir, classes/reprendre, classes/modifier, classes/retirer, classes/programme, annee/classes, annee/creer_classe, annee/modifier_classe, annee/programme, annee/poser_programme, annee/modifier_programme, annee/retirer_programme, annee/programme_de_la_classe, annee/attribuer, annee/confier_classe, annee/organiser_par_matiere, annee/retirer_attribution |
 | `reglages.ecole` L'école | Son nom, où elle est, ses cycles, ses salles. | ecole.situer, classe.gerer | ecole, ecole/corriger, ecole/situer, ecole/ajouter_cycle, ecole/retirer_cycle, ecole/ajouter_salles, ecole/modifier_salle, ecole/retirer_salle, etablissement/situer_ecole, etablissement/ajouter_cycles, etablissement/retirer_cycle, etablissement/salles, etablissement/creer_salle, etablissement/modifier_salle |
-| `reglages.personnel` Personnel | Les enseignants et le personnel, leurs comptes et leurs rôles. | utilisateur.affecter, enseignant.gerer | acces/personnel, acces/creer_compte, acces/affecter, acces/retirer_affectation, etablissement/enseignants, etablissement/creer_enseignant, etablissement/modifier_enseignant, etablissement/retirer_enseignant |
+| `reglages.personnel` Personnel | Les enseignants et le personnel, leurs comptes et leurs rôles. | utilisateur.affecter, enseignant.gerer | personnel, personnel/ajouter, personnel/corriger, personnel/roles, personnel/ouvrir_compte, personnel/code, personnel/partir, personnel/revenir, acces/personnel, acces/creer_compte, acces/affecter, acces/retirer_affectation, etablissement/enseignants, etablissement/creer_enseignant, etablissement/modifier_enseignant, etablissement/retirer_enseignant |
 | `reglages.droits` Droits particuliers | Donner ou retirer une permission à un rôle, créer une fonction propre à l'école. | permission.configurer | acces/ajuster_permission, acces/annuler_ajustement, acces/creer_fonction, acces/definir_permissions_fonction, acces/desactiver_fonction |
 | `reglages.appareils` Postes et téléphones | Inscrire un poste ou un téléphone, en retirer un perdu. | appareil.gerer | acces/appareils, acces/inscrire_appareil, acces/nouvelle_cle_appareil, acces/revoquer_appareil |
 | `reglages.frais` Frais et tarifs | Ce que l'école fait payer, combien, en combien de fois, les réductions, les modes de paiement, ce qui arrive en cas d'impayé. | finance.parametrer | finances/types_de_frais, finances/declarer_type_frais, finances/retirer_type_frais, finances/tarifs, finances/poser_tarif, finances/retirer_tarif, finances/proposer_echeancier, finances/poser_echeancier, finances/types_de_reduction, finances/declarer_type_reduction, finances/retirer_type_reduction, finances/accepter_modes, finances/politiques, finances/poser_politique, finances/retirer_politique |
@@ -428,6 +428,13 @@ Quatre cartes ; une carte par arrêté remis (attendues, comptées, écart, comm
 Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (montant, depuis,
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
+
+### 5.33 Personnel (`reglages.personnel`, B35, D-094)
+« Ajouter une personne… » ; les cartes Tous, Enseignants, Bureau, Sans compte, À activer, Partis ; la recherche
+(nom, téléphone, matricule) ; puis une ligne par personne, qui s'ouvre sur place : ses rôles, un compte, un
+nouveau code, corriger, noter son départ ou son retour. Seuls les gestes permis sont montrés, et l'écran dit
+pourquoi quand ils ne le sont pas. Le code à remettre s'affiche en grand, une seule fois.
+À la connexion : « J'ai un code : première connexion » (code, nouveau mot de passe deux fois).
 
 ### 5.32 L'école (`reglages.ecole`, B34, D-093)
 Le nom et le lieu, à corriger sur place ; les quatre cycles, ceux de l'école cochés, avec classes et élèves de

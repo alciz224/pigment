@@ -1,0 +1,49 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.enseignant AS \"enseignant!\", c.nom AS classe, x.matiere,\n                  (c.maitre_unique AND c.titulaire_id = x.enseignant) AS \"maitre!\"\n             FROM (SELECT a.enseignant_id AS enseignant, a.classe_id, m.libelle AS matiere\n                     FROM attribution a JOIN programme p ON p.id = a.programme_id\n                     JOIN matiere m ON m.id = p.matiere_id\n                    WHERE a.annee_scolaire_id = $1 AND a.deleted_at IS NULL\n                    UNION\n                   SELECT titulaire_id, id, NULL FROM classe\n                    WHERE annee_scolaire_id = $1 AND maitre_unique AND titulaire_id IS NOT NULL\n                      AND deleted_at IS NULL) x\n             JOIN classe c ON c.id = x.classe_id AND c.deleted_at IS NULL\n             JOIN niveau n ON n.id = c.niveau_id JOIN cycle cy ON cy.id = c.cycle_id\n            ORDER BY cy.ordre, n.ordre, c.nom, x.matiere",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "enseignant!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "classe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "maitre!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "125fce5018f75eef788f8cdad0588ceda21f36e62c292b661ec0d53bf8037ae1"
+}

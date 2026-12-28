@@ -725,6 +725,7 @@ async fn etapes(cx: &mut PgConnection, ecole: EcoleId) -> Result<Rentree, Erreur
              (SELECT count(*) FROM classe c
                WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL
                  AND NOT EXISTS (SELECT 1 FROM attribution t
+                                  JOIN enseignant e ON e.id = t.enseignant_id AND e.actif
                                   WHERE t.classe_id = c.id AND t.deleted_at IS NULL)) AS "sans_enseignant!",
              (SELECT count(*) FROM tarif
                WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL) AS "tarifs!",

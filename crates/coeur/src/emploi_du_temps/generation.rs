@@ -89,7 +89,7 @@ pub async fn generer_version(
                  JOIN classe c ON c.id = a.classe_id AND c.deleted_at IS NULL
                  JOIN programme g ON g.id = a.programme_id
                  JOIN matiere m ON m.id = g.matiere_id
-                 JOIN enseignant t ON t.id = a.enseignant_id
+                 JOIN enseignant t ON t.id = a.enseignant_id AND t.actif
                  LEFT JOIN salle s ON s.id = c.salle_id
                 WHERE a.annee_scolaire_id = $1 AND a.deleted_at IS NULL AND g.heures_semaine > 0
                 ORDER BY a.id"#,

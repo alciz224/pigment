@@ -309,14 +309,15 @@ pub struct DemandeEnseignant {
     pub compte: Option<UtilisateurId>,
 }
 
-struct Enseignant {
-    nom: Texte,
-    prenom: Texte,
-    matricule: Option<Texte>,
-    telephone: Option<Telephone>,
+/// Les valeurs vérifiées d'une fiche.
+pub(crate) struct Enseignant {
+    pub nom: Texte,
+    pub prenom: Texte,
+    pub matricule: Option<Texte>,
+    pub telephone: Option<Telephone>,
 }
 
-fn verifier_enseignant(d: &DemandeEnseignant) -> Result<Enseignant, Erreur> {
+pub(crate) fn verifier_enseignant(d: &DemandeEnseignant) -> Result<Enseignant, Erreur> {
     let facultatif = |v: &Option<String>| {
         v.as_deref()
             .map(str::trim)
@@ -364,6 +365,22 @@ async fn exiger_role_enseignant(
     }
 }
 
+/// Étape interne, sans contrôle de droits.
+pub(crate) async fn inserer_enseignant(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    sexe: Option<Sexe>,
+    compte: Option<Uuid>,
+    e: &Enseignant,
+) -> Result<EnseignantId, Erreur> {
+    let id = EnseignantId::nouveau();
+    sqlx::query!("INSERT INTO enseignant (id, ecole_id, utilisateur_id, matricule, nom, prenom, sexe, telephone, modifie_par, appareil_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)", id.0, ctx.ecole_id.0, compte, e.matricule.as_ref().map(Texte::as_str), e.nom.as_str(), e.prenom.as_str(), sexe.map(Sexe::as_str), e.telephone.as_ref().map(Telephone::as_str), ctx.utilisateur_id.0, ctx.appareil_id.0)
+        .execute(&mut *cx)
+        .await?;
+    Ok(id)
+}
+
 pub async fn creer_enseignant(
     pool: &PgPool,
     ctx: &Contexte,
@@ -374,11 +391,7 @@ pub async fn creer_enseignant(
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("enseignant.gerer")?;
         exiger_role_enseignant(&mut tx, ctx, d.compte).await?;
-        let id = EnseignantId::nouveau();
-        sqlx::query!("INSERT INTO enseignant (id, ecole_id, utilisateur_id, matricule, nom, prenom, sexe, telephone, modifie_par, appareil_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)", id.0, ctx.ecole_id.0, d.compte.map(|c| c.0), e.matricule.as_ref().map(Texte::as_str), e.nom.as_str(), e.prenom.as_str(), d.sexe.map(Sexe::as_str), e.telephone.as_ref().map(Telephone::as_str), ctx.utilisateur_id.0, ctx.appareil_id.0)
-        .execute(&mut *tx)
-        .await?;
+        let id = inserer_enseignant(&mut tx, ctx, d.sexe, d.compte.map(|c| c.0), &e).await?;
         tx.commit().await?;
         Ok(id)
     })

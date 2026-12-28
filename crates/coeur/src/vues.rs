@@ -28,6 +28,7 @@ pub mod jours;
 pub mod liste;
 pub mod ma_caisse;
 pub mod moyennes;
+pub mod personnel;
 pub mod publication;
 pub mod reinscrire;
 pub mod repartir;

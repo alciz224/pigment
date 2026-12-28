@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT programme_id, enseignant_id FROM attribution\n              WHERE classe_id = $1 AND deleted_at IS NULL",
+  "query": "SELECT a.programme_id, a.enseignant_id FROM attribution a\n               JOIN enseignant e ON e.id = a.enseignant_id AND e.actif\n              WHERE a.classe_id = $1 AND a.deleted_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "402e0ac955e49aceb645e60313a53cf0a1c3230d2be97ffc9e53005691fa1254"
+  "hash": "93b60febcb76691b8d8b0faa91332fe7bb7828e610b3776e86a7a6060e4f3b26"
 }

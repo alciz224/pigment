@@ -1445,7 +1445,93 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("l'école : située, cycle ajouté puis retiré, salles ajoutées, corrigées et retirées, nom corrigé");
 
-  // 36. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
+  // 36. « Personnel » (D-094) : ajouter, code remis et utilisé, rôles, départ et retour.
+  await menu.getByRole("button", { name: "Réglages", exact: true }).click();
+  await menu.getByRole("button", { name: "Personnel", exact: true }).click();
+  await page.getByRole("heading", { name: "Personnel", exact: true }).waitFor();
+  await page.locator(".personnel-ligne").first().waitFor();
+  await capture("112-personnel");
+  const personne = (nom) => page.locator(".personnel-ligne", { hasText: nom });
+  await page.getByRole("button", { name: "Ajouter une personne…" }).click();
+  await page.locator("#personne-nom").fill("Sow");
+  await page.locator("#personne-prenom").fill("Binta");
+  await page.locator(".personnel-role", { hasText: "Secrétaire" }).click();
+  assert.equal(await page.locator("#personne-matricule").count(), 0, "matricule : pour un enseignant seulement");
+  await page.locator(".personnel-role", { hasText: "Enseignant" }).click();
+  await page.locator("#personne-telephone").fill("622 00 08 01");
+  await page.getByRole("button", { name: "Femme", exact: true }).click();
+  assert.ok(await page.getByLabel("Se connecte à l'application").isChecked(), "une secrétaire a un compte");
+  await page.locator("form.annee-panneau").scrollIntoViewIfNeeded();
+  await capture("113-personnel-ajouter");
+  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await page.locator(".personnel-remise").waitFor();
+  const codeRemis = await page.locator(".personnel-code").innerText();
+  assert.match(codeRemis, /^\S{4} \S{4}$/, "un code lisible");
+  await capture("114-personnel-code");
+  await personne("SOW").getByText("Enseignante · Secrétaire").waitFor();
+  // Le même nom : signalé, puis confirmé ; sans compte.
+  await page.getByRole("button", { name: "Ajouter une personne…" }).click();
+  await page.locator("#personne-nom").fill("SOW");
+  await page.locator("#personne-prenom").fill("binta");
+  await page.locator(".personnel-role", { hasText: "Enseignant" }).click();
+  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "est déjà dans la liste" }).waitFor();
+  await page.locator("#personne-nom").fill("Keïta");
+  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "est dans la liste." }).waitFor();
+  assert.equal(await page.locator(".personnel-remise").count(), 0, "le code n'est montré qu'une fois");
+  // Chercher, changer les rôles, corriger, partir, revenir.
+  await page.locator("#chercher-personne").fill("sow");
+  await page.locator(".pied-liste", { hasText: "1 à 1 sur 1 personne" }).waitFor();
+  await personne("SOW").locator(".personnel-tete").click();
+  await page.getByRole("button", { name: "Changer ses rôles" }).click();
+  await page.locator(".personnel-role", { hasText: "Secrétaire" }).click();
+  await page.locator(".personnel-role", { hasText: "Surveillant" }).click();
+  await capture("115-personnel-roles");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "C'est changé" }).waitFor();
+  await personne("SOW").getByText("Enseignante · Surveillant").waitFor();
+  await page.getByRole("button", { name: "Effacer les filtres" }).click();
+  await personne("KEÏTA").locator(".personnel-tete").click();
+  await page.getByRole("button", { name: "Noter son départ" }).click();
+  await capture("116-personnel-depart");
+  await page.locator("form.annee-panneau .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Son départ est noté." }).waitFor();
+  await page.locator(".carte-filtre", { hasText: "Partis" }).click();
+  await personne("KEÏTA").locator(".personnel-tete").click();
+  await page.getByRole("button", { name: "Noter son retour" }).click();
+  await page.locator("form.annee-panneau .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "De retour dans l'école" }).waitFor();
+  await page.locator(".carte-filtre", { hasText: "Tous" }).click();
+  await personne("KEÏTA").locator(".personnel-tete").click();
+  await page.getByRole("button", { name: "Lui ouvrir un compte" }).click();
+  await page.locator("#personne-identifiant").fill("622 00 08 01");
+  await page.getByRole("button", { name: "Ouvrir son compte" }).click();
+  await page.getByRole("alert").filter({ hasText: "ouvre déjà le compte" }).waitFor();
+  await page.getByRole("button", { name: "Oui, la même personne" }).waitFor();
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  // La personne entre avec son code et choisit son mot de passe.
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await page.getByRole("button", { name: "J'ai un code : première connexion" }).click();
+  await page.getByLabel("Identifiant").fill("622 00 08 01");
+  await page.getByLabel("Code remis par l'école").fill("AAAA AAAA");
+  await page.getByLabel("Nouveau mot de passe").fill("harmattan26");
+  await page.getByLabel("Le même, encore une fois").fill("harmattan26");
+  await page.getByRole("button", { name: "Entrer" }).click();
+  await page.getByRole("alert").filter({ hasText: "Code d'activation incorrect." }).waitFor();
+  await page.getByLabel("Code remis par l'école").fill(codeRemis.toLowerCase());
+  await capture("117-premiere-connexion");
+  await page.getByRole("button", { name: "Entrer" }).click();
+  await page.getByRole("heading", { name: /^Bonjour / }).waitFor();
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await page.getByLabel("Identifiant").fill(identifiant);
+  await page.getByLabel("Mot de passe").fill(motDePasse);
+  await page.getByRole("button", { name: "Entrer" }).click();
+  await page.getByRole("heading", { name: /^Bonjour / }).waitFor();
+  etape("personnel : ajouts, homonyme signalé, code remis et utilisé, rôles changés, départ et retour");
+
+  // 37. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();
   await menu.getByRole("button", { name: "Années scolaires" }).click();
   await page.getByRole("heading", { name: "Années scolaires" }).waitFor();
@@ -1476,7 +1562,7 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("années : règles réglées, 2026-2027 clôturée, 2027-2028 démarrée");
 
-  // 37. Se déconnecter ramène à la connexion.
+  // 38. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

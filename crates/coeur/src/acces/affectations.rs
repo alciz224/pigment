@@ -12,14 +12,14 @@ use crate::contexte::Contexte;
 use crate::rejouer;
 
 /// Ce que l'on donne ou retire : un rôle national ou une fonction de l'école, par son code.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize, serde::Serialize)]
 pub enum CibleAffectation {
     Role(String),
     Fonction(String),
 }
 
 impl CibleAffectation {
-    fn pour_le_domaine(&self) -> Cible<'_> {
+    pub(crate) fn pour_le_domaine(&self) -> Cible<'_> {
         match self {
             CibleAffectation::Role(r) => Cible::Role(r),
             CibleAffectation::Fonction(f) => Cible::Fonction(f),
@@ -192,25 +192,37 @@ async fn retirer_affectation_une_fois(
         utilisateur == ctx.utilisateur_id,
         cible.pour_le_domaine(),
     )?;
-    let ids = resoudre(&mut tx, ctx, cible).await?;
-    let Some((id, true)) = existante(&mut tx, ctx, utilisateur.0, ids).await? else {
+    retirer_dans(&mut tx, ctx, utilisateur.0, cible).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Étape interne, sans contrôle de droits : le pendant de `affecter_dans`.
+pub(crate) async fn retirer_dans(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    utilisateur: Uuid,
+    cible: &CibleAffectation,
+) -> Result<(), Erreur> {
+    let ids = resoudre(cx, ctx, cible).await?;
+    let Some((id, true)) = existante(cx, ctx, utilisateur, ids).await? else {
         return Err(Erreur::metier(
             "AFFECTATION_ABSENTE",
             "Cette personne n'a pas cette fonction dans l'école.",
         ));
     };
-    exiger_sans_fiche_enseignant(&mut tx, id).await?;
-    let avant = photo(&mut tx, TableTracee::Affectation, id).await?;
+    exiger_sans_fiche_enseignant(cx, id).await?;
+    let avant = photo(cx, TableTracee::Affectation, id).await?;
     sqlx::query!(
         "UPDATE affectation SET actif = false, modifie_par = $2, appareil_id = $3 WHERE id = $1",
         id,
         ctx.utilisateur_id.0,
         ctx.appareil_id.0
     )
-    .execute(&mut *tx)
+    .execute(&mut *cx)
     .await?;
     tracer(
-        &mut tx,
+        cx,
         ctx,
         TableTracee::Affectation,
         id,
@@ -218,7 +230,6 @@ async fn retirer_affectation_une_fois(
         avant,
     )
     .await?;
-    tx.commit().await?;
     Ok(())
 }
 

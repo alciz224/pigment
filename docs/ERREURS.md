@@ -196,6 +196,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     l'une se calcule en regardant l'autre. (E-138)
 100. Rendre une ligne retirable : chercher **toutes** les tables qui la citent (`REFERENCES`), ce qui la recopie d'une
     année à l'autre, et ce qui peut naître pendant le retrait. (E-139)
+101. Désactiver une personne ou une chose (`actif = false`) : chercher toutes les lectures qui comptent encore ce qui
+    s'y rattache (« attribué » ne veut pas dire « enseigné »). (E-140)
 
 ## Journal
 
@@ -1181,3 +1183,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   oubliait les inscriptions, possibles avant tout calendrier (D97). Rien ne verrouillait le cycle à la naissance.
 - Correction : reconduction limitée aux cycles proposés ; garde étendue ; verrou en partage à la naissance.
   Parade : règle 100.
+
+### E-140 · 2026-12-28 · Enseignants · Un enseignant parti comptait encore comme enseignant de ses matières
+- Symptôme : après un départ, « matières sans enseignant » restait à zéro (classes, construction de l'emploi du temps,
+  rentrée, programme de la classe) ; la génération plaçait encore ses cours ; confier la classe à un maître lui
+  laissait ses matières. Vu en lisant l'existant pour B35.
+- Cause : ces lectures cherchaient une attribution, sans regarder si l'enseignant était en activité.
+- Correction : les six requêtes joignent l'enseignant actif. Parade : règle 101.

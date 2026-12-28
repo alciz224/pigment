@@ -967,7 +967,8 @@ async fn vue_enseignants(
     // Le programme de chaque classe : la ligne de sa série l'emporte (D154).
     let cours = sqlx::query!(
         r#"SELECT x.classe_id AS "classe!", x.programme_id AS "programme!", x.matiere AS "matiere!",
-                  x.minutes AS "minutes!", a.enseignant_id AS "enseignant?"
+                  x.minutes AS "minutes!", a.enseignant_id AS "enseignant?",
+                  coalesce(t.actif, false) AS "la!"
              FROM (SELECT DISTINCT ON (c.id, p.matiere_id) c.id AS classe_id, p.id AS programme_id,
                           m.libelle AS matiere, round(p.heures_semaine * 60)::int4 AS minutes
                      FROM classe c
@@ -979,6 +980,7 @@ async fn vue_enseignants(
                     ORDER BY c.id, p.matiere_id, p.serie_id NULLS LAST) x
              LEFT JOIN attribution a ON a.classe_id = x.classe_id
                                     AND a.programme_id = x.programme_id AND a.deleted_at IS NULL
+             LEFT JOIN enseignant t ON t.id = a.enseignant_id
             ORDER BY x.matiere, x.programme_id"#,
         ctx.ecole_id.0,
         annee.0
@@ -988,7 +990,7 @@ async fn vue_enseignants(
     let sans = |classe: Option<Uuid>| {
         cours
             .iter()
-            .filter(|x| x.enseignant.is_none() && classe.is_none_or(|c| x.classe == c))
+            .filter(|x| !x.la && classe.is_none_or(|c| x.classe == c))
             .count()
     };
     let sans_enseignant = |n| pluriel(n, "matière sans enseignant", "matières sans enseignant");
@@ -1022,7 +1024,7 @@ async fn vue_enseignants(
     let siens: Vec<_> = cours.iter().filter(|x| x.classe == c.id).collect();
     let laissees = siens
         .iter()
-        .filter(|x| x.enseignant.is_some() && (maitre.is_none() || x.enseignant != maitre))
+        .filter(|x| x.la && (maitre.is_none() || x.enseignant != maitre))
         .count();
     v.avant_confier = match laissees {
         0 => "Le maître enseignera toutes les matières de la classe.".into(),
@@ -1036,6 +1038,7 @@ async fn vue_enseignants(
         .map(|x| {
             let (role, ton) = match x.enseignant {
                 None => ("Sans enseignant", "attention"),
+                Some(_) if !x.la => ("A quitté l'école", "attention"),
                 Some(_) if maitre.is_none() => ("", "neutre"),
                 e if e == maitre => ("Maître", "bon"),
                 Some(_) => ("Spécialiste", "info"),

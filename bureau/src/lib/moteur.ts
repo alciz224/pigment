@@ -30,6 +30,11 @@ export function phrase(e: unknown): string {
   return estRefus(e) ? e.message : "Une erreur inattendue est survenue.";
 }
 
+/** Le code du refus : pour proposer de confirmer, jamais pour l'afficher. */
+export function codeRefus(e: unknown): string {
+  return estRefus(e) ? e.code : "";
+}
+
 export function sessionFinie(e: unknown): boolean {
   return estRefus(e) && e.statut === 401;
 }

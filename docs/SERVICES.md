@@ -2181,3 +2181,21 @@ Lecture : `ecole.situer` ou `classe.gerer`. Chaque action rend l'écran relu, av
 - Copier un emploi du temps où une salle a été retirée depuis : le cours revient dans la salle de sa classe.
 - En même temps : la naissance (classe, séance, changement ; calendrier, programme, inscription) verrouille en
   partage la salle ou le cycle ; le retrait attend, puis voit. `SALLE_RETIREE`, `CYCLE_RETIRE`.
+
+## Phase 10, B35 — le personnel (`coeur::acces::personnel`, `coeur::vues::personnel`, D-094)
+Lecture : `enseignant.gerer` ou `utilisateur.affecter`. Chaque écriture : une transaction, `droits::verrouiller`,
+droits relus, rôles tracés (`historique_droit`) ; elle rend l'écran relu.
+| Route | Permission | Ce qu'elle fait |
+|---|---|---|
+| `/bureau/personnel {vue?}` | l'une des deux | Liste, cartes, pages, rôles à donner, gestes permis par ligne. |
+| `/bureau/personnel/ajouter {vue, personne}` | `enseignant.gerer` si elle enseigne ; `utilisateur.affecter` et `peut_affecter` si compte | Fiche, compte et rôles ; rend le code une fois. |
+| `/bureau/personnel/ouvrir_compte {vue, enseignant, identifiant, meme_compte}` | `utilisateur.affecter` | Compte et rôle d'un enseignant sans compte. |
+| `/bureau/personnel/roles {vue, compte, avant, ajouter, retirer}` | `utilisateur.affecter`, plus `enseignant.gerer` pour le rôle d'enseignant | Tout ou rien. |
+| `/bureau/personnel/corriger {vue, qui, demande}` | la fiche, le compte, selon les droits | Versions de la fiche et du compte vérifiées. |
+| `/bureau/personnel/code {vue, compte}` | pouvoir donner tous ses rôles | Nouveau code ; ancien mot de passe et sessions finis. |
+| `/bureau/personnel/partir`, `revenir {vue, qui}` | selon la fiche et le compte | Rôles et fiche désactivés, ou rendus à un enseignant. |
+- Refus à confirmer : `PERSONNE_MEME_NOM` (`meme_nom`), `COMPTE_DEJA_CONNU` (`meme_compte`).
+- Autres refus : `ROLE_MANQUANT`, `COMPTE_NECESSAIRE`, `IDENTIFIANT_MANQUANT`, `PERSONNE_DEJA_LA`, `COMPTE_DESACTIVE`,
+  `COMPTE_VERIFIE`, `CODE_POUR_SOI`, `IDENTIFIANT_DEJA_UTILISE`, `RESERVE_AU_DIRECTEUR`, `MODIFIEE_ENTRE_TEMPS`.
+- Téléphone, matricule et sexe vont sur la fiche d'enseignant : pour les autres, seul l'identifiant est gardé.
+- L'application de bureau laisse passer `/bureau/compte/activer` sans session, et elle seule.

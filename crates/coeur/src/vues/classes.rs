@@ -670,7 +670,9 @@ async fn lire_classes(
                                          AND (p.serie_id IS NULL OR p.serie_id = c.serie_id)
                         WHERE c.annee_scolaire_id = $2 AND c.deleted_at IS NULL
                         ORDER BY c.id, p.matiere_id, p.serie_id NULLS LAST) x
-                WHERE NOT EXISTS (SELECT 1 FROM attribution a WHERE a.classe_id = x.classe_id
+                WHERE NOT EXISTS (SELECT 1 FROM attribution a
+                                    JOIN enseignant e ON e.id = a.enseignant_id AND e.actif
+                                   WHERE a.classe_id = x.classe_id
                                      AND a.programme_id = x.programme_id AND a.deleted_at IS NULL)
                 GROUP BY x.classe_id
            )

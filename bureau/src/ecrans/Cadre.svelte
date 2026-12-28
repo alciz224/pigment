@@ -13,6 +13,7 @@
   import Classes from "./Classes.svelte";
   import Jours from "./Jours.svelte";
   import Ecole from "./Ecole.svelte";
+  import Personnel from "./Personnel.svelte";
   import Bulletins from "./Bulletins.svelte";
   import Moyennes from "./Moyennes.svelte";
   import Cloture from "./Cloture.svelte";
@@ -196,6 +197,8 @@
       <Annees {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "reglages.jours"}
       <Jours {lire} {ouvrir} {visibles} {sessionFinie} />
+    {:else if courant === "reglages.personnel"}
+      <Personnel {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "reglages.ecole"}
       <Ecole {lire} {ouvrir} {visibles} {sessionFinie} nomChange={async () => (moi = (await lire<Moi>("/bureau/moi")) ?? moi)} />
     {:else if courant === "reglages.classes"}

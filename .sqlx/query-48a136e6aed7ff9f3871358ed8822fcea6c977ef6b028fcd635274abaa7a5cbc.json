@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE enseignant SET actif = true, modifie_par = $2, appareil_id = $3\n              WHERE id = $1 AND NOT actif",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "48a136e6aed7ff9f3871358ed8822fcea6c977ef6b028fcd635274abaa7a5cbc"
+}

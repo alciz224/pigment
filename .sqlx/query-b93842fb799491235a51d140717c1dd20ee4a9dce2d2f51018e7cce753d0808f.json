@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.classe_id, a.enseignant_id, c.nom AS classe, m.libelle AS matiere,\n                      t.nom || ' ' || t.prenom AS \"enseignant!\",\n                      CASE WHEN NOT s.partageable THEN s.id END AS \"salle?\",\n                      round(g.heures_semaine * 60)::int4 AS \"minutes!\",\n                      edt_grille_de(c.id) AS grille\n                 FROM attribution a\n                 JOIN classe c ON c.id = a.classe_id AND c.deleted_at IS NULL\n                 JOIN programme g ON g.id = a.programme_id\n                 JOIN matiere m ON m.id = g.matiere_id\n                 JOIN enseignant t ON t.id = a.enseignant_id\n                 LEFT JOIN salle s ON s.id = c.salle_id\n                WHERE a.annee_scolaire_id = $1 AND a.deleted_at IS NULL AND g.heures_semaine > 0\n                ORDER BY a.id",
+  "query": "SELECT a.id, a.classe_id, a.enseignant_id, c.nom AS classe, m.libelle AS matiere,\n                      t.nom || ' ' || t.prenom AS \"enseignant!\",\n                      CASE WHEN NOT s.partageable THEN s.id END AS \"salle?\",\n                      round(g.heures_semaine * 60)::int4 AS \"minutes!\",\n                      edt_grille_de(c.id) AS grille\n                 FROM attribution a\n                 JOIN classe c ON c.id = a.classe_id AND c.deleted_at IS NULL\n                 JOIN programme g ON g.id = a.programme_id\n                 JOIN matiere m ON m.id = g.matiere_id\n                 JOIN enseignant t ON t.id = a.enseignant_id AND t.actif\n                 LEFT JOIN salle s ON s.id = c.salle_id\n                WHERE a.annee_scolaire_id = $1 AND a.deleted_at IS NULL AND g.heures_semaine > 0\n                ORDER BY a.id",
   "describe": {
     "columns": [
       {
@@ -100,5 +100,5 @@
       null
     ]
   },
-  "hash": "4d1d43303e8f46f07b41d46a46267952fbce248b55ecc61fbf00d178640fd679"
+  "hash": "b93842fb799491235a51d140717c1dd20ee4a9dce2d2f51018e7cce753d0808f"
 }

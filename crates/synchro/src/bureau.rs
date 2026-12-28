@@ -397,6 +397,38 @@ bureau! {
     } |p, c, d| coeur::vues::ecole::changer_salle(&p, &c, d.salle, d.version, &d.demande);
     "/bureau/ecole/retirer_salle" => ecole_retirer_salle { salle: SalleId, version: i64 }
         |p, c, d| coeur::vues::ecole::retirer_salle(&p, &c, d.salle, d.version);
+    // B35 (D-094) : « Personnel ».
+    "/bureau/personnel" => personnel_ecran { vue: Option<coeur::vues::personnel::Filtres> }
+        |p, c, d| coeur::vues::personnel::ecran_personnel(&p, &c, &d.vue.unwrap_or_default());
+    "/bureau/personnel/ajouter" => personnel_ajouter {
+        vue: coeur::vues::personnel::Filtres, personne: ac::personnel::DemandePersonne,
+    } |p, c, d| coeur::vues::personnel::ajouter(&p, &c, &d.vue, &d.personne);
+    "/bureau/personnel/corriger" => personnel_corriger {
+        vue: coeur::vues::personnel::Filtres, qui: ac::personnel::Personne,
+        demande: ac::personnel::DemandeCorriger,
+    } |p, c, d| coeur::vues::personnel::corriger(&p, &c, &d.vue, d.qui, &d.demande);
+    "/bureau/personnel/roles" => personnel_roles {
+        vue: coeur::vues::personnel::Filtres, compte: UtilisateurId,
+        avant: Vec<ac::CibleAffectation>, ajouter: Vec<ac::CibleAffectation>,
+        retirer: Vec<ac::CibleAffectation>,
+    } |p, c, d| coeur::vues::personnel::changer_roles(
+        &p, &c, &d.vue, d.compte, &d.avant, &d.ajouter, &d.retirer,
+    );
+    "/bureau/personnel/ouvrir_compte" => personnel_ouvrir_compte {
+        vue: coeur::vues::personnel::Filtres, enseignant: EnseignantId, identifiant: String,
+        meme_compte: bool,
+    } |p, c, d| coeur::vues::personnel::ouvrir_compte(
+        &p, &c, &d.vue, d.enseignant, &d.identifiant, d.meme_compte,
+    );
+    "/bureau/personnel/code" => personnel_code {
+        vue: coeur::vues::personnel::Filtres, compte: UtilisateurId,
+    } |p, c, d| coeur::vues::personnel::nouveau_code(&p, &c, &d.vue, d.compte);
+    "/bureau/personnel/partir" => personnel_partir {
+        vue: coeur::vues::personnel::Filtres, qui: ac::personnel::Personne,
+    } |p, c, d| coeur::vues::personnel::partir(&p, &c, &d.vue, d.qui);
+    "/bureau/personnel/revenir" => personnel_revenir {
+        vue: coeur::vues::personnel::Filtres, qui: ac::personnel::Personne,
+    } |p, c, d| coeur::vues::personnel::revenir(&p, &c, &d.vue, d.qui);
     "/bureau/classes" => classes_ecran { vue: Option<coeur::vues::classes::VueClasses> }
         |p, c, d| coeur::vues::classes::ecran_classes(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/classes/ouvrir" => classes_ouvrir {
