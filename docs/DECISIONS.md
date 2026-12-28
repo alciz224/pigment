@@ -2059,7 +2059,7 @@ contredite ; D-033 et D-062 sont complétées (points 5 et 6).
 8. **Carte sur « Aujourd'hui »** jusqu'à 30 jours après la rentrée ; ensuite, ceux qui ne sont pas
    revenus sont simplement partis **[HYPOTHÈSE]**.
 
-## D-090 · 2026-12-28 · PROPOSÉE — l'écran « Années scolaires » (B31)
+## D-090 · 2026-12-28 · VALIDÉE — l'écran « Années scolaires » (B31)
 Règles préalables (fiche écrite avant le code) : D11, D12, D13, D28, D34, D40, D42, D43, D49, D51,
 D52, D56, D58, D61, D68, D90, D97, D156, D158, D175, D-021, D-030, D-052, D-089. Aucune décision
 validée n'est contredite ; D-052 (retirer un calendrier vide) est étendue (points 3 et 4).
@@ -2084,3 +2084,24 @@ validée n'est contredite ; D-052 (retirer un calendrier vide) est étendue (poi
    se prépare à la fois **[HYPOTHÈSE]**.
 7. **Dates, jours sans cours de la semaine, appel et absences** se règlent ici (D156, D175, D-030). L'année
    ne se raccourcit pas en laissant dehors un appel, une absence ou un emploi du temps.
+
+## D-091 · 2026-12-28 · PROPOSÉE — l'écran « Classes et programme » (B32)
+Règles préalables (fiche écrite avant le code) : D13, D14, D15, D16, D43, D96, D102, D154, D164, D177,
+D-018, D-020, D-052, D-064, D-080, D-090. Aucune décision validée n'est contredite.
+1. **Plusieurs classes d'un coup** **[AMÉLIORATION]** : le niveau, combien ; les prochains noms libres sont
+   proposés en toutes lettres (D177) et se changent. Toutes s'ouvrent, ou aucune.
+2. **Reprendre les classes de l'année d'avant** en un geste **[AMÉLIORATION]** : nom, série, salle. Le
+   titulaire se choisit chaque année **[HYPOTHÈSE]**.
+3. **Une classe ouverte par erreur se retire** tant qu'elle n'a servi à rien (élève, évaluation, appel,
+   bulletin, emploi du temps, message) **[AMÉLIORATION]**. Rien n'est effacé en base.
+4. **Le programme est une feuille par niveau** avec toutes les matières nationales (D164) : coefficient,
+   heures, type de salle. Sans coefficient, la matière n'est pas enseignée. Tout s'enregistre ensemble.
+   Une feuille vide peut partir du programme d'un autre niveau **[AMÉLIORATION]**.
+5. **Au lycée**, une feuille pour toutes les séries, puis ce qui change dans chacune (D154). L'enseignant,
+   les notes et les appels d'un cours suivent la ligne de la série, dans les deux sens (E-137).
+6. **Une matière enseignée ne se retire pas** (D13) ; les bulletins faits gardent leurs coefficients (D43),
+   et l'écran le dit avant d'enregistrer.
+7. **Qui enseigne quoi** reste dans « Construire l'emploi du temps » (D-080) : ici, le nombre de matières
+   sans enseignant et le bouton pour y aller. Le maître d'une classe se change là-bas aussi.
+8. **Pas trop strict** : deux classes peuvent avoir la même salle, un enseignant deux classes ; c'est
+   écrit dans la liste, pas refusé.

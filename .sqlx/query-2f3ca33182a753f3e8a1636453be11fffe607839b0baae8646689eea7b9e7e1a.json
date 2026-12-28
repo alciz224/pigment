@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.nom FROM attribution a JOIN classe c ON c.id = a.classe_id\n          WHERE a.programme_id = $1 AND a.deleted_at IS NULL ORDER BY c.nom",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2f3ca33182a753f3e8a1636453be11fffe607839b0baae8646689eea7b9e7e1a"
+}

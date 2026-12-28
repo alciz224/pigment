@@ -1505,3 +1505,68 @@ export interface EcranAnnees {
   modes: { mode: string; libelle: string; detail: string }[];
   fait: string | null;
 }
+
+// --- « Classes et programme » (B32, D-091) ---
+export interface Renvoi {
+  phrase: string;
+  ecran: string;
+  bouton: string;
+}
+export interface ClasseOuverte {
+  classe: string;
+  version: number;
+  nom: string;
+  detail: string;
+  alerte: string | null;
+  salle: string | null;
+  titulaire: string | null;
+  titulaire_fixe: string | null;
+  peut_retirer: boolean;
+}
+export interface NiveauAOuvrir {
+  niveau: string;
+  serie: string | null;
+  libelle: string;
+  noms: string[];
+}
+export interface MatiereFeuille {
+  matiere: string;
+  libelle: string;
+  coefficient: string;
+  heures: string;
+  type_salle: string | null;
+  vu: { ligne: string; version: number } | null;
+  commun: string | null;
+  enseignee: string | null;
+}
+export interface FeuilleVue {
+  niveau: string;
+  serie: string | null;
+  titre: string;
+  resume: string;
+  niveaux: { niveau: string; libelle: string; detail: string; ton: string; actif: boolean }[];
+  series: { serie: string | null; libelle: string; actif: boolean }[];
+  lignes: MatiereFeuille[];
+  a_savoir: string[];
+  modeles: { libelle: string; lignes: { matiere: string; coefficient: string; heures: string; type_salle: string | null }[] }[];
+  types_salle: { type_salle: string; libelle: string }[];
+}
+export interface EcranClasses {
+  titre: string;
+  resume: string;
+  annee: string | null;
+  annees: { annee: string; libelle: string }[];
+  vide: Renvoi | null;
+  ferme: string | null;
+  onglets: { onglet: "classes" | "programme"; libelle: string; detail: string; ton: string; actif: boolean }[];
+  onglet: "classes" | "programme";
+  peut_modifier: boolean;
+  cycles: { libelle: string; niveaux: { libelle: string; detail: string; classes: ClasseOuverte[] }[] }[];
+  ouvrir: NiveauAOuvrir[];
+  reprendre: { phrase: string; bouton: string } | null;
+  salles: { salle: string; libelle: string }[];
+  titulaires: { enseignant: string; libelle: string }[];
+  renvois: Renvoi[];
+  feuille: FeuilleVue | null;
+  fait: string | null;
+}

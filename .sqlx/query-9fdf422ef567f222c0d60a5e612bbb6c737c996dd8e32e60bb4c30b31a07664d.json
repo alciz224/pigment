@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM bulletin b JOIN classe c ON c.id = b.classe_id\n                           WHERE b.annee_scolaire_id = $1 AND c.niveau_id = $2\n                             AND ($3::uuid IS NULL OR c.serie_id = $3)\n                             AND b.statut = 'valide' AND b.deleted_at IS NULL) AS \"oui!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oui!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9fdf422ef567f222c0d60a5e612bbb6c737c996dd8e32e60bb4c30b31a07664d"
+}

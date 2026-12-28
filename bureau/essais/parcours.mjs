@@ -1280,7 +1280,74 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("réinscriptions : année suivante, un redoublement coché puis réinscrit, payé avant la rentrée, plus annulable");
 
-  // 33. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
+  // 33. « Classes et programme » (D-091) : les classes reprises, deux ouvertes, une retirée ; la
+  // feuille d'un niveau.
+  await menu.getByRole("button", { name: "Réglages", exact: true }).click();
+  await menu.getByRole("button", { name: "Classes et programme" }).click();
+  await page.getByRole("heading", { name: "Classes et programme" }).waitFor();
+  await page.locator(".classes-ligne", { hasText: "CM2 A" }).waitFor();
+  await capture("100-classes");
+  await page.getByLabel("Année", { exact: true }).selectOption({ label: "2027-2028" });
+  await page.locator(".classes-reprendre").waitFor();
+  await capture("101-classes-reprendre");
+  await page.locator(".classes-reprendre button").click();
+  await page.locator(".bandeau-fait", { hasText: "de 2026-2027." }).waitFor();
+  await page.getByRole("button", { name: "Ouvrir des classes…" }).click();
+  await page.locator("#classe-niveau").selectOption({ label: "CM1" });
+  await page.getByRole("button", { name: "2", exact: true }).click();
+  await page.locator("#classe-nom-1").fill("CM1 Bleu");
+  await capture("102-classes-ouvrir");
+  await page.getByRole("button", { name: "Ouvrir ces 2 classes" }).click();
+  await page.locator(".bandeau-fait", { hasText: "CM1 A et CM1 Bleu sont ouvertes." }).waitFor();
+  await page.getByRole("button", { name: "Modifier CM1 A" }).click();
+  await page.locator("#classe-nom").fill("CM1 Bleu");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.getByRole("alert").waitFor();
+  await page.locator("#classe-nom").fill("CM1 Vert");
+  await page.locator("#classe-titulaire").selectOption({ index: 1 });
+  await page.locator("form.annee-panneau").scrollIntoViewIfNeeded();
+  await capture("103-classe-modifier");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "CM1 Vert est enregistrée." }).waitFor();
+  await page.locator(".classes-ligne", { hasText: "CM1 Vert" }).getByText("titulaire").waitFor();
+  await page.getByRole("button", { name: "Retirer CM1 Bleu" }).click();
+  await page.locator("form.annee-panneau .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Classe retirée." }).waitFor();
+  assert.equal(await page.locator(".classes-ligne", { hasText: "CM1 Bleu" }).count(), 0);
+  // Le programme : partir d'un autre niveau, corriger, ne pas perdre sa saisie.
+  await page.locator(".classes-onglets button", { hasText: "Programme" }).click();
+  await page.locator(".prog-ligne").first().waitFor();
+  const coefficient = page.locator(".prog-ligne input").first();
+  await coefficient.fill("abc");
+  await page.getByRole("button", { name: "Enregistrer le programme" }).click();
+  await page.getByRole("alert").waitFor();
+  await page.getByLabel("Coefficient de Mathématiques").fill("5");
+  await coefficient.fill("");
+  await page.getByLabel("Heures de Mathématiques").fill("6,5");
+  await page.locator(".prog-niveau", { hasText: "CM2" }).click();
+  await page.locator(".prog-garder").waitFor();
+  await page.getByRole("button", { name: "Rester ici" }).click();
+  await page.getByRole("button", { name: "Enregistrer le programme" }).click();
+  await page.locator(".bandeau-fait", { hasText: "1 matière ajoutée." }).waitFor();
+  await page.locator(".prog-niveau", { hasText: "CE2" }).click();
+  await page.locator(".prog-modele select").selectOption({ label: "CM1" });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("104-programme");
+  await page.getByRole("button", { name: "Annuler les changements" }).click();
+  await page.locator(".prog-barre").waitFor({ state: "detached" });
+  await page.getByLabel("Année", { exact: true }).selectOption({ label: "2026-2027" });
+  await page.locator(".prog-niveau.actif", { hasText: "CM2" }).waitFor();
+  await page.locator(".info", { hasText: "ils gardent leurs coefficients" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("105-programme-bulletins-faits");
+  await page.locator(".classes-onglets button", { hasText: "Classes" }).click();
+  await page.getByRole("button", { name: "Dire qui enseigne" }).click();
+  await page.getByRole("heading", { name: "Construire l'emploi du temps" }).waitFor();
+  await page.getByText("matière sans enseignant").or(page.getByText("matières sans enseignant")).first().waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("classes : reprises, deux ouvertes, nom en double refusé, une retirée ; programme rempli sans perdre la saisie");
+
+  // 34. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();
   await menu.getByRole("button", { name: "Années scolaires" }).click();
   await page.getByRole("heading", { name: "Années scolaires" }).waitFor();
@@ -1311,7 +1378,7 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("années : règles réglées, 2026-2027 clôturée, 2027-2028 démarrée");
 
-  // 34. Se déconnecter ramène à la connexion.
+  // 35. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

@@ -190,6 +190,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     base aussi ; et tout passage d'état demande : « l'ancien état peut-il encore se terminer ? »
 97. Une contre-épreuve « non vue » s'explique avant de compléter le test : elle peut montrer un défaut
     des données. Une liste datée se vérifie dans dix ans aussi. (E-136)
+98. Quand une ligne précise remplace une ligne générale (série, classe, élève), ce qui était accroché à
+    la générale la suit, dans les deux sens ; sinon rien n'est perdu mais tout semble l'être. (E-137)
 
 ## Journal
 
@@ -1149,3 +1151,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : liste reprise telle quelle de la référence. Une école hors ligne aurait été bloquée en 2028,
   sans bouton ni explication.
 - Correction : années jusqu'à 2039-2040 ; une école neuve n'en voit que deux. Parade : règle 97.
+
+### E-137 · 2026-12-28 · Programme · Une ligne de série cachait l'enseignant
+- Symptôme : au lycée, donner aux SM un coefficient propre en maths après avoir choisi l'enseignant faisait
+  afficher « sans enseignant » ; ses évaluations restaient sur un cours que plus aucun écran ne montrait.
+- Cause : la ligne de la série l'emporte (D154), mais l'attribution restait sur la ligne commune. Vu en
+  relisant le code avant l'écran.
+- Correction : l'attribution suit la ligne, dans les deux sens ; la base garde un seul enseignant par
+  matière et par classe ; la migration répare les années ouvertes ; les appréciations du bulletin se
+  cherchent par matière. Parade : règle 98.

@@ -237,6 +237,12 @@ tirets, ex. `T03`, référence `appareils.py`), `type IN ('serveur_ecole','poste
   resserrent pas sur ce qui est daté (`ANNEE_RETRECIE`) ; suppression refusée dès qu'elle sert
   (`ANNEE_UTILISEE`), et rien n'y naît ensuite (`ANNEE_ANNULEE`).
 
+### Classes et programme — D-091
+- `classe` : ne se retire que vide (`CLASSE_UTILISEE`) ; rien n'y naît ensuite (`CLASSE_RETIREE`).
+- `attribution` : une seule par classe et par **matière**, que la ligne soit commune ou de série
+  (`MATIERE_DEJA_ATTRIBUEE`) ; jamais sur une ligne retirée (`PROGRAMME_RETIRE`).
+- `programme` : une ligne enseignée ne se retire pas (`MATIERE_ATTRIBUEE`).
+
 ### `calendrier` — D11, D40, D158
 `ecole_id`, `annee_scolaire_id`, `cycle_id`, `type_periode_id`, `base_notation numeric(5,2) CHECK (> 0)`,
 `afficher_rang` bool `DEFAULT true`.

@@ -89,45 +89,111 @@ pub async fn creer_classe(
     annee: AnneeScolaireId,
     d: &DemandeClasse,
 ) -> Result<ClasseId, Erreur> {
-    let nom = Texte::nouveau("nom de la classe", &d.nom)?;
+    Ok(creer_classes(pool, ctx, annee, std::slice::from_ref(d)).await?[0])
+}
+
+/// Plusieurs classes d'un coup : toutes, ou aucune.
+pub async fn creer_classes(
+    pool: &PgPool,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    demandes: &[DemandeClasse],
+) -> Result<Vec<ClasseId>, Erreur> {
+    if demandes.is_empty() {
+        return Err(Erreur::validation(
+            "AUCUNE_CLASSE",
+            "Donner au moins une classe à créer.",
+        ));
+    }
+    let noms = demandes
+        .iter()
+        .map(|d| Texte::nouveau("nom de la classe", &d.nom))
+        .collect::<Result<Vec<_>, _>>()?;
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
         annee_ouverte(&mut tx, ctx, annee.0).await?;
-        let n = niveau(&mut tx, &d.niveau).await?;
-        exiger_cycle_propose(&mut tx, ctx, n.cycle_id).await?;
-        if !calendrier_du_cycle(&mut tx, annee.0, n.cycle_id).await? {
-            return Err(Erreur::metier(
-                "CALENDRIER_MANQUANT",
-                "Le découpage de l'année manque pour ce cycle : sans périodes, il n'y aurait ni notes ni bulletins pour cette classe.",
-            ));
+        let mut ids = Vec::with_capacity(demandes.len());
+        for (d, nom) in demandes.iter().zip(&noms) {
+            let n = niveau(&mut tx, &d.niveau).await?;
+            exiger_cycle_propose(&mut tx, ctx, n.cycle_id).await?;
+            if !calendrier_du_cycle(&mut tx, annee.0, n.cycle_id).await? {
+                return Err(Erreur::metier(
+                    "CALENDRIER_MANQUANT",
+                    "Le découpage de l'année manque pour ce cycle : sans périodes, il n'y aurait ni notes ni bulletins pour cette classe.",
+                ));
+            }
+            let serie = serie(&mut tx, n.id, d.serie.as_deref(), true).await?;
+            exiger_salle(&mut tx, ctx, d.salle).await?;
+            if let Some(t) = d.titulaire {
+                exiger_enseignant_actif(&mut tx, ctx, t, "titulaire").await?;
+            }
+            let id = ClasseId::nouveau();
+            sqlx::query!(
+                "INSERT INTO classe (id, ecole_id, annee_scolaire_id, cycle_id, niveau_id, serie_id, nom,
+                                     salle_id, titulaire_id, modifie_par, appareil_id)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+                id.0,
+                ctx.ecole_id.0,
+                annee.0,
+                n.cycle_id,
+                n.id,
+                serie,
+                nom.as_str(),
+                d.salle.map(|s| s.0),
+                d.titulaire.map(|t| t.0),
+                ctx.utilisateur_id.0,
+                ctx.appareil_id.0
+            )
+            .execute(&mut *tx)
+            .await?;
+            ids.push(id);
         }
-        let serie = serie(&mut tx, n.id, d.serie.as_deref(), true).await?;
-        exiger_salle(&mut tx, ctx, d.salle).await?;
-        if let Some(t) = d.titulaire {
-            exiger_enseignant_actif(&mut tx, ctx, t, "titulaire").await?;
-        }
-        let id = ClasseId::nouveau();
-        sqlx::query!(
-            "INSERT INTO classe (id, ecole_id, annee_scolaire_id, cycle_id, niveau_id, serie_id, nom,
-                                 salle_id, titulaire_id, modifie_par, appareil_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
-            id.0,
-            ctx.ecole_id.0,
-            annee.0,
-            n.cycle_id,
-            n.id,
-            serie,
-            nom.as_str(),
-            d.salle.map(|s| s.0),
-            d.titulaire.map(|t| t.0),
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .execute(&mut *tx)
-        .await?;
         tx.commit().await?;
-        Ok(id)
+        Ok(ids)
+    })
+    .await
+}
+
+/// Retire une classe ouverte par erreur (D-091) : avec ses attributions et ses horaires
+/// particuliers, tant qu'elle n'a ni élève, ni évaluation, ni appel, ni séance, ni message.
+pub async fn retirer_classe(
+    pool: &PgPool,
+    ctx: &Contexte,
+    classe: ClasseId,
+    version: i64,
+) -> Result<(), Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
+        let lue = sqlx::query_scalar!(
+            "SELECT version FROM classe WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
+            classe.0,
+            ctx.ecole_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(Erreur::Introuvable { entite: "classe" })?;
+        if lue != version {
+            return Err(Erreur::modifiee_entre_temps());
+        }
+        // La classe d'abord : c'est elle qui dit si elle a servi.
+        for requete in [
+            "UPDATE classe SET deleted_at = now(), modifie_par = $2, appareil_id = $3 WHERE id = $1",
+            "UPDATE attribution SET deleted_at = now(), modifie_par = $2, appareil_id = $3
+              WHERE classe_id = $1 AND deleted_at IS NULL",
+            "UPDATE grille_cible SET deleted_at = now(), modifie_par = $2, appareil_id = $3
+              WHERE classe_id = $1 AND deleted_at IS NULL",
+        ] {
+            sqlx::query(requete)
+                .bind(classe.0)
+                .bind(ctx.utilisateur_id.0)
+                .bind(ctx.appareil_id.0)
+                .execute(&mut *tx)
+                .await?;
+        }
+        tx.commit().await?;
+        Ok(())
     })
     .await
 }
@@ -309,6 +375,17 @@ pub async fn attribuer(
                 "Cette ligne de programme est celle d'une autre série.",
             ));
         }
+        // La ligne de la série l'emporte (D154), même posée depuis l'affichage.
+        let precise = sqlx::query_scalar!(
+            "SELECT s.id FROM programme s JOIN programme g ON g.id = $1
+              WHERE s.annee_scolaire_id = g.annee_scolaire_id AND s.niveau_id = g.niveau_id
+                AND s.matiere_id = g.matiere_id AND s.serie_id = $2 AND s.deleted_at IS NULL
+                FOR SHARE OF s",
+            ligne.0,
+            c.serie_id
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
         exiger_enseignant_actif(&mut tx, ctx, enseignant, "enseignant").await?;
         let id = ecrire_attribution(
             &mut tx,
@@ -317,7 +394,7 @@ pub async fn attribuer(
                 annee: c.annee_scolaire_id,
                 niveau: c.niveau_id,
                 classe: classe.0,
-                ligne: ligne.0,
+                ligne: precise.unwrap_or(ligne.0),
             },
             enseignant,
         )

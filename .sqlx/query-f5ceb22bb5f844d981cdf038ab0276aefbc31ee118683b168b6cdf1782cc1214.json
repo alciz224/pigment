@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id FROM programme s JOIN programme g ON g.id = $1\n              WHERE s.annee_scolaire_id = g.annee_scolaire_id AND s.niveau_id = g.niveau_id\n                AND s.matiere_id = g.matiere_id AND s.serie_id = $2 AND s.deleted_at IS NULL\n                FOR SHARE OF s",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "programme",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f5ceb22bb5f844d981cdf038ab0276aefbc31ee118683b168b6cdf1782cc1214"
+}

@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.code, m.libelle FROM matiere m\n          WHERE m.deleted_at IS NULL\n            AND (m.actif OR EXISTS (SELECT 1 FROM programme p WHERE p.matiere_id = m.id\n                                       AND p.annee_scolaire_id = $1 AND p.niveau_id = $2\n                                       AND p.deleted_at IS NULL))\n          ORDER BY outil_cle_recherche(m.libelle)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "f6da8e0be3f61f5df1a85128e869cfa5b7ea940b380a52698b44753ca4e1e21c"
+}

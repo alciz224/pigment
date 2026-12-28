@@ -1,0 +1,110 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.version, p.niveau_id, p.serie_id, m.code,\n                  (p.coefficient * 100)::int8 AS \"coefficient!\", (p.heures_semaine * 100)::int8 AS \"heures!\",\n                  p.type_salle,\n                  ARRAY(SELECT c.nom FROM attribution a JOIN classe c ON c.id = a.classe_id\n                         WHERE a.programme_id = p.id AND a.deleted_at IS NULL ORDER BY c.nom) AS \"classes!\"\n             FROM programme p JOIN matiere m ON m.id = p.matiere_id\n            WHERE p.ecole_id = $1 AND p.annee_scolaire_id = $2 AND p.deleted_at IS NULL\n            ORDER BY outil_cle_recherche(m.libelle)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "programme",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "programme",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "niveau_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "programme",
+            "name": "niveau_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "serie_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "programme",
+            "name": "serie_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "coefficient!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "heures!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "type_salle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "programme",
+            "name": "type_salle"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "classes!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      null,
+      null,
+      true,
+      null
+    ]
+  },
+  "hash": "c26aa69e522b9be07aa0031294ee751a4bedcbc09430cf4e50e14c92ca960fcd"
+}

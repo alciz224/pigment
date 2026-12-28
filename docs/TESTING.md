@@ -1026,3 +1026,20 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Ensemble : 557 tests. Au dernier passage complet, 556 réussis et 1 échec, un compte d'années figé à 3
   dans `referentiels.rs` ; corrigé, puis `referentiels`, `annee` et `annees_ecran` relancés, sans échec.
   Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec les autres (D-080) et réussit seul.
+
+### Phase 10, B32 (2026-12-28, D-091) — classes et programme
+- `classes_ecran.rs` (19 tests) : écran, plusieurs classes ou aucune, cycle sans périodes, modifier et retirer,
+  reprendre celles d'avant, feuille du programme, partir d'un autre niveau, lignes de série dans les deux sens,
+  réparation par la migration, droits, année close, école neuve. En même temps : retrait et attribution, ligne de
+  série et attribution, ligne de série et classe confiée, deux feuilles.
+- Parcours étape 33 : classes reprises, deux ouvertes, nom en double refusé, une retirée, programme rempli sans
+  perdre la saisie, bouton vers « Enseignants ».
+- Contre-épreuves constatées (copies du projet) : 18. Deux n'étaient pas vues d'abord : la garde contre une ligne
+  de série posée au même instant (elle sert à `confier_classe`, pas essayé) et le niveau montré d'abord ; essais
+  complétés, puis vues.
+- École de 3 000 élèves, 60 classes (copie de la base de mesure, vrai navigateur) : écran 142 ms, programme
+  124 ms, enregistrement 118 ms.
+- Ensemble : 576 tests. Au passage complet, 575 réussis et 1 échec : un essai retirait à la main une matière
+  enseignée, ce que la base refuse désormais ; adapté, puis `horaires_et_maitres` et `classes_ecran` relancés,
+  sans échec. Essais Windows et bureau réussis. L'essai Linux lancé avec les autres est resté bloqué (droit
+  partagé par tout PostgreSQL, D-080) : arrêté, puis réussi seul.

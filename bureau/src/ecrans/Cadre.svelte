@@ -10,6 +10,7 @@
   import FinAnnee from "./FinAnnee.svelte";
   import Reinscrire from "./Reinscrire.svelte";
   import Annees from "./Annees.svelte";
+  import Classes from "./Classes.svelte";
   import Bulletins from "./Bulletins.svelte";
   import Moyennes from "./Moyennes.svelte";
   import Cloture from "./Cloture.svelte";
@@ -170,7 +171,7 @@
     {:else if courant === "edt.disponibilites"}
       <Indisponibilites {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if courant === "edt.construire"}
-      <Construire {lire} {sessionFinie} />
+      <Construire {lire} {sessionFinie} voulue={eleve} />
     {:else if courant === "edt.voir"}
       <Edt {lire} {sessionFinie} />
     {:else if courant === "conduite.notes"}
@@ -191,6 +192,8 @@
       <Repartir {lire} {sessionFinie} />
     {:else if courant === "reglages.annee"}
       <Annees {lire} {ouvrir} {visibles} {sessionFinie} />
+    {:else if courant === "reglages.classes"}
+      <Classes {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.reinscrire"}
       <Reinscrire {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.inscrire"}

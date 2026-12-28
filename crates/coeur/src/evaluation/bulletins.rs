@@ -140,7 +140,7 @@ pub(crate) async fn ecrire_matiere(
 ) -> Result<i64, Erreur> {
     let texte = facultatif(Some(texte));
     let l = sqlx::query!(
-        "SELECT l.programme_id, b.annee_scolaire_id, b.classe_id, b.statut
+        "SELECT l.matiere_id, b.annee_scolaire_id, b.classe_id, b.statut
                FROM bulletin_ligne l JOIN bulletin b ON b.id = l.bulletin_id
               WHERE l.id = $1 AND l.ecole_id = $2 AND l.deleted_at IS NULL
                 FOR UPDATE OF l FOR SHARE OF b",
@@ -155,11 +155,12 @@ pub(crate) async fn ecrire_matiere(
     exiger_appreciation(tx, ctx, async |cx| {
             Ok(sqlx::query_scalar!(
                 r#"SELECT EXISTS (SELECT 1 FROM attribution a JOIN enseignant n ON n.id = a.enseignant_id
-                                   WHERE a.classe_id = $1 AND a.programme_id = $2
+                                     JOIN programme p ON p.id = a.programme_id
+                                   WHERE a.classe_id = $1 AND p.matiere_id = $2
                                      AND a.deleted_at IS NULL AND n.utilisateur_id = $3)
                           AS "oui!""#,
                 l.classe_id,
-                l.programme_id,
+                l.matiere_id,
                 ctx.utilisateur_id.0
             )
             .fetch_one(&mut *cx)

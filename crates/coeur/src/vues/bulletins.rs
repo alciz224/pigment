@@ -297,8 +297,8 @@ async fn lire_la_classe(
     let siennes = sqlx::query_scalar!(
         "SELECT l.id FROM bulletin_ligne l
            JOIN bulletin b ON b.id = l.bulletin_id
-           JOIN attribution a ON a.classe_id = b.classe_id AND a.programme_id = l.programme_id
-                             AND a.deleted_at IS NULL
+           JOIN attribution a ON a.classe_id = b.classe_id AND a.deleted_at IS NULL
+           JOIN programme p ON p.id = a.programme_id AND p.matiere_id = l.matiere_id
            JOIN enseignant n ON n.id = a.enseignant_id
           WHERE b.classe_id = $1 AND b.calendrier_periode_id = $2 AND b.statut = 'valide'
             AND n.utilisateur_id = $3",

@@ -696,9 +696,10 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-D-090 à valider (« Années scolaires »). Ensuite : « Classes et programme » (`reglages.classes`), que
-l'on prépare juste après avoir ouvert l'année.
-- B31, D-090 proposée : `vues/annee.rs`, ouvrir, poser les périodes, corriger, annuler, démarrer,
+Faire valider D-091, puis « Jours sans cours » (`reglages.jours`).
+- B32, D-091 proposée : `vues/classes.rs`, plusieurs classes d'un coup, reprendre celles d'avant, retirer
+  une classe vide, feuille du programme par niveau et par série (E-137). 576 tests.
+- B31, D-090 validée : `vues/annee.rs`, ouvrir, poser les périodes, corriger, annuler, démarrer,
   clôturer (E-133 à E-136). 557 tests. Plus tard : une école déjà installée et jamais reliée au cloud
   ne reçoit pas les ajouts du référentiel (chargé seulement s'il est vide) ; le prévoir à la mise à jour.
 - B30, D-089 validée : `vues/reinscrire.rs`, cocher ceux qui reviennent, annuler une erreur, payer

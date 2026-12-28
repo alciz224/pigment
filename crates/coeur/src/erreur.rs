@@ -448,6 +448,42 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "Ce niveau a des séries : en choisir une pour la classe.",
     ),
     exact(
+        "CLASSE_UTILISEE",
+        Metier,
+        "CLASSE_UTILISEE",
+        "Cette classe a déjà servi (élèves, évaluations, appels, emploi du temps ou messages) : elle ne se retire plus.",
+    ),
+    exact(
+        "CLASSE_RETIREE",
+        Metier,
+        "CLASSE_RETIREE",
+        "Cette classe vient d'être retirée.",
+    ),
+    exact(
+        "PROGRAMME_RETIRE",
+        Metier,
+        "PROGRAMME_RETIRE",
+        "Cette matière vient d'être retirée du programme.",
+    ),
+    exact(
+        "PROGRAMME_AUTRE_LIGNE",
+        Metier,
+        "PROGRAMME_AUTRE_LIGNE",
+        "Le programme de cette série vient de changer : recommencer.",
+    ),
+    exact(
+        "MATIERE_DEJA_ATTRIBUEE",
+        Metier,
+        "MATIERE_DEJA_ATTRIBUEE",
+        "Cette matière a déjà un enseignant dans la classe.",
+    ),
+    exact(
+        "MATIERE_ATTRIBUEE",
+        Metier,
+        "MATIERE_ATTRIBUEE",
+        "Cette matière est confiée à un enseignant dans au moins une classe : retirer d'abord l'attribution.",
+    ),
+    exact(
         "PROGRAMME_AUTRE_SERIE",
         Metier,
         "PROGRAMME_AUTRE_SERIE",

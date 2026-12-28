@@ -1290,3 +1290,45 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .annee-retirer { display: grid; gap: 0.7rem; padding: 0.9rem 1rem; border-radius: 12px; background: #f7f9fe; }
 .annee-retirer p { margin: 0; }
 .annee-panneau .panneau-actions button { width: auto; margin: 0; min-height: 46px; padding: 0.5rem 1.3rem; }
+
+/* « Classes et programme » (B32) */
+.classes-annee { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.8rem; border-radius: 12px; background: rgb(255 255 255 / 0.16); color: #fff; }
+.classes-annee select { min-height: 40px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; }
+.classes-annee option { color: var(--texte); }
+.classes-onglets { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.classes-nouvelle { width: 100%; min-height: 60px; flex-direction: row; }
+.classes-reprendre { grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; }
+.classes-reprendre svg { color: var(--educatif); }
+.classes-reprendre button { width: auto; margin: 0; min-height: 46px; padding: 0.5rem 1.3rem; }
+.classes-niveau { display: flex; align-items: baseline; gap: 0.8rem; }
+.classes-liste { list-style: none; margin: 0; padding: 0; }
+.classes-liste > li + li { border-top: 1px solid var(--trait); }
+.classes-ligne { display: flex; align-items: center; gap: 1rem; padding: 0.7rem 0; }
+.classes-ligne > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.9rem; }
+.classes-ligne strong { min-width: 10rem; color: var(--academique); }
+.classes-ligne .annee-alerte { font-size: 0.92rem; }
+.classes-ligne .lien { flex: none; width: auto; display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; min-height: 40px; }
+.classes-liste .annee-panneau { margin: 0.6rem 0; }
+.classes-liste .annee-panneau select { flex: 1; min-width: 0; }
+.prog-niveau { display: grid; gap: 0.1rem; text-align: left; padding: 0.5rem 1rem !important; border: 1.5px solid var(--trait); border-radius: 12px; background: var(--surface); color: var(--doux); font: inherit; font-size: 0.86rem; cursor: pointer; }
+.prog-niveau strong { color: var(--academique); font-size: 0.98rem; }
+.prog-niveau.attention span { color: var(--attention); font-weight: 600; }
+.prog-niveau.actif { border-color: var(--educatif); background: var(--educatif-clair); box-shadow: 0 0 0 3px rgb(37 99 235 / 0.12); }
+.prog-feuille { max-width: none; width: 100%; margin: 0; }
+.prog-modele { display: flex; align-items: center; gap: 0.6rem; color: var(--academique); }
+.prog-modele select, .prog-ligne select, .prog-ligne input { min-height: 42px; padding: 0.35rem 0.6rem; border: 1.5px solid var(--trait); border-radius: 10px; background: #fff; font: inherit; color: var(--texte); }
+.prog-table { display: grid; }
+.prog-tete, .prog-ligne { display: grid; grid-template-columns: minmax(12rem, 1fr) 7rem 10rem 13rem; align-items: center; gap: 1rem; padding: 0.45rem 0.8rem; }
+.prog-tete { color: var(--doux); font-size: 0.88rem; font-weight: 600; }
+.prog-ligne { border-top: 1px solid var(--trait); }
+.prog-ligne > span:first-child { display: grid; gap: 0.1rem; }
+.prog-ligne strong { color: var(--academique); }
+.prog-ligne.eteinte strong { color: var(--doux); font-weight: 500; }
+.prog-ligne .doux { font-size: 0.86rem; }
+.prog-ligne input, .prog-ligne select { width: 100%; }
+.prog-ligne input { text-align: center; font-variant-numeric: tabular-nums; }
+.prog-ligne input:disabled, .prog-ligne select:disabled { border-color: transparent; background: none; color: var(--doux); }
+.prog-ligne input:focus, .prog-ligne select:focus { outline: 3px solid rgb(37 99 235 / 0.2); border-color: var(--educatif); }
+.prog-aide { margin: 0; }
+.prog-garder .panneau-actions button, .prog-barre button { width: auto; margin: 0; min-height: 46px; padding: 0.5rem 1.3rem; }
+.prog-barre { position: sticky; bottom: 0; padding: 0.8rem 0; background: var(--surface); }

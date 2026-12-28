@@ -979,30 +979,6 @@ async fn attributions_et_programme_de_la_classe(pool: PgPool) {
     assert_eq!((math.attribution, math.enseignant), (Some(a), Some(barry)));
     assert_eq!(vue.sans_enseignant, vec![fr]);
 
-    // Une matière enseignée ne quitte pas le programme.
-    assert_eq!(
-        code(retirer_programme(&pool, &ctx, math_sm, 1).await),
-        "MATIERE_ATTRIBUEE"
-    );
-    let va = math.attribution_version.expect("version");
-    retirer_attribution(&pool, &ctx, a, va)
-        .await
-        .expect("retirer l'attribution");
-    retirer_programme(&pool, &ctx, math_sm, 1)
-        .await
-        .expect("retirer la ligne");
-    assert_eq!(
-        code(attribuer(&pool, &ctx, sm, math_sm, camara).await),
-        "INTROUVABLE"
-    );
-
-    retirer_enseignant(&pool, &ctx, camara, 1)
-        .await
-        .expect("départ");
-    assert_eq!(
-        code(attribuer(&pool, &ctx, sm, fr, camara).await),
-        "ENSEIGNANT_INACTIF"
-    );
     // En base : une ligne d'une autre série ne s'attribue pas.
     let e = refus(
         &pool,
@@ -1015,6 +991,43 @@ async fn attributions_et_programme_de_la_classe(pool: PgPool) {
     )
     .await;
     assert_eq!(e.code(), "PROGRAMME_AUTRE_SERIE");
+
+    // Une matière enseignée ne quitte pas le programme.
+    let f = attribuer(&pool, &ctx, sm, fr, camara)
+        .await
+        .expect("français");
+    assert_eq!(
+        code(retirer_programme(&pool, &ctx, fr, 1).await),
+        "MATIERE_ATTRIBUEE"
+    );
+    retirer_attribution(&pool, &ctx, f, 1)
+        .await
+        .expect("retirer l'attribution");
+    // La ligne d'une série rend son enseignant à la ligne commune (D-091).
+    retirer_programme(&pool, &ctx, math_sm, 1)
+        .await
+        .expect("retirer la ligne");
+    let vue = lecture::programme_de_la_classe_vue(&pool, &ctx, sm)
+        .await
+        .expect("programme SM");
+    let math = vue
+        .matieres
+        .iter()
+        .find(|m| m.programme == general)
+        .expect("math commune");
+    assert_eq!((math.attribution, math.enseignant), (Some(a), Some(barry)));
+    assert_eq!(
+        code(attribuer(&pool, &ctx, sm, math_sm, camara).await),
+        "INTROUVABLE"
+    );
+
+    retirer_enseignant(&pool, &ctx, camara, 1)
+        .await
+        .expect("départ");
+    assert_eq!(
+        code(attribuer(&pool, &ctx, sm, fr, camara).await),
+        "ENSEIGNANT_INACTIF"
+    );
 }
 
 #[sqlx::test(migrations = false)]

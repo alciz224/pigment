@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT n.code AS niveau, s.code AS \"serie?\", c.nom, sa.id AS \"salle?\"\n             FROM classe c\n             JOIN niveau n ON n.id = c.niveau_id AND n.actif AND n.deleted_at IS NULL\n             JOIN cycle y ON y.id = c.cycle_id\n             JOIN ecole_cycle ec ON ec.ecole_id = c.ecole_id AND ec.cycle_id = c.cycle_id\n                                AND ec.deleted_at IS NULL\n             JOIN calendrier k ON k.annee_scolaire_id = $2 AND k.cycle_id = c.cycle_id\n                              AND k.deleted_at IS NULL\n             LEFT JOIN serie s ON s.id = c.serie_id\n             LEFT JOIN salle sa ON sa.id = c.salle_id AND sa.deleted_at IS NULL\n            WHERE c.annee_scolaire_id = $1 AND c.deleted_at IS NULL\n              AND (s.id IS NULL OR (s.actif AND s.deleted_at IS NULL))\n              AND NOT EXISTS (SELECT 1 FROM classe x WHERE x.annee_scolaire_id = $2\n                                 AND lower(x.nom) = lower(c.nom) AND x.deleted_at IS NULL)\n            ORDER BY y.ordre, n.ordre, lower(c.nom)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "niveau",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "serie?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "salle?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "salle",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "deab87864b03d5db5504cb1d1adbda8e996a6daf190096e0106e2470add1c70e"
+}

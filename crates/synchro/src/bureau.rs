@@ -363,6 +363,23 @@ bureau! {
     "/bureau/annees/retirer_calendrier" => annees_retirer_calendrier {
         annee: AnneeScolaireId, calendrier: CalendrierId, version: i64, le: Option<Date>,
     } |p, c, d| coeur::vues::annee::retirer_cycle(&p, &c, d.annee, d.calendrier, d.version, aujourd_hui(d.le));
+    // B32 (D-091) : « Classes et programme ».
+    "/bureau/classes" => classes_ecran { vue: Option<coeur::vues::classes::VueClasses> }
+        |p, c, d| coeur::vues::classes::ecran_classes(&p, &c, &d.vue.unwrap_or_default());
+    "/bureau/classes/ouvrir" => classes_ouvrir {
+        annee: AnneeScolaireId, demande: coeur::vues::classes::DemandeOuvrir,
+    } |p, c, d| coeur::vues::classes::creer(&p, &c, d.annee, &d.demande);
+    "/bureau/classes/reprendre" => classes_reprendre { annee: AnneeScolaireId }
+        |p, c, d| coeur::vues::classes::reprendre(&p, &c, d.annee);
+    "/bureau/classes/modifier" => classes_modifier {
+        annee: AnneeScolaireId, classe: ClasseId, version: i64, modification: an::classes::ModificationClasse,
+    } |p, c, d| coeur::vues::classes::modifier(&p, &c, d.annee, d.classe, d.version, &d.modification);
+    "/bureau/classes/retirer" => classes_retirer {
+        annee: AnneeScolaireId, classe: ClasseId, version: i64,
+    } |p, c, d| coeur::vues::classes::retirer(&p, &c, d.annee, d.classe, d.version);
+    "/bureau/classes/programme" => classes_programme {
+        annee: AnneeScolaireId, feuille: an::programme::FeuilleProgramme,
+    } |p, c, d| coeur::vues::classes::enregistrer(&p, &c, d.annee, &d.feuille);
     "/bureau/fin_annee" => fin_annee_ecran { vue: Option<coeur::vues::fin_annee::VueDecisions> }
         |p, c, d| coeur::vues::fin_annee::ecran_fin_annee(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/fin_annee/confirmer" => fin_annee_confirmer {

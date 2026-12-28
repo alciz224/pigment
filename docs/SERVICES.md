@@ -2133,3 +2133,19 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
 - `demarrer_annee` : refus `ANNEE_PRECEDENTE_OUVERTE` si une année plus ancienne est encore en
   préparation.
 - Base : `ANNEE_ANNULEE`, rien ne naît dans une année annulée, même pendant l'annulation.
+
+## Phase 10, B32 — classes et programme (`coeur::vues::classes`, D-091)
+- `ecran_classes(ctx, vue {annee?, onglet?, niveau?, serie?})` : `classe.gerer` ou `programme.gerer`, chacun
+  son onglet. Les actions `creer`, `reprendre`, `modifier`, `retirer`, `enregistrer` rendent l'écran relu et
+  une phrase `fait`.
+- `annee::classes::creer_classes(annee, demandes)` (`classe.gerer`) : toutes ou aucune ; refus
+  `AUCUNE_CLASSE` et ceux de `creer_classe`, qui passe par elle.
+- `annee::classes::retirer_classe(classe, version)` (`classe.gerer`) : la classe, ses attributions et ses
+  horaires particuliers ; refus `CLASSE_UTILISEE`, version dépassée.
+- `annee::programme::enregistrer_programme(annee, feuille {niveau, serie, lignes})` (`programme.gerer`) : en une
+  transaction, ajoute, modifie, retire ; `vu` porte la ligne et la version montrées ; une ligne changée
+  entre-temps refuse toute la feuille. Refus `MATIERE_EN_DOUBLE`, `MATIERE_ATTRIBUEE`.
+- `poser_programme`, `retirer_programme` : l'attribution passe de la ligne commune à celle de la série, et
+  retour. `attribuer` prend la ligne de la série même si l'écran montrait la ligne commune.
+- Base : `CLASSE_UTILISEE`, `CLASSE_RETIREE`, `PROGRAMME_RETIRE`, `MATIERE_DEJA_ATTRIBUEE`,
+  `MATIERE_ATTRIBUEE` ; `PROGRAMME_AUTRE_LIGNE` (40001) fait rejouer une attribution dépassée.

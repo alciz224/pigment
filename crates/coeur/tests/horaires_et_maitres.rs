@@ -756,6 +756,12 @@ async fn le_maitre_quitte_l_ecole(pool: PgPool) {
 #[sqlx::test(migrations = false)]
 async fn l_ecran_previent_quand_le_service_demande_de_confirmer(pool: PgPool) {
     let m = preparer(&pool).await;
+    // La base le refuse depuis D-091 ; d'anciennes données peuvent le porter encore.
+    executer(
+        &pool,
+        "ALTER TABLE programme DISABLE TRIGGER programme_attributions",
+    )
+    .await;
     executer(
         &pool,
         &format!(

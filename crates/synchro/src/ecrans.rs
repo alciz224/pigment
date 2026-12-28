@@ -779,9 +779,15 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "reglages.classes",
                 "Classes et programme",
-                "Les classes de l'année, les matières et coefficients, qui enseigne quoi.",
+                "Les classes de l'année, leur salle et leur titulaire, les matières et leurs coefficients.",
                 &["classe.gerer", "programme.gerer"],
                 &[
+                    "/bureau/classes",
+                    "/bureau/classes/ouvrir",
+                    "/bureau/classes/reprendre",
+                    "/bureau/classes/modifier",
+                    "/bureau/classes/retirer",
+                    "/bureau/classes/programme",
                     "/bureau/annee/classes",
                     "/bureau/annee/creer_classe",
                     "/bureau/annee/modifier_classe",

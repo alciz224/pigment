@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE attribution SET programme_id = $2, modifie_par = $3, appareil_id = $4\n              WHERE programme_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d1deeb977a7bf8405fca44dcedc2329b2839ba12336cd7172e7bc2b34d4a4d51"
+}

@@ -10,6 +10,7 @@ pub mod arretes;
 pub mod bulletins;
 pub mod caisse;
 pub mod changements;
+pub mod classes;
 pub mod cloture;
 pub mod conduite;
 pub mod conseils;

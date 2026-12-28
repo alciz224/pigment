@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE programme SET coefficient = $2::int8 / 100.0, heures_semaine = $3::int8 / 100.0,\n                                type_salle = $4, modifie_par = $5, appareil_id = $6\n                          WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cc91da1c41a921140265281de47682c31c1afb4bde1c71a5c4de2b6a49c1d039"
+}

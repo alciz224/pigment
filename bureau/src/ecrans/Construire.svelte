@@ -46,15 +46,19 @@
   let {
     lire,
     sessionFinie,
+    voulue,
   }: {
     lire: <T>(chemin: string, corps?: object) => Promise<T | null>;
     sessionFinie: () => void;
+    /** L'étape où un autre écran envoie. */
+    voulue?: string;
   } = $props();
 
   type Ouvert = "" | "journee" | "cibles" | "retirer" | "maitre" | "heure" | "version" | "generer" | "supprimer" | "fiche" | "publier";
 
   let v = $state<EcranConstruire | null>(null);
-  let etape = $state<EtapeConstruire | null>(null);
+  // svelte-ignore state_referenced_locally
+  let etape = $state<EtapeConstruire | null>((voulue as EtapeConstruire) ?? null);
   let grille = $state<string | null>(null);
   let version = $state<string | null>(null);
   let classe = $state<string | null>(null);
