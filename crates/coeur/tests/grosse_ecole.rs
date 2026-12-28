@@ -873,6 +873,32 @@ async fn mesurer_tout(pool: &PgPool, e: &Ecole) {
         seuil: Duration::from_secs(2),
         lignes: ecran.classes.len(),
     });
+    let vue = coeur::vues::bulletins::DemandeBulletins {
+        classe: Some(classe),
+        periode: Some(t1),
+        ..Default::default()
+    };
+    let le = date!(2026 - 12 - 27);
+    let debut = Instant::now();
+    let ecran = coeur::vues::bulletins::ecran_bulletins(pool, &ctx, &vue, le)
+        .await
+        .expect("écran des bulletins");
+    m.push(Mesure {
+        nom: "écran « Bulletins »",
+        duree: debut.elapsed(),
+        seuil: Duration::from_secs(1),
+        lignes: ecran.lignes.len(),
+    });
+    let debut = Instant::now();
+    let feuilles = coeur::vues::bulletins::feuilles(pool, &ctx, &vue, le)
+        .await
+        .expect("feuilles");
+    m.push(Mesure {
+        nom: "les bulletins d'une classe à imprimer",
+        duree: debut.elapsed(),
+        seuil: Duration::from_secs(1),
+        lignes: feuilles.len(),
+    });
     let vue = coeur::vues::moyennes::DemandeMoyennes {
         classe: Some(classe),
         periode: Some(t1),

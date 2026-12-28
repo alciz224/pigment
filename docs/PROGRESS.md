@@ -696,7 +696,9 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-D-086 validée. En cours : « Bulletins » (`notes.bulletins`).
+Faire valider D-087, puis « Décisions de fin d'année » (`notes.fin_d_annee`).
+- B28, D-087 proposée : `vues/bulletins.rs`, feuille où l'on écrit, phrases proposées, distinctions,
+  remise bloquée, impression ; classes groupées par cycle et niveau (E-128). 523 tests, 0 échec.
 - B27, D-086 validée : `vues/cloture.rs`, clôture confirmée sur ce que l'on a vu, rouvrir et
   terminer, carte `reouvertures` (E-126, E-127). 516 tests, 0 échec.
 - B26, D-085 validée : `vues/moyennes.rs`, moyennes provisoires puis celles des bulletins, notes

@@ -1986,3 +1986,25 @@ D-061 point 6, D-064, D-085. Aucune décision validée n'est contredite.
    L'historique des réouvertures se lit sur la classe.
 7. **« Aujourd'hui » rappelle une réouverture pas terminée** **[AMÉLIORATION]** : pendant ce
    temps, les parents n'ont plus de bulletin.
+
+## D-087 · 2026-12-28 · PROPOSÉE — l'écran « Bulletins » (B28)
+Règles préalables (fiche écrite avant le code) : D43, D44, D45, D46, D56, D68, D118, D120, D122,
+D160, D-022, D-032, D-061 point 6, D-064, D-069, D-076 point 6, D-085, D-086. Aucune décision
+validée n'est contredite ; D-022 point 5 est complétée (point 5).
+1. **On écrit sur la feuille elle-même** : le bulletin s'affiche tel qu'il s'imprime ; seules les
+   appréciations et la distinction changent (D43). Passer à l'élève suivant enregistre.
+2. **Phrases proposées** : une par une, ou pour toute la classe après confirmation
+   **[AMÉLIORATION]** ; jamais sur un texte déjà écrit. Après une réouverture, une phrase qui était
+   celle d'une autre mention est signalée **[AMÉLIORATION]**.
+3. **« À apprécier »** : l'appréciation générale pour le titulaire et la direction, sa matière pour
+   un autre enseignant **[HYPOTHÈSE]**. Rien n'est obligatoire.
+4. **Remise bloquée par un impayé** (D68) : relue au moment d'imprimer ; la feuille porte
+   « Exemplaire pour les archives de l'école, à ne pas remettre » **[AMÉLIORATION]**. L'enseignant
+   le sait sans voir le montant. Sans règle d'impayé, rien n'est bloqué (D-032).
+5. **Qui accorde les distinctions lit les bulletins** : sinon le menu lui ouvrait un écran refusé.
+   Par défaut ce sont déjà la direction et le censeur.
+6. **Imprimer** : un bulletin, ou ceux que la liste montre, une page A4 par élève, peu d'encre. Les
+   rangs et les absences suivent les réglages de l'école (D44, D56). Les jours d'exclusion ne
+   s'impriment que si l'école imprime les sanctions **[HYPOTHÈSE]**.
+7. **Cycle et niveau visibles** (question du porteur du projet) : les classes sont groupées
+   « Primaire · CM2 » dans Bulletins, Moyennes et Notes de conduite **[AMÉLIORATION]**.

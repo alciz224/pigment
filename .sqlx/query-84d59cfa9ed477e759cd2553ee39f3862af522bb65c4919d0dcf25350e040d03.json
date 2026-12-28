@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.nom, cy.libelle || ' · ' || n.libelle AS \"groupe!\"\n             FROM classe c\n             JOIN cycle cy ON cy.id = c.cycle_id\n             JOIN niveau n ON n.id = c.niveau_id\n             LEFT JOIN enseignant t ON t.id = c.titulaire_id AND t.deleted_at IS NULL\n            WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL\n              AND ($3 OR t.utilisateur_id = $4)\n            ORDER BY cy.ordre, n.ordre, c.nom",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "groupe!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "84d59cfa9ed477e759cd2553ee39f3862af522bb65c4919d0dcf25350e040d03"
+}

@@ -965,3 +965,19 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   pas essayé avec un serveur lent.
 - Ensemble : 516 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
   les autres (déjà noté en D-080) et réussit seul.
+
+### Phase 10, B28 (2026-12-28, D-087) — les bulletins
+- `bulletins_ecran.rs` (7 tests) : avant, pendant et après la clôture ; réglages du rang et des
+  absences ; droits et tout ou rien ; phrases de la mention ; distinctions ; remise bloquée,
+  dérogation.
+- Parcours étape 30 : apprécier, distinguer, élève suivant, phrases, impression. Le PDF a une page
+  par élève, y compris avec quatorze matières toutes appréciées (lignes ajoutées par l'essai).
+  Pas essayé : une vraie imprimante, ni l'impression dans la fenêtre Tauri.
+- Contre-épreuves constatées (restaurées), un test échoue chaque fois : 16, dont droits, rang et
+  absences imprimés malgré le réglage, dette montrée à l'enseignant, texte écrit remplacé, filtre
+  d'impression oublié, bulletin annulé. « Retirer sans droit » n'était pas vue d'abord : test
+  complété, puis vue.
+- Vitesse (`mesurer.sh`, classe de 50) : écran 78 ms, feuilles à imprimer 20 ms ; sans règle qui
+  bloque la remise.
+- Ensemble : 523 tests, 0 échec. Essais Windows et bureau réussis ; l'essai Linux échoue lancé avec
+  les autres (déjà noté en D-080) et réussit seul.

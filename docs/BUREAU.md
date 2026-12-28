@@ -25,6 +25,7 @@
 | Inscrire un élève | L'élève, son niveau, son tuteur en une fois (la classe vient à la répartition, D96) ; « Déjà connu de l'école ? » ; compte rendu, « Répartir », « Encaisser » (D-065). |
 | Répartir dans les classes | Niveau par niveau : qui attend, critères par priorité, proposition ajustée puis confirmée (D-066). |
 | Construire l'emploi du temps | Horaires (communs, par niveau, par classe, plusieurs pauses), maître et spécialistes, semaine type, conflits, génération (D-079, D-080) ; montrer aux enseignants, répondre aux avis, publier (D-081). |
+| Bulletins | Lire, apprécier sur la feuille, phrases proposées, distinctions, remise bloquée, imprimer un élève ou la classe (D-087). |
 | Clôturer la période | Ce qui manque par classe, clôture confirmée, rouvrir une classe, terminer (D-086). |
 | Moyennes de la classe | Moyennes, rangs, mentions, notes manquantes, « Saisir » ; celles des bulletins après clôture (D-085). |
 | Dispenses | Dispenser un élève d'une matière, passer ses notes en « dispensé », modifier, retirer (D-084). |

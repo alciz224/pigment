@@ -4,13 +4,13 @@
   import { onMount } from "svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EcranConduite, GroupeConduite, LigneConduiteVue } from "../lib/types";
+  import ChoixClasse from "../composants/ChoixClasse.svelte";
   import Refus from "../composants/Refus.svelte";
   import ShieldCheck from "@lucide/svelte/icons/shield-check";
   import Users from "@lucide/svelte/icons/users";
   import Hourglass from "@lucide/svelte/icons/hourglass";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import Flag from "@lucide/svelte/icons/flag";
-  import School from "@lucide/svelte/icons/school";
   import CalendarRange from "@lucide/svelte/icons/calendar-range";
   import Search from "@lucide/svelte/icons/search";
   import SearchX from "@lucide/svelte/icons/search-x";
@@ -180,12 +180,7 @@
     {/if}
 
     <div class="outils conduite-cadre">
-      <label class="saisie outil-classe">
-        <School size={18} />
-        <select id="classe-conduite" bind:value={classe} onchange={changerCadre} aria-label="Classe">
-          {#each v.classes as k (k.classe)}<option value={k.classe}>{k.libelle}</option>{/each}
-        </select>
-      </label>
+      <ChoixClasse id="classe-conduite" classes={v.classes} bind:valeur={classe} change={changerCadre} />
       {#if v.periodes.length}
         <label class="saisie conduite-periode">
           <CalendarRange size={18} />

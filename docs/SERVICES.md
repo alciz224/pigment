@@ -2078,3 +2078,15 @@ Trois lectures-écritures, toutes `repartition.gerer`, sur l'année de travail.
 - `notes_manquantes` ne compte que les élèves présents à la fin de la période ou passés dans une
   autre classe (E-127).
 - Carte `reouvertures` d'« Aujourd'hui » (`reouverture.fermer`).
+
+## Phase 10, B28 — les bulletins (`coeur::vues::bulletins`, D-087)
+- Lecture : `bulletin.apprecier_toutes`, `periode.cloturer` ou `distinction.accorder`, toutes les
+  classes ; `bulletin.apprecier_siennes`, celles où l'on enseigne ou dont on est titulaire.
+- `ecran_bulletins(ctx, vue {classe, periode, groupe, texte}, le)` : groupes `tous`, `a_apprecier`,
+  `distingues`, `retenus`. Par défaut : sa classe de titulaire, la dernière période clôturée.
+- `feuille(bulletin, le)`, `feuilles(vue, le)` (mêmes filtres que l'écran). Refus `BULLETIN_ANNULE`.
+- `apprecier(envoi {bulletin, generale, matieres}, le)` : tout ou rien, avec la version de chaque
+  texte ; `LIGNE_D_UN_AUTRE_BULLETIN`, `MODIFIEE_ENTRE_TEMPS`, `INTERDIT`.
+- `reprendre_les_phrases(vue, le)` : remplit les appréciations générales vides ;
+  `distinguer(bulletin, distinction ou rien, motif, le)`.
+- `finances::impayes::bulletins_retenus` : les élèves dont la remise est bloquée ce jour-là.

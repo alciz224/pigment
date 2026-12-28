@@ -514,6 +514,85 @@ pub struct Impaye {
     pub consequences: Vec<Consequence>,
 }
 
+/// D-054 : seuls les élèves qui ont un retard passent au calcul complet (3 000 élèves :
+/// 3,4 s sinon). Le versé remplit les échéances les plus anciennes d'abord (`remplir`) :
+/// l'impayé d'un frais est donc ce que valent ses échéances passées moins le versé ; sans
+/// échéancier, le frais entier à la fin de l'année. Les réductions ne font que baisser ce
+/// montant : le filtre garde tous les élèves en retard, et peut-être quelques autres.
+async fn eleves_en_retard(
+    cx: &mut PgConnection,
+    ecole: EcoleId,
+    annee: Uuid,
+    parmi: Option<&[Uuid]>,
+    le: Date,
+) -> Result<std::collections::BTreeSet<Uuid>, Erreur> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT DISTINCT f.eleve_id
+             FROM frais_du f
+             JOIN annee_scolaire y ON y.id = f.annee_scolaire_id
+            WHERE f.ecole_id = $1 AND f.annee_scolaire_id = $2 AND f.statut = 'actif'
+              AND ($4::uuid[] IS NULL OR f.eleve_id = ANY($4))
+              AND f.deleted_at IS NULL
+              AND CASE WHEN EXISTS (SELECT 1 FROM echeance_eleve x
+                                     WHERE x.frais_du_id = f.id AND x.deleted_at IS NULL)
+                       THEN (SELECT coalesce(sum(x.montant), 0) FROM echeance_eleve x
+                              WHERE x.frais_du_id = f.id AND x.deleted_at IS NULL
+                                AND x.date_limite < $3)
+                       WHEN y.date_fin < $3 THEN f.montant_initial
+                       ELSE 0 END
+                  > (SELECT coalesce(sum(l.montant), 0) FROM paiement_ligne l
+                       JOIN paiement p ON p.id = l.paiement_id
+                      WHERE l.frais_du_id = f.id AND p.statut = 'valide' AND l.deleted_at IS NULL)"#,
+        ecole.0,
+        annee,
+        le,
+        parmi
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .collect())
+}
+
+/// D68 : parmi ces élèves (inscription, élève), ceux dont la remise du bulletin est bloquée à
+/// `le`, dérogations comprises, avec leur impayé.
+pub(crate) async fn bulletins_retenus(
+    cx: &mut PgConnection,
+    ecole: EcoleId,
+    annee: Uuid,
+    eleves: &[(Uuid, Uuid)],
+    le: Date,
+) -> Result<std::collections::BTreeMap<Uuid, i64>, Erreur> {
+    let mut retenus = std::collections::BTreeMap::new();
+    let suivi = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM politique_impaye
+                           WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND actif
+                             AND consequence = 'bloquer_delivrance_bulletin'
+                             AND deleted_at IS NULL) AS "oui!""#,
+        ecole.0,
+        annee
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    if !suivi {
+        return Ok(retenus);
+    }
+    let ids: Vec<Uuid> = eleves.iter().map(|e| e.1).collect();
+    let en_retard = eleves_en_retard(cx, ecole, annee, Some(&ids), le).await?;
+    for (inscription, eleve) in eleves {
+        if !en_retard.contains(eleve) {
+            continue;
+        }
+        let s = situation(cx, ecole, *inscription, *eleve, annee, le).await?;
+        if s.consequences
+            .contains(&Consequence::BloquerDelivranceBulletin)
+        {
+            retenus.insert(*inscription, s.compte.impaye);
+        }
+    }
+    Ok(retenus)
+}
+
 /// Les élèves inscrits de l'année sur qui une conséquence se déclenche à `le`, le plus gros
 /// impayé d'abord. Sans politique : aucun (l'école décide de ce qu'elle poursuit).
 pub async fn impayes(
@@ -539,35 +618,7 @@ pub async fn impayes(
     )
     .fetch_all(&mut *cx)
     .await?;
-    // D-054 : seuls les élèves qui ont un retard passent au calcul complet (3 000 élèves :
-    // 3,4 s sinon). Le versé remplit les échéances les plus anciennes d'abord (`remplir`) :
-    // l'impayé d'un frais est donc ce que valent ses échéances passées moins le versé ; sans
-    // échéancier, le frais entier à la fin de l'année. Les réductions ne font que baisser ce
-    // montant : le filtre garde tous les élèves en retard, et peut-être quelques autres.
-    let en_retard: std::collections::BTreeSet<Uuid> = sqlx::query_scalar!(
-        r#"SELECT DISTINCT f.eleve_id
-             FROM frais_du f
-             JOIN annee_scolaire y ON y.id = f.annee_scolaire_id
-            WHERE f.ecole_id = $1 AND f.annee_scolaire_id = $2 AND f.statut = 'actif'
-              AND f.deleted_at IS NULL
-              AND CASE WHEN EXISTS (SELECT 1 FROM echeance_eleve x
-                                     WHERE x.frais_du_id = f.id AND x.deleted_at IS NULL)
-                       THEN (SELECT coalesce(sum(x.montant), 0) FROM echeance_eleve x
-                              WHERE x.frais_du_id = f.id AND x.deleted_at IS NULL
-                                AND x.date_limite < $3)
-                       WHEN y.date_fin < $3 THEN f.montant_initial
-                       ELSE 0 END
-                  > (SELECT coalesce(sum(l.montant), 0) FROM paiement_ligne l
-                       JOIN paiement p ON p.id = l.paiement_id
-                      WHERE l.frais_du_id = f.id AND p.statut = 'valide' AND l.deleted_at IS NULL)"#,
-        ctx.ecole_id.0,
-        annee.0,
-        le
-    )
-    .fetch_all(&mut *cx)
-    .await?
-    .into_iter()
-    .collect();
+    let en_retard = eleves_en_retard(&mut cx, ctx.ecole_id, annee.0, None, le).await?;
     let mut v = Vec::new();
     for e in eleves {
         if !en_retard.contains(&e.eleve_id) {

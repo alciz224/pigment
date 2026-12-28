@@ -66,42 +66,51 @@ pub async fn apprecier_bulletin(
     version: i64,
     texte: &str,
 ) -> Result<i64, Erreur> {
-    let texte = facultatif(Some(texte));
     rejouer!(async {
         let mut tx = pool.begin().await?;
-        let b = sqlx::query!(
-            "SELECT annee_scolaire_id, classe_id, statut FROM bulletin
-              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
-            bulletin.0,
-            ctx.ecole_id.0
-        )
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or(Erreur::Introuvable { entite: "bulletin" })?;
-        exiger_appreciation(&mut tx, ctx, async |cx| {
-            titulaire(cx, ctx, b.classe_id).await
-        })
-        .await?;
-        annee_ouverte(&mut tx, ctx, b.annee_scolaire_id).await?;
-        if b.statut == StatutBulletin::Annule.as_str() {
-            return Err(bulletin_annule());
-        }
-        let v = sqlx::query_scalar!(
-            "UPDATE bulletin SET appreciation = $3, modifie_par = $4, appareil_id = $5
-              WHERE id = $1 AND version = $2 RETURNING version",
-            bulletin.0,
-            version,
-            texte.as_deref(),
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or_else(Erreur::modifiee_entre_temps)?;
+        let v = ecrire_generale(&mut tx, ctx, bulletin, version, texte).await?;
         tx.commit().await?;
         Ok(v)
     })
     .await
+}
+
+/// L'appréciation générale, dans la transaction de l'appelant (écran « Bulletins »).
+pub(crate) async fn ecrire_generale(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    bulletin: BulletinId,
+    version: i64,
+    texte: &str,
+) -> Result<i64, Erreur> {
+    let texte = facultatif(Some(texte));
+    let b = sqlx::query!(
+        "SELECT annee_scolaire_id, classe_id, statut FROM bulletin
+              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
+        bulletin.0,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(Erreur::Introuvable { entite: "bulletin" })?;
+    exiger_appreciation(tx, ctx, async |cx| titulaire(cx, ctx, b.classe_id).await).await?;
+    annee_ouverte(tx, ctx, b.annee_scolaire_id).await?;
+    if b.statut == StatutBulletin::Annule.as_str() {
+        return Err(bulletin_annule());
+    }
+    let v = sqlx::query_scalar!(
+        "UPDATE bulletin SET appreciation = $3, modifie_par = $4, appareil_id = $5
+              WHERE id = $1 AND version = $2 RETURNING version",
+        bulletin.0,
+        version,
+        texte.as_deref(),
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(Erreur::modifiee_entre_temps)?;
+    Ok(v)
 }
 
 /// L'appréciation d'une matière (l'enseignant actuel de la matière dans la classe).
@@ -112,23 +121,38 @@ pub async fn apprecier_matiere(
     version: i64,
     texte: &str,
 ) -> Result<i64, Erreur> {
-    let texte = facultatif(Some(texte));
     rejouer!(async {
         let mut tx = pool.begin().await?;
-        let l = sqlx::query!(
-            "SELECT l.programme_id, b.annee_scolaire_id, b.classe_id, b.statut
+        let v = ecrire_matiere(&mut tx, ctx, ligne, version, texte).await?;
+        tx.commit().await?;
+        Ok(v)
+    })
+    .await
+}
+
+/// L'appréciation d'une matière, dans la transaction de l'appelant (écran « Bulletins »).
+pub(crate) async fn ecrire_matiere(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    ligne: BulletinLigneId,
+    version: i64,
+    texte: &str,
+) -> Result<i64, Erreur> {
+    let texte = facultatif(Some(texte));
+    let l = sqlx::query!(
+        "SELECT l.programme_id, b.annee_scolaire_id, b.classe_id, b.statut
                FROM bulletin_ligne l JOIN bulletin b ON b.id = l.bulletin_id
               WHERE l.id = $1 AND l.ecole_id = $2 AND l.deleted_at IS NULL
                 FOR UPDATE OF l FOR SHARE OF b",
-            ligne.0,
-            ctx.ecole_id.0
-        )
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or(Erreur::Introuvable {
-            entite: "ligne du bulletin",
-        })?;
-        exiger_appreciation(&mut tx, ctx, async |cx| {
+        ligne.0,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(Erreur::Introuvable {
+        entite: "ligne du bulletin",
+    })?;
+    exiger_appreciation(tx, ctx, async |cx| {
             Ok(sqlx::query_scalar!(
                 r#"SELECT EXISTS (SELECT 1 FROM attribution a JOIN enseignant n ON n.id = a.enseignant_id
                                    WHERE a.classe_id = $1 AND a.programme_id = $2
@@ -142,26 +166,23 @@ pub async fn apprecier_matiere(
             .await?)
         })
         .await?;
-        annee_ouverte(&mut tx, ctx, l.annee_scolaire_id).await?;
-        if l.statut == StatutBulletin::Annule.as_str() {
-            return Err(bulletin_annule());
-        }
-        let v = sqlx::query_scalar!(
-            "UPDATE bulletin_ligne SET appreciation = $3, modifie_par = $4, appareil_id = $5
+    annee_ouverte(tx, ctx, l.annee_scolaire_id).await?;
+    if l.statut == StatutBulletin::Annule.as_str() {
+        return Err(bulletin_annule());
+    }
+    let v = sqlx::query_scalar!(
+        "UPDATE bulletin_ligne SET appreciation = $3, modifie_par = $4, appareil_id = $5
               WHERE id = $1 AND version = $2 RETURNING version",
-            ligne.0,
-            version,
-            texte.as_deref(),
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or_else(Erreur::modifiee_entre_temps)?;
-        tx.commit().await?;
-        Ok(v)
-    })
-    .await
+        ligne.0,
+        version,
+        texte.as_deref(),
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(Erreur::modifiee_entre_temps)?;
+    Ok(v)
 }
 
 // --- Distinctions (D160) -----------------------------------------------------------------
@@ -421,14 +442,36 @@ pub struct BulletinVue {
     pub lignes: Vec<LigneBulletin>,
 }
 
-/// **[HYPOTHÈSE]** Lecture : `bulletin.apprecier_toutes` ou `periode.cloturer`, ou
-/// `bulletin.apprecier_siennes` pour une classe dont on est titulaire ou où l'on enseigne.
-async fn exiger_lecture(cx: &mut PgConnection, ctx: &Contexte, classe: Uuid) -> Result<(), Erreur> {
+/// Qui lit tous les bulletins : la direction et le censeur (D-022 point 5), et qui accorde les
+/// distinctions (D-087). `Ok(false)` : seulement ceux des classes où l'on enseigne ou dont on
+/// est titulaire (`bulletin.apprecier_siennes`).
+pub(crate) async fn lit_tous_les_bulletins(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+) -> Result<bool, Erreur> {
     let d = droits::de(cx, ctx).await?;
-    if d.exiger("bulletin.apprecier_toutes").is_ok() || d.exiger("periode.cloturer").is_ok() {
-        return Ok(());
+    if [
+        "bulletin.apprecier_toutes",
+        "periode.cloturer",
+        "distinction.accorder",
+    ]
+    .iter()
+    .any(|p| d.exiger(p).is_ok())
+    {
+        return Ok(true);
     }
     d.exiger("bulletin.apprecier_siennes")?;
+    Ok(false)
+}
+
+pub(crate) async fn exiger_lecture(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    classe: Uuid,
+) -> Result<(), Erreur> {
+    if lit_tous_les_bulletins(cx, ctx).await? {
+        return Ok(());
+    }
     let la_sienne = sqlx::query_scalar!(
         r#"SELECT EXISTS (SELECT 1 FROM enseignant n
                            WHERE n.utilisateur_id = $2 AND n.deleted_at IS NULL

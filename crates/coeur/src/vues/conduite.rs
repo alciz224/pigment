@@ -43,6 +43,8 @@ pub struct DemandeConduite {
 pub struct ClasseChoix {
     pub classe: ClasseId,
     pub libelle: String,
+    /// Son cycle et son niveau, pour s'y retrouver : « Primaire · CM2 ».
+    pub groupe: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -192,7 +194,7 @@ pub async fn ecran_conduite(
 
     // Les classes où la personne saisit : toutes, ou celles dont elle est titulaire (D118).
     e.classes = sqlx::query!(
-        r#"SELECT c.id, c.nom
+        r#"SELECT c.id, c.nom, cy.libelle || ' · ' || n.libelle AS "groupe!"
              FROM classe c
              JOIN cycle cy ON cy.id = c.cycle_id
              JOIN niveau n ON n.id = c.niveau_id
@@ -211,6 +213,7 @@ pub async fn ecran_conduite(
     .map(|c| ClasseChoix {
         classe: ClasseId(c.id),
         libelle: c.nom,
+        groupe: c.groupe,
     })
     .collect();
     let Some(classe) = d

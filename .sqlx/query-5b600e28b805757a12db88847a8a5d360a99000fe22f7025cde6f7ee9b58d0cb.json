@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT appreciation_proposee AS \"phrase!\" FROM mention\n            WHERE appreciation_proposee IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "phrase!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mention",
+            "name": "appreciation_proposee"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "5b600e28b805757a12db88847a8a5d360a99000fe22f7025cde6f7ee9b58d0cb"
+}

@@ -564,15 +564,28 @@ pub(crate) async fn lit_toutes_les_moyennes(
     Ok(false)
 }
 
+/// Une classe à choisir, avec son cycle et son niveau.
+pub(crate) struct ClasseLisible {
+    pub id: ClasseId,
+    pub nom: String,
+    /// « Primaire · CM2 ».
+    pub groupe: String,
+    /// Vrai : la personne en est titulaire.
+    pub titulaire: bool,
+}
+
 /// Les classes de l'année dont la personne lit les moyennes, dans l'ordre de l'école.
 pub(crate) async fn classes_aux_moyennes(
     cx: &mut PgConnection,
     ctx: &Contexte,
     annee: Uuid,
     toutes: bool,
-) -> Result<Vec<(ClasseId, String)>, Erreur> {
+) -> Result<Vec<ClasseLisible>, Erreur> {
     Ok(sqlx::query!(
-        r#"SELECT c.id, c.nom
+        r#"SELECT c.id, c.nom, y.libelle || ' · ' || v.libelle AS "groupe!",
+                  EXISTS (SELECT 1 FROM enseignant n
+                           WHERE n.id = c.titulaire_id AND n.utilisateur_id = $4
+                             AND n.deleted_at IS NULL) AS "titulaire!"
              FROM classe c
              JOIN cycle y ON y.id = c.cycle_id
              JOIN niveau v ON v.id = c.niveau_id
@@ -593,7 +606,12 @@ pub(crate) async fn classes_aux_moyennes(
     .fetch_all(&mut *cx)
     .await?
     .into_iter()
-    .map(|c| (ClasseId(c.id), c.nom))
+    .map(|c| ClasseLisible {
+        id: ClasseId(c.id),
+        nom: c.nom,
+        groupe: c.groupe,
+        titulaire: c.titulaire,
+    })
     .collect())
 }
 
@@ -616,7 +634,7 @@ pub async fn moyennes_provisoires(
         .await?
         .ok_or(Erreur::Introuvable { entite: "classe" })?;
         let siennes = classes_aux_moyennes(&mut cx, ctx, annee, false).await?;
-        if !siennes.iter().any(|(c, _)| *c == classe) {
+        if !siennes.iter().any(|c| c.id == classe) {
             return Err(Erreur::interdit("evaluation.gerer_toutes"));
         }
     }

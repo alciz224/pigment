@@ -29,6 +29,8 @@ des oublis) passent avant le dessin.
 | refus `{code, message}` | alerte | seulement `message`, jamais `code` |
 | `ecole_id`, UUID, clés, chemins `/bureau/` | **rien** | jamais à l'écran (condition du porteur du projet) |
 
+- Choix d'une classe : composant `ChoixClasse` (classes groupées « Cycle · Niveau »), jamais une
+  liste plate (D-087).
 - Ce qui n'est pas dans les données n'est pas inventé : un champ manque → le demander au moteur
   (nouvelle lecture), pas le calculer dans l'écran.
 

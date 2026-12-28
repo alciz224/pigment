@@ -1077,7 +1077,59 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("clôture : 3 bulletins faits, moyennes définitives, classe rouverte avec motif puis terminée");
 
-  // 30. Se déconnecter ramène à la connexion.
+  // 30. « Bulletins » (D-087) : la liste, la feuille où l'on écrit, la distinction, les phrases
+  //     proposées, et l'impression : une page par élève, sans rien d'autre de l'écran.
+  await menu.getByRole("button", { name: "Bulletins" }).click();
+  const ligneBulletin = (nom) => page.locator(".bulletin-eleve", { hasText: nom });
+  await ligneBulletin(payeurEleve).locator(".moyennes-valeur", { hasText: "14,50" }).waitFor();
+  await page.locator(".choix-niveau", { hasText: "Primaire · CM2" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("74-bulletins");
+  await ligneBulletin(payeurEleve).locator(".moyennes-ligne").click();
+  await page.locator(".papier", { hasText: "Moyenne générale" }).waitFor();
+  await capture("75-bulletin");
+  await page.getByLabel("Appréciation : Mathématiques").fill("Raisonne vite, continue.");
+  await page.locator(".bulletin-proposition").click();
+  await page.locator("#appreciation-generale").press("End");
+  await page.locator("#appreciation-generale").pressSequentially(" Bravo.");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".bulletin-ok").waitFor();
+  assert.match(await page.locator("#appreciation-generale").inputValue(), / Bravo\.$/);
+  await page.getByRole("button", { name: "Accorder une distinction" }).click();
+  await page.locator("#motif-distinction").fill("Première de la classe");
+  await page.getByRole("button", { name: "Félicitations" }).click();
+  await page.locator(".papier dd", { hasText: "Félicitations" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await capture("76-bulletin-apprecie");
+  // Aller à l'élève suivant garde ce qui est écrit.
+  const premiere = await page.locator(".papier-eleve strong").first().innerText();
+  await page.locator("#appreciation-generale").fill("Élève appliquée.");
+  await page.getByRole("button", { name: "Élève suivant" }).click();
+  await page.waitForFunction((n) => document.querySelector(".papier-eleve strong")?.textContent !== n, premiere);
+  await page.getByRole("button", { name: "La classe", exact: true }).click();
+  await ligneBulletin(payeurEleve).getByText("Élève appliquée.").waitFor();
+  await page.getByRole("button", { name: "Phrases proposées" }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("77-bulletins-phrases");
+  await page.locator(".bulletin-remplir .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "appréciation" }).waitFor();
+  await ligneBulletin(payeurEleve).getByText("Élève appliquée.").waitFor();
+  await page.getByRole("button", { name: "Imprimer les 3 bulletins" }).click();
+  await page.locator(".impression .papier").nth(2).waitFor({ state: "attached" });
+  const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, path: captures ? `${captures}/bulletins.pdf` : undefined });
+  assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []).length, 3, "une page par élève");
+  // Au secondaire : quatorze matières, toutes appréciées, tiennent encore sur la page.
+  await page.evaluate(() => {
+    for (const corps of document.querySelectorAll(".impression .papier-notes tbody")) {
+      while (corps.rows.length < 14) corps.append(corps.rows[0].cloneNode(true));
+      for (const mot of corps.querySelectorAll(".papier-mot")) mot.textContent = "Travail régulier, mais il faut participer davantage en classe.";
+    }
+  });
+  const dense = await page.pdf({ printBackground: true, preferCSSPageSize: true, path: captures ? `${captures}/bulletins-14.pdf` : undefined });
+  assert.equal((dense.toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []).length, 3, "14 matières : une page par élève");
+  etape("bulletins : appréciations, félicitations, phrases proposées, trois pages imprimées");
+
+  // 31. Se déconnecter ramène à la connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");

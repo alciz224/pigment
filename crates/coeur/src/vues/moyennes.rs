@@ -135,7 +135,7 @@ pub struct EcranMoyennes {
     pub bloque: Option<&'static str>,
 }
 
-fn pluriel(n: usize, un: &str, plusieurs: &str) -> String {
+pub(super) fn pluriel(n: usize, un: &str, plusieurs: &str) -> String {
     format!(
         "{} {}",
         nombre(n as i64),
@@ -144,13 +144,13 @@ fn pluriel(n: usize, un: &str, plusieurs: &str) -> String {
 }
 
 /// « 11,00 », « 10,67 » : une moyenne garde ses deux décimales, les colonnes s'alignent.
-fn moyenne_fr(v: Centiemes) -> String {
+pub(super) fn moyenne_fr(v: Centiemes) -> String {
     let c = v.en_centiemes();
     format!("{},{:02}", c / 100, c % 100)
 }
 
 /// D44 : le rang, et s'il est partagé.
-fn rang_fr(rang: u32, partage: bool, fille: bool) -> String {
+pub(super) fn rang_fr(rang: u32, partage: bool, fille: bool) -> String {
     let r = match (rang, fille) {
         (1, true) => "1re".to_owned(),
         (1, false) => "1er".to_owned(),
@@ -513,7 +513,11 @@ pub async fn ecran_moyennes(
     e.classes = classes_aux_moyennes(&mut cx, ctx, annee.0, toutes)
         .await?
         .into_iter()
-        .map(|(classe, libelle)| ClasseChoix { classe, libelle })
+        .map(|c| ClasseChoix {
+            classe: c.id,
+            libelle: c.nom,
+            groupe: c.groupe,
+        })
         .collect();
     let Some(classe) = d
         .classe

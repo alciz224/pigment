@@ -180,6 +180,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     chaîne d'inscriptions, le contrôle la suit aussi ; tester avec un changement de classe. (E-125)
 92. Une demande a deux délais : court pour joindre le serveur, long pour attendre un gros travail ;
     comparer au pire temps mesuré, sur une machine plus lente. (E-126)
+93. Une page à imprimer s'essaie en PDF avec le cas le plus long (matières, textes), et se regarde :
+    l'écran ne montre ni les débordements ni le fond imprimé. (E-128)
 
 ## Journal
 
@@ -1090,3 +1092,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   de bulletin.
 - Cause : le contrôle regardait la présence le jour de l'évaluation, pas à la fin de la période.
 - Correction : `notes_manquantes`. Parade : règle 91 (même périmètre que ce qui est compté).
+
+### E-128 · 2026-12-28 · Bureau · Un bulletin de quatorze matières débordait sur deux pages
+- Symptôme : l'essai d'impression comptait 6 pages pour 3 élèves ; le bas de page était gris.
+- Cause : la mise en page n'avait été regardée qu'avec deux matières ; le fond de l'écran s'imprimait.
+- Correction : version papier resserrée au-delà de huit matières, fond blanc. Parade : règle 93.

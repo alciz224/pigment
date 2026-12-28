@@ -1100,3 +1100,102 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .cloture-classe .panneau-actions button { width: auto; margin: 0; min-height: 44px; padding: 0.5rem 1.1rem; }
 .cloture-classe .ev-texte .absent-cours, .cloture-classe .ev-texte .absent-quand { align-items: flex-start; }
 .cloture-classe .ev-texte svg { flex: none; margin-top: 0.2rem; }
+
+/* --- Choisir une classe : son cycle et son niveau restent visibles --- */
+.choix-classe { flex: 1 1 22rem; }
+.choix-classe select { flex: 1; min-width: 0; }
+.choix-niveau { flex: none; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--educatif-clair); color: var(--educatif); font-size: 0.83rem; font-weight: 600; white-space: nowrap; }
+
+/* --- Bulletins (B28, D-087) --- */
+.bulletin-imprimer, .bulletin-gestes .principal, .bulletin-remplir .principal { width: auto; margin: 0; padding: 0 1.2rem; min-height: 44px; }
+.bulletin-remplir { margin: 0 0 1.4rem; }
+.bulletin-remplir p { margin: 0; }
+.bulletin-mot { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.93rem; }
+.bulletin-eleve .moyennes-nom > strong { overflow-wrap: anywhere; }
+.bulletin-eleve .moyennes-ligne:disabled { cursor: progress; }
+.bulletin-prix { display: inline-flex; align-items: center; gap: 0.3rem; }
+.bulletin-barre { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin: 0 0 1rem; padding: 0.7rem 0; background: var(--fond); }
+.bulletin-barre .secondaire { width: auto; min-height: 44px; }
+.bulletin-place, .bulletin-gestes { display: inline-flex; align-items: center; gap: 0.6rem; font-variant-numeric: tabular-nums; color: var(--doux); }
+.bulletin-place .secondaire { padding: 0.5rem 0.7rem; }
+.bulletin-place .secondaire:disabled { opacity: 0.4; }
+.bulletin-gestes .lien, .bulletin-choix .lien, .bulletin-retenu .lien { width: auto; display: inline-flex; align-items: center; gap: 0.35rem; }
+.bulletin-ok { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--succes); font-weight: 600; }
+.bulletin-refus { margin: 0.2rem 0 0.8rem; }
+.bulletin-retenu { margin: 0 0 0.8rem; background: var(--attention-clair); border-color: transparent; color: var(--attention); font-weight: 550; }
+.bulletin-retenu span { flex: 1; }
+.bulletin-retenu .lien { padding: 0; }
+.bulletin-aide { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; margin: 0 0 1rem; }
+.bulletin-aide .secondaire { width: auto; min-height: 44px; }
+.bulletin-proposition { flex: 1 1 24rem; display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 1rem; border: 1px dashed var(--educatif); border-radius: 12px; background: var(--educatif-clair); color: var(--academique); text-align: left; }
+.bulletin-proposition:hover:not(:disabled) { background: #dbe7fd; }
+.bulletin-proposition small { display: block; color: var(--doux); }
+.bulletin-distinction { margin: 0 0 1rem; }
+.bulletin-choix { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.3rem; }
+.bulletin-choix .secondaire { width: auto; }
+.bulletin-choix .choisie { background: var(--educatif); border-color: var(--educatif); color: #fff; }
+
+/* La feuille : la même à l'écran et sur le papier. */
+.papier { max-width: 860px; margin: 0 auto 2rem; padding: 0 0 1.4rem; background: #fff; border-radius: 18px; box-shadow: var(--ombre); overflow: hidden; color: var(--texte); }
+.papier-tete { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 1.6rem; background: var(--degrade); color: #fff; }
+.papier-tete > div { display: grid; }
+.papier-tete h2 { margin: 0; font-size: 1.3rem; font-weight: 650; text-align: right; }
+.papier-ecole { font-size: 1.1rem; }
+.papier-archives { margin: 0; padding: 0.45rem 1.6rem; background: var(--attention-clair); color: var(--attention); font-weight: 650; text-align: center; }
+.papier-eleve { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 1.6rem; }
+.papier-eleve > div { display: grid; }
+.papier-eleve strong { font-size: 1.15rem; color: var(--academique); }
+.papier-eleve span { color: var(--doux); font-size: 0.93rem; }
+.papier-classe { text-align: right; }
+.papier-notes { width: calc(100% - 3.2rem); margin: 0 1.6rem; border-collapse: collapse; font-size: 0.95rem; }
+.papier-notes th { padding: 0.5rem 0.6rem; text-align: left; font-size: 0.82rem; font-weight: 650; color: var(--academique); background: var(--educatif-clair); border: 0; }
+.papier-notes td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--trait); vertical-align: middle; }
+.papier-notes .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.papier-notes small { display: block; color: var(--doux); font-size: 0.8rem; font-weight: 400; }
+.papier-mot { width: 34%; overflow-wrap: anywhere; }
+.papier-mot input, .papier-generale textarea { width: 100%; font: inherit; color: var(--texte); padding: 0.45rem 0.6rem; border: 1px solid #c9dafc; border-radius: 8px; background: #fafcff; }
+.papier-mot input:focus, .papier-generale textarea:focus { outline: 3px solid rgb(37 99 235 / 0.2); border-color: var(--educatif); }
+.papier-bilan { display: flex; gap: 1.6rem; align-items: center; margin: 1.1rem 1.6rem 0; }
+.papier-moyenne { flex: none; display: grid; justify-items: center; min-width: 10.5rem; padding: 0.7rem 1rem; border-radius: 14px; background: var(--educatif-clair); color: var(--academique); font-size: 0.88rem; }
+.papier-moyenne strong { font-size: 1.7rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.papier-bilan dl { flex: 1; display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; margin: 0; font-size: 0.95rem; }
+.papier-bilan dt { color: var(--doux); }
+.papier-bilan dd { margin: 0; font-weight: 550; }
+.papier-reperes { margin: 0.7rem 1.6rem 0; color: var(--doux); font-size: 0.9rem; }
+.papier-generale { margin: 1rem 1.6rem 0; padding: 0.8rem 1rem; border: 1px solid var(--trait); border-radius: 12px; }
+.papier-generale h3 { margin: 0 0 0.35rem; font-size: 0.95rem; color: var(--academique); }
+.papier-generale p { margin: 0; min-height: 3rem; }
+.papier-generale textarea { resize: vertical; }
+.papier-pied { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 1.6rem 0; padding-bottom: 3.2rem; color: var(--doux); font-size: 0.9rem; }
+.papier-pied span:nth-child(2) { text-align: center; }
+.papier-pied span:last-child { text-align: right; }
+.papier-date { margin: 0 1.6rem; color: var(--doux); font-size: 0.85rem; }
+
+.impression { display: none; }
+@media print {
+  /* Une page par élève, et rien d'autre de l'écran. */
+  .contenu:has(> .impression) > :not(.impression) { display: none !important; }
+  .contenu:has(> .impression) { max-width: none; margin: 0; padding: 0; }
+  .impression { display: block; }
+  .impression .papier { padding: 0; max-width: none; margin: 0; box-shadow: none; border-radius: 0; break-inside: avoid; }
+  .impression .papier:not(:last-child) { break-after: page; }
+  /* Sur le papier : fond blanc, peu d'encre, lisible aussi en noir et blanc. */
+  @page { size: A4; margin: 12mm; }
+  html, body, :root { background: #fff; }
+  .impression .papier-tete { padding: 0 0 0.7rem; background: none; color: var(--academique); border-bottom: 2px solid var(--academique); }
+  .impression .papier-eleve { padding: 0.8rem 0; }
+  /* Quatorze matières, leurs enseignants et les signatures tiennent sur une page. */
+  .impression .papier-notes { width: 100%; margin: 0; font-size: 0.82rem; line-height: 1.3; }
+  .impression .papier-notes td { padding-block: 0.34rem; }
+  .impression .papier-notes td:first-child small { display: inline; margin-left: 0.4rem; font-size: 0.74rem; }
+  .impression .papier-mot { width: 42%; }
+  .impression .papier:has(tbody tr:nth-child(9)) { zoom: 0.82; }
+  .impression :is(tr, .papier-bilan, .papier-generale, .papier-pied) { break-inside: avoid; }
+  .impression :is(.papier-bilan, .papier-generale, .papier-pied) { margin: 0.7rem 0 0; }
+  .impression .papier-bilan dl { font-size: 0.88rem; gap: 0.1rem 1rem; line-height: 1.35; }
+  .impression .papier-moyenne { padding: 0.4rem 1rem; }
+  .impression .papier-generale { padding: 0.5rem 0.8rem; }
+  .impression .papier-pied { padding-bottom: 2.8rem; }
+  .impression :is(.papier-reperes, .papier-date) { margin-inline: 0; }
+  .papier, .papier * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

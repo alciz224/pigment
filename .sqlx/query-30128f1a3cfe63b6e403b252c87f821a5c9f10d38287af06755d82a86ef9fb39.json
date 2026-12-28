@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM politique_impaye\n                           WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND actif\n                             AND consequence = 'bloquer_delivrance_bulletin'\n                             AND deleted_at IS NULL) AS \"oui!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oui!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "30128f1a3cfe63b6e403b252c87f821a5c9f10d38287af06755d82a86ef9fb39"
+}

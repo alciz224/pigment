@@ -11,13 +11,13 @@
   // « Moyennes de la classe » (B26, D-085). Le moteur calcule, classe et rédige ; l'écran montre.
   import { onMount } from "svelte";
   import type { EcranMoyennes, GroupeMoyennes, OrdreMoyennes } from "../lib/types";
+  import ChoixClasse from "../composants/ChoixClasse.svelte";
   import ChartColumn from "@lucide/svelte/icons/chart-column";
   import Users from "@lucide/svelte/icons/users";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import TrendingDown from "@lucide/svelte/icons/trending-down";
   import TrendingUp from "@lucide/svelte/icons/trending-up";
   import Hourglass from "@lucide/svelte/icons/hourglass";
-  import School from "@lucide/svelte/icons/school";
   import CalendarRange from "@lucide/svelte/icons/calendar-range";
   import BookOpen from "@lucide/svelte/icons/book-open";
   import NotebookPen from "@lucide/svelte/icons/notebook-pen";
@@ -107,12 +107,7 @@
     <div class="vide"><Info size={34} /><p>{v.bloque}</p></div>
   {:else}
     <div class="outils conduite-cadre">
-      <label class="saisie outil-classe">
-        <School size={18} />
-        <select id="classe-moyennes" bind:value={classe} onchange={changerCadre} aria-label="Classe">
-          {#each v.classes as k (k.classe)}<option value={k.classe}>{k.libelle}</option>{/each}
-        </select>
-      </label>
+      <ChoixClasse id="classe-moyennes" classes={v.classes} bind:valeur={classe} change={changerCadre} />
       {#if v.periodes.length}
         <label class="saisie conduite-periode">
           <CalendarRange size={18} />

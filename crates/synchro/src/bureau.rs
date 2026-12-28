@@ -333,6 +333,25 @@ bureau! {
     "/bureau/cloture/terminer" => cloture_terminer {
         periode: CalendrierPeriodeId, reouverture: ReouvertureId, le: Option<Date>,
     } |p, c, d| coeur::vues::cloture::terminer(&p, &c, d.periode, d.reouverture, aujourd_hui(d.le));
+    // B28 (D-087) : « Bulletins ».
+    "/bureau/bulletins" => bulletins_ecran {
+        vue: Option<coeur::vues::bulletins::DemandeBulletins>, le: Option<Date>,
+    } |p, c, d| coeur::vues::bulletins::ecran_bulletins(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/bulletins/feuille" => bulletins_feuille { bulletin: BulletinId, le: Option<Date> }
+        |p, c, d| coeur::vues::bulletins::feuille(&p, &c, d.bulletin, aujourd_hui(d.le));
+    "/bureau/bulletins/feuilles" => bulletins_feuilles {
+        vue: coeur::vues::bulletins::DemandeBulletins, le: Option<Date>,
+    } |p, c, d| coeur::vues::bulletins::feuilles(&p, &c, &d.vue, aujourd_hui(d.le));
+    "/bureau/bulletins/apprecier" => bulletins_apprecier {
+        envoi: coeur::vues::bulletins::EnvoiAppreciations, le: Option<Date>,
+    } |p, c, d| coeur::vues::bulletins::apprecier(&p, &c, &d.envoi, aujourd_hui(d.le));
+    "/bureau/bulletins/phrases" => bulletins_phrases {
+        vue: coeur::vues::bulletins::DemandeBulletins, le: Option<Date>,
+    } |p, c, d| coeur::vues::bulletins::reprendre_les_phrases(&p, &c, &d.vue, aujourd_hui(d.le));
+    "/bureau/bulletins/distinguer" => bulletins_distinguer {
+        bulletin: BulletinId, distinction: Option<domaine::enums::TypeDistinction>, motif: Option<String>,
+        le: Option<Date>,
+    } |p, c, d| coeur::vues::bulletins::distinguer(&p, &c, d.bulletin, d.distinction, d.motif.as_deref(), aujourd_hui(d.le));
     // B26 (D-085) : « Moyennes de la classe ».
     "/bureau/moyennes" => moyennes_ecran {
         vue: Option<coeur::vues::moyennes::DemandeMoyennes>, le: Option<Date>,

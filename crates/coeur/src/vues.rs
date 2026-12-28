@@ -6,6 +6,7 @@
 pub mod absences_enseignants;
 pub mod absences_suivi;
 pub mod arretes;
+pub mod bulletins;
 pub mod caisse;
 pub mod changements;
 pub mod cloture;

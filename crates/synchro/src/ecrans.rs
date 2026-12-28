@@ -359,6 +359,12 @@ pub const ESPACES: &[Espace] = &[
                     "periode.cloturer",
                 ],
                 &[
+                    "/bureau/bulletins",
+                    "/bureau/bulletins/feuille",
+                    "/bureau/bulletins/feuilles",
+                    "/bureau/bulletins/apprecier",
+                    "/bureau/bulletins/phrases",
+                    "/bureau/bulletins/distinguer",
                     "/bureau/evaluation/bulletins",
                     "/bureau/evaluation/bulletin",
                     "/bureau/evaluation/apprecier_bulletin",

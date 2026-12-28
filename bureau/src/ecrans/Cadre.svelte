@@ -7,6 +7,7 @@
   import AVenir from "./AVenir.svelte";
   import AppelFaire from "./AppelFaire.svelte";
   import NotesSaisir from "./NotesSaisir.svelte";
+  import Bulletins from "./Bulletins.svelte";
   import Moyennes from "./Moyennes.svelte";
   import Cloture from "./Cloture.svelte";
   import Encaisser from "./Encaisser.svelte";
@@ -141,6 +142,8 @@
       <NotesSaisir {lire} {sessionFinie} depart={cours} />
     {:else if courant === "notes.moyennes"}
       <Moyennes {lire} {ouvrir} {visibles} />
+    {:else if courant === "notes.bulletins"}
+      <Bulletins {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "notes.cloturer"}
       <Cloture {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "argent.encaisser"}

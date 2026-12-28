@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bulletin b SET appreciation = x.appreciation_proposee, modifie_par = $4,\n                                   appareil_id = $5\n               FROM mention x\n              WHERE x.id = b.mention_id AND x.appreciation_proposee IS NOT NULL\n                AND b.classe_id = $1 AND b.calendrier_periode_id = $2 AND b.ecole_id = $3\n                AND b.statut = 'valide' AND b.appreciation IS NULL AND b.deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "60a1f6d386dba4e2ac5040a5b1adeb64d951d697c0cf2ff71db8bf6502a573d7"
+}

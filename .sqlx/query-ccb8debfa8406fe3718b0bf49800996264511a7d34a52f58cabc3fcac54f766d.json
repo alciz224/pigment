@@ -1,0 +1,80 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.nom AS ecole, a.libelle AS annee, s.statut <> 'cloturee' AS \"ouverte!\",\n                  c.nom AS classe, y.libelle || ' · ' || n.libelle AS \"niveau!\",\n                  ph.libelle AS periode\n             FROM classe c\n             JOIN ecole o ON o.id = c.ecole_id\n             JOIN annee_scolaire s ON s.id = c.annee_scolaire_id\n             JOIN annee a ON a.id = s.annee_id\n             JOIN cycle y ON y.id = c.cycle_id\n             JOIN niveau n ON n.id = c.niveau_id\n             JOIN calendrier_periode cp ON cp.id = $2\n             JOIN periode ph ON ph.id = cp.periode_id\n            WHERE c.id = $1 AND c.ecole_id = $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ecole",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "ouverte!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "classe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "niveau!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "periode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "ccb8debfa8406fe3718b0bf49800996264511a7d34a52f58cabc3fcac54f766d"
+}

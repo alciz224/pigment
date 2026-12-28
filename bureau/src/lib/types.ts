@@ -817,7 +817,7 @@ export interface EcranConduite {
   inactive: string | null;
   peut_activer: boolean;
   regle: string;
-  classes: { classe: string; libelle: string }[];
+  classes: ClasseChoix[];
   classe: string | null;
   periodes: { periode: string; libelle: string }[];
   periode: string | null;
@@ -1196,7 +1196,7 @@ export interface LigneMoyenne {
 export interface EcranMoyennes {
   titre: string;
   resume: string;
-  classes: { classe: string; libelle: string }[];
+  classes: ClasseChoix[];
   classe: string | null;
   periodes: { periode: string; libelle: string }[];
   periode: string | null;
@@ -1241,4 +1241,89 @@ export interface EcranCloture {
   filtre: boolean;
   bloque: string | null;
   fait: string | null;
+}
+
+// Une classe à choisir, avec son cycle et son niveau. Identifiant : jamais montré.
+export interface ClasseChoix {
+  classe: string;
+  libelle: string;
+  groupe: string;
+}
+
+// « Bulletins » (B28, D-087). Identifiants : jamais montrés.
+export type GroupeBulletins = "tous" | "a_apprecier" | "distingues" | "retenus";
+export interface EcranBulletins {
+  titre: string;
+  resume: string;
+  classes: ClasseChoix[];
+  classe: string | null;
+  periodes: { periode: string; libelle: string }[];
+  periode: string | null;
+  cartes: { groupe: GroupeBulletins; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  propositions: { titre: string; phrases: string[]; bouton: string } | null;
+  imprimer: string | null;
+  lignes: {
+    bulletin: string;
+    nom_affiche: string;
+    rang: string | null;
+    moyenne: string | null;
+    mention: string | null;
+    ton: string;
+    appreciation: string | null;
+    a_faire: string | null;
+    distinction: string | null;
+    retenu: boolean;
+  }[];
+  compte: string;
+  vide: string | null;
+  suite: { ecran: string; bouton: string } | null;
+  filtre: boolean;
+  bloque: string | null;
+  fait: string | null;
+}
+export interface Feuille {
+  bulletin: string;
+  version: number;
+  eleve: string;
+  ecole: string;
+  titre: string;
+  annee: string;
+  classe: string;
+  niveau: string;
+  nom_affiche: string;
+  matricule: string | null;
+  avec_rang: boolean;
+  matieres: {
+    ligne: string;
+    version: number;
+    matiere: string;
+    coefficient: string | null;
+    moyenne: string | null;
+    note: string | null;
+    rang: string | null;
+    moyenne_classe: string | null;
+    enseignant: string | null;
+    appreciation: string | null;
+    modifiable: boolean;
+  }[];
+  moyenne: string | null;
+  bareme: string;
+  rang: string | null;
+  reperes: string | null;
+  mention: string | null;
+  distinction: string | null;
+  conduite: string | null;
+  assiduite: string[];
+  sanctions: string[];
+  appreciation: string | null;
+  fait_le: string;
+  retenu: string | null;
+  archives: string | null;
+  peut_apprecier: boolean;
+  proposition: string | null;
+  a_revoir: string | null;
+  peut_distinguer: boolean;
+  distinctions: { code: string; libelle: string }[];
+  distinction_choisie: string | null;
+  distinction_motif: string | null;
 }

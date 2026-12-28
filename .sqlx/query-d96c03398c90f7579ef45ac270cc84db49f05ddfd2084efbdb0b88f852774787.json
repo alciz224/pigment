@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.annee_scolaire_id,\n                  EXISTS (SELECT 1 FROM enseignant n\n                           WHERE n.id = c.titulaire_id AND n.utilisateur_id = $3\n                             AND n.deleted_at IS NULL) AS \"titulaire!\"\n             FROM classe c WHERE c.id = $1 AND c.ecole_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "titulaire!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "d96c03398c90f7579ef45ac270cc84db49f05ddfd2084efbdb0b88f852774787"
+}
