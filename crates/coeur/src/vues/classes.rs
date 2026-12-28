@@ -940,9 +940,12 @@ async fn vue_feuille(
                 }),
                 commun: c.map(|c| format!("{} pour toutes les séries", c.coefficient)),
                 // La ligne d'une série rend ses enseignants à la ligne commune.
-                enseignee: l
-                    .filter(|l| !l.classes.is_empty() && c.is_none())
-                    .map(|l| format!("Enseignée en {}", enumerer(&l.classes))),
+                enseignee: l.filter(|l| !l.classes.is_empty() && c.is_none()).map(|l| {
+                    match l.classes.len() {
+                        0..=4 => format!("Enseignée en {}", enumerer(&l.classes)),
+                        n => format!("Enseignée dans {n} classes"),
+                    }
+                }),
             }
         })
         .collect();
