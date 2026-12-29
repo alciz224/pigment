@@ -696,7 +696,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait : « Messages automatiques » (`reglages.messages`, B41) ; **D-100 proposée, à valider**. Un interrupteur et un texte
+Fait : « Messages automatiques » (`reglages.messages`, B41) ; D-100 validée. Un interrupteur et un texte
 par message, aperçu et coût en SMS, heures calmes, textes prêts (`vues/messages_automatiques.rs`, `messages/regles.rs`,
 E-158 à E-162). 675 tests. 39 écrans du catalogue sur 50. Ensuite : « Suivi des envois » (`messages.suivi`).
 - B40, D-099 validée : `vues/regles_conduite.rs`, fautes, sanctions et ce que la famille en voit, alertes, note de

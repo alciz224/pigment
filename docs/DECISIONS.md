@@ -2300,7 +2300,7 @@ Règles préalables (fiche écrite avant le code) : D112 à D122, D-008, D-042, 
 11. **Les élèves signalés** dans « Incidents » et « Sanctions » : une ligne par élève, même pour plusieurs alertes ;
     cinq visibles, les autres à la demande **[AMÉLIORATION]**.
 
-## D-100 · 2026-12-29 · PROPOSÉE — l'écran « Messages automatiques » (B41)
+## D-100 · 2026-12-29 · VALIDÉE (2026-12-29, porteur du projet) — l'écran « Messages automatiques » (B41)
 Règles préalables (fiche écrite avant le code) : D52, D68, D120, D127, D130 à D132, D138, D168 à D170, D-008, D-034,
 D-038, D-039, D-040, D-064, D-098, D-099.
 1. **Trois cartes** : quand prévenir, SMS et heures, textes prêts. L'année se choisit ; une année close se lit seulement.
