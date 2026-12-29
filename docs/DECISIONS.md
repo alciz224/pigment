@@ -2343,7 +2343,7 @@ Règles préalables (fiche écrite avant le code) : D129 à D132, D136, D168, D-
 9. **Pas fait** : renvoyer un message en un geste ; brancher un vrai fournisseur (D-040, point 5). Les essais utilisent un
    fournisseur simulé.
 
-## D-102 · 2026-12-29 · PROPOSÉE — l'écran « Demandes des parents » (B43)
+## D-102 · 2026-12-29 · VALIDÉE (2026-12-29, porteur du projet) — l'écran « Demandes des parents » (B43)
 Règles préalables (fiche écrite avant le code) : D51, D53, D58, D77, D78, D79, D117, D120, D129, D-008, D-034, D-036, D-039,
 D-042 (point 7), D-064, D-071, D-074.
 1. **La plus ancienne d'abord** (D-036), avec l'élève, qui demande et son numéro d'aujourd'hui. Trois cartes : à traiter,

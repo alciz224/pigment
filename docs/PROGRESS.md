@@ -696,7 +696,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait : « Demandes des parents » (`messages.demandes`, B43) ; D-102 **proposée, à valider**. Justifier, changer un numéro,
+Fait : « Demandes des parents » (`messages.demandes`, B43) ; D-102 validée. Justifier, changer un numéro,
 trancher un recours, répondre (`vues/demandes_parents.rs`, E-168 à E-173). 691 tests. 41 écrans du catalogue sur 50.
 Le portail des parents n'a pas encore d'application. Ensuite : « Ma boîte » (`messages.boite`).
 - B42, D-101 validée : `vues/suivi_envois.rs`, partis, en attente, pas joints et pourquoi, crédit restant, annuler
