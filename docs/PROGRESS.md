@@ -696,7 +696,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait : « Examens blancs » (`notes.examens_blancs`, B45) ; **D-105 proposée, à valider**. Préparer, noter, publier, imprimer
+Fait : « Examens blancs » (`notes.examens_blancs`, B45) ; D-105 validée. Préparer, noter, publier, imprimer
 (`vues/examens_blancs.rs`, `annuler_lancement`, `modifier_session`, `modifier_epreuve` ; E-186 à E-195). 709 tests. 43 écrans
 du catalogue sur 50. Ensuite : « Résultats des examens nationaux » (`notes.examens_nationaux`), qui complète l'espace « Notes ».
 À reprendre : « Aujourd'hui » de la direction prend 2 s dans une école de 3 000 élèves quand beaucoup sont en retard de

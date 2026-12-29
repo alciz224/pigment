@@ -2434,7 +2434,7 @@ Règles préalables (fiche écrite avant le code) : D-007, D-008, D-053, D-056, 
 15. **Pas repris du modèle non plus** : les menus « ⋮ » qui cachent les actions, l'inscription en plusieurs étapes (une page
     suffit), l'anneau en graphique, les bandeaux vert, rose et violet.
 
-## D-105 · 2026-12-29 · PROPOSÉE — l'écran « Examens blancs » (B45)
+## D-105 · 2026-12-29 · VALIDÉE (porteur du projet, 2026-12-29) — l'écran « Examens blancs » (B45)
 Règles préalables (fiche écrite avant le code) : D32, D33, D43 à D45, D109, D110, D134, D139, D140, D-008, D-047, D-048, D-061,
 D-064, D-080, D-086, D-104. Les examens nationaux restent hors du système : on n'attend que leurs résultats.
 1. **Trois temps**, dits sur chaque carte : en préparation, notes à saisir, publié. Une session porte toujours son cycle, son
