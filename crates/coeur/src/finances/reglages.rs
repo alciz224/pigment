@@ -8,79 +8,21 @@ use domaine::finances::{
     verifier_valeur,
 };
 use domaine::id::{AnneeScolaireId, PolitiqueId, TarifId, TypeFraisId, TypeReductionId};
-use domaine::texte::cle_de_comparaison;
 use domaine::valeurs::Texte;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use super::{
-    TarifLu, ecrire_echeances, periodes_du_tarif, portee_connue, tarif_verrouille, verrou, vide,
-};
+use super::{TarifLu, ecrire_echeances, periodes_du_tarif, portee_connue, tarif_verrouille, vide};
 use crate::Erreur;
 use crate::acces::droits;
 use crate::accueil::gnf;
 use crate::annee::annee_ouverte;
 use crate::contexte::Contexte;
+pub use crate::noms::Enregistre;
+use crate::noms::{Nomme, chercher_nom, code_libre, verrou};
 use crate::rejouer;
 
 pub const PARAMETRER: &str = "finance.parametrer";
-
-/// Un nom devient un code interne, que l'école ne voit jamais ; un code déjà pris reçoit un
-/// numéro.
-fn code_libre(libelle: &str, pris: &[String]) -> String {
-    let brut: String = cle_de_comparaison(libelle)
-        .to_uppercase()
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { ' ' })
-        .collect();
-    let mut code: String = brut
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join("_")
-        .chars()
-        .take(16)
-        .collect();
-    if code.is_empty() {
-        code = "FRAIS".into();
-    }
-    let mut essai = code.clone();
-    let mut n = 2;
-    while pris.contains(&essai) {
-        essai = format!("{code}_{n}");
-        n += 1;
-    }
-    essai
-}
-
-/// Ce que l'école a déjà déclaré, sous un nom.
-struct Nomme {
-    id: Uuid,
-    code: String,
-    libelle: String,
-    actif: bool,
-}
-
-/// Le même nom, actif : refusé (on ne saurait plus lequel choisir). Retiré : rendu, pour le
-/// remettre au lieu d'en créer un second.
-fn chercher_nom<'a>(
-    deja: &'a [Nomme],
-    libelle: &Texte,
-    sauf: Option<Uuid>,
-    code: &'static str,
-) -> Result<Option<&'a Nomme>, Erreur> {
-    let cle = cle_de_comparaison(libelle.as_str());
-    let meme = |n: &&Nomme| Some(n.id) != sauf && cle_de_comparaison(&n.libelle) == cle;
-    if let Some(n) = deja.iter().filter(|n| n.actif).find(meme) {
-        return Err(Erreur::metier(
-            code,
-            format!(
-                "« {} » existe déjà : le modifier, ou choisir un autre nom.",
-                n.libelle
-            ),
-        ));
-    }
-    Ok(deja.iter().find(meme))
-}
 
 // --- Types de frais (D60) ----------------------------------------------------------------------
 
@@ -90,13 +32,6 @@ pub struct FicheFrais {
     pub libelle: String,
     pub categorie: CategorieFrais,
     pub obligatoire: bool,
-}
-
-/// Ce qui a été enregistré ; `remis` : un frais retiré portait ce nom, c'est lui qui revient.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Enregistre<T> {
-    pub id: T,
-    pub remis: bool,
 }
 
 async fn frais_declares(cx: &mut PgConnection, ctx: &Contexte) -> Result<Vec<Nomme>, Erreur> {
@@ -127,7 +62,7 @@ pub async fn ajouter_frais(
         let remis = ancien.is_some();
         let (id, code) = ancien.unwrap_or_else(|| {
             let pris: Vec<String> = deja.iter().map(|n| n.code.clone()).collect();
-            (Uuid::now_v7(), code_libre(libelle.as_str(), &pris))
+            (Uuid::now_v7(), code_libre(libelle.as_str(), "FRAIS", &pris))
         });
         sqlx::query!(
             "INSERT INTO type_frais (id, ecole_id, code, libelle, categorie, obligatoire,
@@ -497,7 +432,7 @@ pub async fn enregistrer_reduction(
                 let remis = a.is_some();
                 let pris: Vec<String> = deja.iter().map(|n| n.code.clone()).collect();
                 let (id, code) = a.map_or_else(
-                    || (Uuid::now_v7(), code_libre(libelle.as_str(), &pris)),
+                    || (Uuid::now_v7(), code_libre(libelle.as_str(), "FRAIS", &pris)),
                     |n| (n.id, n.code.clone()),
                 );
                 sqlx::query!(
@@ -662,23 +597,4 @@ pub async fn changer_regle(
         Ok(())
     })
     .await
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn un_nom_donne_un_code_libre() {
-        assert_eq!(code_libre("Scolarité", &[]), "SCOLARITE");
-        assert_eq!(
-            code_libre("Tenue de sport — filles", &[]),
-            "TENUE_DE_SPORT_F"
-        );
-        assert_eq!(
-            code_libre("Cantine", &["CANTINE".into(), "CANTINE_2".into()]),
-            "CANTINE_3"
-        );
-        assert_eq!(code_libre("…", &[]), "FRAIS");
-    }
 }

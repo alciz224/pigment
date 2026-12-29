@@ -1562,7 +1562,7 @@ Permissions (`domaine::discipline`) : `incident.signaler`, `sanction.prononcer_m
 
 | Service | Permission | Règles et refus |
 |---|---|---|
-| `declarer_type_faute`, `declarer_type_sanction`, `retirer_type`, `adopter_types_proposes` | `discipline.parametrer` | code `^[A-Z0-9_]{1,20}$` ; durée maximale seulement pour une exclusion temporaire (`DUREE_INCOHERENTE`) ; nature d'un type employé figée (`NATURE_EMPLOYEE`) ; types proposés adoptés sans écraser l'existant (nombre ajouté) |
+| `declarer_type_faute`, `declarer_type_sanction`, `retirer_type`, `adopter_types_proposes` | `discipline.parametrer` | code `^[A-Z0-9_]{1,20}$` ; durée maximale seulement pour une exclusion temporaire (`DUREE_INCOHERENTE`) ; nature d'un type employé figée (`NATURE_EMPLOYEE`) ; types proposés pris seulement par une liste vide, ceux retirés reviennent (D-099) |
 | `signaler_incident` | `incident.signaler` | date pas dans le futur (`INCIDENT_FUTUR`), dans l'année (`INCIDENT_HORS_ANNEE`) ; type connu et actif (`TYPE_FAUTE_INCONNU`) ; élèves impliqués facultatifs, un rôle chacun (`ELEVE_DEJA_IMPLIQUE`) |
 | `impliquer`, `retirer_implication` | celui qui a signalé, ou `discipline.consulter` | un élève sanctionné pour cet incident ne se retire pas (`ELEVE_SANCTIONNE`) |
 | `classer_incident` | sanction mineure ou majeure | version attendue (`MODIFIEE_ENTRE_TEMPS`) |
@@ -1589,7 +1589,7 @@ sur l'inscription contre la course avec la sanction).
 |---|---|---|
 | `regler_discipline(annee, version, regles)` | `discipline.parametrer` | conduite comptée ⇒ active et coefficient > 0 (`CONDUITE_INCOHERENTE`, `COEFFICIENT_REQUIS`, base aussi) ; coefficient lisible (`VALEUR_INVALIDE`) ; année ouverte ; version |
 | `saisir_conduite(classe, periode, lignes)` | `note_conduite.saisir`, ou `…_siennes` pour le titulaire (`PAS_TITULAIRE`) | conduite active (`CONDUITE_INACTIVE`) ; période du calendrier de la classe ; période ouverte (`PERIODE_CLOTUREE`) ; par ligne : doublon, autre classe, valeur, barème (`NOTE_HORS_BAREME`), appréciation ≤ 500, version lue (`MODIFIEE_ENTRE_TEMPS`) ; valeur vide = retrait. Une ligne fautive n'empêche pas les autres |
-| `poser_seuil`, `retirer_seuil` | `discipline.parametrer` | nombre ≥ 1 ; type **ou** catégorie (`SEUIL_CIBLE_INCOHERENTE`) ; type connu ; un par cible et portée (`SEUIL_EXISTANT`) |
+| `poser_seuil`, `changer_seuil`, `retirer_seuil` | `discipline.parametrer` | nombre ≥ 1 ; type **ou** catégorie (`SEUIL_CIBLE_INCOHERENTE`) ; type connu et actif (`TYPE_FAUTE_INCONNU`) ; changer et retirer portent la version lue ; un par cible et portée (`SEUIL_EXISTANT`) |
 
 Lectures : `reglages_discipline(annee)` (avec la version de l'année) ;
 `feuille_de_conduite(classe, periode)` (note, appréciation, version, incidents de la
@@ -2266,3 +2266,21 @@ Toutes demandent `finance.parametrer` ; `rattraper` demande `frais.gerer`. Chacu
   des frais et la liste des manquants passent toutes deux par elle.
 - Modifier porte la version lue (`MODIFIEE_ENTRE_TEMPS`). Refus : `FRAIS_MEME_NOM`, `REDUCTION_MEME_NOM`,
   `PORTEE_VIDE`, `ECHEANCIER_INCOMPLET`, `REGLE_DEJA_POSEE`, `TARIF_EN_DOUBLE`, `ANNEE_CLOTUREE`.
+
+## Phase 10, B40 — règles de conduite (`vues::regles_conduite`, `discipline::reglages`, D-099)
+Toutes demandent `discipline.parametrer` et rendent l'écran à jour (`le` facultatif : le jour de l'appareil).
+| Route `/bureau/regles_conduite…` | Ce qu'elle fait |
+|---|---|
+| (rien) `{vue}` | L'écran : l'année choisie, les quatre cartes. Le nombre d'élèves par alerte demande aussi `discipline.consulter`. |
+| `/faute`, `/activer_faute` | Déclarer ou corriger une faute ; la retirer ou la remettre. |
+| `/sanction`, `/activer_sanction` | De même pour une sanction. |
+| `/prendre` | La liste proposée de l'onglet, si l'école n'a pas encore la sienne. |
+| `/alerte`, `/changer_alerte`, `/retirer_alerte` | Les seuils d'alerte. |
+| `/note` | `regler_discipline` : note de conduite, évaluation manquée, sanctions sur le bulletin. |
+- `sanction.visible_famille` est posé par la base à l'écriture et ne change plus ; le portail, le bulletin, le message
+  et le recours le lisent. Une école pas encore mise à jour ne l'envoie pas : le cloud le pose en la recevant.
+- Prononcer ou signaler verrouille le type en partage : la règle ne change pas pendant qu'on écrit.
+- Refus : `FAUTE_MEME_NOM`, `SANCTION_MEME_NOM`, `NATURE_EMPLOYEE`, `DUREE_INCOHERENTE`, `NOMBRE_HORS_LIMITES`,
+  `SEUIL_EXISTANT`, `VALEUR_INVALIDE`, `MODIFIEE_ENTRE_TEMPS`, `ANNEE_CLOTUREE`.
+- « Incidents » et « Sanctions » : `alertes` porte une ligne par élève ; `alertes_suite` `{visibles, libelle}` dit
+  combien restent à déplier.

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE type_sanction SET libelle = $4, nature = $5, duree_max_jours = $6,\n                                      visible_portail = $7, modifie_par = $8, appareil_id = $9\n              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND actif AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Text",
+        "Text",
+        "Int2",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8ce58d7f7151339447d973686b022106453b5463a7af24927347ead8d60e0988"
+}

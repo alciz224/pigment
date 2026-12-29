@@ -56,7 +56,8 @@ pub async fn poser_seuil(pool: &PgPool, ctx: &Contexte, d: &DemandeSeuil) -> Res
             Some(code) => Some(
                 sqlx::query_scalar!(
                     "SELECT id FROM type_faute
-                      WHERE ecole_id = $1 AND code = upper(btrim($2)) AND deleted_at IS NULL",
+                      WHERE ecole_id = $1 AND code = upper(btrim($2)) AND actif
+                        AND deleted_at IS NULL FOR SHARE",
                     ctx.ecole_id.0,
                     code
                 )
@@ -64,7 +65,7 @@ pub async fn poser_seuil(pool: &PgPool, ctx: &Contexte, d: &DemandeSeuil) -> Res
                 .await?
                 .ok_or(Erreur::metier(
                     "TYPE_FAUTE_INCONNU",
-                    "Ce type de faute n'existe pas à l'école.",
+                    "Ce type de faute n'existe pas à l'école, ou il a été retiré.",
                 ))?,
             ),
         };
@@ -92,23 +93,73 @@ pub async fn poser_seuil(pool: &PgPool, ctx: &Contexte, d: &DemandeSeuil) -> Res
     .await
 }
 
-/// Retire un seuil (jamais effacé : `deleted_at`).
-pub async fn retirer_seuil(pool: &PgPool, ctx: &Contexte, seuil: Uuid) -> Result<(), Erreur> {
+/// Le seuil verrouillé, dans une année ouverte, à la version lue par l'écran.
+async fn seuil_verrouille(
+    cx: &mut sqlx::PgConnection,
+    ctx: &Contexte,
+    seuil: Uuid,
+    version: i64,
+) -> Result<(), Erreur> {
+    let s = sqlx::query!(
+        "SELECT annee_scolaire_id, version FROM seuil_alerte_discipline
+          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
+        seuil,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or(Erreur::Introuvable {
+        entite: "seuil d'alerte",
+    })?;
+    annee_ouverte(cx, ctx, s.annee_scolaire_id).await?;
+    if s.version != version {
+        return Err(Erreur::modifiee_entre_temps());
+    }
+    Ok(())
+}
+
+/// Change le nombre et la durée d'un seuil ; les fautes qu'il compte ne changent pas (D-099).
+pub async fn changer_seuil(
+    pool: &PgPool,
+    ctx: &Contexte,
+    seuil: Uuid,
+    version: i64,
+    nombre: i16,
+    portee: PorteeSeuil,
+) -> Result<(), Erreur> {
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger(PARAMETRER)?;
-        let annee = sqlx::query_scalar!(
-            "SELECT annee_scolaire_id FROM seuil_alerte_discipline
-              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
+        seuil_verrouille(&mut tx, ctx, seuil, version).await?;
+        sqlx::query!(
+            "UPDATE seuil_alerte_discipline SET nombre = $2, portee = $3, modifie_par = $4,
+                                                appareil_id = $5
+              WHERE id = $1",
             seuil,
-            ctx.ecole_id.0
+            nombre,
+            portee.as_str(),
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
         )
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or(Erreur::Introuvable {
-            entite: "seuil d'alerte",
-        })?;
-        annee_ouverte(&mut tx, ctx, annee).await?;
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    })
+    .await
+}
+
+/// Retire un seuil (jamais effacé : `deleted_at`).
+pub async fn retirer_seuil(
+    pool: &PgPool,
+    ctx: &Contexte,
+    seuil: Uuid,
+    version: i64,
+) -> Result<(), Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(PARAMETRER)?;
+        seuil_verrouille(&mut tx, ctx, seuil, version).await?;
         sqlx::query!(
             "UPDATE seuil_alerte_discipline SET deleted_at = now(), modifie_par = $2, appareil_id = $3
               WHERE id = $1",
@@ -124,16 +175,54 @@ pub async fn retirer_seuil(pool: &PgPool, ctx: &Contexte, seuil: Uuid) -> Result
     .await
 }
 
+/// Reprend les seuils de l'année précédente, sauf ceux d'une faute retirée. Appelé par
+/// `ouvrir_annee`, dans sa transaction. **[AMÉLIORATION]**
+pub(crate) async fn reconduire_seuils(
+    cx: &mut sqlx::PgConnection,
+    ctx: &Contexte,
+    precedente: Uuid,
+    annee: Uuid,
+) -> Result<u64, Erreur> {
+    let anciens = sqlx::query_scalar!(
+        "SELECT s.id FROM seuil_alerte_discipline s LEFT JOIN type_faute t ON t.id = s.type_faute_id
+          WHERE s.ecole_id = $1 AND s.annee_scolaire_id = $2 AND s.actif AND s.deleted_at IS NULL
+            AND coalesce(t.actif, true) ORDER BY s.id",
+        ctx.ecole_id.0,
+        precedente
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    let nouveaux: Vec<Uuid> = anciens.iter().map(|_| Uuid::now_v7()).collect();
+    Ok(sqlx::query!(
+        "INSERT INTO seuil_alerte_discipline (id, ecole_id, annee_scolaire_id, type_faute_id,
+                                              categorie, nombre, portee, modifie_par, appareil_id)
+         SELECT n.id, s.ecole_id, $3, s.type_faute_id, s.categorie, s.nombre, s.portee, $4, $5
+           FROM unnest($1::uuid[], $2::uuid[]) AS n (ancien, id)
+           JOIN seuil_alerte_discipline s ON s.id = n.ancien",
+        &anciens,
+        &nouveaux,
+        annee,
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .execute(&mut *cx)
+    .await?
+    .rows_affected())
+}
+
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct SeuilVue {
     pub id: Uuid,
+    pub version: i64,
+    /// La faute précise que le seuil compte a été retirée.
+    pub retiree: bool,
     /// « Bagarre », « Violence » ou « Toutes les fautes ».
     pub fautes: String,
     pub nombre: i16,
     pub portee: PorteeSeuil,
 }
 
-fn categorie_lisible(c: CategorieFaute) -> &'static str {
+pub(crate) fn categorie_lisible(c: CategorieFaute) -> &'static str {
     match c {
         CategorieFaute::Retard => "Retards",
         CategorieFaute::Absence => "Absences",
@@ -156,11 +245,12 @@ async fn lire_seuils(
     annee: AnneeScolaireId,
 ) -> Result<Vec<SeuilLu>, Erreur> {
     sqlx::query!(
-        r#"SELECT s.id, s.type_faute_id, t.libelle AS "libelle?", s.categorie, s.nombre, s.portee
+        r#"SELECT s.id, s.version, s.type_faute_id, t.libelle AS "libelle?", t.actif AS "actif?",
+                  s.categorie, s.nombre, s.portee
              FROM seuil_alerte_discipline s LEFT JOIN type_faute t ON t.id = s.type_faute_id
             WHERE s.ecole_id = $1 AND s.annee_scolaire_id = $2 AND s.actif
               AND s.deleted_at IS NULL
-            ORDER BY s.id"#,
+            ORDER BY t.libelle NULLS FIRST, s.categorie NULLS FIRST, s.portee DESC, s.id"#,
         ctx.ecole_id.0,
         annee.0
     )
@@ -178,6 +268,8 @@ async fn lire_seuils(
         Ok(SeuilLu {
             vue: SeuilVue {
                 id: s.id,
+                version: s.version,
+                retiree: s.actif == Some(false),
                 fautes,
                 nombre: s.nombre,
                 portee: s.portee.parse()?,
@@ -260,10 +352,13 @@ pub async fn alertes_discipline(
     .await?;
     let ids: Vec<Uuid> = eleves.iter().map(|e| e.id).collect();
     let mut fautes: BTreeMap<Uuid, Vec<FauteComptee>> = BTreeMap::new();
+    // La chaîne se déroule une fois par élève : dans un `IN`, elle se rejouait pour chaque paire
+    // élève × implication (plus d'une minute à 3 000 élèves et 6 000 incidents, E-155).
     for f in sqlx::query!(
         r#"SELECT i AS "inscription!", x.type_faute_id, t.categorie, x.date
              FROM UNNEST($1::uuid[]) AS i
-             JOIN implication m ON m.inscription_id IN (SELECT inscriptions_de_la_chaine(i))
+             CROSS JOIN LATERAL inscriptions_de_la_chaine(i) AS origine
+             JOIN implication m ON m.inscription_id = origine
                                AND m.role = 'auteur' AND m.deleted_at IS NULL
              JOIN incident x ON x.id = m.incident_id AND x.deleted_at IS NULL
                             AND x.statut <> 'classe_sans_suite'

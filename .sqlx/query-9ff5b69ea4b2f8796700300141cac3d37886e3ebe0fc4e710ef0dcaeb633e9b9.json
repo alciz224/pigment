@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE type_faute SET actif = true, modifie_par = $2, appareil_id = $3 WHERE id = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9ff5b69ea4b2f8796700300141cac3d37886e3ebe0fc4e710ef0dcaeb633e9b9"
+}

@@ -684,7 +684,8 @@ export interface LigneIncident {
 export interface EcranIncidents {
   titre: string;
   resume: string;
-  alertes: string[];
+  alertes: AlerteLigne[];
+  alertes_suite: SuiteAlertes | null;
   cartes: CarteIncident[];
   classes: ClasseFiltre[];
   types: ChoixIncident[];
@@ -710,6 +711,7 @@ export type MoyenInformation = "convocation" | "appel" | "courrier" | "portail" 
 export interface CarteSanction { groupe: GroupeSanction; titre: string; nombre: string; detail: string; ton: string; actif: boolean }
 export interface TypeChoixSanction { code: string; libelle: string; dates: boolean; definitive: boolean; tuteur: boolean; aide: string }
 export interface ChoixSanction { code: string; libelle: string }
+export interface SuiteAlertes { visibles: number; libelle: string }
 export interface AlerteLigne { inscription: string; texte: string; libelle: string }
 export interface RecoursLigne { demande: string; texte: string; peut_trancher: boolean }
 export interface LigneSanction {
@@ -738,6 +740,7 @@ export interface EcranSanctions {
   titre: string;
   resume: string;
   alertes: AlerteLigne[];
+  alertes_suite: SuiteAlertes | null;
   cartes: CarteSanction[];
   classes: ClasseFiltre[];
   types: TypeChoixSanction[];
@@ -1891,5 +1894,96 @@ export interface EcranTarifs {
   sans_regle: string | null;
   regles: RegleImpaye[];
   consequences: { consequence: ConsequenceImpaye; titre: string; aide: string }[];
+  fait: string | null;
+}
+
+// --- Règles de conduite (B40, D-099) ---
+export type OngletConduite = "fautes" | "sanctions" | "alertes" | "note";
+export type ModeNoteConduite = "aucune" | "affichee" | "comptee";
+export type PorteeAlerte = "periode" | "annee";
+export interface ChoixRegle<T> {
+  valeur: T;
+  libelle: string;
+  aide: string;
+}
+export interface FauteDeclaree {
+  faute: string;
+  version: number;
+  libelle: string;
+  categorie: string;
+  genre: string;
+  gravite: string;
+  gravite_dite: string;
+  ton: string;
+  notee: string | null;
+  a_savoir: string | null;
+  retirer: string;
+}
+export interface SanctionDeclaree {
+  sanction: string;
+  version: number;
+  libelle: string;
+  nature: string;
+  detail: string;
+  niveau: string;
+  ton: string;
+  visible: boolean;
+  visibilite: string;
+  duree: number | null;
+  nature_figee: string | null;
+  a_savoir: string | null;
+  retirer: string;
+}
+export interface TypeRetire {
+  id: string;
+  version: number;
+  libelle: string;
+}
+export interface AlerteConduite {
+  alerte: string;
+  version: number;
+  fautes: string;
+  detail: string;
+  nombre: number;
+  portee: PorteeAlerte;
+  aujourdhui: string | null;
+  a_savoir: string | null;
+}
+export interface EcranReglesConduite {
+  titre: string;
+  resume: string;
+  annee: string | null;
+  annees: { annee: string; libelle: string }[];
+  sans_annee: Renvoi | null;
+  ferme: string | null;
+  onglets: { onglet: OngletConduite; libelle: string; detail: string; ton: string; actif: boolean }[];
+  onglet: OngletConduite;
+  peut_regler: boolean;
+  principe: string | null;
+  proposes: { phrase: string; bouton: string } | null;
+  fautes: FauteDeclaree[];
+  fautes_retirees: TypeRetire[];
+  categories: ChoixRegle<string>[];
+  gravites: ChoixRegle<string>[];
+  sanctions: SanctionDeclaree[];
+  sanctions_retirees: TypeRetire[];
+  natures: { nature: string; libelle: string; aide: string; visible: boolean; duree: boolean }[];
+  visibilites: ChoixRegle<boolean>[];
+  sans_alerte: string | null;
+  alertes: AlerteConduite[];
+  cibles: { titre: string; cibles: { libelle: string; cible: object }[] }[];
+  portees: ChoixRegle<PorteeAlerte>[];
+  note: {
+    version: number;
+    mode: ModeNoteConduite;
+    coefficient: string;
+    exclusion: string;
+    sanctions_bulletin: boolean;
+    modes: ChoixRegle<ModeNoteConduite>[];
+    exclusions: ChoixRegle<string>[];
+    bulletin: ChoixRegle<boolean>[];
+    a_savoir: string | null;
+    si_aucune: string | null;
+  } | null;
   fait: string | null;
 }

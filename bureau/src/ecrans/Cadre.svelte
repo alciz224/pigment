@@ -12,6 +12,7 @@
   import Annees from "./Annees.svelte";
   import Classes from "./Classes.svelte";
   import Tarifs from "./Tarifs.svelte";
+  import ReglesConduite from "./ReglesConduite.svelte";
   import Jours from "./Jours.svelte";
   import Ecole from "./Ecole.svelte";
   import Personnel from "./Personnel.svelte";
@@ -213,6 +214,8 @@
       <Ecole {lire} {ouvrir} {visibles} {sessionFinie} nomChange={async () => (moi = (await lire<Moi>("/bureau/moi")) ?? moi)} />
     {:else if courant === "reglages.frais"}
       <Tarifs {lire} {ouvrir} {visibles} {sessionFinie} />
+    {:else if courant === "reglages.discipline"}
+      <ReglesConduite {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "reglages.classes"}
       <Classes {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.reinscrire"}

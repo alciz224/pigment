@@ -205,9 +205,9 @@ pub async fn envoyer_demande(
             let ids = chaine(&mut tx, &a).await?;
             // D120 : seule une sanction visible sur le portail, non annulée, se conteste.
             let visible = sqlx::query_scalar!(
-                r#"SELECT EXISTS (SELECT 1 FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id
+                r#"SELECT EXISTS (SELECT 1 FROM sanction s
                                    WHERE s.id = $1 AND s.inscription_id = ANY($2)
-                                     AND t.visible_portail AND s.statut = 'prononcee'
+                                     AND s.visible_famille AND s.statut = 'prononcee'
                                      AND s.deleted_at IS NULL) AS "oui!""#,
                 id,
                 &ids

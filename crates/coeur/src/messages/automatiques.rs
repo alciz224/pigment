@@ -412,7 +412,7 @@ async fn faits_sanctions(
         "SELECT s.id, s.inscription_id, s.date_decision, t.libelle
            FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id
           WHERE s.annee_scolaire_id = $1 AND s.statut = 'prononcee' AND s.deleted_at IS NULL
-            AND t.visible_portail AND s.created_at >= $2
+            AND s.visible_famille AND s.created_at >= $2
           ORDER BY s.created_at, s.id",
         annee,
         r.actif_depuis

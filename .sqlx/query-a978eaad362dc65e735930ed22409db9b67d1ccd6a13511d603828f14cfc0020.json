@@ -1,0 +1,107 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, t.version, t.libelle, t.nature, t.duree_max_jours, t.visible_portail,\n                  t.actif, coalesce(s.n, 0) AS \"prononcees!\"\n             FROM type_sanction t\n             LEFT JOIN (SELECT type_sanction_id, count(*) AS n FROM sanction\n                         WHERE ecole_id = $1 AND deleted_at IS NULL\n                         GROUP BY type_sanction_id) s ON s.type_sanction_id = t.id\n            WHERE t.ecole_id = $1 AND t.deleted_at IS NULL ORDER BY t.libelle, t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "nature",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "nature"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "duree_max_jours",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "duree_max_jours"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "visible_portail",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "visible_portail"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "actif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "actif"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "prononcees!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "a978eaad362dc65e735930ed22409db9b67d1ccd6a13511d603828f14cfc0020"
+}

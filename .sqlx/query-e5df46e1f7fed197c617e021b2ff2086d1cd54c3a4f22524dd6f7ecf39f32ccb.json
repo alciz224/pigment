@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE seuil_alerte_discipline SET nombre = $2, portee = $3, modifie_par = $4,\n                                                appareil_id = $5\n              WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e5df46e1f7fed197c617e021b2ff2086d1cd54c3a4f22524dd6f7ecf39f32ccb"
+}

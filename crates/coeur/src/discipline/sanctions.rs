@@ -179,8 +179,10 @@ async fn type_par_code(
     code: &str,
 ) -> Result<(Uuid, NatureSanction), Erreur> {
     let t = sqlx::query!(
+        // En partage : la nature et ce que voit la famille ne changent pas pendant qu'on prononce.
         "SELECT id, nature FROM type_sanction
-          WHERE ecole_id = $1 AND code = upper(btrim($2)) AND actif AND deleted_at IS NULL",
+          WHERE ecole_id = $1 AND code = upper(btrim($2)) AND actif AND deleted_at IS NULL
+            FOR SHARE",
         ctx.ecole_id.0,
         code
     )

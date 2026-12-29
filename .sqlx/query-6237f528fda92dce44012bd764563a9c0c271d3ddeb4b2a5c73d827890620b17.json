@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (SELECT count(*) FROM bulletin WHERE ecole_id = $1 AND annee_scolaire_id = $2\n                      AND deleted_at IS NULL) AS \"bulletins!\",\n                  (SELECT count(*) FROM note_conduite WHERE ecole_id = $1 AND annee_scolaire_id = $2\n                      AND deleted_at IS NULL) AS \"notes!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "bulletins!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "notes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "6237f528fda92dce44012bd764563a9c0c271d3ddeb4b2a5c73d827890620b17"
+}

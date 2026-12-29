@@ -336,7 +336,7 @@ async fn generer_bulletins(
                              ORDER BY s.date_decision, s.id)
                       FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id
                      WHERE s.inscription_id IN (SELECT inscriptions_de_la_chaine(u.inscription))
-                       AND t.visible_portail AND s.statut = 'prononcee' AND s.deleted_at IS NULL
+                       AND s.visible_famille AND s.statut = 'prononcee' AND s.deleted_at IS NULL
                        AND s.date_decision BETWEEN cp.date_debut AND cp.date_fin), '[]'::jsonb)
                 END,
                 $12, $13

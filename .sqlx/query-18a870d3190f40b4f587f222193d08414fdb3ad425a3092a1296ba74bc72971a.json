@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE type_faute SET libelle = $4, categorie = $5, gravite = $6,\n                                   modifie_par = $7, appareil_id = $8\n              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND actif AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "18a870d3190f40b4f587f222193d08414fdb3ad425a3092a1296ba74bc72971a"
+}

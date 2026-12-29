@@ -1132,3 +1132,17 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - École de 3 000 élèves, par la route, serveur non optimisé : écran 50 à 70 ms (130 ms s'il manque des frais),
   poser un montant 130 à 230 ms ; ajouter un frais manquant à 3 000 élèves, 9,3 s, une seule fois.
 - Ensemble, sur le code final : 654 tests, 0 échec ; clippy, format, essais Windows, Linux et bureau réussis.
+
+### Phase 10, B40 (2026-12-28, D-099) — règles de conduite
+- `coeur/tests/regles_conduite_ecran.rs` (6 tests) : liste proposée puis la sienne ; sanctions et ce que voit la
+  famille (portail, bulletin) ; alertes ; note de conduite et reprise l'année suivante ; sans année, sans droit, année
+  close ; deux postes à la fois. Un test dans `vues/incidents.rs` (une ligne par élève, puis la suite).
+- `synchro/tests/synchro.rs` : la sanction d'une école pas encore mise à jour reçoit sa visibilité au cloud.
+- Parcours étape 27 quater : faute, sanction, trois alertes, un élève à deux seuils sur une seule ligne, note comptée.
+- Contre-épreuves : 15. Treize vues d'emblée ; le bulletin, non (E-157), vu une fois l'essai renforcé ; le contrôle
+  d'année close d'une alerte ne se voit pas, la base refusant aussi.
+- École de 3 000 élèves, par la route, serveur non optimisé, machine chargée, 6 000 incidents ajoutés : alertes 70 à
+  120 ms (plus de 60 s avant E-155), les autres cartes 15 à 40 ms, « Sanctions » 180 ms, « Incidents » 0,7 à 1,1 s
+  quand les 6 000 sont à traiter.
+- Ensemble : 662 tests, 0 échec ; format, essais Windows, Linux et bureau réussis. Clippy : une remarque de style
+  corrigée après coup, sans effet sur le comportement ; clippy et les essais de discipline rejoués.

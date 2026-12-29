@@ -1,16 +1,16 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id FROM type_faute\n                      WHERE ecole_id = $1 AND code = upper(btrim($2)) AND deleted_at IS NULL",
+  "query": "SELECT code FROM type_faute\n                  WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id",
-        "type_info": "Uuid",
+        "name": "code",
+        "type_info": "Text",
         "origin": {
           "Table": {
             "table": "type_faute",
-            "name": "id"
+            "name": "code"
           }
         }
       }
@@ -18,12 +18,12 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Text"
+        "Uuid"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "63a0cab4838a68922f55018bf7deba76bc853d2c04608693c1c9afb875042671"
+  "hash": "14cc843e34b002f1aca575a493ba73a058f39a735d9c9c4c0ac69c859027272e"
 }

@@ -3,6 +3,7 @@
   // (D117), annuler avec un motif (D123), trancher un recours (D-042, point 7) ; les seuils
   // atteints sont une alerte, jamais une sanction (D119). Le moteur rédige tout.
   import { onMount, tick } from "svelte";
+  import Alertes from "../composants/Alertes.svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type {
     EcranSanctions,
@@ -13,7 +14,6 @@
   } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
   import Gavel from "@lucide/svelte/icons/gavel";
-  import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import BellRing from "@lucide/svelte/icons/bell-ring";
   import Clock from "@lucide/svelte/icons/clock";
   import CheckCheck from "@lucide/svelte/icons/check-check";
@@ -254,15 +254,11 @@
         {/if}
       </div>
     {/if}
-    {#each v.alertes as a (a.inscription)}
-      <p class="incident-alerte sanction-alerte">
-        <TriangleAlert size={18} />
-        <span>{a.texte}</span>
-        {#if v.peut_prononcer}
-          <button class="lien" onclick={() => ouvrirFormulaire({ inscription: a.inscription, libelle: a.libelle, incidents: [], conseils: [] })}><Gavel size={15} /> Prononcer</button>
-        {/if}
-      </p>
-    {/each}
+    <Alertes
+      alertes={v.alertes}
+      suite={v.alertes_suite}
+      prononcer={v.peut_prononcer ? (a) => ouvrirFormulaire({ inscription: a.inscription, libelle: a.libelle, incidents: [], conseils: [] }) : undefined}
+    />
 
     {#if formulaire}
       {@render formulairePrononcer()}

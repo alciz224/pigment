@@ -4,6 +4,7 @@
   // sans les faits ni les autres élèves (D120). Les alertes de seuil sont une lecture, jamais
   // une sanction (D-043). Le moteur rédige tout ; l'écran ne calcule rien.
   import { onMount, tick } from "svelte";
+  import Alertes from "../composants/Alertes.svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type {
     EcranIncidents,
@@ -16,7 +17,6 @@
   } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
   import ShieldAlert from "@lucide/svelte/icons/shield-exclamation-point";
-  import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import CheckCheck from "@lucide/svelte/icons/check-check";
   import ArchiveX from "@lucide/svelte/icons/archive-x";
   import ListChecks from "@lucide/svelte/icons/list-checks";
@@ -235,7 +235,7 @@
         {/if}
       </div>
     {/if}
-    {#each v.alertes as a, i (i)}<p class="incident-alerte"><TriangleAlert size={18} /> {a}</p>{/each}
+    <Alertes alertes={v.alertes} suite={v.alertes_suite} />
 
     {#if signalement}
       {@render formulaireSignaler()}

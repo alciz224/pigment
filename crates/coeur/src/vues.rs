@@ -32,6 +32,7 @@ pub mod ma_caisse;
 pub mod moyennes;
 pub mod personnel;
 pub mod publication;
+pub mod regles_conduite;
 pub mod reinscrire;
 pub mod repartir;
 pub mod sanctions;

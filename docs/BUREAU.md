@@ -44,6 +44,7 @@
 | Notes de conduite | Activer, feuille par classe et période, rappel, refus par ligne (D-076). |
 | Postes et téléphones | Ajouter un appareil et le relier avec un code court, nom, nouveau code, retirer ; notes des téléphones à trancher (D-097). |
 | Frais et tarifs | Ce que l'école demande, à qui, combien et quand ; réductions, modes de paiement, règles d'impayé (D-098). |
+| Règles de conduite | Fautes, sanctions et ce que la famille en voit, quand prévenir la direction, note de conduite (D-099). |
 | Synchronisation | État de l'échange avec le cloud, le lancer, relier l'école, désaccords (D-096). |
 | Conseils de discipline | Noter un conseil, sanction proposée, prononcer depuis Sanctions (D-075). |
 | Sanctions | Prononcer, tuteur informé, annuler, recours, alertes, types proposés (D-074). |

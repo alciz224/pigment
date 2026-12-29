@@ -214,6 +214,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 109. Deux choix qui s'excluent dans la vie (inscription ou réinscription) s'essaient **ensemble** : seuls, ils
     semblent justes.
 110. Un partage se recalcule depuis le total, jamais depuis des parts déjà arrondies.
+111. Un réglage lu au moment de l'affichage réécrit le passé. Ce qui engage l'école envers une famille se fige avec
+    l'acte ; un réglage ne vaut que pour la suite.
+112. Une colonne ajoutée à l'année rejoint aussitôt la reprise de `ouvrir_annee`, avec son essai.
+113. Une mesure sur une table vide ne prouve rien : compter d'abord les lignes que l'écran doit lire.
+114. La clé d'une liste (`{#each … (clé)}`) est unique dans les données, pas seulement d'habitude.
+115. Un essai vérifie **lesquels**, pas seulement combien.
 
 ## Journal
 
@@ -1270,3 +1276,42 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : retiré en contre-épreuve, l'essai « deux postes à la fois » passait encore.
 - Cause : comme en E-148, les deux demandes ne se croisaient pas ; l'unicité en base rattrapait parfois le reste.
 - Correction : l'essai tient le verrou et vérifie que l'autre poste attend. Parade : règle 108 et E-148.
+
+### E-152 · 2026-12-28 · Discipline · Changer une règle montrait ou cachait d'anciennes sanctions
+- Symptôme : rendre visible un type de sanction affichait aux familles celles déjà prononcées, avec leur motif. Trouvé
+  à la lecture, avant le code.
+- Cause : le portail, le bulletin, le message et le recours lisaient la règle **actuelle** du type.
+- Correction : `sanction.visible_famille`, fixé quand on prononce, même reçue d'une école pas encore mise à jour.
+  Parade : règle 111, essais `les_sanctions_et_ce_que_voit_la_famille` et `une_sanction_d_une_ecole_pas_a_jour`.
+
+### E-153 · 2026-12-28 · Année · La note de conduite se perdait à la rentrée
+- Symptôme : une année ouverte repartait sans note de conduite, sans sanctions au bulletin et sans alertes. La
+  référence reprend ces réglages.
+- Cause : les colonnes ajoutées à l'année en T7 D2 n'avaient pas rejoint la copie faite par `ouvrir_annee`.
+- Correction : elles y sont, et les seuils aussi. Parade : règle 112, essai `la_note_de_conduite_et_l_annee_suivante`.
+
+### E-154 · 2026-12-28 · Discipline · La liste proposée ne revenait pas
+- Symptôme : une école qui avait tout retiré appuyait sur « Prendre la liste proposée » : rien. À l'inverse, celle
+  qui avait ses sanctions recevait les huit proposées en prenant les fautes.
+- Cause : un type retiré comptait comme présent, et les deux listes se prenaient ensemble.
+- Correction : chaque liste se prend seule, vide, et remet ce qui était retiré. Essai
+  `la_liste_proposee_puis_les_siennes`.
+
+### E-155 · 2026-12-28 · Performance · Les alertes de conduite prenaient plus d'une minute
+- Symptôme : « Prévenir la direction », « Incidents » et « Sanctions » dépassaient 60 s à 3 000 élèves et 6 000
+  incidents. Jamais vu : la grosse école simulée n'a aucun incident.
+- Cause : `inscriptions_de_la_chaine` dans un `IN` de jointure, rejouée pour chaque paire élève × implication.
+- Correction : `CROSS JOIN LATERAL`, une fois par élève (même résultat ; la requête, 86 s estimées → 0,14 s).
+  Parade : règle 113.
+
+### E-156 · 2026-12-28 · Bureau · Un élève à deux seuils aurait bloqué l'écran « Sanctions »
+- Symptôme : deux alertes pour le même élève, donc deux fois la même clé de liste : Svelte arrête l'écran. Trouvé à la
+  lecture, avant l'école.
+- Cause : une ligne par seuil atteint, avec l'élève pour clé. Et 200 élèves signalés auraient fait 200 bandeaux.
+- Correction : `alertes_par_eleve`, une ligne par élève, cinq visibles puis « Voir les autres ». Parade : règle 114,
+  essai `une_ligne_par_eleve_puis_la_suite` et parcours.
+
+### E-157 · 2026-12-28 · Essais · Compter ne disait pas lesquelles
+- Symptôme : la contre-épreuve « le bulletin lit la règle du type » passait inaperçue.
+- Cause : l'essai vérifiait « 2 sanctions » ; l'ancienne règle en donnait 2 aussi, d'autres.
+- Correction : il vérifie leurs noms. Parade : règle 115.

@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO type_faute (id, ecole_id, code, libelle, categorie, gravite, modifie_par,\n                                     appareil_id)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n             ON CONFLICT (id) DO UPDATE SET libelle = EXCLUDED.libelle, categorie = EXCLUDED.categorie,\n                    gravite = EXCLUDED.gravite, actif = true,\n                    modifie_par = EXCLUDED.modifie_par, appareil_id = EXCLUDED.appareil_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ffb8f564fc01fc679beae2627f2faac6e27ea173bc9eed0a704a981744776805"
+}

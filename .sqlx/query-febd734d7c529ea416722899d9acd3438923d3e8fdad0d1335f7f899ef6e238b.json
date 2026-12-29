@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id FROM seuil_alerte_discipline s LEFT JOIN type_faute t ON t.id = s.type_faute_id\n          WHERE s.ecole_id = $1 AND s.annee_scolaire_id = $2 AND s.actif AND s.deleted_at IS NULL\n            AND coalesce(t.actif, true) ORDER BY s.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "seuil_alerte_discipline",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "febd734d7c529ea416722899d9acd3438923d3e8fdad0d1335f7f899ef6e238b"
+}

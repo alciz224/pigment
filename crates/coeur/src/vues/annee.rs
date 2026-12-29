@@ -1109,6 +1109,20 @@ pub async fn ouvrir(
     if o.tarifs_reconduits > 0 {
         repris.push(pluriel(o.tarifs_reconduits as i64, "tarif", "tarifs"));
     }
+    if o.politiques_reconduites > 0 {
+        repris.push(pluriel(
+            o.politiques_reconduites as i64,
+            "règle d'impayé",
+            "règles d'impayé",
+        ));
+    }
+    if o.alertes_reconduites > 0 {
+        repris.push(pluriel(
+            o.alertes_reconduites as i64,
+            "alerte de conduite",
+            "alertes de conduite",
+        ));
+    }
     let suite = if repris.is_empty() {
         String::new()
     } else {

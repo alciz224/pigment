@@ -18,7 +18,7 @@ use sqlx::PgPool;
 use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
-use super::incidents::{jour_fr, libelle_role};
+use super::incidents::{AlerteLigne, SuiteAlertes, alertes_par_eleve, jour_fr, libelle_role};
 use super::liste::{ClasseFiltre, PAR_PAGE};
 use super::nom_affiche;
 use crate::Erreur;
@@ -85,14 +85,6 @@ pub struct Choix {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-pub struct AlerteLigne {
-    pub inscription: InscriptionId,
-    pub texte: String,
-    /// « Prononcer » prérempli avec cet élève.
-    pub libelle: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct RecoursLigne {
     pub demande: DemandePortailId,
     /// « Recours du parent, le 06/11/2026 : « … » ».
@@ -134,6 +126,7 @@ pub struct EcranSanctions {
     pub titre: String,
     pub resume: String,
     pub alertes: Vec<AlerteLigne>,
+    pub alertes_suite: Option<SuiteAlertes>,
     pub cartes: Vec<CarteSanction>,
     pub classes: Vec<ClasseFiltre>,
     /// Les types que la personne peut prononcer.
@@ -284,6 +277,7 @@ pub async fn ecran_sanctions(
         titre: "Sanctions".into(),
         resume: String::new(),
         alertes: Vec::new(),
+        alertes_suite: None,
         cartes: Vec::new(),
         classes: Vec::new(),
         types: Vec::new(),
@@ -367,27 +361,8 @@ pub async fn ecran_sanctions(
     })
     .collect();
     if dr.tout {
-        ecran.alertes = alertes_discipline(pool, ctx, annee, Some(le))
-            .await?
-            .into_iter()
-            .map(|a| {
-                let nom = nom_affiche(&a.nom, &a.prenom, None);
-                AlerteLigne {
-                    inscription: a.inscription,
-                    texte: format!(
-                        "{nom} ({}) : {} · seuil de {} atteint ({}). Une alerte, pas une sanction.",
-                        a.classe.clone().unwrap_or_else(|| "sans classe".into()),
-                        pluriel(a.incidents as i64, "incident", "incidents"),
-                        a.seuil.nombre,
-                        a.seuil.fautes.to_lowercase()
-                    ),
-                    libelle: format!(
-                        "{nom} · {}",
-                        a.classe.unwrap_or_else(|| "sans classe".into())
-                    ),
-                }
-            })
-            .collect();
+        (ecran.alertes, ecran.alertes_suite) =
+            alertes_par_eleve(alertes_discipline(pool, ctx, annee, Some(le)).await?);
     }
     if !dr.lire {
         ecran.vide = Some(
@@ -545,10 +520,7 @@ pub async fn ecran_sanctions(
             ton,
             tuteur,
             tuteur_a_informer: s.tuteur_a_informer,
-            visible: if tous_types
-                .iter()
-                .any(|t| t.libelle == s.type_sanction && t.visible_portail)
-            {
+            visible: if s.visible {
                 "Visible par la famille"
             } else {
                 "Reste à l'école"

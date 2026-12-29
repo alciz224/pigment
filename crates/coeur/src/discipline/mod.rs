@@ -10,10 +10,11 @@
 pub mod conduite;
 pub mod incidents;
 pub mod lecture;
+pub mod reglages;
 pub mod sanctions;
 pub mod seuils;
 
-use domaine::discipline::{PARAMETRER, fautes_proposees, sanctions_proposees};
+use domaine::discipline::PARAMETRER;
 use domaine::enums::{CategorieFaute, GraviteFaute, NatureSanction};
 use domaine::finances::code_de_frais;
 use domaine::id::{TypeFauteId, TypeSanctionId};
@@ -236,52 +237,14 @@ pub async fn retirer_type(
     .await
 }
 
-/// **[AMÉLIORATION]** Prend d'un coup les types proposés que l'école n'a pas encore (aucun
-/// de ses types n'est touché). Rend le nombre de types ajoutés.
+/// **[AMÉLIORATION]** Prend d'un coup les types proposés, fautes et sanctions. Une liste où
+/// l'école a déjà les siens n'est pas touchée (D-099). Rend le nombre de types pris.
 pub async fn adopter_types_proposes(pool: &PgPool, ctx: &Contexte) -> Result<u64, Erreur> {
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger(PARAMETRER)?;
-        let mut n = 0;
-        for (code, libelle, categorie, gravite) in fautes_proposees() {
-            n += sqlx::query!(
-                "INSERT INTO type_faute (id, ecole_id, code, libelle, categorie, gravite,
-                                         modifie_par, appareil_id)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                 ON CONFLICT (ecole_id, code) WHERE deleted_at IS NULL DO NOTHING",
-                Uuid::now_v7(),
-                ctx.ecole_id.0,
-                code,
-                libelle,
-                categorie.as_str(),
-                gravite.as_str(),
-                ctx.utilisateur_id.0,
-                ctx.appareil_id.0
-            )
-            .execute(&mut *tx)
-            .await?
-            .rows_affected();
-        }
-        for (code, libelle, nature, duree) in sanctions_proposees() {
-            n += sqlx::query!(
-                "INSERT INTO type_sanction (id, ecole_id, code, libelle, nature, duree_max_jours,
-                                            visible_portail, modifie_par, appareil_id)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-                 ON CONFLICT (ecole_id, code) WHERE deleted_at IS NULL DO NOTHING",
-                Uuid::now_v7(),
-                ctx.ecole_id.0,
-                code,
-                libelle,
-                nature.as_str(),
-                duree,
-                nature.visible_par_defaut(),
-                ctx.utilisateur_id.0,
-                ctx.appareil_id.0
-            )
-            .execute(&mut *tx)
-            .await?
-            .rows_affected();
-        }
+        let n = reglages::prendre_fautes(&mut tx, ctx).await?
+            + reglages::prendre_sanctions(&mut tx, ctx).await?;
         tx.commit().await?;
         Ok(n)
     })

@@ -19,6 +19,7 @@ pub mod exploitation;
 pub mod finances;
 pub mod journal;
 pub mod messages;
+pub(crate) mod noms;
 pub mod portail;
 pub mod portee;
 pub mod referentiels;

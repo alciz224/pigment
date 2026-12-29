@@ -94,6 +94,8 @@ pub struct AnneeOuverte {
     pub tarifs_reconduits: u64,
     /// Politiques d'impayés actives reprises de l'année précédente (D68).
     pub politiques_reconduites: u64,
+    /// Seuils d'alerte de conduite repris de l'année précédente **[AMÉLIORATION]**.
+    pub alertes_reconduites: u64,
 }
 
 /// Ouvre une année en préparation, même si une autre est en cours (D90). Reprend les réglages
@@ -124,19 +126,25 @@ pub async fn ouvrir_annee(
         .fetch_optional(&mut *tx)
         .await?;
         let id = AnneeScolaireId::nouveau();
-        // Réglages de l'année précédente reconduits (jours de repos, abandon, assiduité), ou
+        // Réglages de l'année précédente reconduits (jours de repos, abandon, assiduité, conduite), ou
         // les valeurs par défaut pour une première année.
         sqlx::query!(
             "INSERT INTO annee_scolaire (id, ecole_id, annee_id, date_debut, date_fin,
                                          jours_de_repos, delai_abandon_jours, mode_appel,
                                          delai_justification_jours, seuil_alerte_absences,
                                          afficher_absences_bulletin, transmettre_absences_transfert,
-                                         modifie_par, appareil_id)
+                                         note_conduite_active, note_conduite_compte_moyenne,
+                                         coefficient_conduite, evaluation_pendant_exclusion,
+                                         afficher_sanctions_bulletin, modifie_par, appareil_id)
              SELECT $1, $2, $3, $4, $5, coalesce(p.jours_de_repos, '{7}'),
                     coalesce(p.delai_abandon_jours, 30), coalesce(mode_appel_du(p.id, 'infinity'), 'demi_journee'),
                     coalesce(p.delai_justification_jours, 7), p.seuil_alerte_absences,
                     coalesce(p.afficher_absences_bulletin, true),
-                    coalesce(p.transmettre_absences_transfert, true), $7, $8
+                    coalesce(p.transmettre_absences_transfert, true),
+                    coalesce(p.note_conduite_active, false),
+                    coalesce(p.note_conduite_compte_moyenne, false), p.coefficient_conduite,
+                    coalesce(p.evaluation_pendant_exclusion, 'exclue'),
+                    coalesce(p.afficher_sanctions_bulletin, false), $7, $8
                FROM (VALUES (1)) AS v (x) LEFT JOIN annee_scolaire p ON p.id = $6",
             id.0,
             ctx.ecole_id.0,
@@ -203,9 +211,16 @@ pub async fn ouvrir_annee(
                 crate::finances::impayes::reconduire_politiques(&mut tx, ctx, p.id, id.0).await?
             }
         };
+        let alertes_reconduites = match &precedente {
+            None => 0,
+            Some(p) => {
+                crate::discipline::seuils::reconduire_seuils(&mut tx, ctx, p.id, id.0).await?
+            }
+        };
         tx.commit().await?;
         Ok(AnneeOuverte {
             id,
+            alertes_reconduites,
             programme_reconduit,
             tarifs_reconduits,
             politiques_reconduites,

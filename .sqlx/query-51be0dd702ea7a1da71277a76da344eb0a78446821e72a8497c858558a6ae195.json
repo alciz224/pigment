@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO annee_scolaire (id, ecole_id, annee_id, date_debut, date_fin,\n                                         jours_de_repos, delai_abandon_jours, mode_appel,\n                                         delai_justification_jours, seuil_alerte_absences,\n                                         afficher_absences_bulletin, transmettre_absences_transfert,\n                                         note_conduite_active, note_conduite_compte_moyenne,\n                                         coefficient_conduite, evaluation_pendant_exclusion,\n                                         afficher_sanctions_bulletin, modifie_par, appareil_id)\n             SELECT $1, $2, $3, $4, $5, coalesce(p.jours_de_repos, '{7}'),\n                    coalesce(p.delai_abandon_jours, 30), coalesce(mode_appel_du(p.id, 'infinity'), 'demi_journee'),\n                    coalesce(p.delai_justification_jours, 7), p.seuil_alerte_absences,\n                    coalesce(p.afficher_absences_bulletin, true),\n                    coalesce(p.transmettre_absences_transfert, true),\n                    coalesce(p.note_conduite_active, false),\n                    coalesce(p.note_conduite_compte_moyenne, false), p.coefficient_conduite,\n                    coalesce(p.evaluation_pendant_exclusion, 'exclue'),\n                    coalesce(p.afficher_sanctions_bulletin, false), $7, $8\n               FROM (VALUES (1)) AS v (x) LEFT JOIN annee_scolaire p ON p.id = $6",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "51be0dd702ea7a1da71277a76da344eb0a78446821e72a8497c858558a6ae195"
+}

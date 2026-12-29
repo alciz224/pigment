@@ -630,7 +630,7 @@ async fn les_seuils_d_alerte(pool: PgPool) {
     assert_eq!(a.len(), 1);
     assert_eq!(a[0].inscription, bah);
     // Le seuil retiré n'alerte plus.
-    retirer_seuil(&pool, &m.ctx, bagarres)
+    retirer_seuil(&pool, &m.ctx, bagarres, 1)
         .await
         .expect("retiré");
     let a = alertes_discipline(&pool, &m.ctx, m.annee, Some(le))

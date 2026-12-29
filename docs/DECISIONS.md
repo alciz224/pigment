@@ -2273,3 +2273,29 @@ Règles préalables (fiche écrite avant le code) : D60 à D68, D143, D-008, D-0
 11. **Deux postes à la fois** : ce qui a changé entre-temps se relit avant d'être écrasé ; rien n'est posé deux fois.
 12. **Pas fait** : corriger d'un coup le montant des élèves déjà inscrits ; il se corrige élève par élève
     (« Frais de l'élève »).
+
+## D-099 · 2026-12-28 · PROPOSÉE — l'écran « Règles de conduite » (B40)
+Règles préalables (fiche écrite avant le code) : D112 à D122, D-008, D-042, D-043, D-064, D-076, D-091, D-098.
+1. **Quatre cartes** : les fautes, les sanctions, quand prévenir la direction, la note de conduite. L'année se
+   choisit pour les deux dernières ; une année close se lit seulement. Sans année, fautes et sanctions se préparent.
+2. **Une liste proposée**, jamais imposée (D-042, point 10), fautes et sanctions chacune par son bouton. Elle ne se
+   propose qu'à une liste vide ; ce que l'école avait retiré revient sous le nom qu'elle lui avait donné.
+3. **Tout se déclare par son nom** ; le code se déduit et ne se voit pas. Le même nom deux fois : refusé ; retiré, il
+   est remis.
+4. **Une faute** a un genre et une gravité (D113). Les incidents déjà notés prennent les nouveaux : l'écran le dit.
+5. **Une sanction** a une des huit formes de D115, qui fixe qui la prononce (D116) ; l'écran nomme ces fonctions. Les
+   châtiments corporels restent impossibles (D112). Déjà prononcée, sa forme ne change plus.
+6. **Ce que la famille voit d'une sanction est fixé le jour où on la prononce** **[AMÉLIORATION]**. Avant, rendre
+   visible un type montrait aussi les anciennes sanctions, dont le motif était écrit pour l'école ; le cacher faisait
+   disparaître celles que la famille connaissait. Portail, bulletin, message et recours suivent tous cette règle.
+7. **Prévenir la direction** (D119) : pour un genre, une faute précise ou toutes, dans la période ou l'année, de 1 à
+   100 fois **[HYPOTHÈSE]** ; l'écran dit combien d'élèves y sont aujourd'hui **[AMÉLIORATION]**. L'application
+   signale, elle ne sanctionne jamais (D112).
+8. **Note de conduite** (D118) : aucune, écrite sur le bulletin, ou comptée avec un coefficient. Évaluation manquée
+   pendant une exclusion : ne compte pas, ou absence (D122). Sanctions sur le bulletin : oui ou non (D120). Les
+   bulletins déjà faits ne changent pas (D43) ; des notes déjà saisies sont gardées, et l'écran prévient.
+9. **L'année suivante reprend ces réglages** (référence, `_reprendre_les_reglages` : oublié chez nous, E-153) et les
+   alertes **[AMÉLIORATION]**, sauf celles d'une faute retirée.
+10. **Deux postes à la fois** : ce qui a changé entre-temps se relit avant d'être écrasé.
+11. **Les élèves signalés** dans « Incidents » et « Sanctions » : une ligne par élève, même pour plusieurs alertes ;
+    cinq visibles, les autres à la demande **[AMÉLIORATION]**.

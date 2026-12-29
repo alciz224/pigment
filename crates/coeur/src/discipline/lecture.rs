@@ -181,6 +181,8 @@ pub struct SanctionVue {
     pub nature: NatureSanction,
     pub niveau: Niveau,
     pub motif: String,
+    /// Ce que la famille en voit, fixé quand on l'a prononcée (D120, D-099).
+    pub visible: bool,
     pub date_decision: Date,
     pub date_debut: Option<Date>,
     pub date_fin: Option<Date>,
@@ -208,7 +210,7 @@ pub async fn sanctions(
     let aujourd_hui = OffsetDateTime::now_utc().date();
     sqlx::query!(
         r#"SELECT s.id, s.version, s.inscription_id, e.nom, e.prenom, c.nom AS "classe?",
-                  t.libelle, t.nature, s.motif, s.date_decision, s.date_debut, s.date_fin,
+                  t.libelle, t.nature, s.motif, s.visible_famille, s.date_decision, s.date_debut, s.date_fin,
                   s.statut, u.prenom || ' ' || u.nom AS "decidee_par!", s.tuteur_informe_le,
                   s.moyen_information, s.incident_id, s.conseil_discipline_id,
                   s.motif_annulation
@@ -247,6 +249,7 @@ pub async fn sanctions(
             nature,
             niveau: nature.niveau(),
             motif: l.motif,
+            visible: l.visible_famille,
             date_decision: l.date_decision,
             date_debut: l.date_debut,
             date_fin: l.date_fin,

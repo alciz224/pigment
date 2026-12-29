@@ -802,6 +802,7 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .sanction-alerte { align-items: center; }
 .sanction-alerte span { flex: 1; }
 .sanction-alerte .lien { width: auto; display: inline-flex; align-items: center; gap: 0.3rem; color: var(--attention); font-weight: 700; }
+.alertes-suite { width: auto; display: inline-flex; align-items: center; gap: 0.35rem; margin: 0 0 1rem; color: var(--attention); font-weight: 700; }
 .sanction-quoi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 0; color: var(--academique); }
 .sanction-quoi .doux { display: inline-flex; align-items: center; gap: 0.3rem; }
 .sanction-infos { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; margin: -0.3rem 0 0; font-size: 0.88rem; }
@@ -1506,3 +1507,13 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .tarif-dates input { min-width: 0; min-height: 42px; padding: 0.35rem 0.7rem; border: 1.5px solid var(--trait); border-radius: 10px; background: #fff; font: inherit; color: var(--texte); font-variant-numeric: tabular-nums; }
 .tarif-dates .lien { width: auto; margin: 0; display: inline-flex; align-items: center; gap: 0.35rem; justify-self: start; }
 .tarif-pour .large { font-weight: 650; }
+
+/* Règles de conduite (B40) */
+.regles-ligne strong { min-width: 15rem; }
+.regles-ligne .pastille { min-width: 5.5rem; justify-content: center; text-align: center; }
+.regles-vue, .regles-aide { display: inline-flex; align-items: center; gap: 0.4rem; }
+.regles-aide { margin: 0.6rem 0 0; }
+.regles-aide svg, .regles-vue svg { flex: none; }
+.regles-note { margin: 0; border: 0; min-width: 0; }
+.regles-note:disabled .annee-mode { cursor: default; }
+.regles-coefficient { max-width: 14rem; }

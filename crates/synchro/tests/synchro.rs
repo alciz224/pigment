@@ -890,3 +890,54 @@ async fn horaires_partages_et_maitre_arrivent_au_cloud(pool: PgPool) {
     }
     cloud.fermer().await;
 }
+
+/// Une école pas encore mise à jour envoie une sanction sans dire ce que la famille en voit
+/// (T12, D-099) : le cloud prend la règle du type ce jour-là, et n'y revient pas.
+#[sqlx::test(migrations = false)]
+async fn une_sanction_d_une_ecole_pas_a_jour(pool: PgPool) {
+    use coeur::discipline::adopter_types_proposes;
+    use coeur::discipline::sanctions::{DemandeSanction, prononcer_sanction};
+    let m = notes::preparer(&pool).await;
+    adopter_types_proposes(&pool, &m.ctx).await.expect("types");
+    for t in ["AVERT_ORAL", "AVERT_ECRIT"] {
+        let d = DemandeSanction {
+            inscription: m.eleves[0],
+            type_sanction: t.into(),
+            incident: None,
+            motif: "Écrit pour l'école".into(),
+            date_decision: Some(date!(2026 - 11 - 02)),
+            date_debut: None,
+            date_fin: None,
+            tuteur_informe: None,
+            conseil: None,
+        };
+        prononcer_sanction(&pool, &m.ctx, &d)
+            .await
+            .expect("prononcée");
+    }
+    let cloud = Cloud::ouvrir(&pool).await;
+    let mut lot = preparer_paquet(&pool, de(&m).id(), Sens::Montant, 0, 5000)
+        .await
+        .expect("paquet");
+    let mut n = 0;
+    for l in lot.lignes.iter_mut().filter(|l| l.table == "sanction") {
+        let o = l.colonnes.as_object_mut().expect("objet");
+        n += i32::from(o.remove("visible_famille").is_some());
+    }
+    assert_eq!(n, 2);
+    let r = appliquer(&cloud.pool, de(&m), &lot).await.expect("reçu");
+    assert!(r.refus.is_empty(), "{:?}", r.refus);
+    let vues = "SELECT count(*) FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id
+                 WHERE s.visible_famille = (t.code = 'AVERT_ECRIT')";
+    assert_eq!(compter(&cloud.pool, vues).await, 2);
+
+    // L'école change sa règle, puis renvoie les sanctions : le passé tient des deux côtés.
+    executer(&pool, "UPDATE type_sanction SET visible_portail = true").await;
+    executer(&pool, "UPDATE sanction SET motif = motif || '.'").await;
+    synchroniser(&pool, de(&m), &cloud.pool, 50)
+        .await
+        .expect("synchro");
+    assert_eq!(compter(&cloud.pool, vues).await, 2);
+    identiques(&pool, &cloud.pool).await;
+    cloud.fermer().await;
+}

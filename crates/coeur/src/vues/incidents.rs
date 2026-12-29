@@ -26,7 +26,7 @@ use crate::discipline::incidents::{
     DemandeIncident, Impliquer, classer_incident, impliquer, retirer_implication, signaler_incident,
 };
 use crate::discipline::lecture::incidents;
-use crate::discipline::seuils::alertes_discipline;
+use crate::discipline::seuils::{AlerteDiscipline, alertes_discipline};
 use crate::discipline::{adopter_types_proposes, types_de_faute};
 use crate::emploi_du_temps::nom_du_jour;
 use crate::messages::ecriture::{ENVOYER, SIENNES};
@@ -63,6 +63,68 @@ pub struct CarteIncident {
 pub struct Choix {
     pub code: String,
     pub libelle: String,
+}
+
+/// Un élève signalé (D119) : une seule ligne, même s'il atteint plusieurs seuils.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct AlerteLigne {
+    pub inscription: InscriptionId,
+    pub texte: String,
+    /// « Bah Aïssatou · CM2 A », pour le formulaire de sanction.
+    pub libelle: String,
+}
+
+/// Les alertes au-delà des premières se déplient à la demande.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct SuiteAlertes {
+    pub visibles: usize,
+    /// « Voir les 12 autres élèves signalés ».
+    pub libelle: String,
+}
+
+const ALERTES_VISIBLES: usize = 5;
+
+/// Une ligne par élève, dans l'ordre reçu (les alertes d'un élève s'y suivent).
+pub(crate) fn alertes_par_eleve(
+    alertes: Vec<AlerteDiscipline>,
+) -> (Vec<AlerteLigne>, Option<SuiteAlertes>) {
+    let lignes: Vec<AlerteLigne> = alertes
+        .chunk_by(|a, b| a.inscription == b.inscription)
+        .map(|siennes| {
+            let e = &siennes[0];
+            let nom = nom_affiche(&e.nom, &e.prenom, None);
+            let classe = e.classe.as_deref().unwrap_or("sans classe");
+            let seuils: Vec<String> = siennes
+                .iter()
+                .map(|a| {
+                    format!(
+                        "{} · seuil de {} atteint ({})",
+                        pluriel(a.incidents as i64, "incident", "incidents"),
+                        a.seuil.nombre,
+                        a.seuil.fautes.to_lowercase()
+                    )
+                })
+                .collect();
+            AlerteLigne {
+                inscription: e.inscription,
+                texte: format!(
+                    "{nom} ({classe}) : {}. Une alerte, pas une sanction.",
+                    seuils.join(" ; ")
+                ),
+                libelle: format!("{nom} · {classe}"),
+            }
+        })
+        .collect();
+    let autres = lignes.len().saturating_sub(ALERTES_VISIBLES);
+    let suite = (autres > 0).then(|| SuiteAlertes {
+        visibles: ALERTES_VISIBLES,
+        libelle: if autres == 1 {
+            "Voir l'autre élève signalé".into()
+        } else {
+            format!("Voir les {} autres élèves signalés", nombre(autres as i64))
+        },
+    });
+    (lignes, suite)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -110,7 +172,8 @@ pub struct EcranIncidents {
     pub titre: String,
     pub resume: String,
     /// Les seuils atteints (D119) : une lecture, jamais une sanction.
-    pub alertes: Vec<String>,
+    pub alertes: Vec<AlerteLigne>,
+    pub alertes_suite: Option<SuiteAlertes>,
     pub cartes: Vec<CarteIncident>,
     pub classes: Vec<ClasseFiltre>,
     pub types: Vec<Choix>,
@@ -166,7 +229,7 @@ pub fn libelle_role(r: RoleImplication) -> &'static str {
     }
 }
 
-fn gravite(g: GraviteFaute) -> (&'static str, &'static str) {
+pub(crate) fn gravite(g: GraviteFaute) -> (&'static str, &'static str) {
     match g {
         GraviteFaute::Legere => ("Légère", "neutre"),
         GraviteFaute::Moyenne => ("Moyenne", "attention"),
@@ -224,6 +287,7 @@ pub async fn ecran_incidents(
         titre: "Incidents".into(),
         resume: String::new(),
         alertes: Vec::new(),
+        alertes_suite: None,
         cartes: Vec::new(),
         classes: Vec::new(),
         types: Vec::new(),
@@ -291,20 +355,8 @@ pub async fn ecran_incidents(
     })
     .collect();
     if tout {
-        ecran.alertes = alertes_discipline(pool, ctx, annee, Some(le))
-            .await?
-            .into_iter()
-            .map(|a| {
-                format!(
-                    "{} ({}) : {} · seuil de {} atteint ({}). Une alerte, pas une sanction.",
-                    nom_affiche(&a.nom, &a.prenom, None),
-                    a.classe.unwrap_or_else(|| "sans classe".into()),
-                    pluriel(a.incidents as i64, "incident", "incidents"),
-                    a.seuil.nombre,
-                    a.seuil.fautes.to_lowercase()
-                )
-            })
-            .collect();
+        (ecran.alertes, ecran.alertes_suite) =
+            alertes_par_eleve(alertes_discipline(pool, ctx, annee, Some(le)).await?);
     }
     if !peut_lire {
         ecran.vide = Some(
@@ -737,4 +789,55 @@ pub async fn adopter(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<EcranInc
         )
     ));
     Ok(e)
+}
+
+#[cfg(test)]
+mod tests {
+    use domaine::enums::PorteeSeuil;
+
+    use super::*;
+    use crate::discipline::seuils::SeuilVue;
+
+    fn alerte(eleve: u128, fautes: &str) -> AlerteDiscipline {
+        AlerteDiscipline {
+            inscription: InscriptionId(Uuid::from_u128(eleve)),
+            nom: "Bah".into(),
+            prenom: format!("Numéro {eleve}"),
+            classe: None,
+            seuil: SeuilVue {
+                id: Uuid::nil(),
+                version: 1,
+                retiree: false,
+                fautes: fautes.into(),
+                nombre: 2,
+                portee: PorteeSeuil::Annee,
+            },
+            incidents: 3,
+        }
+    }
+
+    /// E-156 : une ligne par élève, cinq visibles, les autres à la demande.
+    #[test]
+    fn une_ligne_par_eleve_puis_la_suite() {
+        let pour = |n: u128| {
+            alertes_par_eleve(
+                (1..=n)
+                    .flat_map(|e| [alerte(e, "Violence"), alerte(e, "Toutes les fautes")])
+                    .collect(),
+            )
+        };
+        let (lignes, suite) = pour(5);
+        assert_eq!((lignes.len(), suite), (5, None));
+        let (_, suite) = pour(6);
+        assert_eq!(suite.expect("suite").libelle, "Voir l'autre élève signalé");
+        let (lignes, suite) = pour(7);
+        let suite = suite.expect("suite");
+        assert_eq!((lignes.len(), suite.visibles), (7, 5));
+        assert_eq!(suite.libelle, "Voir les 2 autres élèves signalés");
+        assert!(
+            lignes[0]
+                .texte
+                .contains("(violence) ; 3 incidents · seuil de 2 atteint (toutes les fautes).")
+        );
+    }
 }

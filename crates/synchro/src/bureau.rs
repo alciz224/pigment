@@ -24,6 +24,7 @@ use coeur::emploi_du_temps as edt;
 use coeur::examens::blancs as ex;
 use coeur::examens::nationaux as en;
 use coeur::vues::frais_tarifs as ft;
+use coeur::vues::regles_conduite as rc;
 use coeur::{Erreur, acces as ac, annee as an, assiduite as asd, etablissement as et};
 use coeur::{evaluation as ev, finances as fi, messages as me, portail as po, scolarite as sc};
 use domaine::enums::{DemiJournee, StatutAbsence, StatutIncident, StatutInscription};
@@ -517,6 +518,40 @@ bureau! {
     "/bureau/tarifs/retirer_regle" => tarifs_retirer_regle {
         annee: AnneeScolaireId, regle: PolitiqueId, version: i64,
     } |p, c, d| ft::retirer_regle(&p, &c, d.annee, d.regle, d.version);
+    // --- Règles de conduite (B40) ---------------------------------------------------------
+    "/bureau/regles_conduite" => regles_ecran { vue: Option<rc::VueRegles>, le: Option<Date> }
+        |p, c, d| rc::ecran_regles(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/regles_conduite/faute" => regles_faute {
+        annee: Option<AnneeScolaireId>, faute: Option<TypeFauteId>, version: Option<i64>,
+        fiche: di::reglages::FicheFaute, le: Option<Date>,
+    } |p, c, d| rc::enregistrer_faute(&p, &c, d.annee, d.faute.zip(d.version), &d.fiche, aujourd_hui(d.le));
+    "/bureau/regles_conduite/activer_faute" => regles_activer_faute {
+        annee: Option<AnneeScolaireId>, faute: TypeFauteId, version: i64, actif: bool, le: Option<Date>,
+    } |p, c, d| rc::activer_faute(&p, &c, d.annee, d.faute, d.version, d.actif, aujourd_hui(d.le));
+    "/bureau/regles_conduite/sanction" => regles_sanction {
+        annee: Option<AnneeScolaireId>, sanction: Option<TypeSanctionId>, version: Option<i64>,
+        fiche: di::reglages::FicheSanction, le: Option<Date>,
+    } |p, c, d| rc::enregistrer_sanction(&p, &c, d.annee, d.sanction.zip(d.version), &d.fiche, aujourd_hui(d.le));
+    "/bureau/regles_conduite/activer_sanction" => regles_activer_sanction {
+        annee: Option<AnneeScolaireId>, sanction: TypeSanctionId, version: i64, actif: bool, le: Option<Date>,
+    } |p, c, d| rc::activer_sanction(&p, &c, d.annee, d.sanction, d.version, d.actif, aujourd_hui(d.le));
+    "/bureau/regles_conduite/prendre" => regles_prendre {
+        annee: Option<AnneeScolaireId>, onglet: rc::Onglet, le: Option<Date>,
+    } |p, c, d| rc::prendre(&p, &c, d.annee, d.onglet, aujourd_hui(d.le));
+    "/bureau/regles_conduite/alerte" => regles_alerte {
+        annee: AnneeScolaireId, cible: rc::Cible, nombre: i64,
+        portee: domaine::enums::PorteeSeuil, le: Option<Date>,
+    } |p, c, d| rc::ajouter_alerte(&p, &c, d.annee, &d.cible, d.nombre, d.portee, aujourd_hui(d.le));
+    "/bureau/regles_conduite/changer_alerte" => regles_changer_alerte {
+        annee: AnneeScolaireId, alerte: uuid::Uuid, version: i64, nombre: i64,
+        portee: domaine::enums::PorteeSeuil, le: Option<Date>,
+    } |p, c, d| rc::changer_alerte(&p, &c, d.annee, d.alerte, d.version, d.nombre, d.portee, aujourd_hui(d.le));
+    "/bureau/regles_conduite/retirer_alerte" => regles_retirer_alerte {
+        annee: AnneeScolaireId, alerte: uuid::Uuid, version: i64, le: Option<Date>,
+    } |p, c, d| rc::retirer_alerte(&p, &c, d.annee, d.alerte, d.version, aujourd_hui(d.le));
+    "/bureau/regles_conduite/note" => regles_note {
+        annee: AnneeScolaireId, version: i64, fiche: rc::FicheNote, le: Option<Date>,
+    } |p, c, d| rc::regler_note(&p, &c, d.annee, d.version, &d.fiche, aujourd_hui(d.le));
     "/bureau/fin_annee" => fin_annee_ecran { vue: Option<coeur::vues::fin_annee::VueDecisions> }
         |p, c, d| coeur::vues::fin_annee::ecran_fin_annee(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/fin_annee/confirmer" => fin_annee_confirmer {
@@ -803,8 +838,8 @@ bureau! {
         |p, c, d| di::seuils::seuils(&p, &c, d.annee);
     "/bureau/discipline/poser_seuil" => poser_seuil { demande: di::seuils::DemandeSeuil }
         |p, c, d| di::seuils::poser_seuil(&p, &c, &d.demande);
-    "/bureau/discipline/retirer_seuil" => retirer_seuil { seuil: uuid::Uuid }
-        |p, c, d| di::seuils::retirer_seuil(&p, &c, d.seuil);
+    "/bureau/discipline/retirer_seuil" => retirer_seuil { seuil: uuid::Uuid, version: i64 }
+        |p, c, d| di::seuils::retirer_seuil(&p, &c, d.seuil, d.version);
     "/bureau/discipline/alertes" => alertes_discipline {
         annee: AnneeScolaireId, le: Option<Date>,
     } |p, c, d| di::seuils::alertes_discipline(&p, &c, d.annee, d.le);

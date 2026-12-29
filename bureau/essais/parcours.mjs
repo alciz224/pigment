@@ -1224,6 +1224,97 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-|_/, "ni identifiant ni code visible");
   etape("frais et tarifs : transport chiffré pour CM1 et CM2 en trois dates, réduction, mode et règle");
 
+  // 27 quater. « Règles de conduite » (D-099) : une faute et une sanction de l'école, ce que voit la
+  //     famille, une alerte, la note comptée dans la moyenne, puis l'annulation de ce choix.
+  await menu.getByRole("button", { name: "Règles de conduite" }).click();
+  await page.locator(".carte-filtre", { hasText: "Prévenir la direction" }).waitFor();
+  await page.getByText("Bagarre", { exact: true }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("143-regles-fautes");
+  await page.getByRole("button", { name: "Ajouter une faute…" }).click();
+  await page.locator("#faute-nom").fill("Téléphone en classe");
+  assert.ok(await page.getByRole("button", { name: "Ajouter cette faute" }).isDisabled(), "un genre et une gravité d'abord");
+  await page.getByRole("button", { name: "Comportement", exact: true }).click();
+  await page.getByRole("button", { name: "Légère", exact: true }).click();
+  await capture("144-regles-ajouter-faute");
+  await page.getByRole("button", { name: "Ajouter cette faute" }).click();
+  await page.locator(".bandeau-fait", { hasText: "« Téléphone en classe » est dans la liste." }).waitFor();
+  await page.getByRole("button", { name: "Modifier Téléphone en classe" }).click();
+  await page.locator("#faute-nom").fill("bagarre");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".refus", { hasText: "existe déjà" }).waitFor();
+  assert.equal(await page.locator("#faute-nom").inputValue(), "bagarre", "ce qui est tapé reste");
+  await page.getByRole("button", { name: "Annuler" }).click();
+
+  await page.locator(".carte-filtre", { hasText: "sanctions" }).click();
+  await page.getByText("Avertissement oral", { exact: true }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("145-regles-sanctions");
+  await page.getByRole("button", { name: "Modifier Blâme" }).click();
+  await page.getByText("Déjà prononcée : ce que c'est ne change plus.").waitFor();
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await page.getByRole("button", { name: "Ajouter une sanction…" }).click();
+  await page.getByRole("button", { name: "Exclusion temporaire", exact: true }).click();
+  assert.equal(await page.locator("#sanction-nom").inputValue(), "Exclusion temporaire", "un nom proposé");
+  await page.locator("#sanction-nom").fill("Exclusion d'une semaine");
+  await page.locator("#sanction-duree").fill("5");
+  await capture("146-regles-ajouter-sanction");
+  await page.getByRole("button", { name: "Ajouter cette sanction" }).click();
+  await page.locator(".regles-ligne", { hasText: "Exclusion d'une semaine" }).getByText("5 jours de cours au plus").waitFor();
+
+  await page.locator(".carte-filtre", { hasText: "Prévenir la direction" }).click();
+  await page.getByText("Elle ne le sanctionne jamais d'elle-même.").waitFor();
+  await page.getByRole("button", { name: "Ajouter une alerte…" }).click();
+  await page.locator("#alerte-cible").selectOption({ label: "Violence" });
+  await page.locator("#alerte-nombre").fill("1");
+  await capture("147-regles-ajouter-alerte");
+  await page.getByRole("button", { name: "Ajouter cette alerte" }).click();
+  await page.locator(".regles-ligne", { hasText: "Violence" }).getByText("Dès la 1re fois dans la période").waitFor();
+  await page.getByRole("button", { name: "Ajouter une alerte…" }).click();
+  await page.locator("#alerte-cible").selectOption({ label: "Retards" });
+  await page.getByRole("button", { name: /^Dans l'année/ }).click();
+  await page.getByRole("button", { name: "Ajouter cette alerte" }).click();
+  await page.locator(".regles-ligne", { hasText: "Retards" }).getByText("Dès la 3e fois dans l'année").waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("148-regles-alertes");
+  // Un élève qui atteint deux seuils : une seule ligne, et « Sanctions » s'ouvre (E-156).
+  await page.getByRole("button", { name: "Ajouter une alerte…" }).click();
+  await page.locator("#alerte-cible").selectOption({ label: "Toutes les fautes" });
+  await page.locator("#alerte-nombre").fill("1");
+  await page.getByRole("button", { name: "Ajouter cette alerte" }).click();
+  await page.locator(".carte-filtre", { hasText: "3 alertes" }).waitFor();
+  await menu.getByRole("button", { name: "Conduite", exact: true }).click();
+  for (const ecran of ["Incidents", "Sanctions"]) {
+    await menu.getByRole("button", { name: ecran, exact: true }).click();
+    const alerte = page.locator(".incident-alerte", { hasText: "seuil de 1 atteint (violence)" });
+    await alerte.filter({ hasText: "seuil de 1 atteint (toutes les fautes)" }).waitFor();
+    assert.equal(await page.locator(".incident-alerte").count(), 1, "une ligne par élève");
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("150-sanctions-alerte");
+  await menu.getByRole("button", { name: "Réglages", exact: true }).click();
+  await menu.getByRole("button", { name: "Règles de conduite" }).click();
+
+  await page.locator(".carte-filtre", { hasText: "Note de conduite" }).click();
+  await page.getByText("Une évaluation manquée pendant une exclusion").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Enregistrer", exact: true }).count(), 0, "rien à enregistrer");
+  await page.getByRole("button", { name: /^Pas de note de conduite/ }).click();
+  await page.getByText(/déjà saisie/).waitFor();
+  await page.getByRole("button", { name: /^Comptée dans la moyenne/ }).click();
+  await page.locator("#note-coefficient").fill("zéro");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".refus", { hasText: "Le coefficient s'écrit comme 1 ou 0,5" }).waitFor();
+  await page.locator("#note-coefficient").fill("0,5");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("149-regles-note");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".carte-filtre", { hasText: "Coefficient 0,5" }).waitFor();
+  await page.getByRole("button", { name: /^Écrite sur le bulletin/ }).click();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".carte-filtre", { hasText: "Hors de la moyenne" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-|_/, "ni identifiant ni code visible");
+  etape("règles de conduite : faute, sanction et alertes de l'école, note comptée puis hors de la moyenne");
+
   // 28. « Moyennes de la classe » (D-085) : les notes du parcours donnent les moyennes et les
   //     rangs, l'élève dispensé n'est pas classé, une matière sans évaluation se dit ; « Saisir »
   //     ouvre le cours, et on revient à la même classe.

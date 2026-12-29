@@ -103,7 +103,8 @@ pub async fn signaler_incident(
         annee_ouverte(&mut tx, ctx, d.annee.0).await?;
         let faute = sqlx::query_scalar!(
             "SELECT id FROM type_faute
-              WHERE ecole_id = $1 AND code = upper(btrim($2)) AND actif AND deleted_at IS NULL",
+              WHERE ecole_id = $1 AND code = upper(btrim($2)) AND actif AND deleted_at IS NULL
+                FOR SHARE",
             ctx.ecole_id.0,
             d.type_faute
         )
