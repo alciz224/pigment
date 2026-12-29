@@ -2368,18 +2368,21 @@ D-042 (point 7), D-064, D-071, D-074.
 12. **Pas fait** : le portail des parents n'a pas encore d'application (D-035) ; les essais utilisent des demandes
     simulées.
 
-## D-103 · 2026-12-29 · PROPOSÉE — l'écran « Ma boîte » (B44)
+## D-103 · 2026-12-29 · VALIDÉE (2026-12-29, porteur du projet : « si c'était prévu comme ça »), points 5 et 6 à confirmer — l'écran « Ma boîte » (B44)
+Condition vérifiée dans la référence (2026-12-29) : les points 1, 2, 3, 4 et 7 y étaient prévus ; le point 8 suit D-064, déjà
+validée ; les points 5 et 6 sont des ajouts.
 Règles préalables (fiche écrite avant le code) : D129, D132, D136, D-008, D-038, D-056, D-064, D-101.
 1. **Tout le personnel a sa boîte** (D132), sans permission, et n'y voit que ce qui lui est adressé : à tout le personnel,
    ou aux enseignants. Le plus récent d'abord, avec qui l'écrit et à qui.
 2. **Ouvrir un message le marque lu**, et rien d'autre : l'école s'y fie dans « Suivi des envois » (D-101). Il n'y a donc pas
-   de bouton « tout marquer comme lu » **[HYPOTHÈSE]**.
-3. **On n'y répond pas** (D129, D-038 : sens unique).
+   de bouton « tout marquer comme lu ». Prévu : « L'ouvrir, c'est l'avoir lu » (application des familles de la référence).
+3. **On n'y répond pas** (D129, D-038 : sens unique ; la référence écarte aussi la messagerie interne au personnel : « les
+   annonces à sens unique suffisent pour commencer »).
 4. **Retiré par son auteur**, un message quitte la boîte, même lu (D-038). Qui l'avait encore sous les yeux lit « Ce message
    a été retiré par l'école. »
 5. **Qui écrit au personnel a déjà lu son message** : il le retrouve dans sa boîte, sans rien à ouvrir **[AMÉLIORATION]**.
 6. **Une année clôturée n'attend plus rien** : ses messages se lisent toujours, mais ne comptent plus « à lire », ni ici, ni sur
-   « Aujourd'hui », ni au portail des parents.
+   « Aujourd'hui », ni au portail des parents **[AMÉLIORATION]** (la référence ne montre que l'année choisie).
 7. **Une seule fois** : écrit à la fiche d'un enseignant et à son compte relié plus tard, un message n'apparaît qu'une fois et
    s'ouvre en une fois.
 8. Deux cartes (tous, à lire), recherche dans l'objet, le texte et le nom, pages (D-064). Dans « À lire », ce qu'on vient
