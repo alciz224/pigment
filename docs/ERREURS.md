@@ -245,6 +245,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
      aucun essai de texte ne le voit. Regarder aussi les captures des écrans qu'on n'a pas touchés.
 132. Un écran s'essaie aussi à la plus petite fenêtre permise. Une carte qui cache ce qui dépasse trompe le contrôle de la
      page : contrôler chaque boîte.
+133. Une réponse à un geste se voit de l'endroit où le geste se fait : essayer en bas de la liste, pas seulement en haut. Ce
+     qui retire ou annule se confirme en rouge, jamais dans la couleur de « Enregistrer ».
+134. Un modèle à suivre se regarde en entier avant de coder : écrire la liste de ses pages et cocher chacune ; dire au
+     porteur du projet ce qui n'a pas été vu.
+135. Une fenêtre s'essaie avec sa fiche la plus longue : le titre, la croix et les boutons restent atteignables, et rien n'est
+     plus large qu'elle.
 
 ## Journal
 
@@ -1477,3 +1483,36 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   que la page, or les cartes cachent ce qui dépasse.
 - Correction : une mise en page pour les petites fenêtres ; le parcours contrôle chaque boîte, aux deux tailles. Parade :
   règle 132.
+
+### E-181 · 2026-12-29 · Une trentaine d'écrans · La confirmation hors de vue
+- Symptôme : en bas d'une longue liste (impayés, absences, demandes des parents…), on agissait et rien ne semblait se
+  passer : « Message déposé » s'écrivait tout en haut de la page.
+- Cause : le message est en tête d'écran ; certains écrans remontaient après l'action, les autres non. Les essais jouent des
+  listes de trois élèves, où tout tient sans défiler.
+  Les deux écrans les plus longs, « Faire l'appel » et « Saisir des notes », étaient dans le même cas ; après une note
+  refusée, on revenait à la première note, pas à celle à corriger.
+- Correction : un seul composant (`Fait.svelte`), qui reste sous la barre du haut quand la page défile et se ferme d'une
+  croix ; un refus (`Refus.svelte`) fait venir la page jusqu'à lui. Le parcours contrôle les deux, page descendue et petite
+  fenêtre ; sans le message collé en haut, il échoue dès l'appel. L'écran ramène à la ligne refusée. Parade : règle 133.
+
+### E-182 · 2026-12-29 · Dix-sept écrans · « Retirer » confirmé en bleu
+- Symptôme : la confirmation d'un retrait ou d'une annulation avait la couleur d'« Enregistrer ».
+- Cause : le bouton rouge existait depuis « Ma caisse », sans règle qui dise quand s'en servir.
+- Correction : rouge partout où l'on retire, annule ou supprime. Parade : règle 133.
+
+### E-183 · 2026-12-29 · Thème · Le modèle regardé en partie
+- Symptôme : question du porteur du projet : « Tu as vérifié d'autres pages ? » Huit pages sur 53 avaient été regardées, avec
+  le guide de style et les cinq captures ; le compte rendu ne le disait pas.
+- Cause : les couleurs et le cadre étaient les mêmes partout ; on en a conclu, à tort, que le reste aussi.
+- Correction : les 53 pages revues, leurs composants repris ou écartés avec la raison (D-104, points 12 à 15). Parade :
+  règle 134.
+
+### E-184 · 2026-12-29 · Fenêtres · Une croix qui s'en va, un champ trop large
+- Symptôme : vu sur les captures, avant livraison : la croix partait en défilant dans « Régler un message » ; « Heure »
+  sortait de la fenêtre dans « Signaler un incident » ; derrière trois fenêtres, la liste disparaissait. Et un défaut
+  ancien : à « Impayés », « Frais » et « Fiche » étaient écartés l'un de l'autre. « Avis envoyé » recouvrait la ligne
+  suivante dans « Voir l'emploi du temps ».
+- Cause : toute la fenêtre défilait, la croix avec ; des colonnes prévues pour une page entière ; des écrans qui cachaient
+  leur liste pendant la saisie ; un message posé dans une carte qui coupe ce qui dépasse.
+- Correction : seule la fiche défile, boutons toujours en bas ; colonnes refaites ; la liste reste ; le message en tête. Contre-épreuve : le parcours refuse l'ancienne
+  version (« la croix reste visible »). Parade : règle 135.

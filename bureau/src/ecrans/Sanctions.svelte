@@ -13,6 +13,8 @@
     MoyenInformation,
   } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
   import Gavel from "@lucide/svelte/icons/gavel";
   import BellRing from "@lucide/svelte/icons/bell-ring";
   import Clock from "@lucide/svelte/icons/clock";
@@ -238,7 +240,7 @@
       <p><Gavel size={17} /><span>{v.resume}</span></p>
     </div>
     {#if v.peut_prononcer && !v.bloque}
-      <button class="principal incident-signaler" onclick={() => ouvrirFormulaire()}><Plus size={18} /> Prononcer une sanction</button>
+      <button class="principal bandeau-bouton" onclick={() => ouvrirFormulaire()}><Plus size={18} /> Prononcer une sanction</button>
     {/if}
   </header>
 
@@ -281,7 +283,7 @@
       </ul>
     {/if}
 
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if refus && !panneau && !formulaire}<Refus message={refus} />{/if}
 
     <section class={["feuille liste-suivi", charge && "charge"]}>
@@ -384,119 +386,123 @@
 {/if}
 
 {#snippet formulairePrononcer()}
-  <form
-    class="formulaire incident-form"
-    onsubmit={(e) => {
-      e.preventDefault();
-      if (pret) prononcer();
-    }}
-  >
-    <header class="entete">
-      <span class="pastille-icone"><Gavel size={24} /></span>
-      <div>
-        <h1>Prononcer une sanction</h1>
-        <p>Elle ne s'efface jamais : une erreur s'annule avec un motif.</p>
-      </div>
-      <button type="button" class="lien incident-fermer" aria-label="Fermer" onclick={() => (formulaire = false)}><X size={20} /></button>
-    </header>
-    <div class="corps incident-corps">
-      <span class="etiquette incident-etiquette"><UserRound size={16} /> L'élève</span>
-      {#if eleve}
-        <div class="ecrire-eleve">
-          <span>{eleve.libelle}</span>
-          <button type="button" class="lien" onclick={() => (eleve = null)}>Changer</button>
+  <Fenetre fermer={() => (formulaire = false)}>
+    <form
+      class="formulaire incident-form"
+      onsubmit={(e) => {
+        e.preventDefault();
+        if (pret) prononcer();
+      }}
+    >
+      <header class="entete">
+        <span class="pastille-icone"><Gavel size={24} /></span>
+        <div>
+          <h1>Prononcer une sanction</h1>
+          <p>Elle ne s'efface jamais : une erreur s'annule avec un motif.</p>
         </div>
-      {:else}
-        <div class="ecrire-recherche">
-          <span class="saisie">
-            <Search size={18} />
-            <input id="eleve-sanction" bind:value={recherche} oninput={chercherEleve} placeholder="Nom ou matricule" autocomplete="off" aria-label="Chercher un élève" />
-          </span>
-          {#if trouves.length}
-            <ul class="ecrire-trouves">
-              {#each trouves as t (t.inscription)}<li><button type="button" onclick={() => choisir(t)}>{t.libelle}</button></li>{/each}
-            </ul>
-          {/if}
-        </div>
-      {/if}
-
-      <div class="incident-champs sanction-champs">
-        <span class="incident-large">
-          <label class="etiquette" for="type-sanction">Sanction</label>
-          <span class="saisie">
-            <Gavel size={18} />
-            <select id="type-sanction" bind:value={typeSanction}>
-              <option value="">Choisir…</option>
-              {#each v!.types as t (t.code)}<option value={t.code}>{t.libelle}</option>{/each}
-            </select>
-          </span>
-          {#if choisi}<span class="doux sanction-aide">{choisi.aide}</span>{/if}
-        </span>
-        {#if eleve && eleve.incidents.length}
-          <span class="incident-large">
-            <label class="etiquette" for="incident-sanction">Suite à l'incident <span class="doux">facultatif</span></label>
+      </header>
+      <div class="corps incident-corps">
+        <span class="etiquette incident-etiquette"><UserRound size={16} /> L'élève</span>
+        {#if eleve}
+          <div class="ecrire-eleve">
+            <span>{eleve.libelle}</span>
+            <button type="button" class="lien" onclick={() => (eleve = null)}>Changer</button>
+          </div>
+        {:else}
+          <div class="ecrire-recherche">
             <span class="saisie">
-              <Flag size={18} />
-              <select id="incident-sanction" bind:value={incident}>
-                <option value="">Aucun : un ensemble de faits</option>
-                {#each eleve.incidents as i (i.code)}<option value={i.code}>{i.libelle}</option>{/each}
+              <Search size={18} />
+              <input id="eleve-sanction" bind:value={recherche} oninput={chercherEleve} placeholder="Nom ou matricule" autocomplete="off" aria-label="Chercher un élève" />
+            </span>
+            {#if trouves.length}
+              <ul class="ecrire-trouves">
+                {#each trouves as t (t.inscription)}<li><button type="button" onclick={() => choisir(t)}>{t.libelle}</button></li>{/each}
+              </ul>
+            {/if}
+          </div>
+        {/if}
+
+        <div class="incident-champs sanction-champs">
+          <span class="incident-large">
+            <label class="etiquette" for="type-sanction">Sanction</label>
+            <span class="saisie">
+              <Gavel size={18} />
+              <select id="type-sanction" bind:value={typeSanction}>
+                <option value="">Choisir…</option>
+                {#each v!.types as t (t.code)}<option value={t.code}>{t.libelle}</option>{/each}
               </select>
             </span>
+            {#if choisi}<span class="doux sanction-aide">{choisi.aide}</span>{/if}
           </span>
-        {/if}
-        {#if choisi && eleve && (choisi.definitive || eleve.conseils.length)}
-          <span class="incident-large">
-            <label class="etiquette" for="conseil-sanction">Suite au conseil de discipline{#if !choisi.definitive} <span class="doux">facultatif</span>{/if}</label>
-            <span class="saisie">
-              <Scale size={18} />
-              <select id="conseil-sanction" bind:value={conseil}>
-                <option value="">{choisi.definitive ? "Choisir…" : "Aucun"}</option>
-                {#each eleve.conseils as c (c.code)}<option value={c.code}>{c.libelle}</option>{/each}
-              </select>
-            </span>
-          </span>
-        {/if}
-        {#if choisi?.dates}
-          <span>
-            <label class="etiquette" for="debut-sanction">{choisi.definitive ? "Premier jour d'exclusion" : "Du"}</label>
-            <span class="saisie"><CalendarDays size={18} /><input id="debut-sanction" type="date" bind:value={debut} /></span>
-          </span>
-          {#if !choisi.definitive}
-            <span>
-              <label class="etiquette" for="fin-sanction">Au <span class="doux">même jour si vide</span></label>
-              <span class="saisie"><CalendarDays size={18} /><input id="fin-sanction" type="date" bind:value={fin} min={debut} /></span>
-            </span>
-          {/if}
-        {/if}
-      </div>
-
-      <label class="etiquette" for="motif-sanction"><TextQuote size={16} /> Motif</label>
-      <textarea id="motif-sanction" class="ecrire-texte" rows="2" bind:value={motif} placeholder="Ce qui justifie la sanction, simplement."></textarea>
-
-      {#if choisi?.tuteur}
-        <label class="sanction-informe"><input type="checkbox" bind:checked={informe} /> Le tuteur est déjà informé</label>
-        {#if informe}
-          <div class="incident-champs sanction-champs">
-            <span>
-              <label class="etiquette" for="informe-sanction">Le</label>
-              <span class="saisie"><CalendarDays size={18} /><input id="informe-sanction" type="date" bind:value={informeLe} max={v!.aujourd_hui} /></span>
-            </span>
+          {#if eleve && eleve.incidents.length}
             <span class="incident-large">
-              <label class="etiquette" for="moyen-sanction">Par</label>
+              <label class="etiquette" for="incident-sanction">Suite à l'incident <span class="doux">facultatif</span></label>
               <span class="saisie">
-                <PhoneCall size={18} />
-                <select id="moyen-sanction" bind:value={moyen}>
-                  {#each v!.moyens as mo (mo.code)}<option value={mo.code}>{mo.libelle}</option>{/each}
+                <Flag size={18} />
+                <select id="incident-sanction" bind:value={incident}>
+                  <option value="">Aucun : un ensemble de faits</option>
+                  {#each eleve.incidents as i (i.code)}<option value={i.code}>{i.libelle}</option>{/each}
                 </select>
               </span>
             </span>
-          </div>
+          {/if}
+          {#if choisi && eleve && (choisi.definitive || eleve.conseils.length)}
+            <span class="incident-large">
+              <label class="etiquette" for="conseil-sanction">Suite au conseil de discipline{#if !choisi.definitive} <span class="doux">facultatif</span>{/if}</label>
+              <span class="saisie">
+                <Scale size={18} />
+                <select id="conseil-sanction" bind:value={conseil}>
+                  <option value="">{choisi.definitive ? "Choisir…" : "Aucun"}</option>
+                  {#each eleve.conseils as c (c.code)}<option value={c.code}>{c.libelle}</option>{/each}
+                </select>
+              </span>
+            </span>
+          {/if}
+          {#if choisi?.dates}
+            <span>
+              <label class="etiquette" for="debut-sanction">{choisi.definitive ? "Premier jour d'exclusion" : "Du"}</label>
+              <span class="saisie"><CalendarDays size={18} /><input id="debut-sanction" type="date" bind:value={debut} /></span>
+            </span>
+            {#if !choisi.definitive}
+              <span>
+                <label class="etiquette" for="fin-sanction">Au <span class="doux">même jour si vide</span></label>
+                <span class="saisie"><CalendarDays size={18} /><input id="fin-sanction" type="date" bind:value={fin} min={debut} /></span>
+              </span>
+            {/if}
+          {/if}
+        </div>
+
+        <label class="etiquette" for="motif-sanction"><TextQuote size={16} /> Motif</label>
+        <textarea id="motif-sanction" class="ecrire-texte" rows="2" bind:value={motif} placeholder="Ce qui justifie la sanction, simplement."></textarea>
+
+        {#if choisi?.tuteur}
+          <label class="sanction-informe"><input type="checkbox" bind:checked={informe} /> Le tuteur est déjà informé</label>
+          {#if informe}
+            <div class="incident-champs sanction-champs">
+              <span>
+                <label class="etiquette" for="informe-sanction">Le</label>
+                <span class="saisie"><CalendarDays size={18} /><input id="informe-sanction" type="date" bind:value={informeLe} max={v!.aujourd_hui} /></span>
+              </span>
+              <span class="incident-large">
+                <label class="etiquette" for="moyen-sanction">Par</label>
+                <span class="saisie">
+                  <PhoneCall size={18} />
+                  <select id="moyen-sanction" bind:value={moyen}>
+                    {#each v!.moyens as mo (mo.code)}<option value={mo.code}>{mo.libelle}</option>{/each}
+                  </select>
+                </span>
+              </span>
+            </div>
+          {/if}
         {/if}
-      {/if}
-      {#if refus}<Refus message={refus} />{/if}
-      <button class="principal" disabled={!pret || envoi}>{envoi ? "…" : "Prononcer"}</button>
-    </div>
-  </form>
+        {#if refus}<Refus message={refus} />{/if}
+        <div class="panneau-actions">
+          <button type="button" class="secondaire" disabled={envoi} onclick={() => (formulaire = false)}><X size={16} /> Annuler</button>
+          <button class="principal" disabled={!pret || envoi}>{envoi ? "…" : "Prononcer"}</button>
+        </div>
+      </div>
+    </form>
+  </Fenetre>
 {/snippet}
 
 {#snippet panneauLigne(l: LigneSanction, quoi: Quoi)}
@@ -532,7 +538,7 @@
     {#if refus}<Refus message={refus} />{/if}
     <div class="panneau-actions">
       <button type="button" class="secondaire" onclick={() => (panneau = null)}><X size={16} /> Fermer</button>
-      <button class="principal" disabled={envoi}>
+      <button class={["principal", quoi === "annuler" && "danger"]} disabled={envoi}>
         {#if quoi === "informer"}<PhoneCall size={16} /> Enregistrer{:else if quoi === "annuler"}<Undo2 size={16} /> Annuler la sanction{:else}<ThumbsDown size={16} /> Refuser le recours{/if}
       </button>
     </div>

@@ -12,6 +12,7 @@ use sqlx::{PgConnection, PgPool};
 use time::Date;
 use uuid::Uuid;
 
+use super::jauge::{Jauge, places};
 use super::liste::age;
 use super::nom_affiche;
 use crate::Erreur;
@@ -32,9 +33,8 @@ pub struct ClasseDuNiveau {
     pub nom: String,
     /// « 3 élèves · 3 F, 0 G ».
     pub detail: String,
-    /// « Salle de 40 places », s'il y a une salle avec une capacité.
-    pub salle: Option<String>,
-    pub pleine: bool,
+    /// Les places de sa salle, si elles sont connues.
+    pub places: Option<Jauge>,
 }
 
 /// Un niveau (et sa série) de l'année de travail.
@@ -193,10 +193,6 @@ fn detail_classe(filles: i64, garcons: i64) -> String {
     )
 }
 
-fn salle(capacite: Option<i16>) -> Option<String> {
-    capacite.map(|c| format!("Salle de {} places", nombre(i64::from(c))))
-}
-
 /// Le tableau de la répartition de l'année de travail. `repartition.gerer`.
 pub async fn tableau(pool: &PgPool, ctx: &Contexte) -> Result<TableauRepartition, Erreur> {
     let mut cx = pool.acquire().await?;
@@ -248,10 +244,7 @@ pub async fn tableau(pool: &PgPool, ctx: &Contexte) -> Result<TableauRepartition
                     classe: ClasseId(c.id),
                     nom: c.nom.clone(),
                     detail: detail_classe(c.filles, c.garcons),
-                    salle: salle(c.capacite),
-                    pleine: c
-                        .capacite
-                        .is_some_and(|m| c.filles + c.garcons >= i64::from(m)),
+                    places: places(c.filles + c.garcons, c.capacite),
                 })
                 .collect();
             NiveauARepartir {
@@ -329,6 +322,8 @@ pub struct ClasseApercu {
     pub ajout: String,
     /// D97 : signalé, jamais refusé.
     pub depasse: Option<String>,
+    /// Les places après la répartition.
+    pub places: Option<Jauge>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -492,6 +487,7 @@ pub async fn apercu(
                         nombre(i64::from(m))
                     )
                 }),
+                places: places(total, c.capacite),
             }
         })
         .collect();

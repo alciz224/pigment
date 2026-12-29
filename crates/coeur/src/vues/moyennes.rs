@@ -12,6 +12,7 @@ use time::Date;
 use uuid::Uuid;
 
 use super::conduite::{ClasseChoix, PeriodeChoix};
+use super::jauge::part;
 use super::nom_affiche;
 use crate::Erreur;
 use crate::acces::droits;
@@ -79,6 +80,8 @@ pub struct MatiereDeClasse {
     /// « Coefficient 4 », « Hors de la moyenne ».
     pub coefficient: String,
     pub moyenne: Option<String>,
+    /// La moyenne sur le barème, de 0 à 100, pour la dessiner.
+    pub part: Option<u8>,
     /// « 3 notes manquent : Devoir du 02/11/2026 » ; vide : rien à signaler.
     pub etat: Option<String>,
     pub ton: &'static str,
@@ -658,6 +661,9 @@ pub async fn ecran_moyennes(
                 libelle: m.libelle.clone(),
                 coefficient: coefficient_fr(m.coefficient),
                 moyenne: m.moyenne_classe.map(moyenne_fr),
+                part: m
+                    .moyenne_classe
+                    .map(|x| part(x.en_centiemes(), r.base.en_centiemes())),
                 etat: None,
                 ton: "neutre",
                 saisir: None,

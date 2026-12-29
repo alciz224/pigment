@@ -157,6 +157,7 @@
               <span class="ev-texte">
                 <strong>{m.libelle}</strong>
                 <span class="doux">{m.coefficient}</span>
+                {#if m.part !== null}<span class={["jauge", m.ton]} aria-hidden="true"><span class="jauge-trait"><span style:width={`${m.part}%`}></span></span></span>{/if}
                 {#if m.etat}<span class="absent-cours a-regler"><TriangleAlert size={15} /> {m.etat}</span>{/if}
               </span>
               {#if m.saisir && visibles.includes("notes.saisir")}

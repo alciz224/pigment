@@ -5,12 +5,13 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { CycleAnnee, EcranAnnees, PeriodeAPoser } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
   import CalendarRange from "@lucide/svelte/icons/calendar-range";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
   import CalendarPlus from "@lucide/svelte/icons/calendar-plus";
   import CalendarCheck from "@lucide/svelte/icons/calendar-check";
   import Hourglass from "@lucide/svelte/icons/hourglass";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import ClipboardCheck from "@lucide/svelte/icons/clipboard-check";
   import School from "@lucide/svelte/icons/school";
   import Scale from "@lucide/svelte/icons/scale";
@@ -198,11 +199,11 @@
   {#if phrases.length}<ul class="cloture-savoir">{#each phrases as s (s)}<li>{s}</li>{/each}</ul>{/if}
 {/snippet}
 
-{#snippet boutons(texte: string, bloque = false)}
+{#snippet boutons(texte: string, bloque = false, danger = false)}
   {#if refus}<Refus message={refus} />{/if}
   <div class="panneau-actions">
     <button type="button" class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Annuler</button>
-    <button class="principal" disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
+    <button class={["principal", danger && "danger"]} disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
   </div>
 {/snippet}
 
@@ -212,9 +213,12 @@
       <h1>{v.titre}</h1>
       <p><CalendarRange size={17} /><span>{v.resume}</span></p>
     </div>
+    <div class="bandeau-actions">
+      {#if v.ouvrir && v.annees.length}<button class="principal bandeau-bouton" disabled={envoi} onclick={demanderOuverture}><CalendarPlus size={18} /> {v.ouvrir.bouton}</button>{/if}
+    </div>
   </header>
 
-  {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+  {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
   {#if refus && !panneau}<Refus message={refus} />{/if}
 
   {#if v.vide && panneau !== "ouvrir"}
@@ -226,40 +230,42 @@
   {/if}
 
   {#if panneau === "ouvrir" && v.ouvrir}
-    <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); ouvrirAnnee(); }}>
-      <header class="entete">
-        <span class="pastille-icone"><CalendarPlus size={24} /></span>
-        <div>
-          <h1>Ouvrir l'année {anneeCode}</h1>
-          <p>Elle se prépare tranquillement, puis on la démarre.</p>
-        </div>
-      </header>
-      <div class="corps">
-        <div class="annee-champs">
-          {#if v.ouvrir.choix.length > 1}
-            <span>
-              <label class="etiquette" for="annee-code">Année</label>
-              <span class="saisie">
-                <CalendarRange size={18} />
-                <select id="annee-code" value={anneeCode} onchange={(ev) => prendre(ev.currentTarget.value)}>
-                  {#each v.ouvrir.choix as c (c.annee)}<option value={c.annee}>{c.annee}</option>{/each}
-                </select>
+    <Fenetre fermer={fermer}>
+      <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); ouvrirAnnee(); }}>
+        <header class="entete">
+          <span class="pastille-icone"><CalendarPlus size={24} /></span>
+          <div>
+            <h1>Ouvrir l'année {anneeCode}</h1>
+            <p>Elle se prépare tranquillement, puis on la démarre.</p>
+          </div>
+        </header>
+        <div class="corps">
+          <div class="annee-champs">
+            {#if v.ouvrir.choix.length > 1}
+              <span>
+                <label class="etiquette" for="annee-code">Année</label>
+                <span class="saisie">
+                  <CalendarRange size={18} />
+                  <select id="annee-code" value={anneeCode} onchange={(ev) => prendre(ev.currentTarget.value)}>
+                    {#each v.ouvrir.choix as c (c.annee)}<option value={c.annee}>{c.annee}</option>{/each}
+                  </select>
+                </span>
               </span>
+            {/if}
+            <span>
+              <label class="etiquette" for="annee-debut">Rentrée</label>
+              <span class="saisie"><CalendarDays size={18} /><input id="annee-debut" type="date" bind:value={debut} /></span>
             </span>
-          {/if}
-          <span>
-            <label class="etiquette" for="annee-debut">Rentrée</label>
-            <span class="saisie"><CalendarDays size={18} /><input id="annee-debut" type="date" bind:value={debut} /></span>
-          </span>
-          <span>
-            <label class="etiquette" for="annee-fin">Dernier jour</label>
-            <span class="saisie"><CalendarDays size={18} /><input id="annee-fin" type="date" bind:value={fin} /></span>
-          </span>
+            <span>
+              <label class="etiquette" for="annee-fin">Dernier jour</label>
+              <span class="saisie"><CalendarDays size={18} /><input id="annee-fin" type="date" bind:value={fin} /></span>
+            </span>
+          </div>
+          {@render savoir(v.ouvrir.a_savoir)}
+          {@render boutons(`Ouvrir ${anneeCode}`, !debut || !fin)}
         </div>
-        {@render savoir(v.ouvrir.a_savoir)}
-        {@render boutons(`Ouvrir ${anneeCode}`, !debut || !fin)}
-      </div>
-    </form>
+      </form>
+    </Fenetre>
   {/if}
 
   {#if v.annees.length}
@@ -276,11 +282,6 @@
           </button>
         </li>
       {/each}
-      {#if v.ouvrir && panneau !== "ouvrir"}
-        <li>
-          <button class="carte-filtre annee-nouvelle" disabled={envoi} onclick={demanderOuverture}><CalendarPlus size={24} /> {v.ouvrir.bouton}…</button>
-        </li>
-      {/if}
     </ul>
   {/if}
 
@@ -291,7 +292,7 @@
           <h2>{a.libelle} <span class={["pastille", a.ton]}>{a.etat}</span></h2>
           <p class="doux">{a.phrase}</p>
         </div>
-        {#if a.passage && panneau !== "passage"}
+        {#if a.passage}
           <button class="principal cloture-bouton" disabled={envoi} onclick={() => { fermer(); montrer("passage"); }}>
             {#if a.passage.action === "demarrer"}<Play size={18} />{:else}<Lock size={18} />{/if} {a.passage.titre}…
           </button>
@@ -299,31 +300,33 @@
       </div>
 
       {#if panneau === "passage" && a.passage}
-        <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir(`/bureau/annees/${a.passage?.action}`, ici()); }}>
-          <header class="entete">
-            <span class="pastille-icone">{#if a.passage.action === "demarrer"}<Play size={24} />{:else}<Lock size={24} />{/if}</span>
-            <div>
-              <h1>{a.passage.titre} ?</h1>
-              <p>{a.passage.obstacles.length ? "Pas encore : voici ce qui reste à faire." : "Tout est prêt. Voici ce que cela change."}</p>
+        <Fenetre fermer={fermer}>
+          <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir(`/bureau/annees/${a.passage?.action}`, ici()); }}>
+            <header class="entete">
+              <span class="pastille-icone">{#if a.passage.action === "demarrer"}<Play size={24} />{:else}<Lock size={24} />{/if}</span>
+              <div>
+                <h1>{a.passage.titre} ?</h1>
+                <p>{a.passage.obstacles.length ? "Pas encore : voici ce qui reste à faire." : "Tout est prêt. Voici ce que cela change."}</p>
+              </div>
+            </header>
+            <div class="corps">
+              {#if a.passage.obstacles.length}
+                <ul class="annee-obstacles">
+                  {#each a.passage.obstacles as o (o.phrase)}
+                    <li>
+                      <TriangleAlert size={18} /><span>{o.phrase}</span>
+                      {#if o.bouton && visibles.includes(o.ecran)}<button type="button" class="secondaire" onclick={() => ouvrir(o.ecran)}>{o.bouton} <ArrowRight size={16} /></button>{/if}
+                    </li>
+                  {/each}
+                </ul>
+                <div class="panneau-actions"><button type="button" class="secondaire" onclick={fermer}><X size={16} /> Fermer</button></div>
+              {:else}
+                {@render savoir(a.passage.a_savoir)}
+                {@render boutons(a.passage.bouton, charge)}
+              {/if}
             </div>
-          </header>
-          <div class="corps">
-            {#if a.passage.obstacles.length}
-              <ul class="annee-obstacles">
-                {#each a.passage.obstacles as o (o.phrase)}
-                  <li>
-                    <TriangleAlert size={18} /><span>{o.phrase}</span>
-                    {#if o.bouton && visibles.includes(o.ecran)}<button type="button" class="secondaire" onclick={() => ouvrir(o.ecran)}>{o.bouton} <ArrowRight size={16} /></button>{/if}
-                  </li>
-                {/each}
-              </ul>
-              <div class="panneau-actions"><button type="button" class="secondaire" onclick={fermer}><X size={16} /> Fermer</button></div>
-            {:else}
-              {@render savoir(a.passage.a_savoir)}
-              {@render boutons(a.passage.bouton, charge)}
-            {/if}
-          </div>
-        </form>
+          </form>
+        </Fenetre>
       {/if}
 
       <div class="annee-regles">
@@ -405,7 +408,7 @@
             <div class="corps">
               {@render savoir(cycle.a_savoir)}
               {#if !cycle.decoupage_fixe}
-                <div class="annee-jours" role="radiogroup" aria-label="Découpage">
+                <div class="annee-jours segments" role="radiogroup" aria-label="Découpage">
                   {#each c.decoupages as d (d.type_periode)}
                     <button type="button" role="radio" aria-checked={decoupage === d.type_periode} class={["secondaire", decoupage === d.type_periode && "choisie"]} onclick={() => (decoupage = d.type_periode)}>{d.libelle}</button>
                   {/each}
@@ -462,7 +465,7 @@
               {#if panneau === "retirer" && cycle?.cycle === c.cycle}
                 <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("/bureau/annees/retirer_calendrier", { annee: a?.annee, calendrier: c.calendrier, version: c.version }); }}>
                   <p>Retirer ce calendrier et ses périodes ?</p>
-                  {@render boutons("Retirer")}
+                  {@render boutons("Retirer", false, true)}
                 </form>
               {:else}
                 <button class="lien danger" disabled={envoi} onclick={() => { fermer(); cycle = c; montrer("retirer"); }}><Trash2 size={15} /> Retirer ce calendrier</button>
@@ -476,7 +479,7 @@
         {#if panneau === "annuler"}
           <form class="annee-bloc annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("/bureau/annees/annuler", ici()); }}>
             <p>Annuler l'ouverture de {a.libelle} ? Ses calendriers et tout ce qui a été repris disparaissent ; elle peut se rouvrir ensuite.</p>
-            {@render boutons("Annuler l'ouverture")}
+            {@render boutons("Annuler l'ouverture", false, true)}
           </form>
         {:else}
           <button class="lien danger annee-annuler" disabled={envoi} onclick={() => { fermer(); montrer("annuler"); }}><Undo2 size={15} /> Ouverte par erreur ? Annuler l'ouverture</button>

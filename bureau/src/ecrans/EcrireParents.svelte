@@ -6,6 +6,7 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EcranEcrire, PublicMessage, CanalExterne, ApercuMessage, EleveTrouveMessage } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
   import MessageSquarePlus from "@lucide/svelte/icons/message-square-plus";
   import Users from "@lucide/svelte/icons/users";
   import Search from "@lucide/svelte/icons/search";
@@ -18,7 +19,6 @@
   import Info from "@lucide/svelte/icons/info";
   import Inbox from "@lucide/svelte/icons/inbox";
   import History from "@lucide/svelte/icons/history";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import Undo2 from "@lucide/svelte/icons/undo-2";
   import X from "@lucide/svelte/icons/x";
   import Plus from "@lucide/svelte/icons/plus";
@@ -155,7 +155,7 @@
   {#if v.bloque}
     <div class="vide"><Info size={34} /><p>{v.bloque}</p></div>
   {:else}
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     <div class="ecrire-grille">
       <form class="formulaire ecrire-form" onsubmit={(e) => { e.preventDefault(); agir("/bureau/ecrire_parents/envoyer", { message: message() }, true); }}>
         <header class="entete">

@@ -5,6 +5,8 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EcranDispenses, EleveADispenser, GroupeDispense, LigneDispense } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
   import ShieldCheck from "@lucide/svelte/icons/shield-check";
   import NotebookPen from "@lucide/svelte/icons/notebook-pen";
   import CalendarClock from "@lucide/svelte/icons/calendar-clock";
@@ -15,7 +17,6 @@
   import Paperclip from "@lucide/svelte/icons/paperclip";
   import TextQuote from "@lucide/svelte/icons/text-quote";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import Info from "@lucide/svelte/icons/info";
   import Plus from "@lucide/svelte/icons/plus";
   import Search from "@lucide/svelte/icons/search";
@@ -199,13 +200,16 @@
       <h1>{v.titre}</h1>
       <p><ShieldCheck size={17} /><span>{v.resume}</span></p>
     </div>
+    {#if !v.bloque}
+      <button class="principal bandeau-bouton" onclick={ouvrir}><Plus size={18} /> Dispenser un élève</button>
+    {/if}
   </header>
 
   {#if v.bloque}
     <div class="vide"><Info size={34} /><p>{v.bloque}</p></div>
-  {:else if formulaire}
-    {@render accord()}
   {:else}
+    {#if formulaire}{@render accord()}{/if}
+
     <ul class="cartes-filtre cartes-suivi" aria-label="Filtres">
       {#each v.cartes as c (c.groupe)}
         <li>
@@ -221,13 +225,9 @@
       {/each}
     </ul>
 
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if v.a_savoir}<div class="indispo-savoir absent-savoir"><TriangleAlert size={18} /><span>{v.a_savoir}</span></div>{/if}
-    {#if refus && !panneau}<Refus message={refus} />{/if}
-
-    <div class="indispo-barre">
-      <button class="principal" onclick={ouvrir}><Plus size={18} /> Dispenser un élève</button>
-    </div>
+    {#if refus && !panneau && !formulaire}<Refus message={refus} />{/if}
 
     <section class={["feuille liste-suivi", charge && "charge"]}>
       <div class="outils">
@@ -276,7 +276,7 @@
                     <button class="principal" disabled={envoi} onclick={() => agir("/bureau/dispenses/noter", { vue: vue(), dispense: l.dispense })}><Check size={16} /> Passer en « dispensé »</button>
                   {/if}
                   <button class="secondaire" onclick={() => ouvrirPanneau(l, "modifier")}><PenLine size={16} /> Modifier</button>
-                  <button class="lien" onclick={() => ouvrirPanneau(l, "retirer")}><Trash size={15} /> Retirer</button>
+                  <button class="lien danger" onclick={() => ouvrirPanneau(l, "retirer")}><Trash size={15} /> Retirer</button>
                 </div>
               {:else}
                 {@render decision(l)}
@@ -334,7 +334,7 @@
     {#if refus}<Refus message={refus} />{/if}
     <div class="panneau-actions">
       <button type="button" class="secondaire" onclick={() => { panneau = null; refus = ""; }}><X size={16} /> Annuler</button>
-      <button class="principal" disabled={envoi || !complet}>
+      <button class={["principal", panneau?.quoi === "retirer" && "danger"]} disabled={envoi || !complet}>
         {#if panneau?.quoi === "retirer"}<Trash size={16} /> Oui, retirer{:else}<Check size={16} /> Enregistrer{/if}
       </button>
     </div>
@@ -342,92 +342,96 @@
 {/snippet}
 
 {#snippet accord()}
-  <form
-    class="formulaire incident-form indispo-form"
-    onsubmit={(e) => {
-      e.preventDefault();
-      if (pret) accorder();
-    }}
-  >
-    <header class="entete">
-      <span class="pastille-icone"><ShieldCheck size={24} /></span>
-      <div>
-        <h1>Dispenser un élève</h1>
-        <p>Une note « dispensé » ne compte pas dans la moyenne.</p>
-      </div>
-      <button type="button" class="lien incident-fermer" aria-label="Fermer" onclick={() => { formulaire = false; refus = ""; }}><X size={20} /></button>
-    </header>
-    <div class="corps incident-corps">
-      <span class="etiquette incident-etiquette"><UserRound size={16} /> L'élève</span>
-      {#if eleve}
-        <div class="ecrire-eleve">
-          <span>{eleve.libelle}</span>
-          <button type="button" class="lien" onclick={() => (eleve = null)}>Changer</button>
+  <Fenetre fermer={() => { formulaire = false; refus = ""; }}>
+    <form
+      class="formulaire incident-form indispo-form"
+      onsubmit={(e) => {
+        e.preventDefault();
+        if (pret) accorder();
+      }}
+    >
+      <header class="entete">
+        <span class="pastille-icone"><ShieldCheck size={24} /></span>
+        <div>
+          <h1>Dispenser un élève</h1>
+          <p>Une note « dispensé » ne compte pas dans la moyenne.</p>
         </div>
-      {:else}
-        <div class="ecrire-recherche">
-          <span class="saisie">
-            <Search size={18} />
-            <input id="eleve-dispense" bind:value={recherche} oninput={chercherEleve} placeholder="Nom ou matricule" autocomplete="off" aria-label="Chercher un élève" />
-          </span>
-          {#if trouves.length}
-            <ul class="ecrire-trouves">
-              {#each trouves as t (t.inscription)}<li><button type="button" onclick={() => choisir(t)}>{t.libelle}</button></li>{/each}
-            </ul>
-          {:else if cherche}
-            <span class="doux">Aucun élève inscrit ne porte ce nom.</span>
-          {/if}
-        </div>
-      {/if}
-
-      {#if eleve?.empeche}
-        <div class="indispo-savoir absent-savoir"><TriangleAlert size={18} /><span>{eleve.empeche}</span></div>
-      {:else if eleve}
-        <label class="etiquette" for="matiere-dispense">Matière</label>
-        <span class="saisie">
-          <BookOpen size={18} />
-          <select id="matiere-dispense" bind:value={matiere}>
-            <option value="" disabled>Choisir…</option>
-            {#each eleve.matieres as m (m.code)}<option value={m.code}>{m.libelle}</option>{/each}
-          </select>
-        </span>
-
-        <div class="deux">
-          <span>
-            <label class="etiquette" for="dispense-du">Du</label>
-            <span class="saisie"><CalendarDays size={18} /><input id="dispense-du" type="date" min={eleve.premier_jour} max={eleve.dernier_jour} bind:value={debut} /></span>
-          </span>
-          <span>
-            <label class="etiquette" for="dispense-au">Au</label>
-            <span class="saisie"><CalendarDays size={18} /><input id="dispense-au" type="date" min={debut} max={eleve.dernier_jour} bind:value={fin} /></span>
-          </span>
-        </div>
-        <div class="ecrire-publics" role="group" aria-label="Fin proposée">
-          {#each eleve.fins as f (f.date)}
-            <button type="button" class={["ecrire-public", fin === f.date && "actif"]} aria-pressed={fin === f.date} onclick={() => (fin = f.date)}>{f.libelle}</button>
-          {/each}
-        </div>
-
-        <div class="deux">
-          <span>
-            <label class="etiquette" for="dispense-motif">Motif</label>
-            <span class="saisie"><TextQuote size={18} /><input id="dispense-motif" bind:value={motif} placeholder="Bras cassé, asthme…" autocomplete="off" /></span>
-          </span>
-          <span>
-            <label class="etiquette" for="dispense-piece">Justificatif présenté</label>
+      </header>
+      <div class="corps incident-corps">
+        <span class="etiquette incident-etiquette"><UserRound size={16} /> L'élève</span>
+        {#if eleve}
+          <div class="ecrire-eleve">
+            <span>{eleve.libelle}</span>
+            <button type="button" class="lien" onclick={() => (eleve = null)}>Changer</button>
+          </div>
+        {:else}
+          <div class="ecrire-recherche">
             <span class="saisie">
-              <Paperclip size={18} />
-              <select id="dispense-piece" bind:value={justificatif}>
-                <option value="" disabled>Choisir…</option>
-                {#each v!.justificatifs as j (j.code)}<option value={j.code}>{j.libelle}</option>{/each}
-              </select>
+              <Search size={18} />
+              <input id="eleve-dispense" bind:value={recherche} oninput={chercherEleve} placeholder="Nom ou matricule" autocomplete="off" aria-label="Chercher un élève" />
             </span>
-          </span>
-        </div>
-      {/if}
+            {#if trouves.length}
+              <ul class="ecrire-trouves">
+                {#each trouves as t (t.inscription)}<li><button type="button" onclick={() => choisir(t)}>{t.libelle}</button></li>{/each}
+              </ul>
+            {:else if cherche}
+              <span class="doux">Aucun élève inscrit ne porte ce nom.</span>
+            {/if}
+          </div>
+        {/if}
 
-      {#if refus}<Refus message={refus} />{/if}
-      <button class="principal" disabled={!pret || envoi}>{envoi ? "…" : "Accorder la dispense"}</button>
-    </div>
-  </form>
+        {#if eleve?.empeche}
+          <div class="indispo-savoir absent-savoir"><TriangleAlert size={18} /><span>{eleve.empeche}</span></div>
+        {:else if eleve}
+          <label class="etiquette" for="matiere-dispense">Matière</label>
+          <span class="saisie">
+            <BookOpen size={18} />
+            <select id="matiere-dispense" bind:value={matiere}>
+              <option value="" disabled>Choisir…</option>
+              {#each eleve.matieres as m (m.code)}<option value={m.code}>{m.libelle}</option>{/each}
+            </select>
+          </span>
+
+          <div class="deux">
+            <span>
+              <label class="etiquette" for="dispense-du">Du</label>
+              <span class="saisie"><CalendarDays size={18} /><input id="dispense-du" type="date" min={eleve.premier_jour} max={eleve.dernier_jour} bind:value={debut} /></span>
+            </span>
+            <span>
+              <label class="etiquette" for="dispense-au">Au</label>
+              <span class="saisie"><CalendarDays size={18} /><input id="dispense-au" type="date" min={debut} max={eleve.dernier_jour} bind:value={fin} /></span>
+            </span>
+          </div>
+          <div class="ecrire-publics" role="group" aria-label="Fin proposée">
+            {#each eleve.fins as f (f.date)}
+              <button type="button" class={["ecrire-public", fin === f.date && "actif"]} aria-pressed={fin === f.date} onclick={() => (fin = f.date)}>{f.libelle}</button>
+            {/each}
+          </div>
+
+          <div class="deux">
+            <span>
+              <label class="etiquette" for="dispense-motif">Motif</label>
+              <span class="saisie"><TextQuote size={18} /><input id="dispense-motif" bind:value={motif} placeholder="Bras cassé, asthme…" autocomplete="off" /></span>
+            </span>
+            <span>
+              <label class="etiquette" for="dispense-piece">Justificatif présenté</label>
+              <span class="saisie">
+                <Paperclip size={18} />
+                <select id="dispense-piece" bind:value={justificatif}>
+                  <option value="" disabled>Choisir…</option>
+                  {#each v!.justificatifs as j (j.code)}<option value={j.code}>{j.libelle}</option>{/each}
+                </select>
+              </span>
+            </span>
+          </div>
+        {/if}
+
+        {#if refus}<Refus message={refus} />{/if}
+        <div class="panneau-actions">
+          <button type="button" class="secondaire" disabled={envoi} onclick={() => { formulaire = false; refus = ""; }}><X size={16} /> Annuler</button>
+          <button class="principal" disabled={!pret || envoi}>{envoi ? "…" : "Accorder la dispense"}</button>
+        </div>
+      </div>
+    </form>
+  </Fenetre>
 {/snippet}

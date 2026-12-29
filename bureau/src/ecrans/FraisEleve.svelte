@@ -7,6 +7,8 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EleveAFrais, FraisEleve, FraisLigne } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Jauge from "../composants/Jauge.svelte";
   import Search from "@lucide/svelte/icons/search";
   import Receipt from "@lucide/svelte/icons/receipt";
   import Wallet from "@lucide/svelte/icons/wallet";
@@ -17,7 +19,6 @@
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import Info from "@lucide/svelte/icons/info";
   import Users from "@lucide/svelte/icons/users";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import X from "@lucide/svelte/icons/x";
   import Check from "@lucide/svelte/icons/check";
   import WandSparkles from "@lucide/svelte/icons/wand-sparkles";
@@ -146,7 +147,7 @@
       {/if}
     </div>
 
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if refus && !panneau}<Refus message={refus} />{/if}
 
     {#if v.inscription}
@@ -174,6 +175,7 @@
             <div>
               <h1>{f.libelle} · {f.montant}</h1>
               <p>{f.resume}</p>
+              {#if f.paye}<Jauge jauge={f.paye} />{/if}
             </div>
           </header>
           <div class="corps">
@@ -183,7 +185,7 @@
                 <Percent size={15} />
                 <span>{r.texte}{#if r.annulee}<span class="doux"> · {r.annulee}</span>{/if}</span>
                 {#if !r.annulee && v.peut_reduire && !f.annule}
-                  <button class="lien" onclick={() => { panneau = { frais: f.frais, quoi: "retirer", reduction: r.reduction, version: r.version }; motif = ""; refus = ""; }}>Retirer</button>
+                  <button class="lien danger" onclick={() => { panneau = { frais: f.frais, quoi: "retirer", reduction: r.reduction, version: r.version }; motif = ""; refus = ""; }}>Retirer</button>
                 {/if}
               </p>
             {/each}
@@ -244,7 +246,7 @@
                   {#if refus}<Refus message={refus} />{/if}
                   <div class="panneau-actions">
                     <button type="button" class="secondaire" onclick={() => (panneau = null)}><X size={16} /> Garder</button>
-                    <button class="principal" disabled={envoi}><Ban size={16} /> {panneau.quoi === "retirer" ? "Retirer la réduction" : "Annuler le frais"}</button>
+                    <button class="principal danger" disabled={envoi}><Ban size={16} /> {panneau.quoi === "retirer" ? "Retirer la réduction" : "Annuler le frais"}</button>
                   </div>
                 </form>
               {/if}
@@ -257,7 +259,7 @@
                   <button class="secondaire" onclick={() => ouvrirPanneau(f, "echeancier")}><CalendarRange size={16} /> Ajuster l'échéancier</button>
                 {/if}
                 {#if f.peut_annuler}
-                  <button class="lien" onclick={() => ouvrirPanneau(f, "annuler")}><Ban size={16} /> Annuler ce frais</button>
+                  <button class="lien danger" onclick={() => ouvrirPanneau(f, "annuler")}><Ban size={16} /> Annuler ce frais</button>
                 {/if}
               </div>
             {/if}

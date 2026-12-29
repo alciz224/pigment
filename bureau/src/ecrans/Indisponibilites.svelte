@@ -6,6 +6,8 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { DeclarerIndisponibilite, EcranIndisponibilites, GroupeIndisponibilite, MomentDuJour } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
   import CalendarOff from "@lucide/svelte/icons/calendar-off";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
   import CalendarClock from "@lucide/svelte/icons/calendar-clock";
@@ -21,9 +23,9 @@
   import SearchX from "@lucide/svelte/icons/search-x";
   import FilterX from "@lucide/svelte/icons/filter-x";
   import Trash from "@lucide/svelte/icons/trash-2";
-  import X from "@lucide/svelte/icons/x";
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import X from "@lucide/svelte/icons/x";
 
   let {
     lire,
@@ -152,12 +154,15 @@
       <h1>{v.titre}</h1>
       <p><CalendarOff size={17} /><span>{v.resume}</span></p>
     </div>
+    {#if !v.bloque}
+      <button class="principal bandeau-bouton" onclick={noter}><Plus size={18} /> Noter une indisponibilité</button>
+    {/if}
   </header>
 
   {#if v.bloque}
     <div class="vide"><Info size={34} /><p>{v.bloque}</p></div>
   {:else}
-    {#if v.cartes.length && !note}
+    {#if v.cartes.length}
       <ul class="cartes-filtre cartes-suivi" aria-label="Filtres">
         {#each v.cartes as c, i (c.groupe)}
           <li>
@@ -174,17 +179,11 @@
       </ul>
     {/if}
 
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if v.a_savoir}<p class="indispo-savoir"><TriangleAlert size={18} /> <span>{v.a_savoir}</span></p>{/if}
     {#if refus && !note}<Refus message={refus} />{/if}
 
-    {#if note}
-      {@render formulaire()}
-    {:else}
-      <div class="indispo-barre">
-        <button class="principal" onclick={noter}><Plus size={18} /> Noter une indisponibilité</button>
-      </div>
-    {/if}
+    {#if note}{@render formulaire()}{/if}
 
     <section class={["feuille liste-suivi", charge && "charge"]}>
       {#if v.direction}
@@ -218,11 +217,11 @@
                       {#if aRetirer === l.id}
                         <span class="indispo-actions">
                           <button class="lien" onclick={() => (aRetirer = "")}>Garder</button>
-                          <button class="secondaire" disabled={envoi} onclick={() => agir("/bureau/indisponibilites/retirer", { id: l.id })}>Oui, retirer</button>
+                          <button class="principal danger" disabled={envoi} onclick={() => agir("/bureau/indisponibilites/retirer", { id: l.id })}>Oui, retirer</button>
                         </span>
                       {:else}
                         <span class="indispo-actions">
-                          <button class="lien" onclick={() => (aRetirer = l.id)}><Trash size={15} /> Retirer</button>
+                          <button class="lien danger" onclick={() => (aRetirer = l.id)}><Trash size={15} /> Retirer</button>
                         </span>
                       {/if}
                     </div>
@@ -262,82 +261,86 @@
 {/if}
 
 {#snippet formulaire()}
-  <form
-    class="formulaire incident-form indispo-form"
-    onsubmit={(e) => {
-      e.preventDefault();
-      if (pret) enregistrer();
-    }}
-  >
-    <header class="entete">
-      <span class="pastille-icone"><CalendarOff size={24} /></span>
-      <div>
-        <h1>Noter une indisponibilité</h1>
-        <p>Les heures où l'on ne peut pas enseigner ici. Pas besoin de dire pourquoi.</p>
-      </div>
-      <button type="button" class="lien incident-fermer" aria-label="Fermer" onclick={() => { note = false; refus = ""; }}><X size={20} /></button>
-    </header>
-    <div class="corps incident-corps">
-      {#if v!.direction}
-        <label class="etiquette" for="indispo-qui">Enseignant</label>
-        <span class="saisie">
-          <UserRound size={18} />
-          <select id="indispo-qui" bind:value={enseignant}>
-            <option value="" disabled>Choisir</option>
-            {#each v!.enseignants as t (t.valeur)}<option value={t.valeur}>{t.libelle}</option>{/each}
-          </select>
-        </span>
-      {/if}
-
-      <span class="incident-etiquette"><CalendarDays size={16} /> Quels jours ?</span>
-      <div class="ecrire-publics indispo-jours" role="group" aria-label="Jours">
-        {#each v!.jours as j (j.valeur)}
-          <button type="button" class={["ecrire-public", jours.includes(j.valeur) && "actif"]} aria-pressed={jours.includes(j.valeur)} onclick={() => basculer(j.valeur)}>{j.libelle}</button>
-        {/each}
-      </div>
-
-      <span class="incident-etiquette"><Clock size={16} /> À quel moment ?</span>
-      <div class="ecrire-publics" role="group" aria-label="Moment">
-        {#each v!.moments as m (m.valeur)}
-          <button type="button" class={["ecrire-public", moment === m.valeur && "actif"]} aria-pressed={moment === m.valeur} onclick={() => (moment = m.valeur)}>{m.libelle}</button>
-        {/each}
-      </div>
-      {#if moment === "heures"}
-        <div class="deux">
-          <span>
-            <label class="etiquette" for="indispo-debut">De</label>
-            <span class="saisie"><Clock size={18} /><input id="indispo-debut" type="time" bind:value={debut} /></span>
-          </span>
-          <span>
-            <label class="etiquette" for="indispo-fin">À</label>
-            <span class="saisie"><Clock size={18} /><input id="indispo-fin" type="time" bind:value={fin} /></span>
-          </span>
+  <Fenetre fermer={() => { note = false; refus = ""; }}>
+    <form
+      class="formulaire incident-form indispo-form"
+      onsubmit={(e) => {
+        e.preventDefault();
+        if (pret) enregistrer();
+      }}
+    >
+      <header class="entete">
+        <span class="pastille-icone"><CalendarOff size={24} /></span>
+        <div>
+          <h1>Noter une indisponibilité</h1>
+          <p>Les heures où l'on ne peut pas enseigner ici. Pas besoin de dire pourquoi.</p>
         </div>
-      {/if}
+      </header>
+      <div class="corps incident-corps">
+        {#if v!.direction}
+          <label class="etiquette" for="indispo-qui">Enseignant</label>
+          <span class="saisie">
+            <UserRound size={18} />
+            <select id="indispo-qui" bind:value={enseignant}>
+              <option value="" disabled>Choisir</option>
+              {#each v!.enseignants as t (t.valeur)}<option value={t.valeur}>{t.libelle}</option>{/each}
+            </select>
+          </span>
+        {/if}
 
-      <span class="incident-etiquette"><CalendarClock size={16} /> Jusqu'à quand ?</span>
-      <div class="ecrire-publics" role="group" aria-label="Période">
-        <button type="button" class={["ecrire-public", !dates && "actif"]} aria-pressed={!dates} onclick={() => (dates = false)}>Toute l'année</button>
-        <button type="button" class={["ecrire-public", dates && "actif"]} aria-pressed={dates} onclick={() => (dates = true)}>Entre deux dates</button>
-      </div>
-      {#if dates}
-        <div class="deux">
-          <span>
-            <label class="etiquette" for="indispo-du">Du <span class="facultatif">facultatif</span></label>
-            <span class="saisie"><CalendarDays size={18} /><input id="indispo-du" type="date" bind:value={du} /></span>
-          </span>
-          <span>
-            <label class="etiquette" for="indispo-au">Au <span class="facultatif">facultatif</span></label>
-            <span class="saisie"><CalendarDays size={18} /><input id="indispo-au" type="date" bind:value={au} /></span>
-          </span>
+        <span class="incident-etiquette"><CalendarDays size={16} /> Quels jours ?</span>
+        <div class="ecrire-publics indispo-jours" role="group" aria-label="Jours">
+          {#each v!.jours as j (j.valeur)}
+            <button type="button" class={["ecrire-public", jours.includes(j.valeur) && "actif"]} aria-pressed={jours.includes(j.valeur)} onclick={() => basculer(j.valeur)}>{j.libelle}</button>
+          {/each}
         </div>
-      {/if}
 
-      <label class="etiquette" for="indispo-note">Commentaire <span class="facultatif">facultatif</span></label>
-      <span class="saisie"><PenLine size={18} /><input id="indispo-note" bind:value={commentaire} autocomplete="off" /></span>
+        <span class="incident-etiquette"><Clock size={16} /> À quel moment ?</span>
+        <div class="ecrire-publics segments" role="group" aria-label="Moment">
+          {#each v!.moments as m (m.valeur)}
+            <button type="button" class={["ecrire-public", moment === m.valeur && "actif"]} aria-pressed={moment === m.valeur} onclick={() => (moment = m.valeur)}>{m.libelle}</button>
+          {/each}
+        </div>
+        {#if moment === "heures"}
+          <div class="deux">
+            <span>
+              <label class="etiquette" for="indispo-debut">De</label>
+              <span class="saisie"><Clock size={18} /><input id="indispo-debut" type="time" bind:value={debut} /></span>
+            </span>
+            <span>
+              <label class="etiquette" for="indispo-fin">À</label>
+              <span class="saisie"><Clock size={18} /><input id="indispo-fin" type="time" bind:value={fin} /></span>
+            </span>
+          </div>
+        {/if}
 
-      {#if refus}<Refus message={refus} />{/if}
-      <button class="principal" disabled={!pret || envoi}>{envoi ? "…" : "Enregistrer"}</button>
-    </div>
-  </form>
+        <span class="incident-etiquette"><CalendarClock size={16} /> Jusqu'à quand ?</span>
+        <div class="ecrire-publics segments" role="group" aria-label="Période">
+          <button type="button" class={["ecrire-public", !dates && "actif"]} aria-pressed={!dates} onclick={() => (dates = false)}>Toute l'année</button>
+          <button type="button" class={["ecrire-public", dates && "actif"]} aria-pressed={dates} onclick={() => (dates = true)}>Entre deux dates</button>
+        </div>
+        {#if dates}
+          <div class="deux">
+            <span>
+              <label class="etiquette" for="indispo-du">Du <span class="facultatif">facultatif</span></label>
+              <span class="saisie"><CalendarDays size={18} /><input id="indispo-du" type="date" bind:value={du} /></span>
+            </span>
+            <span>
+              <label class="etiquette" for="indispo-au">Au <span class="facultatif">facultatif</span></label>
+              <span class="saisie"><CalendarDays size={18} /><input id="indispo-au" type="date" bind:value={au} /></span>
+            </span>
+          </div>
+        {/if}
+
+        <label class="etiquette" for="indispo-note">Commentaire <span class="facultatif">facultatif</span></label>
+        <span class="saisie"><PenLine size={18} /><input id="indispo-note" bind:value={commentaire} autocomplete="off" /></span>
+
+        {#if refus}<Refus message={refus} />{/if}
+        <div class="panneau-actions">
+          <button type="button" class="secondaire" disabled={envoi} onclick={() => { note = false; refus = ""; }}><X size={16} /> Annuler</button>
+          <button class="principal" disabled={!pret || envoi}>{envoi ? "…" : "Enregistrer"}</button>
+        </div>
+      </div>
+    </form>
+  </Fenetre>
 {/snippet}

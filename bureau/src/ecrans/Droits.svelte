@@ -5,13 +5,14 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { CarteRole, Cible, DroitVu, EcranDroits } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
   import ShieldCheck from "@lucide/svelte/icons/shield-check";
   import UserRound from "@lucide/svelte/icons/user-round";
   import BadgeCheck from "@lucide/svelte/icons/badge-check";
   import Plus from "@lucide/svelte/icons/plus";
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import ArrowRight from "@lucide/svelte/icons/arrow-right";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import Lock from "@lucide/svelte/icons/lock";
   import Info from "@lucide/svelte/icons/info";
   import PenLine from "@lucide/svelte/icons/pen-line";
@@ -104,11 +105,11 @@
   </ul>
 {/snippet}
 
-{#snippet boutons(texte: string, bloque = false)}
+{#snippet boutons(texte: string, bloque = false, danger = false)}
   {#if refus}<Refus message={refus} />{/if}
   <div class="panneau-actions">
     <button type="button" class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Annuler</button>
-    <button class="principal" disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
+    <button class={["principal", danger && "danger"]} disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
   </div>
 {/snippet}
 
@@ -128,15 +129,17 @@
       <h1>{f ? f.libelle : v.titre}</h1>
       <p><ShieldCheck size={17} /><span>{f ? f.detail : v.resume}</span></p>
     </div>
+    <div class="bandeau-actions">
+      {#if !f}<button class="principal bandeau-bouton" disabled={envoi} onclick={() => { fermer(); nom = ""; modele = null; panneau = "creer"; }}><Plus size={18} /> Créer une fonction</button>{/if}
+    </div>
   </header>
 
   {#if v.fait}
-    <p class="bandeau-fait jours-fait">
-      <CircleCheck size={18} /> <span>{v.fait}</span>
+    <Fait texte={v.fait} de={v}>
       {#if v.ensuite && visibles.includes(v.ensuite.ecran)}
         <span class="jours-ensuite">{v.ensuite.phrase} <button type="button" class="lien jours-lien" onclick={() => ouvrir(v!.ensuite!.ecran)}>{v.ensuite.bouton} <ArrowRight size={16} /></button></span>
       {/if}
-    </p>
+    </Fait>
   {/if}
 
   {#if f}
@@ -150,7 +153,7 @@
     {:else if panneau === "retirer"}
       <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("retirer", { fonction: code(f.cible) }); }}>
         <p>{f.retirer}</p>
-        {@render boutons("Retirer la fonction")}
+        {@render boutons("Retirer la fonction", false, true)}
       </form>
     {:else if panneau === "habituel"}
       <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("habituel", { role: code(f.cible), avant: f.avant }); }}>
@@ -161,7 +164,7 @@
       <div class="impaye-actions">
         {#if f.fonction}
           <button class="secondaire" onclick={() => { fermer(); nom = f.libelle; panneau = "renommer"; }}><Pencil size={17} /> Renommer</button>
-          <button class="lien" onclick={() => { fermer(); panneau = "retirer"; }}><Trash2 size={16} /> Retirer la fonction</button>
+          <button class="lien danger" onclick={() => { fermer(); panneau = "retirer"; }}><Trash2 size={16} /> Retirer la fonction</button>
         {:else}
           <button class="secondaire" onclick={() => { fermer(); panneau = "habituel"; }}><Undo2 size={17} /> Revenir au réglage habituel</button>
         {/if}
@@ -207,24 +210,24 @@
     <h2 class="droits-titre">Fonctions de l'école</h2>
     {#if v.fonctions.length}{@render cartes(v.fonctions, "Fonctions de l'école")}{/if}
     {#if panneau === "creer"}
-      <form class="formulaire cloture-confirmer annee-panneau prog-feuille" onsubmit={(ev) => { ev.preventDefault(); agir("creer", { nom, modele }); }}>
-        <header class="entete">
-          <span class="pastille-icone"><BadgeCheck size={24} /></span>
-          <div><h1>Créer une fonction</h1><p>Vous réglerez ses droits juste après.</p></div>
-        </header>
-        <div class="corps">
-          {@render champNom()}
-          <span class="etiquette" id="fonction-modele">Partir des droits de <span class="doux">(facultatif)</span></span>
-          <span class="annee-jours" role="group" aria-labelledby="fonction-modele">
-            {#each v.modeles as m (m.role)}
-              <button type="button" class={["secondaire", modele === m.role && "choisie"]} aria-pressed={modele === m.role} onclick={() => (modele = modele === m.role ? null : m.role)}>{m.libelle}</button>
-            {/each}
-          </span>
-          {@render boutons("Créer", !nom.trim())}
-        </div>
-      </form>
-    {:else}
-      <button class="carte-filtre annee-nouvelle classes-nouvelle droits-nouvelle" disabled={envoi} onclick={() => { fermer(); nom = ""; modele = null; panneau = "creer"; }}><Plus size={22} /> Créer une fonction…</button>
+      <Fenetre fermer={fermer}>
+        <form class="formulaire cloture-confirmer annee-panneau prog-feuille" onsubmit={(ev) => { ev.preventDefault(); agir("creer", { nom, modele }); }}>
+          <header class="entete">
+            <span class="pastille-icone"><BadgeCheck size={24} /></span>
+            <div><h1>Créer une fonction</h1><p>Vous réglerez ses droits juste après.</p></div>
+          </header>
+          <div class="corps">
+            {@render champNom()}
+            <span class="etiquette" id="fonction-modele">Partir des droits de <span class="doux">(facultatif)</span></span>
+            <span class="annee-jours" role="group" aria-labelledby="fonction-modele">
+              {#each v.modeles as m (m.role)}
+                <button type="button" class={["secondaire", modele === m.role && "choisie"]} aria-pressed={modele === m.role} onclick={() => (modele = modele === m.role ? null : m.role)}>{m.libelle}</button>
+              {/each}
+            </span>
+            {@render boutons("Créer", !nom.trim())}
+          </div>
+        </form>
+      </Fenetre>
     {/if}
 
     {#if v.changements?.length}

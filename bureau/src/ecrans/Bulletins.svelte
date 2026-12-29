@@ -12,6 +12,7 @@
   import Refus from "../composants/Refus.svelte";
   import ChoixClasse from "../composants/ChoixClasse.svelte";
   import FeuilleBulletin from "../composants/FeuilleBulletin.svelte";
+  import Fait from "../composants/Fait.svelte";
   import { regarder } from "./Moyennes.svelte";
   import FileText from "@lucide/svelte/icons/file-text";
   import CalendarRange from "@lucide/svelte/icons/calendar-range";
@@ -297,7 +298,7 @@
   {#if v.bloque}
     <div class="vide"><Info size={34} /><p>{v.bloque}</p></div>
   {:else}
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if refus}<Refus message={refus} />{/if}
 
     <div class="outils conduite-cadre">

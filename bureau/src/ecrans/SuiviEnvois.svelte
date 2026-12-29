@@ -5,6 +5,7 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { DetailEnvoi, EcranSuiviEnvois, GroupeEnvoi, LigneEnvoi, OrigineEnvoi, PeriodeSuivi, Renvoi } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
   import Send from "@lucide/svelte/icons/send";
   import Clock from "@lucide/svelte/icons/clock";
   import UserX from "@lucide/svelte/icons/user-x";
@@ -16,7 +17,6 @@
   import MessageSquareText from "@lucide/svelte/icons/message-square-text";
   import Smartphone from "@lucide/svelte/icons/smartphone";
   import Mail from "@lucide/svelte/icons/mail";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import Info from "@lucide/svelte/icons/info";
   import Users from "@lucide/svelte/icons/users";
@@ -183,7 +183,7 @@
       {/each}
     </ul>
 
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if refus}<Refus message={refus} />{/if}
 
     <section class={["feuille", charge && "charge"]}>
@@ -229,14 +229,14 @@
                 <button class="secondaire" aria-expanded={detail?.message === l.message} onclick={() => basculer(l)}>
                   {#if detail?.message === l.message}<ChevronUp size={17} /> Fermer{:else}<Users size={17} /> Voir qui l'a reçu{/if}
                 </button>
-                {#if l.annuler}<button class="lien" onclick={() => (aAnnuler = aAnnuler === l.message ? "" : l.message)}><Ban size={16} /> Annuler</button>{/if}
+                {#if l.annuler}<button class="lien danger" onclick={() => (aAnnuler = aAnnuler === l.message ? "" : l.message)}><Ban size={16} /> Annuler</button>{/if}
               </div>
               {#if aAnnuler === l.message && l.annuler}
                 <div class="panneau-impaye envoi-confirmer">
                   <span>{l.annuler}</span>
                   <div class="panneau-actions">
                     <button class="secondaire" onclick={() => (aAnnuler = "")}>Le garder</button>
-                    <button class="principal" disabled={envoi} onclick={() => annuler(l)}><Ban size={16} /> {envoi ? "…" : "Annuler ce message"}</button>
+                    <button class="principal danger" disabled={envoi} onclick={() => annuler(l)}><Ban size={16} /> {envoi ? "…" : "Annuler ce message"}</button>
                   </div>
                 </div>
               {/if}

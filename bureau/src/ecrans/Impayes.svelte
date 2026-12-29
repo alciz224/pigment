@@ -6,6 +6,8 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EcranImpayes, GroupeImpaye, LigneImpaye, Consequence } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Avatar from "../composants/Avatar.svelte";
   import Wallet from "@lucide/svelte/icons/wallet";
   import Search from "@lucide/svelte/icons/search";
   import School from "@lucide/svelte/icons/school";
@@ -172,7 +174,7 @@
       {/each}
     </ul>
 
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if refus && !panneau}<Refus message={refus} />{/if}
 
     <section class={["feuille liste-impayes", charge && "charge"]}>
@@ -204,7 +206,7 @@
           {#each v.lignes as l (l.inscription)}
             <li class="impaye-ligne" data-eleve={l.nom_affiche}>
               <div class="impaye-tete">
-                <span class="avatar-eleve">{l.nom_affiche.charAt(0)}</span>
+                <Avatar nom={l.nom_affiche} />
                 <span class="ev-texte">
                   <span class="ev-titre">{l.nom_affiche}</span>
                   <span class="doux">{l.classe}{l.matricule ? ` · ${l.matricule}` : ""}</span>
@@ -223,7 +225,7 @@
                     <span class="impaye-derogation">
                       <ShieldCheck size={15} /> {d.texte}
                       {#if v.peut_deroger}
-                        <button class="lien" disabled={envoi} onclick={() => agir("/bureau/impayes/retirer", { derogation: d.derogation, version: d.version })}>Retirer</button>
+                        <button class="lien danger" disabled={envoi} onclick={() => agir("/bureau/impayes/retirer", { derogation: d.derogation, version: d.version })}>Retirer</button>
                       {/if}
                     </span>
                   {/each}

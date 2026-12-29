@@ -6,6 +6,7 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EcranChangements, GroupeChangement, LigneChangement, OptionsSeance } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
   import CalendarClock from "@lucide/svelte/icons/calendar-clock";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import Repeat from "@lucide/svelte/icons/repeat";
@@ -223,7 +224,7 @@
       {/each}
     </ul>
 
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if refus && !ouverte}<Refus message={refus} />{/if}
 
     <section class={["feuille liste-suivi", charge && "charge"]}>

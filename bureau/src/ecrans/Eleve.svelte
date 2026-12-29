@@ -16,9 +16,9 @@
   import CalendarX from "@lucide/svelte/icons/calendar-x";
   import ShieldAlert from "@lucide/svelte/icons/shield-alert";
   import Star from "@lucide/svelte/icons/star";
-  import Globe from "@lucide/svelte/icons/globe";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
+  import Zap from "@lucide/svelte/icons/zap";
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import GraduationCap from "@lucide/svelte/icons/graduation-cap";
   import FilterX from "@lucide/svelte/icons/filter-x";
@@ -27,6 +27,7 @@
   import UserRound from "@lucide/svelte/icons/user-round";
   import UserRoundX from "@lucide/svelte/icons/user-round-x";
   import UsersRound from "@lucide/svelte/icons/users-round";
+  import Avatar from "../composants/Avatar.svelte";
 
   let {
     lire,
@@ -129,9 +130,9 @@
 </script>
 
 {#if fiche}
-  <header class="bandeau fiche-tete">
+  <header class="bandeau feuille fiche-tete">
     <div class="fiche-identite">
-      <span class="avatar-fiche">{fiche.nom_affiche.charAt(0)}</span>
+      <Avatar nom={fiche.nom_affiche} grand />
       <div>
         <h1>{fiche.nom_affiche}</h1>
         <p>
@@ -165,68 +166,72 @@
   {/if}
 
   <div class="fiche-grille">
-    <section class="feuille">
-      <div class="feuille-tete"><Users size={18} /> Tuteurs</div>
-      {#if fiche.tuteurs.length === 0}
-        <p class="vide-compte doux">Aucun tuteur enregistré.</p>
-      {:else}
-        <ul class="tuteurs">
-          {#each fiche.tuteurs as t (t.nom_affiche + t.lien)}
-            <li class="tuteur">
-              <span class="avatar-eleve">{t.nom_affiche.charAt(0)}</span>
-              <span class="ev-texte">
-                <span class="ev-titre">
-                  {t.nom_affiche}
-                  {#if t.principal}<span class="pastille neutre"><Star size={13} /> Contact principal</span>{/if}
+    <div class="fiche-colonne">
+      <section class="feuille">
+        <div class="feuille-tete"><Users size={18} /> Tuteurs</div>
+        {#if fiche.tuteurs.length === 0}
+          <p class="vide-compte doux">Aucun tuteur enregistré.</p>
+        {:else}
+          <ul class="tuteurs">
+            {#each fiche.tuteurs as t (t.nom_affiche + t.lien)}
+              <li class="tuteur">
+                <Avatar nom={t.nom_affiche} />
+                <span class="ev-texte">
+                  <span class="ev-titre">
+                    {t.nom_affiche}
+                    {#if t.principal}<span class="pastille neutre"><Star size={13} /> Contact principal</span>{/if}
+                  </span>
+                  <span class="doux">{t.lien}{t.portail ? " · accès au portail" : ""}</span>
                 </span>
-                <span class="doux">{t.lien}{t.portail ? " · accès au portail" : ""}</span>
-              </span>
-              {#if t.telephone}
-                <span class="telephone"><Phone size={15} /> {t.telephone}</span>
-              {:else}
-                <span class="doux">Pas de téléphone</span>
-              {/if}
+                {#if t.telephone}
+                  <span class="telephone"><Phone size={15} /> {t.telephone}</span>
+                {:else}
+                  <span class="doux">Pas de téléphone</span>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
+      <section class="feuille">
+        <div class="feuille-tete"><History size={18} /> Dans l'école</div>
+        <ol class="parcours">
+          {#each fiche.parcours as a (a.annee + a.situation)}
+            <li>
+              <span class="parcours-annee">{a.annee}</span>
+              <span>{a.classe ?? "Sans classe"}</span>
+              <span class="doux">{a.situation}</span>
             </li>
           {/each}
-        </ul>
-      {/if}
-    </section>
-
-    <section class="feuille">
-      <div class="feuille-tete"><IdCard size={18} /> État civil</div>
-      <dl class="etat-civil">
-        <dt>Naissance</dt>
-        <dd>{fiche.naissance ?? "Non renseignée"}</dd>
-        <dt>Parents</dt>
-        <dd>{fiche.parents ?? "Non renseignés"}</dd>
-      </dl>
-      <div class="feuille-tete sous"><History size={18} /> Dans l'école</div>
-      <ol class="parcours">
-        {#each fiche.parcours as a (a.annee + a.situation)}
-          <li>
-            <span class="parcours-annee">{a.annee}</span>
-            <span>{a.classe ?? "Sans classe"}</span>
-            <span class="doux">{a.situation}</span>
-          </li>
-        {/each}
-      </ol>
-    </section>
-  </div>
-
-  {#if visibles.includes("argent.encaisser") || visibles.includes("argent.frais_eleve")}
-    <div class="actions-fiche">
-      {#if visibles.includes("argent.encaisser")}
-        <button class="principal" onclick={() => ouvrir("argent.encaisser", fiche?.inscription)}>
-          <Wallet size={18} /> Encaisser pour cet élève
-        </button>
-      {/if}
-      {#if visibles.includes("argent.frais_eleve")}
-        <button class="secondaire" onclick={() => ouvrir("argent.frais_eleve", fiche?.inscription)}>
-          <Receipt size={18} /> Frais de l'élève
-        </button>
-      {/if}
+        </ol>
+      </section>
     </div>
-  {/if}
+
+    <div class="fiche-colonne">
+      {#if visibles.includes("argent.encaisser") || visibles.includes("argent.frais_eleve")}
+        <section class="feuille" aria-label="Actions rapides">
+          <div class="feuille-tete"><Zap size={18} /> Actions rapides</div>
+          <ul class="gestes">
+            {#if visibles.includes("argent.encaisser")}
+              <li><button onclick={() => ouvrir("argent.encaisser", fiche?.inscription)}><span class="geste-icone"><Wallet size={18} /></span> Encaisser pour cet élève <ChevronRight size={17} /></button></li>
+            {/if}
+            {#if visibles.includes("argent.frais_eleve")}
+              <li><button onclick={() => ouvrir("argent.frais_eleve", fiche?.inscription)}><span class="geste-icone"><Receipt size={18} /></span> Frais de l'élève <ChevronRight size={17} /></button></li>
+            {/if}
+          </ul>
+        </section>
+      {/if}
+      <section class="feuille">
+        <div class="feuille-tete"><IdCard size={18} /> État civil</div>
+        <dl class="etat-civil">
+          <dt>Naissance</dt>
+          <dd>{fiche.naissance ?? "Non renseignée"}</dd>
+          <dt>Parents</dt>
+          <dd>{fiche.parents ?? "Non renseignés"}</dd>
+        </dl>
+      </section>
+    </div>
+  </div>
 {:else if liste}
   <header class="bandeau">
     <div>
@@ -292,7 +297,7 @@
         {#each liste.lignes as l (l.inscription)}
           <button class="rang ligne-eleve" role="row" data-eleve={l.nom_affiche} onclick={() => choisir(l.eleve)}>
             <span class="cellule-eleve" role="cell">
-              <span class={["avatar-eleve", l.sexe === "F" ? "fille" : "garcon"]}>{l.nom_affiche.charAt(0)}</span>
+              <Avatar nom={l.nom_affiche} ton={l.sexe === "F" ? "fille" : "garcon"} />
               <span class="ev-texte">
                 <span class="ev-titre">{l.nom_affiche}</span>
                 <span class="doux">{l.matricule ?? "Sans matricule"}</span>

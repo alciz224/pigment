@@ -5,12 +5,12 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EcranSynchro } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import Cloud from "@lucide/svelte/icons/cloud";
   import CloudOff from "@lucide/svelte/icons/cloud-off";
   import CloudCheck from "@lucide/svelte/icons/cloud-check";
   import CloudAlert from "@lucide/svelte/icons/cloud-alert";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import KeyRound from "@lucide/svelte/icons/key-round";
   import Globe from "@lucide/svelte/icons/globe";
   import Link2 from "@lucide/svelte/icons/link-2";
@@ -84,7 +84,7 @@
   </header>
 
   {#if v.fait}
-    <p class="bandeau-fait"><CircleCheck size={18} /> <span>{v.fait}</span></p>
+    <Fait texte={v.fait} de={v} />
   {/if}
 
   <section class="feuille synchro-etat" aria-live="polite">

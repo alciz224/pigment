@@ -371,6 +371,14 @@ async fn reprendre_les_classes_de_l_an_passe(pool: PgPool) {
     )
     .await
     .expect("salle");
+    // Les places de la salle, dites avec la classe ; sans salle, rien n'est inventé (D-104).
+    let e = voir(&pool, &m).await;
+    let places = ligne(&e, "CM2 A").places.as_ref().expect("places");
+    assert_eq!(
+        (places.part, places.libelle.as_str(), places.ton),
+        (7, "37 places libres sur 40", "neutre")
+    );
+    assert_eq!(ligne(&e, "CM2 B").places, None);
     let suivante = ouvrir_annee(
         &pool,
         &m.ctx,

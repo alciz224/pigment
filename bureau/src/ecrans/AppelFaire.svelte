@@ -2,7 +2,7 @@
   // « Faire l'appel » (ECRANS.md § 5.1, B2 D-060) : la liste des classes du jour donnée par le
   // moteur, puis la feuille, tout le monde présent par défaut ; on ne touche que les absents et
   // les retards. Le moteur choisit le moment et ce qu'il faut renvoyer (`envoi`).
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import { dateLongue } from "../lib/dates";
   import type {
@@ -14,7 +14,9 @@
     LigneDAppel,
     Manquant,
   } from "../lib/types";
+  import Fait from "../composants/Fait.svelte";
   import Refus from "../composants/Refus.svelte";
+  import Avatar from "../composants/Avatar.svelte";
   import ClipboardCheck from "@lucide/svelte/icons/clipboard-check";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
@@ -146,6 +148,8 @@
       await ouvrir(choisie);
       fait = `Appel du ${NOMS[demi].toLowerCase()} enregistré.`;
       refusLignes = lignes;
+      await tick();
+      document.querySelector(".refus-ligne")?.scrollIntoView({ block: "center" });
     } catch (e) {
       if (finie(e)) sessionFinie();
       else refus = phrase(e);
@@ -154,10 +158,6 @@
     }
   }
 
-  function initiales(nom: string) {
-    const [a = "", b = ""] = nom.replace(/\s*\(\d+\)$/, "").split(/\s+/);
-    return (a.charAt(0) + b.charAt(0)).toUpperCase();
-  }
 </script>
 
 {#if feuille && choisie}
@@ -186,7 +186,7 @@
     {/each}
   </div>
 
-  {#if fait}<p class="succes" role="status"><CircleCheck size={18} /><span>{fait}</span></p>{/if}
+  {#if fait}<Fait texte={fait} de={fait} />{/if}
   {#if refus}<Refus message={refus} />{/if}
 
   {#if !feuille.ouvert}
@@ -205,7 +205,7 @@
       <ul class="eleves">
         {#each feuille.lignes as l (l.inscription)}
           <li class={["eleve", !modifiable(l) && "fige", saisie[l.inscription] && saisie[l.inscription].etat !== "present" && saisie[l.inscription].etat]} data-eleve={l.nom_affiche}>
-            <span class="avatar-eleve">{initiales(l.nom_affiche)}</span>
+            <Avatar nom={l.nom_affiche} />
             <span class="nom-eleve">
               {l.nom_affiche}
               {#if l.justifiee}<small class="justifiee">justifiée</small>{/if}

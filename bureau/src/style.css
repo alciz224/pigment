@@ -42,6 +42,15 @@
   --alerte-fonce: #a8121f;
   --fille: #9d174d;
   --fille-clair: #fce7f3;
+  /* Les familles de matières (lib/matieres.ts), en r v b pour les voiler : ces cinq teintes se
+     distinguent deux à deux, daltoniens compris (vérifié), et ne disent jamais une alerte. */
+  --m-calcul: 59 130 246;
+  --m-langue: 77 140 15;
+  --m-sciences: 16 179 163;
+  --m-etrangere: 91 52 201;
+  --m-monde: 184 50 128;
+  --m-autre: 100 116 139;
+  --m-voile: 0.1;
 }
 /* Le sombre ne vaut qu'à l'écran : ce qu'on imprime reste toujours sur fond blanc. */
 @media screen {
@@ -78,6 +87,10 @@
     --alerte-trait: #6a353a;
     --fille: #f4a3c8;
     --fille-clair: #3f2638;
+    --m-calcul: 74 141 240;
+    --m-etrangere: 109 73 221;
+    --m-monde: 201 66 142;
+    --m-voile: 0.18;
   }
 }
 :root {
@@ -131,7 +144,7 @@ svg { flex-shrink: 0; vertical-align: -0.18em; }
   display: flex; gap: 0.6rem; align-items: flex-start; margin: 0;
   padding: 0.75rem 0.9rem; border-radius: var(--rayon); font-size: 0.95rem;
 }
-.refus { background: var(--alerte-clair); color: var(--alerte); border: 1px solid var(--alerte-trait); }
+.refus { scroll-margin: calc(var(--barre) + 1rem) 0 1rem; background: var(--alerte-clair); color: var(--alerte); border: 1px solid var(--alerte-trait); }
 .info { background: var(--info-clair); color: var(--texte); border: 1px solid var(--info-trait); }
 .info > svg:first-child { color: var(--info); }
 .refus svg, .info svg { margin-top: 0.15rem; }
@@ -174,6 +187,8 @@ svg { flex-shrink: 0; vertical-align: -0.18em; }
 }
 .saisie:focus-within { border-color: var(--primaire); box-shadow: 0 0 0 1px var(--primaire); color: var(--lien); }
 .saisie input { flex: 1; border: 0; outline: 0; background: none; font: inherit; color: var(--texte); padding: 0.55rem 0; min-width: 0; }
+.oeil { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin-right: -0.6rem; padding: 0; border: 0; border-radius: var(--rayon); background: none; color: var(--doux); }
+.oeil:hover { color: var(--texte); background: var(--creux); }
 .aide-champ { font-size: 0.83rem; color: var(--doux); }
 
 /* --- Cadre : menu à gauche, barre fine en haut, l'écran dessous ------------------------- */
@@ -236,6 +251,7 @@ svg { flex-shrink: 0; vertical-align: -0.18em; }
 /* --- Contenu ----------------------------------------------------------------------------- */
 .contenu { padding: 1.5rem 1.5rem 3rem; max-width: 1280px; width: 100%; }
 .bandeau { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; margin: 0 0 1.5rem; }
+.bandeau-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.75rem; max-width: 55%; }
 .bandeau h1 { font-size: 1.75rem; line-height: 1.25; }
 .bandeau p { display: flex; align-items: center; gap: 0.45rem; margin: 0.25rem 0 0; color: var(--doux); }
 .resume {
@@ -276,10 +292,6 @@ svg { flex-shrink: 0; vertical-align: -0.18em; }
 /* --- Faire l'appel ----------------------------------------------------------------------- */
 .doux { color: var(--doux); }
 .resume-ligne { color: var(--doux); margin: -0.5rem 0 1.1rem; }
-.succes {
-  display: flex; gap: 0.6rem; align-items: center; margin: 0 0 1rem; padding: 0.75rem 0.9rem;
-  border-radius: var(--rayon); background: var(--succes-clair); color: var(--succes); border: 1px solid var(--succes-trait); font-weight: 550;
-}
 .retour { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1rem; border-radius: var(--rayon); border: 1px solid var(--trait); background: var(--surface); font-weight: 550; }
 .retour:hover { background: var(--creux); }
 
@@ -297,13 +309,13 @@ svg { flex-shrink: 0; vertical-align: -0.18em; }
 .pastille.attention { background: var(--attention-clair); color: var(--attention); }
 .pastille.bon { background: var(--succes-clair); color: var(--succes); }
 
-.moments { display: flex; gap: 0.6rem; margin-bottom: 1.1rem; flex-wrap: wrap; }
-.moment {
-  display: flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1rem; border-radius: var(--rayon);
-  border: 1px solid var(--trait); background: var(--surface); color: var(--doux); font-weight: 550;
-}
-.moment small { font-weight: 450; font-size: 0.8rem; color: var(--doux); }
-.moment.actif { border-color: var(--primaire); color: var(--lien); box-shadow: 0 0 0 1px var(--primaire); }
+.moments { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-bottom: 1.1rem; padding: 4px; border: 1px solid var(--trait); border-radius: var(--rayon-grand); background: var(--surface); }
+.moment { display: flex; align-items: center; gap: 0.45rem; min-height: 44px; padding: 0.45rem 1.1rem; border: 0; border-radius: var(--rayon); background: none; color: var(--texte); font-weight: 600; }
+.moment:hover { background: var(--creux); }
+.moment > svg, .moment small { color: var(--doux); }
+.moment small { font-weight: 450; font-size: 0.8rem; }
+.moment.actif, .moment.actif:hover { background: var(--primaire); }
+.moment.actif, .moment.actif > svg, .moment.actif small { color: var(--sur-primaire); }
 
 .feuille { background: var(--surface); border-radius: var(--rayon-grand); border: 1px solid var(--trait); overflow: hidden; }
 .feuille-tete {
@@ -322,7 +334,7 @@ svg { flex-shrink: 0; vertical-align: -0.18em; }
 .eleve.absent { background: var(--alerte-pale); }
 .eleve.retard { background: var(--attention-pale); }
 .eleve.fige { color: var(--doux); }
-.avatar-eleve { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--creux); color: var(--texte); font-weight: 650; font-size: 0.85rem; }
+.avatar-eleve { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--primaire-doux); color: var(--lien); font-weight: 650; font-size: 0.82rem; }
 .eleve.absent .avatar-eleve { background: var(--alerte-clair); color: var(--alerte); }
 .eleve.retard .avatar-eleve { background: var(--attention-clair); color: var(--attention); }
 .nom-eleve { display: flex; flex-direction: column; font-weight: 550; }
@@ -476,8 +488,10 @@ svg { flex-shrink: 0; vertical-align: -0.18em; }
 .tout-regler { align-self: flex-start; margin-top: -0.6rem; font-size: 0.9rem; }
 
 /* --- Fiche de l'élève (B5, D-063) -------------------------------------------------------- */
+.fiche-tete { padding: 1.25rem 1.4rem; }
+.fiche-colonne { display: grid; gap: 1.5rem; }
 .fiche-identite { display: flex; align-items: center; gap: 1rem; }
-.avatar-fiche { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; flex: none; background: var(--primaire); color: var(--sur-primaire); font-size: 1.4rem; font-weight: 700; }
+.avatar-fiche { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; flex: none; background: var(--primaire); color: var(--sur-primaire); font-size: 1.6rem; font-weight: 700; }
 .fiche-classe { font-weight: 600; color: var(--texte) !important; }
 .alertes-fiche { list-style: none; margin: 0 0 1.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.7rem; }
 .alerte-fiche { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1rem; border-radius: var(--rayon); border: 1px solid var(--trait); background: var(--surface); font-weight: 600; font-size: 0.95rem; }
@@ -499,12 +513,14 @@ button.alerte-fiche:hover { border-color: var(--primaire); }
 .etat-civil { display: grid; grid-template-columns: auto 1fr; gap: 0.55rem 1.2rem; margin: 0; padding: 1rem 1.4rem; }
 .etat-civil dt { color: var(--doux); font-size: 0.9rem; }
 .etat-civil dd { margin: 0; font-weight: 550; }
-.feuille-tete.sous { border-top: 1px solid var(--trait); }
 .parcours { list-style: none; margin: 0; padding: 0.4rem 0; }
 .parcours li { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: 0.8rem; padding: 0.55rem 1.4rem; }
 .parcours-annee { font-weight: 650; color: var(--texte); }
-.actions-fiche { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.5rem; }
-.actions-fiche .principal { width: auto; padding-inline: 1.6rem; }
+.gestes { list-style: none; margin: 0; padding: 0.4rem; }
+.gestes button { display: flex; align-items: center; gap: 0.8rem; width: 100%; min-height: 52px; padding: 0.4rem 0.9rem; border: 0; border-radius: var(--rayon); background: none; text-align: left; font-weight: 550; }
+.gestes button:hover { background: var(--primaire-pale); }
+.gestes button > svg { margin-left: auto; color: var(--doux); }
+.geste-icone { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--rayon); background: var(--primaire-doux); color: var(--lien); }
 
 /* --- Liste des élèves (B6, D-064) -------------------------------------------------------- */
 .pastille.alerte { background: var(--alerte-clair); color: var(--alerte); }
@@ -514,6 +530,7 @@ button.alerte-fiche:hover { border-color: var(--primaire); }
 }
 @media (max-width: 1250px) { .cartes-filtre { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .carte-filtre { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; padding: 0.85rem 0.95rem; border-radius: var(--rayon); border: 1px solid var(--trait); cursor: pointer; background: var(--surface); text-align: left; color: var(--texte); transition: border-color 0.15s, background 0.15s; }
+.cartes-filtre > li { display: grid; }
 .carte-filtre:hover { border-color: var(--primaire-trait); }
 .carte-filtre-tete { display: flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 600; color: var(--doux); }
 .carte-filtre-nombre { font-size: 1.5rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
@@ -549,7 +566,6 @@ button.alerte-fiche:hover { border-color: var(--primaire); }
 .cellule-eleve > :last-child { min-width: 0; }
 .cellule-eleve .ev-titre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .avatar-eleve.fille { background: var(--fille-clair); color: var(--fille); }
-.avatar-eleve.garcon { background: var(--primaire-doux); color: var(--texte); }
 .contact-cellule { display: flex; align-items: center; gap: 0.35rem; font-size: 0.92rem; min-width: 0; }
 .contact-cellule span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cellule-etat { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; color: var(--doux); }
@@ -658,7 +674,15 @@ button.alerte-fiche:hover { border-color: var(--primaire); }
 .arrete-chiffres dd { margin: 0.15rem 0 0; font-size: 1.25rem; font-weight: 750; color: var(--texte); white-space: nowrap; }
 .arrete-commentaire { display: flex; align-items: flex-start; gap: 0.45rem; margin: 0; font-style: italic; color: var(--texte); }
 .arrete-refaire { display: flex; align-items: flex-start; gap: 0.45rem; margin: 0; padding: 0.7rem 0.9rem; border-radius: var(--rayon); background: var(--alerte-clair); color: var(--alerte); }
-.bandeau-fait { display: flex; align-items: center; gap: 0.45rem; margin: 0 0 1.2rem; padding: 0.8rem 1rem; border-radius: var(--rayon); background: var(--succes-clair); color: var(--succes); font-weight: 600; }
+/* Toujours sous les yeux : la barre du haut reste, le message se pose dessous (D-104). */
+.bandeau-fait {
+  position: sticky; top: calc(var(--barre) + 0.6rem); z-index: 15;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.6rem; margin: 0 0 1.2rem; padding: 0.55rem 0.6rem 0.55rem 1rem;
+  border: 1px solid var(--succes-trait); border-radius: var(--rayon); background: var(--succes-clair); color: var(--succes); font-weight: 600;
+}
+.bandeau-fait > span:first-of-type { flex: 1; min-width: 0; }
+.bandeau-fait > button { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: var(--rayon); background: none; }
+.bandeau-fait > button:hover { background: var(--succes-trait); }
 .valides { margin-top: 1.8rem; }
 .valides h2 { font-size: 1.05rem; color: var(--texte); margin: 0 0 0.6rem; }
 .valide-ligne { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 1rem; background: var(--surface); border-radius: var(--rayon); border: 1px solid var(--trait); margin-bottom: 0.5rem; }
@@ -687,10 +711,10 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 .panneau-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
 .panneau-actions button { display: inline-flex; align-items: center; gap: 0.35rem; }
 .impaye-actions .principal, .impaye-actions .secondaire { width: auto; padding: 0.5rem 0.95rem; font-size: 0.95rem; }
-.impaye-actions .lien { margin-left: auto; }
+.impaye-actions :not(.lien) + .lien { margin-left: auto; }
 
 /* --- Frais d'un élève (B12, D-070) --- */
-.bandeau-bouton { width: auto; margin: 0; padding: 0 1.1rem; }
+.bandeau-bouton { flex: none; width: auto; margin: 0; padding: 0 1.1rem; white-space: nowrap; }
 .info-frais { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin: 0 0 1rem; padding: 0.8rem 1rem; border-radius: var(--rayon); background: var(--info-clair); color: var(--texte); }
 .info-frais span { flex: 1; min-width: 16rem; }
 .info-frais button { width: auto; display: inline-flex; align-items: center; gap: 0.35rem; }
@@ -788,21 +812,18 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 .ecrire-derniers .lien { width: auto; display: inline-flex; align-items: center; gap: 0.3rem; }
 
 /* --- Incidents (B15, D-073) --- */
-.incident-signaler { width: auto; margin: 0; padding: 0 1.1rem; flex: none; }
 .incident-sans-type { align-items: center; flex-wrap: wrap; }
 .incident-sans-type span { flex: 1; min-width: 16rem; }
 .incident-sans-type .principal { width: auto; display: inline-flex; align-items: center; gap: 0.4rem; }
 .incident-alerte { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0 0 0.8rem; padding: 0.75rem 1rem; border-radius: var(--rayon); background: var(--attention-clair); color: var(--attention); font-weight: 600; }
 .incident-form { max-width: none; margin-bottom: 1.5rem; }
 .incident-form .entete > div { flex: 1; }
-.incident-fermer { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: var(--rayon); color: var(--doux); }
-.incident-fermer:hover { background: var(--creux); color: var(--texte); }
 .incident-form .saisie select, .incident-form .saisie input { flex: 1; border: 0; outline: 0; background: none; font: inherit; color: var(--texte); padding: 0.6rem 0; min-width: 0; }
 .incident-corps { gap: 0.8rem; }
 .incident-corps > .principal { margin-top: 0.4rem; }
-.incident-champs { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.9rem 1rem; }
+.incident-champs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1rem; }
 .incident-champs > span { display: flex; flex-direction: column; gap: 0.4rem; }
-.incident-champs .incident-large:last-child { grid-column: 1 / -1; }
+.incident-champs .incident-large { grid-column: 1 / -1; }
 .incident-corps label.etiquette, .incident-etiquette { display: inline-flex; align-items: center; gap: 0.35rem; }
 .incident-etiquette { margin-top: 0.3rem; }
 .incident-roles { display: flex; flex-wrap: wrap; gap: 0.45rem; }
@@ -894,7 +915,7 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 .edt-case { min-width: 0; padding: 0.3rem; border-bottom: 1px solid var(--trait); border-left: 1px solid var(--trait); display: flex; flex-direction: column; gap: 0.35rem; }
 .edt-case.aujourdhui { background: var(--primaire-pale); }
 .edt-case.ferme { background: var(--creux); }
-.edt-seance { min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.45rem 0.5rem; border-radius: 6px; background: var(--primaire-pale); border: 1px solid var(--primaire-trait); border-left: 3px solid var(--primaire); }
+.edt-seance { min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.45rem 0.5rem; border-radius: 6px; background: rgb(var(--teinte, var(--m-autre)) / var(--m-voile)); border: 1px solid rgb(var(--teinte, var(--m-autre)) / 0.35); border-left: 3px solid rgb(var(--teinte, var(--m-autre))); }
 .edt-seance.attention { border-color: var(--attention-trait); border-left-color: var(--attention-plein); background: var(--attention-pale); }
 .edt-seance.alerte { border-color: var(--alerte-trait); border-left-color: var(--alerte-plein); background: var(--alerte-pale); }
 .edt-seance.bon { border-color: var(--succes-trait); border-left-color: var(--succes); background: var(--succes-clair); }
@@ -980,6 +1001,7 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 .construire-palette { gap: 0.55rem; margin: 0 0 0.9rem; padding: 0.7rem; }
 .construire-matieres { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.5rem; max-height: 15rem; overflow: auto; padding: 3px; }
 .construire-matiere { display: grid; gap: 0.15rem; padding: 0.55rem 0.75rem; border: 1px solid var(--trait); border-radius: var(--rayon); background: var(--surface); color: var(--texte); font: inherit; font-size: 0.93rem; text-align: left; cursor: pointer; }
+.construire-matiere { border-left: 3px solid rgb(var(--teinte, var(--m-autre))); }
 .construire-matiere.actif { border-color: var(--primaire); box-shadow: 0 0 0 1px var(--primaire); }
 .construire-reste { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
 .panneau-suivi.construire-reglages { display: inline-flex; gap: 0.8rem; margin-left: auto; padding: 0; background: none; }
@@ -1045,8 +1067,6 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 .edt-avis form .principal { width: auto; margin: 0; padding: 0 1.3rem; }
 
 /* --- « Indisponibilités » (B23, D-082) --------------------------------------------------- */
-.indispo-barre { display: flex; justify-content: flex-end; margin: 0 0 1rem; }
-.indispo-barre .principal { width: auto; margin: 0; padding: 0 1.3rem; }
 .indispo-savoir { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: var(--rayon); background: var(--attention-clair); color: var(--texte); }
 .indispo-savoir :first-child { flex: none; margin-top: 0.1rem; color: var(--attention); }
 .indispo-blocs, .indispo-lignes, .indispo-genes { list-style: none; margin: 0; padding: 0; }
@@ -1273,7 +1293,6 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 /* --- Années scolaires (B31, D-090) --- */
 .annees-cartes { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
 .annees-cartes .carte-filtre-nombre { font-size: 1.35rem; }
-.annee-nouvelle { display: flex; align-items: center; justify-content: center; gap: 0.6rem; border-style: dashed; border-color: var(--primaire); color: var(--lien); font-weight: 600; min-height: 100%; }
 .annee-ouvrir { width: auto; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1.4rem; }
 .annee-corps { display: grid; gap: 1.1rem; }
 .annee-corps .cloture-confirmer { margin: 0; }
@@ -1326,8 +1345,6 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 /* « Classes et programme » (B32) */
 .classes-annee { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0 0.75rem; min-height: 44px; border: 1px solid var(--trait); border-radius: var(--rayon); background: var(--surface); color: var(--doux); }
 .classes-annee select { min-height: 40px; border: 0; background: none; color: var(--texte); font: inherit; font-weight: 600; }
-.classes-onglets { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
-.classes-nouvelle { width: 100%; min-height: 60px; flex-direction: row; }
 .classes-reprendre { grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; }
 .classes-reprendre svg { color: var(--lien); }
 .classes-reprendre button { width: auto; margin: 0; min-height: 46px; padding: 0.5rem 1.3rem; }
@@ -1367,8 +1384,7 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 /* --- Jours sans cours (B33, D-092) --- */
 .jours-lien { width: auto; display: inline-flex; align-items: center; gap: 0.3rem; margin: 0; }
 .jours-repos { margin: 0; align-items: center; }
-.jours-fait { flex-wrap: wrap; }
-.jours-ensuite { flex-basis: 100%; display: flex; align-items: center; gap: 0.6rem; padding-left: 1.6rem; font-weight: 450; color: var(--texte); }
+.jours-ensuite { flex-basis: 100%; order: 1; display: flex; align-items: center; gap: 0.6rem; padding-left: 1.6rem; font-weight: 450; color: var(--texte); }
 .jours-motifs button { display: inline-flex; align-items: center; gap: 0.4rem; }
 .annee-champs .annee-jours button { display: inline-flex; align-items: center; gap: 0.35rem; }
 .jours-ligne { display: flex; align-items: center; gap: 1rem; padding: 0.8rem 0; }
@@ -1403,7 +1419,6 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 .ecole-alerte { flex-basis: 100%; }
 
 /* --- Personnel (B35, D-094) --- */
-.personnel-nouveau { width: 100%; margin-bottom: 1.2rem; }
 .personnel-cartes { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
 .personnel-liste { padding: 0.3rem 1rem; }
 .personnel-ligne + .personnel-ligne { border-top: 1px solid var(--trait); }
@@ -1453,7 +1468,6 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 .droits-groupe summary strong { flex: 1; color: var(--texte); font-size: 1.03rem; }
 .droits-groupe summary .pastille { margin: 0; }
 .droits-groupe .droits-liste { padding-bottom: 1.1rem; }
-.droits-nouvelle { width: 100%; margin-top: 0.9rem; }
 .choisie .pastille.info { background: var(--surface); }
 .droits-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 0.5rem; }
 .droits-droit { display: flex; align-items: center; gap: 0.7rem; min-height: 2.9rem; padding: 0.5rem 0.8rem; border: 1px solid var(--trait); border-radius: var(--rayon); background: var(--surface); text-align: left; color: inherit; cursor: pointer; }
@@ -1679,3 +1693,57 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
   .prog-tete, .prog-ligne { grid-template-columns: minmax(7.5rem, 1fr) 5.2rem 6rem 12rem; gap: 0.6rem; padding-inline: 0.3rem; }
   .inscription { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; }
 }
+
+/* --- Composants repris du modèle (D-104) -------------------------------------------------- */
+/* Rubriques d'un écran : une barre blanche, la rubrique ouverte en bleu plein. */
+.onglets { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 1.5rem; padding: 4px; border: 1px solid var(--trait); border-radius: var(--rayon-grand); background: var(--surface); }
+.onglets > li { flex: 1 1 11rem; display: grid; }
+.onglet { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 52px; padding: 0.4rem 0.9rem; border: 0; border-radius: var(--rayon); background: none; color: var(--texte); font-weight: 600; text-align: left; transition: background 0.15s; }
+.onglet > svg { color: var(--doux); }
+.onglet small { display: block; font-size: 0.8rem; font-weight: 450; color: var(--doux); }
+.onglet small.attention { color: var(--attention); }
+.onglet small.alerte { color: var(--alerte); }
+.onglet:hover { background: var(--creux); }
+.onglet.actif, .onglet.actif:hover { background: var(--primaire); }
+.onglet.actif, .onglet.actif > svg, .onglet.actif small { color: var(--sur-primaire); }
+
+/* Deux à quatre choix qui s'excluent : une seule pièce, le choix en bleu plein. */
+.segments { display: inline-flex; flex-wrap: wrap; gap: 2px; width: fit-content; max-width: 100%; padding: 3px; border: 1px solid var(--trait); border-radius: var(--rayon); background: var(--creux-pale); }
+.segments button { min-height: 38px; padding: 0.35rem 0.9rem; border: 0; border-radius: 6px; background: none; color: var(--texte); font-weight: 550; }
+.segments button:hover:not(:disabled) { background: var(--creux); }
+.segments :is(.actif, .choisie), .segments :is(.actif, .choisie):hover:not(:disabled) { background: var(--primaire); color: var(--sur-primaire); }
+
+/* Une fiche à créer ou à changer s'ouvre au-dessus de l'écran. */
+.fenetre { width: min(46rem, calc(100vw - 2rem)); max-width: none; max-height: calc(100vh - 3rem); padding: 0; border: 1px solid var(--trait); border-radius: var(--rayon-grand); background: var(--surface); color: var(--texte); box-shadow: var(--ombre-haute); overflow: hidden; }
+/* Seule la fiche défile : son titre et la croix restent sous les yeux. */
+.fenetre[open] { display: flex; flex-direction: column; }
+.fenetre::backdrop { background: rgb(0 0 0 / 0.5); backdrop-filter: blur(2px); }
+.fenetre > .formulaire { max-width: none; min-height: 0; margin: 0; border: 0; border-radius: 0; overflow: auto; }
+/* Les boutons d'une longue fiche restent en bas de la fenêtre. */
+.fenetre > .formulaire > .corps { padding: 1.5rem; }
+.fenetre .corps > .panneau-actions:last-child { position: sticky; bottom: 0; z-index: 1; margin: 0 -1.5rem -1.5rem; padding: 0.9rem 1.5rem; border-top: 1px solid var(--trait); background: var(--surface); }
+.fenetre .panneau-actions button { width: auto; margin: 0; min-height: 44px; padding: 0.5rem 1.2rem; }
+.fenetre .refus { scroll-margin-bottom: 6rem; }
+.fenetre .annee-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fenetre > .formulaire > .entete { position: sticky; top: 0; z-index: 2; padding-right: 4rem; border: 0; background: var(--primaire); color: var(--sur-primaire); }
+.fenetre > .formulaire > .entete p { color: inherit; }
+.fenetre > .formulaire > .entete .pastille-icone { background: rgb(255 255 255 / 0.16); color: inherit; }
+.fenetre-fermer { position: absolute; top: 1rem; right: 1rem; z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--rayon); background: none; color: var(--sur-primaire); }
+.fenetre-fermer:hover { background: rgb(255 255 255 / 0.16); }
+.fenetre-fermer:focus-visible { outline-color: var(--sur-primaire); }
+
+/* Une part remplie : le trait dessine, la phrase du moteur dit. */
+.jauge { flex: none; display: grid; gap: 0.3rem; width: 13rem; max-width: 100%; font-size: 0.85rem; color: var(--doux); }
+.jauge-trait { display: block; height: 6px; border-radius: 3px; background: var(--creux); overflow: hidden; }
+.jauge-trait > span { display: block; height: 100%; border-radius: 3px; background: var(--primaire); }
+.entete .jauge { margin-top: 0.5rem; }
+.jauge.bon .jauge-trait > span { background: var(--succes); }
+.jauge.attention .jauge-trait > span { background: var(--attention-plein); }
+.jauge.alerte .jauge-trait > span { background: var(--alerte-plein); }
+.jauge.attention .jauge-texte { color: var(--attention); }
+
+.matiere-calcul { --teinte: var(--m-calcul); }
+.matiere-langue { --teinte: var(--m-langue); }
+.matiere-sciences { --teinte: var(--m-sciences); }
+.matiere-etrangere { --teinte: var(--m-etrangere); }
+.matiere-monde { --teinte: var(--m-monde); }

@@ -73,8 +73,18 @@ sombre, en hexadécimal (ni `oklch`, ni `color-mix` : vieux postes Windows).
 - Étiquette au-dessus du champ, icône dans le champ, aide en petit sous le champ, bord bleu quand on
   y écrit. Grandes cibles (44 px de haut).
 - Un seul bouton principal, en bleu plein ; les autres en bouton bordé ou en lien discret.
-- Refus du moteur : bandeau d'alerte avec icône, sous les champs, `role="alert"`.
+- **Créer ou modifier une fiche : dans `Fenetre.svelte`**, ouverte par le bouton bleu en haut à droite de l'écran
+  (`.principal.bandeau-bouton`, icône « + », un verbe, sans « … ») ou par « Modifier » sur la ligne. La liste reste
+  derrière. Une petite confirmation (« Retirer ? ») reste dans sa ligne, bouton rouge (`.principal.danger`, règle 133).
+- Une fenêtre s'essaie avec sa fiche la plus longue (règle 135).
+- Refus du moteur : bandeau d'alerte avec icône, sous les champs (dans la fenêtre si elle est ouverte), `role="alert"`.
 - Bouton désactivé tant que l'obligatoire manque ; pendant l'envoi : « … » et désactivé.
+
+## 4 bis. Les composants à reprendre (`bureau/src/composants/`, ECRANS § 5.44)
+`Fenetre`, `Onglets` (rubriques ; les cartes de filtre comptent une liste), `Jauge` (part et phrase du moteur), `Fait`
+(« c'est fait », toujours visible), `Avatar` (deux initiales), `Refus`. Deux à quatre choix courts qui s'excluent :
+`.segments`. Une matière dans une grille : `couleurMatiere()`. En créer un autre seulement si aucun ne convient.
+Pas de menu « ⋮ » qui cache les actions, pas de message qui disparaît seul, pas de formulaire en étapes.
 
 ## 5. États de chaque écran
 Chargement (squelette ou « Un instant… »), vide (icône, phrase `rien` du moteur, ton calme),

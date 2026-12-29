@@ -6,6 +6,7 @@
   import type { Ailleurs, DecisionFinAnnee, EcranFinAnnee, GroupeDecisions, LigneFinAnnee } from "../lib/types";
   import ChoixClasse from "../composants/ChoixClasse.svelte";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
   import GraduationCap from "@lucide/svelte/icons/graduation-cap";
   import CalendarRange from "@lucide/svelte/icons/calendar-range";
   import Users from "@lucide/svelte/icons/users";
@@ -200,7 +201,7 @@
   {#if v.bloque}
     <div class="vide"><Info size={34} /><p>{v.bloque}</p></div>
   {:else}
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#each v.ailleurs as a (a.phrase)}
       <p class="info absent-savoir"><School size={18} /><span>{a.phrase}</span><button class="secondaire" disabled={envoi} onclick={() => aller(a)}>{a.bouton} <ArrowRight size={16} /></button></p>
     {/each}

@@ -6,6 +6,7 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EleveACaisse, Encaissement, RecuAEcran } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Avatar from "../composants/Avatar.svelte";
   import Wallet from "@lucide/svelte/icons/wallet";
   import Search from "@lucide/svelte/icons/search";
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
@@ -222,7 +223,7 @@
         {#each trouves as e (e.inscription)}
           <li>
             <button class="trouve" onclick={() => choisir(e)} data-eleve={e.nom_affiche}>
-              <span class="avatar-eleve">{e.nom_affiche.charAt(0)}</span>
+              <Avatar nom={e.nom_affiche} />
               <span class="ev-texte">
                 <span class="ev-titre">{e.nom_affiche}</span>
                 <span class="doux">{e.detail}{e.matricule ? ` · ${e.matricule}` : ""}</span>

@@ -315,6 +315,13 @@ export interface FicheEleve {
   peut_modifier: boolean;
 }
 
+/** Une part remplie (0 à 100) et sa phrase, écrites par le moteur (D-104). */
+export interface Jauge {
+  part: number;
+  libelle: string;
+  ton: "bon" | "attention" | "neutre";
+}
+
 // --- Liste des élèves (B6, D-064) ---------------------------------------------------------
 export type Groupe = "inscrits" | "filles" | "garcons" | "sans_classe" | "en_retard" | "partis";
 export interface CarteFiltre {
@@ -390,7 +397,7 @@ export interface InscriptionFaite {
 }
 
 // « Répartir dans les classes » (B8, D-066)
-export interface ClasseDuNiveau { classe: string; nom: string; detail: string; salle: string | null; pleine: boolean }
+export interface ClasseDuNiveau { classe: string; nom: string; detail: string; places: Jauge | null }
 export interface NiveauARepartir {
   niveau: string;
   serie: string | null;
@@ -410,7 +417,7 @@ export interface TableauRepartition {
   bloque: string | null;
 }
 export interface LigneProposee { inscription: string; nom_affiche: string; detail: string; classe: string | null; raison: string | null }
-export interface ClasseApercu { classe: string; nom: string; avant: string; apres: string; ajout: string; depasse: string | null }
+export interface ClasseApercu { classe: string; nom: string; avant: string; apres: string; ajout: string; depasse: string | null; places: Jauge | null }
 export interface Apercu { resume: string; lignes: LigneProposee[]; classes: ClasseApercu[]; a_part: string[]; a_placer: number }
 export interface RepartitionFaite { titre: string; details: string[]; refus: string[]; avertissements: string[] }
 
@@ -535,6 +542,7 @@ export interface FraisLigne {
   categorie: string;
   montant: string;
   resume: string;
+  paye: Jauge | null;
   reductions: ReductionLigne[];
   echeances: EcheanceLigne[];
   sans_echeancier: string | null;
@@ -1175,6 +1183,7 @@ export interface MatiereDeClasse {
   libelle: string;
   coefficient: string;
   moyenne: string | null;
+  part: number | null;
   etat: string | null;
   ton: string;
   saisir: string | null;
@@ -1524,6 +1533,7 @@ export interface ClasseOuverte {
   salle: string | null;
   titulaire: string | null;
   titulaire_fixe: string | null;
+  places: Jauge | null;
   peut_retirer: boolean;
 }
 export interface NiveauAOuvrir {

@@ -10,6 +10,7 @@ use domaine::texte::cle_de_comparaison;
 use sqlx::PgPool;
 use time::Date;
 
+use super::jauge::{self, Jauge};
 use super::nom_affiche;
 use crate::Erreur;
 use crate::acces::droits;
@@ -72,6 +73,8 @@ pub struct FraisLigne {
     pub montant: String,
     /// « versé 200 000 GNF · reste 340 000 GNF ».
     pub resume: String,
+    /// Ce qui est versé, réductions déduites ; vide : rien à payer, ou frais annulé.
+    pub paye: Option<Jauge>,
     pub reductions: Vec<ReductionLigne>,
     pub echeances: Vec<EcheanceLigne>,
     /// « Dû en une fois, le 30/06/2027 (pas d'échéancier). »
@@ -429,6 +432,9 @@ pub async fn frais_eleve(
                     format!("{debut}hors du compte")
                 }
             },
+            paye: actif
+                .then(|| jauge::paye(f.verse, f.montant_initial - f.total_reductions))
+                .flatten(),
             reductions,
             echeances,
             sans_echeancier: (actif && f.sans_echeancier).then(|| {

@@ -5,6 +5,9 @@
   import { codeRefus, moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { Cible, EcranPersonnel, GroupePersonnel, LignePersonne, RoleAuChoix } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Avatar from "../composants/Avatar.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
   import Users from "@lucide/svelte/icons/users";
   import GraduationCap from "@lucide/svelte/icons/graduation-cap";
   import BriefcaseBusiness from "@lucide/svelte/icons/briefcase-business";
@@ -17,7 +20,6 @@
   import Search from "@lucide/svelte/icons/search";
   import SearchX from "@lucide/svelte/icons/search-x";
   import FilterX from "@lucide/svelte/icons/filter-x";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import ArrowRight from "@lucide/svelte/icons/arrow-right";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
@@ -268,7 +270,7 @@
     </span>
     <span>
       <span class="etiquette" id="personne-sexe">Sexe <span class="doux">(facultatif)</span></span>
-      <span class="annee-jours" role="group" aria-labelledby="personne-sexe">
+      <span class="annee-jours segments" role="group" aria-labelledby="personne-sexe">
         {#each [["F", "Femme"], ["M", "Homme"]] as const as [s, l] (s)}
           <button type="button" class={["secondaire", sexe === s && "choisie"]} aria-pressed={sexe === s} onclick={() => (sexe = sexe === s ? null : s)}>{l}</button>
         {/each}
@@ -302,6 +304,9 @@
       <h1>{v.titre}</h1>
       <p><Users size={17} /><span>{v.resume}</span></p>
     </div>
+    <div class="bandeau-actions">
+      {#if v.roles.length}<button class="principal bandeau-bouton" disabled={envoi} onclick={() => { ouverte = ""; montrer("ajouter"); }}><UserPlus size={18} /> Ajouter une personne</button>{/if}
+    </div>
   </header>
 
   {#if v.remise}
@@ -317,36 +322,35 @@
     </section>
   {/if}
   {#if v.fait}
-    <p class="bandeau-fait jours-fait">
-      <CircleCheck size={18} /> <span>{v.fait}</span>
+    <Fait texte={v.fait} de={v}>
       {#if v.ensuite && visibles.includes(v.ensuite.ecran)}
         <span class="jours-ensuite">{v.ensuite.phrase} <button type="button" class="lien jours-lien" onclick={() => ouvrir(v!.ensuite!.ecran)}>{v.ensuite.bouton} <ArrowRight size={16} /></button></span>
       {/if}
-    </p>
+    </Fait>
   {/if}
 
   {#if panneau === "ajouter"}
-    <form class="formulaire cloture-confirmer annee-panneau prog-feuille" onsubmit={(ev) => { ev.preventDefault(); ajouter(); }}>
-      <header class="entete">
-        <span class="pastille-icone"><UserPlus size={24} /></span>
-        <div><h1>Ajouter une personne</h1><p>Son nom et son rôle suffisent.</p></div>
-      </header>
-      <div class="corps">
-        {@render identite()}
-        {#if v.roles.length > 1}
-          <span class="etiquette">Que fait cette personne ?</span>
-          {@render quiFaitQuoi()}
-        {/if}
-        {#if enseigne}{@render fiche()}{/if}
-        {#if v.peut_comptes && choisis.length}
-          <label class="jours-coche"><input type="checkbox" checked={compte} disabled={compteForce} onchange={(ev) => (avecCompte = ev.currentTarget.checked)} /><span>Se connecte à l'application</span></label>
-          {#if compte}{@render connexion()}{/if}
-        {/if}
-        {@render boutons("Ajouter", ajouter, !nom.trim() || !prenom.trim() || !choisis.length || (compte && !identifiant.trim() && !(enseigne && telephone.trim())))}
-      </div>
-    </form>
-  {:else if v.roles.length}
-    <button class="carte-filtre annee-nouvelle classes-nouvelle personnel-nouveau" disabled={envoi} onclick={() => { ouverte = ""; montrer("ajouter"); }}><UserPlus size={22} /> Ajouter une personne…</button>
+    <Fenetre fermer={fermer}>
+      <form class="formulaire cloture-confirmer annee-panneau prog-feuille" onsubmit={(ev) => { ev.preventDefault(); ajouter(); }}>
+        <header class="entete">
+          <span class="pastille-icone"><UserPlus size={24} /></span>
+          <div><h1>Ajouter une personne</h1><p>Son nom et son rôle suffisent.</p></div>
+        </header>
+        <div class="corps">
+          {@render identite()}
+          {#if v.roles.length > 1}
+            <span class="etiquette">Que fait cette personne ?</span>
+            {@render quiFaitQuoi()}
+          {/if}
+          {#if enseigne}{@render fiche()}{/if}
+          {#if v.peut_comptes && choisis.length}
+            <label class="jours-coche"><input type="checkbox" checked={compte} disabled={compteForce} onchange={(ev) => (avecCompte = ev.currentTarget.checked)} /><span>Se connecte à l'application</span></label>
+            {#if compte}{@render connexion()}{/if}
+          {/if}
+          {@render boutons("Ajouter", ajouter, !nom.trim() || !prenom.trim() || !choisis.length || (compte && !identifiant.trim() && !(enseigne && telephone.trim())))}
+        </div>
+      </form>
+    </Fenetre>
   {/if}
 
   <ul class="cartes-filtre cartes-impayes personnel-cartes" aria-label="Filtres">
@@ -381,7 +385,7 @@
           {const depliee = $derived(ouverte === cleDe(l))}
           <li class="personnel-ligne">
             <button type="button" class="personnel-tete" aria-expanded={depliee} onclick={() => deplier(l)}>
-              <span class={["avatar-eleve", l.sexe === "F" && "fille"]}>{l.nom_affiche.charAt(0)}</span>
+              <Avatar nom={l.nom_affiche} ton={l.sexe === "F" ? "fille" : ""} />
               <span class="personnel-texte">
                 <strong>{l.nom_affiche}</strong>
                 <span>{l.fait_quoi}</span>

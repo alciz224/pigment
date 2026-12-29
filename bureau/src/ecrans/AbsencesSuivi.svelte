@@ -7,6 +7,8 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EcranSuivi, GroupeSuivi, LigneSuivi, StatutAbsence } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Avatar from "../composants/Avatar.svelte";
   import ClipboardList from "@lucide/svelte/icons/clipboard-list";
   import ClipboardX from "@lucide/svelte/icons/clipboard-x";
   import FileClock from "@lucide/svelte/icons/file-clock";
@@ -177,7 +179,7 @@
       {/each}
     </ul>
 
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if refus && !panneau}<Refus message={refus} />{/if}
 
     <section class={["feuille liste-suivi", charge && "charge"]}>
@@ -210,7 +212,7 @@
           {#each v.lignes as l (l.absence)}
             <li class="suivi-ligne" data-eleve={l.nom_affiche}>
               <div class="suivi-tete">
-                <span class="avatar-eleve">{l.nom_affiche.charAt(0)}</span>
+                <Avatar nom={l.nom_affiche} />
                 <span class="ev-texte">
                   <span class="ev-titre">{l.nom_affiche}</span>
                   <span class="doux">{l.classe}{l.matricule ? ` · ${l.matricule}` : ""}</span>

@@ -1206,3 +1206,18 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 
 - Ensemble : 696 tests, 0 échec (le moteur n'a pas changé) ; format, clippy, coquille Tauri, parcours du bureau, essais Windows
   et Linux réussis.
+
+### Phase 10, composants du thème (2026-12-29, D-104, points 12 à 15)
+- Moteur, `vues/jauge.rs` : places d'une classe sans salle, avec salle, pleine, dépassée (signalée, jamais refusée) ; part
+  payée d'un frais (rien, en partie, tout) ; moyenne d'une matière. Tests étendus : `classes_ecran.rs`, `repartir.rs`,
+  `frais_eleve.rs`, `moyennes_ecran.rs`.
+- Parcours : la fenêtre (premier champ, nom lu, clic à côté sans effet, Échap, retour au bouton d'origine) ; croix et boutons
+  visibles dans une longue fiche ; un refus visible dans une petite fenêtre ; « c'est fait » visible en bas de page (appel,
+  notes, impayés, avis) et fermé d'une croix ; la main ramenée à la note refusée ; mot de passe relu ; barres ; couleur de Mathématiques.
+- Contre-épreuves : 3, toutes vues (message qui ne suit pas la page, clic à côté qui ferme, croix qui part en défilant).
+- Couleurs des matières mesurées avec un simulateur de daltonisme, en clair et en sombre : cinq teintes et un gris passent,
+  huit ou treize non.
+- Les contrôles ont trouvé : boutons d'une fenêtre trop larges de 5 pixels à 1 024, phrase d'aide trop pâle en sombre. Les
+  captures, regardées une à une, ont trouvé le reste (E-181 à E-184).
+- Ensemble : 698 tests, 0 échec ; format, clippy, parcours du bureau (clair, sombre, 1 024 pixels), essais Windows et Linux
+  réussis. La coquille Tauri n'a pas changé.

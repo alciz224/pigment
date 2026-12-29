@@ -5,11 +5,14 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { ClasseOuverte, EcranClasses, MatiereFeuille, Renvoi } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
+  import Onglets from "../composants/Onglets.svelte";
+  import Jauge from "../composants/Jauge.svelte";
   import School from "@lucide/svelte/icons/school";
   import BookOpen from "@lucide/svelte/icons/book-open";
   import BookCopy from "@lucide/svelte/icons/book-copy";
   import CalendarRange from "@lucide/svelte/icons/calendar-range";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import ArrowRight from "@lucide/svelte/icons/arrow-right";
   import History from "@lucide/svelte/icons/history";
@@ -199,11 +202,11 @@
   }
 </script>
 
-{#snippet boutons(texte: string, bloque = false)}
+{#snippet boutons(texte: string, bloque = false, danger = false)}
   {#if refus}<Refus message={refus} />{/if}
   <div class="panneau-actions">
     <button type="button" class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Annuler</button>
-    <button class="principal" disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
+    <button class={["principal", danger && "danger"]} disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
   </div>
 {/snippet}
 
@@ -213,17 +216,20 @@
       <h1>{v.titre}</h1>
       <p><School size={17} /><span>{v.resume}</span></p>
     </div>
-    {#if v.annees.length}
-      <label class="classes-annee">
-        <CalendarRange size={17} />
-        <select aria-label="Année" value={v.annee} disabled={envoi} onchange={(ev) => { const a = ev.currentTarget.value; ev.currentTarget.value = v?.annee ?? ""; aller({ annee: a, niveau: null, serie: null }); }}>
-          {#each v.annees as a (a.annee)}<option value={a.annee}>{a.libelle}</option>{/each}
-        </select>
-      </label>
-    {/if}
+    <div class="bandeau-actions">
+      {#if v.annees.length}
+        <label class="classes-annee">
+          <CalendarRange size={17} />
+          <select aria-label="Année" value={v.annee} disabled={envoi} onchange={(ev) => { const a = ev.currentTarget.value; ev.currentTarget.value = v?.annee ?? ""; aller({ annee: a, niveau: null, serie: null }); }}>
+            {#each v.annees as a (a.annee)}<option value={a.annee}>{a.libelle}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      {#if v.onglet === "classes" && !v.vide && v.ouvrir.length}<button class="principal bandeau-bouton" disabled={envoi} onclick={demanderOuverture}><Plus size={18} /> Ouvrir des classes</button>{/if}
+    </div>
   </header>
 
-  {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+  {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
   {#if v.ferme}<p class="info"><Lock size={18} /><span>{v.ferme}</span></p>{/if}
 
   {#if v.vide}
@@ -235,16 +241,7 @@
   {/if}
 
   {#if v.onglets.length > 1}
-    <ul class="cartes-filtre classes-onglets" aria-label="Classes ou programme">
-      {#each v.onglets as o (o.onglet)}
-        <li>
-          <button class={["carte-filtre", o.ton, o.actif && "actif"]} aria-pressed={o.actif} disabled={envoi} onclick={() => aller({ onglet: o.onglet })}>
-            <span class="carte-filtre-tete">{#if o.onglet === "classes"}<School size={17} />{:else}<BookOpen size={17} />{/if} {o.libelle}</span>
-            <span class="carte-filtre-detail">{o.detail}</span>
-          </button>
-        </li>
-      {/each}
-    </ul>
+    <Onglets onglets={v.onglets} icones={{ classes: School, programme: BookOpen }} titre="Classes ou programme" disabled={envoi} aller={(onglet) => aller({ onglet })} />
   {/if}
 
   <section class={["annee-corps", charge && "charge"]} inert={charge && !panneau}>
@@ -270,44 +267,44 @@
       {/if}
 
       {#if panneau === "ouvrir" && aOuvrir}
-        <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); ouvrirClasses(); }}>
-          <header class="entete">
-            <span class="pastille-icone"><School size={24} /></span>
-            <div><h1>Ouvrir des classes</h1><p>Une ou plusieurs classes du même niveau, d'un coup.</p></div>
-          </header>
-          <div class="corps">
-            <div class="annee-champs">
-              <span>
-                <label class="etiquette" for="classe-niveau">Niveau</label>
-                <span class="saisie">
-                  <GraduationCap size={18} />
-                  <select id="classe-niveau" value={choixNiveau} onchange={(ev) => prendre(Number(ev.currentTarget.value))}>
-                    {#each v.ouvrir as n, i (n.libelle)}<option value={i}>{n.libelle}</option>{/each}
-                  </select>
-                </span>
-              </span>
-              <span>
-                <span class="etiquette" id="classe-combien">Combien de classes ?</span>
-                <span class="annee-jours" role="group" aria-labelledby="classe-combien">
-                  {#each aOuvrir.noms as _, i (i)}
-                    <button type="button" class={["secondaire", noms.length === i + 1 && "choisie"]} aria-pressed={noms.length === i + 1} onclick={() => combien(i + 1)}>{i + 1}</button>
-                  {/each}
-                </span>
-              </span>
-            </div>
-            <div class="annee-champs">
-              {#each noms as _, i (i)}
+        <Fenetre fermer={fermer}>
+          <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); ouvrirClasses(); }}>
+            <header class="entete">
+              <span class="pastille-icone"><School size={24} /></span>
+              <div><h1>Ouvrir des classes</h1><p>Une ou plusieurs classes du même niveau, d'un coup.</p></div>
+            </header>
+            <div class="corps">
+              <div class="annee-champs">
                 <span>
-                  <label class="etiquette" for={`classe-nom-${i}`}>{noms.length > 1 ? `Nom de la classe ${i + 1}` : "Nom de la classe"}</label>
-                  <span class="saisie"><PenLine size={18} /><input id={`classe-nom-${i}`} bind:value={noms[i]} /></span>
+                  <label class="etiquette" for="classe-niveau">Niveau</label>
+                  <span class="saisie">
+                    <GraduationCap size={18} />
+                    <select id="classe-niveau" value={choixNiveau} onchange={(ev) => prendre(Number(ev.currentTarget.value))}>
+                      {#each v.ouvrir as n, i (n.libelle)}<option value={i}>{n.libelle}</option>{/each}
+                    </select>
+                  </span>
                 </span>
-              {/each}
+                <span>
+                  <span class="etiquette" id="classe-combien">Combien de classes ?</span>
+                  <span class="annee-jours" role="group" aria-labelledby="classe-combien">
+                    {#each aOuvrir.noms as _, i (i)}
+                      <button type="button" class={["secondaire", noms.length === i + 1 && "choisie"]} aria-pressed={noms.length === i + 1} onclick={() => combien(i + 1)}>{i + 1}</button>
+                    {/each}
+                  </span>
+                </span>
+              </div>
+              <div class="annee-champs">
+                {#each noms as _, i (i)}
+                  <span>
+                    <label class="etiquette" for={`classe-nom-${i}`}>{noms.length > 1 ? `Nom de la classe ${i + 1}` : "Nom de la classe"}</label>
+                    <span class="saisie"><PenLine size={18} /><input id={`classe-nom-${i}`} bind:value={noms[i]} /></span>
+                  </span>
+                {/each}
+              </div>
+              {@render boutons(noms.length > 1 ? `Ouvrir ces ${noms.length} classes` : "Ouvrir la classe", noms.some((n) => !n.trim()))}
             </div>
-            {@render boutons(noms.length > 1 ? `Ouvrir ces ${noms.length} classes` : "Ouvrir la classe", noms.some((n) => !n.trim()))}
-          </div>
-        </form>
-      {:else if v.ouvrir.length}
-        <button class="carte-filtre annee-nouvelle classes-nouvelle" disabled={envoi} onclick={demanderOuverture}><Plus size={22} /> Ouvrir des classes…</button>
+          </form>
+        </Fenetre>
       {/if}
 
       {#each v.cycles as c (c.libelle)}
@@ -352,7 +349,7 @@
                   {:else if panneau === "retirer" && classe?.classe === k.classe}
                     <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); retirerClasse(); }}>
                       <p>Retirer {k.nom} ? Elle n'a encore servi à rien ; elle peut se rouvrir ensuite.</p>
-                      {@render boutons("Retirer")}
+                      {@render boutons("Retirer", false, true)}
                     </form>
                   {:else}
                     <div class="classes-ligne">
@@ -361,6 +358,7 @@
                         <span class="doux">{k.detail}</span>
                         {#if k.alerte}<span class="annee-alerte"><TriangleAlert size={15} /> {k.alerte}</span>{/if}
                       </div>
+                      {#if k.places}<Jauge jauge={k.places} />{/if}
                       {#if v.peut_modifier}
                         <button class="lien" disabled={envoi} onclick={() => modifierClasse(k)} aria-label={`Modifier ${k.nom}`}><Pencil size={15} /> Modifier</button>
                         {#if k.peut_retirer}<button class="lien danger" disabled={envoi} onclick={() => { fermer(); classe = k; montrer("retirer"); }} aria-label={`Retirer ${k.nom}`}><Trash2 size={15} /> Retirer</button>{/if}

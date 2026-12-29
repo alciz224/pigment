@@ -6,6 +6,8 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EcranConseils, EleveTrouveConseil, GroupeConseil } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
   import Landmark from "@lucide/svelte/icons/landmark";
   import Hourglass from "@lucide/svelte/icons/hourglass";
   import CheckCheck from "@lucide/svelte/icons/check-check";
@@ -182,7 +184,7 @@
       <p><Landmark size={17} /><span>{v.resume}</span></p>
     </div>
     {#if v.peut_tenir && !v.bloque}
-      <button class="principal incident-signaler" onclick={ouvrirFormulaire}><Plus size={18} /> Noter un conseil</button>
+      <button class="principal bandeau-bouton" onclick={ouvrirFormulaire}><Plus size={18} /> Noter un conseil</button>
     {/if}
   </header>
 
@@ -208,7 +210,7 @@
       {/each}
     </ul>
 
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if refus && !formulaire}<Refus message={refus} />{/if}
 
     <section class={["feuille liste-suivi", charge && "charge"]}>
@@ -282,82 +284,86 @@
 {/if}
 
 {#snippet formulaireConseil()}
-  <form
-    class="formulaire incident-form"
-    onsubmit={(e) => {
-      e.preventDefault();
-      if (pret) tenir();
-    }}
-  >
-    <header class="entete">
-      <span class="pastille-icone"><Landmark size={24} /></span>
-      <div>
-        <h1>Noter un conseil de discipline</h1>
-        <p>Le conseil propose ; la sanction se prononce ensuite, par qui en a le droit.</p>
-      </div>
-      <button type="button" class="lien incident-fermer" aria-label="Fermer" onclick={() => (formulaire = false)}><X size={20} /></button>
-    </header>
-    <div class="corps incident-corps">
-      <span class="etiquette incident-etiquette"><UserRound size={16} /> L'élève</span>
-      {#if eleve}
-        <div class="ecrire-eleve">
-          <span>{eleve.libelle}</span>
-          <button type="button" class="lien" onclick={() => (eleve = null)}>Changer</button>
+  <Fenetre fermer={() => (formulaire = false)}>
+    <form
+      class="formulaire incident-form"
+      onsubmit={(e) => {
+        e.preventDefault();
+        if (pret) tenir();
+      }}
+    >
+      <header class="entete">
+        <span class="pastille-icone"><Landmark size={24} /></span>
+        <div>
+          <h1>Noter un conseil de discipline</h1>
+          <p>Le conseil propose ; la sanction se prononce ensuite, par qui en a le droit.</p>
         </div>
-      {:else}
-        <div class="ecrire-recherche">
-          <span class="saisie">
-            <Search size={18} />
-            <input id="eleve-conseil" bind:value={recherche} oninput={chercherEleve} placeholder="Nom ou matricule" autocomplete="off" aria-label="Chercher un élève" />
-          </span>
-          {#if trouves.length}
-            <ul class="ecrire-trouves">
-              {#each trouves as t (t.inscription)}<li><button type="button" onclick={() => choisir(t)}>{t.libelle}</button></li>{/each}
-            </ul>
-          {/if}
-        </div>
-      {/if}
-
-      <div class="incident-champs sanction-champs">
-        {#if eleve && eleve.incidents.length}
-          <span class="incident-large">
-            <label class="etiquette" for="incident-conseil">Suite à l'incident <span class="doux">facultatif</span></label>
+      </header>
+      <div class="corps incident-corps">
+        <span class="etiquette incident-etiquette"><UserRound size={16} /> L'élève</span>
+        {#if eleve}
+          <div class="ecrire-eleve">
+            <span>{eleve.libelle}</span>
+            <button type="button" class="lien" onclick={() => (eleve = null)}>Changer</button>
+          </div>
+        {:else}
+          <div class="ecrire-recherche">
             <span class="saisie">
-              <Flag size={18} />
-              <select id="incident-conseil" bind:value={incident}>
-                <option value="">Aucun : un ensemble de faits</option>
-                {#each eleve.incidents as i (i.code)}<option value={i.code}>{i.libelle}</option>{/each}
-              </select>
+              <Search size={18} />
+              <input id="eleve-conseil" bind:value={recherche} oninput={chercherEleve} placeholder="Nom ou matricule" autocomplete="off" aria-label="Chercher un élève" />
             </span>
-          </span>
+            {#if trouves.length}
+              <ul class="ecrire-trouves">
+                {#each trouves as t (t.inscription)}<li><button type="button" onclick={() => choisir(t)}>{t.libelle}</button></li>{/each}
+              </ul>
+            {/if}
+          </div>
         {/if}
-        <span>
-          <label class="etiquette" for="date-conseil">Tenu le</label>
-          <span class="saisie"><CalendarDays size={18} /><input id="date-conseil" type="date" bind:value={date} max={v!.aujourd_hui} /></span>
+
+        <div class="incident-champs sanction-champs">
+          {#if eleve && eleve.incidents.length}
+            <span class="incident-large">
+              <label class="etiquette" for="incident-conseil">Suite à l'incident <span class="doux">facultatif</span></label>
+              <span class="saisie">
+                <Flag size={18} />
+                <select id="incident-conseil" bind:value={incident}>
+                  <option value="">Aucun : un ensemble de faits</option>
+                  {#each eleve.incidents as i (i.code)}<option value={i.code}>{i.libelle}</option>{/each}
+                </select>
+              </span>
+            </span>
+          {/if}
+          <span>
+            <label class="etiquette" for="date-conseil">Tenu le</label>
+            <span class="saisie"><CalendarDays size={18} /><input id="date-conseil" type="date" bind:value={date} max={v!.aujourd_hui} /></span>
+          </span>
+          <span>
+            <label class="etiquette" for="convoque-conseil">Tuteur convoqué le <span class="doux">au moins la veille</span></label>
+            <span class="saisie"><CalendarCheck size={18} /><input id="convoque-conseil" type="date" bind:value={convoque} max={date || v!.aujourd_hui} /></span>
+          </span>
+        </div>
+        <label class="etiquette" for="membres-conseil"><UsersRound size={16} /> Membres présents</label>
+        <span class="saisie"><UsersRound size={18} /><input id="membres-conseil" bind:value={membres} autocomplete="off" placeholder="Par exemple : directeur, censeur, titulaire de la classe" /></span>
+        <div class="conseil-cases">
+          <label class="sanction-informe"><input type="checkbox" bind:checked={present} /> Le tuteur était présent</label>
+          <label class="sanction-informe"><input type="checkbox" bind:checked={entendu} /> L'élève a pu s'expliquer</label>
+        </div>
+        <label class="etiquette" for="avis-conseil"><MessageSquareQuote size={16} /> Avis motivé du conseil</label>
+        <textarea id="avis-conseil" class="ecrire-texte" rows="3" bind:value={avis} placeholder="Ce que le conseil retient, et pourquoi."></textarea>
+        <label class="etiquette" for="propose-conseil"><Gavel size={16} /> Sanction proposée <span class="doux">facultatif</span></label>
+        <span class="saisie">
+          <Gavel size={18} />
+          <select id="propose-conseil" bind:value={propose}>
+            <option value="">Aucune</option>
+            {#each v!.types as t (t.code)}<option value={t.code}>{t.libelle}</option>{/each}
+          </select>
         </span>
-        <span>
-          <label class="etiquette" for="convoque-conseil">Tuteur convoqué le <span class="doux">au moins la veille</span></label>
-          <span class="saisie"><CalendarCheck size={18} /><input id="convoque-conseil" type="date" bind:value={convoque} max={date || v!.aujourd_hui} /></span>
-        </span>
+        {#if refus}<Refus message={refus} />{/if}
+        <div class="panneau-actions">
+          <button type="button" class="secondaire" disabled={envoi} onclick={() => (formulaire = false)}><X size={16} /> Annuler</button>
+          <button class="principal" disabled={!pret || envoi}>{envoi ? "…" : "Noter le conseil"}</button>
+        </div>
       </div>
-      <label class="etiquette" for="membres-conseil"><UsersRound size={16} /> Membres présents</label>
-      <span class="saisie"><UsersRound size={18} /><input id="membres-conseil" bind:value={membres} autocomplete="off" placeholder="Par exemple : directeur, censeur, titulaire de la classe" /></span>
-      <div class="conseil-cases">
-        <label class="sanction-informe"><input type="checkbox" bind:checked={present} /> Le tuteur était présent</label>
-        <label class="sanction-informe"><input type="checkbox" bind:checked={entendu} /> L'élève a pu s'expliquer</label>
-      </div>
-      <label class="etiquette" for="avis-conseil"><MessageSquareQuote size={16} /> Avis motivé du conseil</label>
-      <textarea id="avis-conseil" class="ecrire-texte" rows="3" bind:value={avis} placeholder="Ce que le conseil retient, et pourquoi."></textarea>
-      <label class="etiquette" for="propose-conseil"><Gavel size={16} /> Sanction proposée <span class="doux">facultatif</span></label>
-      <span class="saisie">
-        <Gavel size={18} />
-        <select id="propose-conseil" bind:value={propose}>
-          <option value="">Aucune</option>
-          {#each v!.types as t (t.code)}<option value={t.code}>{t.libelle}</option>{/each}
-        </select>
-      </span>
-      {#if refus}<Refus message={refus} />{/if}
-      <button class="principal" disabled={!pret || envoi}>{envoi ? "…" : "Noter le conseil"}</button>
-    </div>
-  </form>
+    </form>
+  </Fenetre>
 {/snippet}

@@ -9,6 +9,9 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { CaseSemaine, CibleGrille, EcranConstruire, EtapeConstruire, LigneHoraire, PauseJournee, SeancePlacee } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
+  import { couleurMatiere } from "../lib/matieres";
   import CalendarCog from "@lucide/svelte/icons/calendar-cog";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
   import CalendarPlus from "@lucide/svelte/icons/calendar-plus";
@@ -275,13 +278,13 @@
       {/each}
     </ul>
 
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if v.a_regler.length}
       <ul class="construire-regler" aria-label="À régler">
         {#each v.a_regler as r, i (i)}<li><TriangleAlert size={16} /> {r}</li>{/each}
       </ul>
     {/if}
-    {#if refus}<Refus message={refus} />{/if}
+    {#if refus && !["journee", "maitre", "version", "fiche"].includes(ouvert)}<Refus message={refus} />{/if}
 
     {#if v.etape === "horaires"}{@render horaires()}{:else if v.etape === "enseignants"}{@render enseignants()}{:else if v.etape === "semaine"}{@render semaine()}{:else}{@render publication()}{/if}
   {/if}
@@ -297,7 +300,7 @@
 
 {#snippet choixCibles()}
   <div class="construire-cibles">
-    <div class="ecrire-publics" role="group" aria-label="Choisir par">
+    <div class="ecrire-publics segments" role="group" aria-label="Choisir par">
       {#each h!.cibles as g (g.titre)}
         <button type="button" class={["ecrire-public", groupe === g.titre && "actif"]} aria-pressed={groupe === g.titre} onclick={() => (groupe = g.titre)}>{g.titre}</button>
       {/each}
@@ -336,67 +339,72 @@
   {#if h!.manque}<p class="info-suivi"><TriangleAlert size={18} /> {h!.manque}</p>{/if}
 
   {#if ouvert === "journee"}
-    <form class="formulaire incident-form" onsubmit={(e) => { e.preventDefault(); creerHoraires(); }}>
-      <header class="entete">
-        <span class="pastille-icone"><Clock size={24} /></span>
-        <div>
-          <h1>{commun ? "Une journée de cours" : "D'autres horaires"}</h1>
-          <p>{commun ? "Tous les jours choisis reçoivent les mêmes heures ; on ajuste ensuite." : "Pour des classes qui n'ont pas les mêmes heures, ou pas la même récréation."}</p>
-        </div>
-        <button type="button" class="lien incident-fermer" aria-label="Fermer" onclick={() => (ouvert = "")}><X size={20} /></button>
-      </header>
-      <div class="corps incident-corps">
-        {#if h!.sans_commun}
-          <div class="ecrire-publics" role="group" aria-label="Pour">
-            <button type="button" class={["ecrire-public", commun && "actif"]} aria-pressed={commun} onclick={() => (commun = true)}><School size={15} /> Toute l'école</button>
-            <button type="button" class={["ecrire-public", !commun && "actif"]} aria-pressed={!commun} onclick={() => (commun = false)}><Users size={15} /> Certaines classes</button>
+    <Fenetre fermer={() => (ouvert = "")}>
+      <form class="formulaire incident-form" onsubmit={(e) => { e.preventDefault(); creerHoraires(); }}>
+        <header class="entete">
+          <span class="pastille-icone"><Clock size={24} /></span>
+          <div>
+            <h1>{commun ? "Une journée de cours" : "D'autres horaires"}</h1>
+            <p>{commun ? "Tous les jours choisis reçoivent les mêmes heures ; on ajuste ensuite." : "Pour des classes qui n'ont pas les mêmes heures, ou pas la même récréation."}</p>
           </div>
-        {/if}
-        {#if !commun}
-          <span class="etiquette"><Users size={16} /> Pour qui ?</span>
-          {@render choixCibles()}
-        {/if}
-        <div class="construire-champs">
+        </header>
+        <div class="corps incident-corps">
+          {#if h!.sans_commun}
+            <div class="ecrire-publics segments" role="group" aria-label="Pour">
+              <button type="button" class={["ecrire-public", commun && "actif"]} aria-pressed={commun} onclick={() => (commun = true)}><School size={15} /> Toute l'école</button>
+              <button type="button" class={["ecrire-public", !commun && "actif"]} aria-pressed={!commun} onclick={() => (commun = false)}><Users size={15} /> Certaines classes</button>
+            </div>
+          {/if}
           {#if !commun}
+            <span class="etiquette"><Users size={16} /> Pour qui ?</span>
+            {@render choixCibles()}
+          {/if}
+          <div class="construire-champs">
+            {#if !commun}
+              <span>
+                <label class="etiquette" for="journee-titre">Nom <span class="doux">facultatif</span></label>
+                <span class="saisie"><BookOpen size={18} /><input id="journee-titre" bind:value={titre} autocomplete="off" placeholder="Petites classes" /></span>
+              </span>
+            {/if}
             <span>
-              <label class="etiquette" for="journee-titre">Nom <span class="doux">facultatif</span></label>
-              <span class="saisie"><BookOpen size={18} /><input id="journee-titre" bind:value={titre} autocomplete="off" placeholder="Petites classes" /></span>
+              <label class="etiquette" for="journee-debut">Premier cours à</label>
+              <span class="saisie"><Clock size={18} /><input id="journee-debut" type="time" bind:value={debut} required /></span>
             </span>
-          {/if}
-          <span>
-            <label class="etiquette" for="journee-debut">Premier cours à</label>
-            <span class="saisie"><Clock size={18} /><input id="journee-debut" type="time" bind:value={debut} required /></span>
-          </span>
-          <span>
-            <label class="etiquette" for="journee-duree">Durée d'un cours <span class="doux">minutes</span></label>
-            <span class="saisie"><Timer size={18} /><input id="journee-duree" type="number" min="5" max="240" bind:value={duree} required /></span>
-          </span>
-          <span>
-            <label class="etiquette" for="journee-nombre">Cours par jour</label>
-            <span class="saisie"><Hash size={18} /><input id="journee-nombre" type="number" min="1" max="20" bind:value={nombre} required /></span>
-          </span>
-        </div>
-        <span class="etiquette"><Coffee size={16} /> Pauses</span>
-        <div class="construire-pauses">
-          {#each pauses as x, i (i)}
-            <span class="construire-pause-type">
-              <select aria-label={`Pause ${i + 1}`} bind:value={x.apres}>
-                {#each { length: Math.max(0, (nombre || 1) - 1) } as _, k (k)}<option value={k + 1}>Après {k + 1} cours</option>{/each}
-              </select>
-              <input aria-label={`Durée de la pause ${i + 1}, en minutes`} type="number" min="5" max="240" bind:value={x.duree} required />
-              <span class="doux">min</span>
-              <button type="button" class="lien" aria-label={`Enlever la pause ${i + 1}`} onclick={() => (pauses = pauses.filter((_, k) => k !== i))}><X size={17} /></button>
+            <span>
+              <label class="etiquette" for="journee-duree">Durée d'un cours <span class="doux">minutes</span></label>
+              <span class="saisie"><Timer size={18} /><input id="journee-duree" type="number" min="5" max="240" bind:value={duree} required /></span>
             </span>
-          {/each}
-          {#if pauses.length < 4 && nombre > pauses.length + 1}
-            <button type="button" class="lien construire-ajouter" onclick={ajouterPause}><Plus size={16} /> Ajouter une pause</button>
-          {/if}
+            <span>
+              <label class="etiquette" for="journee-nombre">Cours par jour</label>
+              <span class="saisie"><Hash size={18} /><input id="journee-nombre" type="number" min="1" max="20" bind:value={nombre} required /></span>
+            </span>
+          </div>
+          <span class="etiquette"><Coffee size={16} /> Pauses</span>
+          <div class="construire-pauses">
+            {#each pauses as x, i (i)}
+              <span class="construire-pause-type">
+                <select aria-label={`Pause ${i + 1}`} bind:value={x.apres}>
+                  {#each { length: Math.max(0, (nombre || 1) - 1) } as _, k (k)}<option value={k + 1}>Après {k + 1} cours</option>{/each}
+                </select>
+                <input aria-label={`Durée de la pause ${i + 1}, en minutes`} type="number" min="5" max="240" bind:value={x.duree} required />
+                <span class="doux">min</span>
+                <button type="button" class="lien" aria-label={`Enlever la pause ${i + 1}`} onclick={() => (pauses = pauses.filter((_, k) => k !== i))}><X size={17} /></button>
+              </span>
+            {/each}
+            {#if pauses.length < 4 && nombre > pauses.length + 1}
+              <button type="button" class="lien construire-ajouter" onclick={ajouterPause}><Plus size={16} /> Ajouter une pause</button>
+            {/if}
+          </div>
+          <span class="etiquette"><CalendarDays size={16} /> Jours</span>
+          {@render choixJours()}
+          {#if refus}<Refus message={refus} />{/if}
+          <div class="panneau-actions">
+            <button type="button" class="secondaire" disabled={envoi} onclick={() => (ouvert = "")}><X size={16} /> Annuler</button>
+            <button class="principal" disabled={envoi || !jours.length || !debut || (!commun && !cibles.length)}>{envoi ? "…" : "Créer les horaires"}</button>
+          </div>
         </div>
-        <span class="etiquette"><CalendarDays size={16} /> Jours</span>
-        {@render choixJours()}
-        <button class="principal" disabled={envoi || !jours.length || !debut || (!commun && !cibles.length)}>{envoi ? "…" : "Créer les horaires"}</button>
-      </div>
-    </form>
+      </form>
+    </Fenetre>
   {:else if ouvert === "heure"}
     <form class="panneau-suivi construire-panneau" onsubmit={(e) => { e.preventDefault(); ajouterHeure(); }}>
       <div class="construire-ligne">
@@ -435,7 +443,7 @@
       <p class="construire-confirmer"><Trash size={18} /> Retirer ces horaires ? Leurs classes suivront ceux de leur niveau, de leur cycle ou de l'école.</p>
       <div class="suivi-actions construire-fin">
         <button class="secondaire" onclick={() => (ouvert = "")}>Garder</button>
-        <button class="principal" disabled={envoi} onclick={() => agir({ type: "retirer_horaires", grille })}>Retirer les horaires</button>
+        <button class="principal danger" disabled={envoi} onclick={() => agir({ type: "retirer_horaires", grille })}>Retirer les horaires</button>
       </div>
     </div>
   {/if}
@@ -484,30 +492,35 @@
   {/if}
 
   {#if ouvert === "maitre"}
-    <form class="formulaire incident-form" onsubmit={(e) => {
-      e.preventDefault();
-      if (maitre) agir({ type: "confier", classe, numero: t!.numero, maitre, malgre_autre_classe: !!choisi?.prevenir });
-    }}>
-      <header class="entete">
-        <span class="pastille-icone"><UserCheck size={24} /></span>
-        <div>
-          <h1>Le maître de la classe</h1>
-          <p>{t!.avant_confier}</p>
+    <Fenetre fermer={() => (ouvert = "")}>
+      <form class="formulaire incident-form" onsubmit={(e) => {
+        e.preventDefault();
+        if (maitre) agir({ type: "confier", classe, numero: t!.numero, maitre, malgre_autre_classe: !!choisi?.prevenir });
+      }}>
+        <header class="entete">
+          <span class="pastille-icone"><UserCheck size={24} /></span>
+          <div>
+            <h1>Le maître de la classe</h1>
+            <p>{t!.avant_confier}</p>
+          </div>
+        </header>
+        <div class="corps incident-corps">
+          <label class="etiquette" for="maitre">Maître ou maîtresse</label>
+          <span class="saisie"><UserCheck size={18} />
+            <select id="maitre" bind:value={maitre}>
+              <option value="" disabled>Choisir</option>
+              {#each t!.enseignants as x (x.enseignant)}<option value={x.enseignant}>{x.libelle}</option>{/each}
+            </select>
+          </span>
+          {#if choisi?.prevenir}<p class="info-suivi construire-prevenir"><TriangleAlert size={18} /> {choisi.prevenir}</p>{/if}
+          {#if refus}<Refus message={refus} />{/if}
+          <div class="panneau-actions">
+            <button type="button" class="secondaire" disabled={envoi} onclick={() => (ouvert = "")}><X size={16} /> Annuler</button>
+            <button class="principal" disabled={!maitre || envoi}>{envoi ? "…" : choisi?.prevenir ? "Confier quand même" : "Confier la classe"}</button>
+          </div>
         </div>
-        <button type="button" class="lien incident-fermer" aria-label="Fermer" onclick={() => (ouvert = "")}><X size={20} /></button>
-      </header>
-      <div class="corps incident-corps">
-        <label class="etiquette" for="maitre">Maître ou maîtresse</label>
-        <span class="saisie"><UserCheck size={18} />
-          <select id="maitre" bind:value={maitre}>
-            <option value="" disabled>Choisir</option>
-            {#each t!.enseignants as x (x.enseignant)}<option value={x.enseignant}>{x.libelle}</option>{/each}
-          </select>
-        </span>
-        {#if choisi?.prevenir}<p class="info-suivi construire-prevenir"><TriangleAlert size={18} /> {choisi.prevenir}</p>{/if}
-        <button class="principal" disabled={!maitre || envoi}>{envoi ? "…" : choisi?.prevenir ? "Confier quand même" : "Confier la classe"}</button>
-      </div>
-    </form>
+      </form>
+    </Fenetre>
   {/if}
 
   <section class="feuille">
@@ -556,45 +569,50 @@
   </div>
 
   {#if ouvert === "version"}
-    <form class="formulaire incident-form" onsubmit={(e) => {
-      e.preventDefault();
-      if (pretVersion) agir({ type: "creer_version", libelle: nom, date_debut: des, depart: depart || null, motif: motif.trim() || null });
-    }}>
-      <header class="entete">
-        <span class="pastille-icone"><CalendarPlus size={24} /></span>
-        <div>
-          <h1>Nouvelle semaine type</h1>
-          <p>Un brouillon, que les enseignants ne voient pas.</p>
-        </div>
-        <button type="button" class="lien incident-fermer" aria-label="Fermer" onclick={() => (ouvert = "")}><X size={20} /></button>
-      </header>
-      <div class="corps incident-corps">
-        <div class="construire-champs">
-          <span>
-            <label class="etiquette" for="version-nom">Nom</label>
-            <span class="saisie"><BookOpen size={18} /><input id="version-nom" bind:value={nom} autocomplete="off" /></span>
-          </span>
-          <span>
-            <label class="etiquette" for="version-des">Valable dès le</label>
-            <span class="saisie"><CalendarDays size={18} /><input id="version-des" type="date" bind:value={des} /></span>
-          </span>
-        </div>
-        {#if s!.depart}
-          <label class="etiquette" for="version-depart">Partir de</label>
-          <span class="saisie"><Layers size={18} />
-            <select id="version-depart" bind:value={depart}>
-              <option value={s!.depart.version}>{s!.depart.libelle}</option>
-              <option value="">Une semaine vide</option>
-            </select>
-          </span>
-          {#if depart}
-            <label class="etiquette" for="version-motif">Pourquoi ce changement ?</label>
-            <span class="saisie"><PenLine size={18} /><input id="version-motif" bind:value={motif} autocomplete="off" placeholder="Par exemple : départ d'un enseignant" /></span>
+    <Fenetre fermer={() => (ouvert = "")}>
+      <form class="formulaire incident-form" onsubmit={(e) => {
+        e.preventDefault();
+        if (pretVersion) agir({ type: "creer_version", libelle: nom, date_debut: des, depart: depart || null, motif: motif.trim() || null });
+      }}>
+        <header class="entete">
+          <span class="pastille-icone"><CalendarPlus size={24} /></span>
+          <div>
+            <h1>Nouvelle semaine type</h1>
+            <p>Un brouillon, que les enseignants ne voient pas.</p>
+          </div>
+        </header>
+        <div class="corps incident-corps">
+          <div class="construire-champs">
+            <span>
+              <label class="etiquette" for="version-nom">Nom</label>
+              <span class="saisie"><BookOpen size={18} /><input id="version-nom" bind:value={nom} autocomplete="off" /></span>
+            </span>
+            <span>
+              <label class="etiquette" for="version-des">Valable dès le</label>
+              <span class="saisie"><CalendarDays size={18} /><input id="version-des" type="date" bind:value={des} /></span>
+            </span>
+          </div>
+          {#if s!.depart}
+            <label class="etiquette" for="version-depart">Partir de</label>
+            <span class="saisie"><Layers size={18} />
+              <select id="version-depart" bind:value={depart}>
+                <option value={s!.depart.version}>{s!.depart.libelle}</option>
+                <option value="">Une semaine vide</option>
+              </select>
+            </span>
+            {#if depart}
+              <label class="etiquette" for="version-motif">Pourquoi ce changement ?</label>
+              <span class="saisie"><PenLine size={18} /><input id="version-motif" bind:value={motif} autocomplete="off" placeholder="Par exemple : départ d'un enseignant" /></span>
+            {/if}
           {/if}
-        {/if}
-        <button class="principal" disabled={!pretVersion || envoi}>{envoi ? "…" : "Créer le brouillon"}</button>
-      </div>
-    </form>
+          {#if refus}<Refus message={refus} />{/if}
+          <div class="panneau-actions">
+            <button type="button" class="secondaire" disabled={envoi} onclick={() => (ouvert = "")}><X size={16} /> Annuler</button>
+            <button class="principal" disabled={!pretVersion || envoi}>{envoi ? "…" : "Créer le brouillon"}</button>
+          </div>
+        </div>
+      </form>
+    </Fenetre>
   {:else if ouvert === "generer"}
     <div class="panneau-suivi construire-panneau">
       <p class="construire-confirmer"><Wand size={18} /> {s!.avant_generer}</p>
@@ -608,7 +626,7 @@
       <p class="construire-confirmer"><Trash size={18} /> Supprimer cette semaine type, ses séances et ses avis ?</p>
       <div class="suivi-actions construire-fin">
         <button class="secondaire" onclick={() => (ouvert = "")}>Garder</button>
-        <button class="principal" disabled={envoi} onclick={() => agir({ type: "supprimer_version", version, numero: s!.numero })}>Supprimer la semaine type</button>
+        <button class="principal danger" disabled={envoi} onclick={() => agir({ type: "supprimer_version", version, numero: s!.numero })}>Supprimer la semaine type</button>
       </div>
     </div>
   {/if}
@@ -681,7 +699,7 @@
         <div class="panneau-suivi construire-palette">
           <div class="construire-matieres" role="group" aria-label="Matière à placer">
             {#each s!.matieres as m (m.attribution)}
-              <button class={["construire-matiere", matiere === m.attribution && "actif"]} aria-pressed={matiere === m.attribution} onclick={() => (matiere = m.attribution)}>
+              <button class={["construire-matiere", couleurMatiere(m.matiere), matiere === m.attribution && "actif"]} aria-pressed={matiere === m.attribution} onclick={() => (matiere = m.attribution)}>
                 <span class="construire-reste"><strong>{m.matiere}</strong><span class={["pastille", m.ton]}>{m.reste}</span></span>
                 <span class="doux">{#if m.specialiste}<Star class="construire-etoile" size={13} aria-label="Spécialiste" />{/if} {m.enseignant} · {m.avancement}</span>
               </button>
@@ -706,7 +724,7 @@
                 <div class={["edt-case", !c.creneau && !c.seances.length && "ferme"]}>
                   {#each c.seances as x (x.seance)}
                     <button
-                      class={["edt-seance construire-seance", x.conflits.length ? "alerte" : "", choisie?.seance === x.seance && "tenue"]}
+                      class={["edt-seance construire-seance", couleurMatiere(x.matiere), x.conflits.length ? "alerte" : "", choisie?.seance === x.seance && "tenue"]}
                       disabled={!s!.modifiable}
                       onclick={() => choisir(x)}
                     >
@@ -755,29 +773,34 @@
     </div>
 
     {#if ouvert === "fiche"}
-      <form class="formulaire incident-form" onsubmit={(e) => {
-        e.preventDefault();
-        if (nom.trim() && des) agir({ type: "modifier_version", version: p.version, numero: p.numero, libelle: nom, date_debut: des });
-      }}>
-        <header class="entete">
-          <span class="pastille-icone"><PenLine size={24} /></span>
-          <div><h1>Nom et date</h1><p>Le premier jour où cette semaine vaudra, une fois publiée.</p></div>
-          <button type="button" class="lien incident-fermer" aria-label="Fermer" onclick={() => (ouvert = "")}><X size={20} /></button>
-        </header>
-        <div class="corps incident-corps">
-          <div class="construire-champs">
-            <span>
-              <label class="etiquette" for="fiche-nom">Nom</label>
-              <span class="saisie"><BookOpen size={18} /><input id="fiche-nom" bind:value={nom} autocomplete="off" /></span>
-            </span>
-            <span>
-              <label class="etiquette" for="fiche-des">Valable dès le</label>
-              <span class="saisie"><CalendarDays size={18} /><input id="fiche-des" type="date" bind:value={des} /></span>
-            </span>
+      <Fenetre fermer={() => (ouvert = "")}>
+        <form class="formulaire incident-form" onsubmit={(e) => {
+          e.preventDefault();
+          if (nom.trim() && des) agir({ type: "modifier_version", version: p.version, numero: p.numero, libelle: nom, date_debut: des });
+        }}>
+          <header class="entete">
+            <span class="pastille-icone"><PenLine size={24} /></span>
+            <div><h1>Nom et date</h1><p>Le premier jour où cette semaine vaudra, une fois publiée.</p></div>
+          </header>
+          <div class="corps incident-corps">
+            <div class="construire-champs">
+              <span>
+                <label class="etiquette" for="fiche-nom">Nom</label>
+                <span class="saisie"><BookOpen size={18} /><input id="fiche-nom" bind:value={nom} autocomplete="off" /></span>
+              </span>
+              <span>
+                <label class="etiquette" for="fiche-des">Valable dès le</label>
+                <span class="saisie"><CalendarDays size={18} /><input id="fiche-des" type="date" bind:value={des} /></span>
+              </span>
+            </div>
+            {#if refus}<Refus message={refus} />{/if}
+            <div class="panneau-actions">
+              <button type="button" class="secondaire" disabled={envoi} onclick={() => (ouvert = "")}><X size={16} /> Annuler</button>
+              <button class="principal" disabled={!nom.trim() || !des || envoi}>{envoi ? "…" : "Enregistrer"}</button>
+            </div>
           </div>
-          <button class="principal" disabled={!nom.trim() || !des || envoi}>{envoi ? "…" : "Enregistrer"}</button>
-        </div>
-      </form>
+        </form>
+      </Fenetre>
     {:else if ouvert === "publier"}
       <div class="panneau-suivi construire-panneau publier-confirmer">
         <p class="construire-confirmer"><Send size={18} /> <strong>Publier « {p.libelle} » ?</strong></p>

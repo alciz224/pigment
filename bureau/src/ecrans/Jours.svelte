@@ -5,6 +5,8 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { DemandeJour, EcranJours, JourLigne, MotifJour, PropositionJour, Renvoi } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
   import CalendarOff from "@lucide/svelte/icons/calendar-off";
   import CalendarRange from "@lucide/svelte/icons/calendar-range";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
@@ -17,7 +19,6 @@
   import Sparkles from "@lucide/svelte/icons/sparkles";
   import Sun from "@lucide/svelte/icons/sun";
   import Moon from "@lucide/svelte/icons/moon";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import ArrowRight from "@lucide/svelte/icons/arrow-right";
   import PenLine from "@lucide/svelte/icons/pen-line";
   import Pencil from "@lucide/svelte/icons/pencil";
@@ -160,11 +161,11 @@
   {#if r.bouton && visibles.includes(r.ecran)}<button type="button" class="lien jours-lien" onclick={() => ouvrir(r.ecran)}>{r.bouton} <ArrowRight size={16} /></button>{/if}
 {/snippet}
 
-{#snippet boutons(texte: string, bloque = false)}
+{#snippet boutons(texte: string, bloque = false, danger = false)}
   {#if refus}<Refus message={refus} />{/if}
   <div class="panneau-actions">
     <button type="button" class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Annuler</button>
-    <button class="principal" disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
+    <button class={["principal", danger && "danger"]} disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
   </div>
 {/snippet}
 
@@ -192,7 +193,7 @@
   <div class="annee-champs">
     <span>
       <span class="etiquette" id="jour-moment">Moment</span>
-      <span class="annee-jours" role="group" aria-labelledby="jour-moment">
+      <span class="annee-jours segments" role="group" aria-labelledby="jour-moment">
         <button type="button" class={["secondaire", !demi && "choisie"]} aria-pressed={!demi} onclick={() => (demi = "")}>Journée</button>
         <button type="button" class={["secondaire", demi === "matin" && "choisie"]} aria-pressed={demi === "matin"} onclick={() => (demi = "matin")}><Sun size={16} /> Matin</button>
         <button type="button" class={["secondaire", demi === "apres_midi" && "choisie"]} aria-pressed={demi === "apres_midi"} onclick={() => (demi = "apres_midi")}><Moon size={16} /> Après-midi</button>
@@ -233,13 +234,13 @@
             </div>
             {#if v?.peut_modifier}
               <button class="lien" aria-label={`Modifier ${j.libelle}`} disabled={envoi} onclick={() => modifier(j)}><Pencil size={16} /> Modifier</button>
-              <button class="lien" aria-label={`Retirer ${j.libelle}`} disabled={envoi} onclick={() => { fermer(); choisi = j; montrer("retirer"); }}><Trash2 size={16} /></button>
+              <button class="lien danger" aria-label={`Retirer ${j.libelle}`} disabled={envoi} onclick={() => { fermer(); choisi = j; montrer("retirer"); }}><Trash2 size={16} /></button>
             {/if}
           </div>
           {#if panneau === "retirer" && choisi?.jour === j.jour}
             <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); retirer(); }}>
               <p>Il y aura cours normalement, et l'appel sera attendu.</p>
-              {@render boutons("Retirer")}
+              {@render boutons("Retirer", false, true)}
             </form>
           {/if}
         {/if}
@@ -254,21 +255,23 @@
       <h1>{v.titre}</h1>
       <p><CalendarOff size={17} /><span>{v.resume}</span></p>
     </div>
-    {#if v.annees.length}
-      <label class="classes-annee">
-        <CalendarRange size={17} />
-        <select aria-label="Année" value={v.annee} disabled={envoi} onchange={(ev) => { fermer(); relire(ev.currentTarget.value); }}>
-          {#each v.annees as a (a.annee)}<option value={a.annee}>{a.libelle}</option>{/each}
-        </select>
-      </label>
-    {/if}
+    <div class="bandeau-actions">
+      {#if v.annees.length}
+        <label class="classes-annee">
+          <CalendarRange size={17} />
+          <select aria-label="Année" value={v.annee} disabled={envoi} onchange={(ev) => { fermer(); relire(ev.currentTarget.value); }}>
+            {#each v.annees as a (a.annee)}<option value={a.annee}>{a.libelle}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      {#if v.peut_modifier && !v.vide}<button class="principal bandeau-bouton" disabled={envoi} onclick={declarer}><Plus size={18} /> Déclarer un jour sans cours</button>{/if}
+    </div>
   </header>
 
   {#if v.fait}
-    <p class="bandeau-fait jours-fait">
-      <CircleCheck size={18} /> <span>{v.fait}</span>
+    <Fait texte={v.fait} de={v}>
       {#if v.ensuite && visibles.includes(v.ensuite.ecran)}<span class="jours-ensuite">{v.ensuite.phrase} {@render renvoi(v.ensuite)}</span>{/if}
-    </p>
+    </Fait>
   {/if}
   {#if v.ferme}<p class="info"><Lock size={18} /><span>{v.ferme}</span></p>{/if}
 
@@ -283,26 +286,28 @@
       {#if v.repos}<p class="info jours-repos"><Info size={18} /><span>{v.repos.phrase}</span>{@render renvoi(v.repos)}</p>{/if}
 
       {#if v.propositions.length && panneau === "proposer"}
-        <form class="formulaire cloture-confirmer annee-panneau prog-feuille" onsubmit={(ev) => { ev.preventDefault(); ajouter(); }}>
-          <header class="entete">
-            <span class="pastille-icone"><Sparkles size={24} /></span>
-            <div><h1>Fêtes et vacances à ajouter</h1><p>Vérifier les dates, décocher ce que l'école ne chôme pas.</p></div>
-          </header>
-          <div class="corps">
-            <ul class="jours-proposes">
-              <li class="jours-tete" aria-hidden="true"><span></span><span>Premier jour</span><span>Dernier jour</span></li>
-              {#each proposes as p, i (i)}
-                {const Icone = $derived(icones[p.motif])}
-                <li class={[!p.coche && "eteinte"]}>
-                  <label class="jours-coche"><input type="checkbox" bind:checked={p.coche} /><Icone size={18} /><span><strong>{p.libelle}</strong><span class="doux">{p.detail}</span></span></label>
-                  <input type="date" aria-label={`Premier jour de ${p.libelle}`} min={v.date_min} max={v.date_max} value={p.debut} onchange={(ev) => { const d = ev.currentTarget.value; p.fin = commencer(d, p.debut, p.fin); p.debut = d; p.coche = !!d; }} />
-                  <input type="date" aria-label={`Dernier jour de ${p.libelle}`} min={p.debut || v.date_min} max={v.date_max} bind:value={p.fin} />
-                </li>
-              {/each}
-            </ul>
-            {@render boutons(coches.length > 1 ? `Ajouter ces ${coches.length} dates` : "Ajouter", !coches.length || coches.some((p) => !p.debut || !p.fin))}
-          </div>
-        </form>
+        <Fenetre fermer={fermer}>
+          <form class="formulaire cloture-confirmer annee-panneau prog-feuille" onsubmit={(ev) => { ev.preventDefault(); ajouter(); }}>
+            <header class="entete">
+              <span class="pastille-icone"><Sparkles size={24} /></span>
+              <div><h1>Fêtes et vacances à ajouter</h1><p>Vérifier les dates, décocher ce que l'école ne chôme pas.</p></div>
+            </header>
+            <div class="corps">
+              <ul class="jours-proposes">
+                <li class="jours-tete" aria-hidden="true"><span></span><span>Premier jour</span><span>Dernier jour</span></li>
+                {#each proposes as p, i (i)}
+                  {const Icone = $derived(icones[p.motif])}
+                  <li class={[!p.coche && "eteinte"]}>
+                    <label class="jours-coche"><input type="checkbox" bind:checked={p.coche} /><Icone size={18} /><span><strong>{p.libelle}</strong><span class="doux">{p.detail}</span></span></label>
+                    <input type="date" aria-label={`Premier jour de ${p.libelle}`} min={v.date_min} max={v.date_max} value={p.debut} onchange={(ev) => { const d = ev.currentTarget.value; p.fin = commencer(d, p.debut, p.fin); p.debut = d; p.coche = !!d; }} />
+                    <input type="date" aria-label={`Dernier jour de ${p.libelle}`} min={p.debut || v.date_min} max={v.date_max} bind:value={p.fin} />
+                  </li>
+                {/each}
+              </ul>
+              {@render boutons(coches.length > 1 ? `Ajouter ces ${coches.length} dates` : "Ajouter", !coches.length || coches.some((p) => !p.debut || !p.fin))}
+            </div>
+          </form>
+        </Fenetre>
       {:else if v.propositions.length && panneau !== "declarer"}
         <div class="annee-bloc classes-reprendre">
           <Sparkles size={24} />
@@ -312,18 +317,18 @@
       {/if}
 
       {#if panneau === "declarer"}
-        <form class="formulaire cloture-confirmer annee-panneau prog-feuille" onsubmit={(ev) => { ev.preventDefault(); enregistrer(); }}>
-          <header class="entete">
-            <span class="pastille-icone"><CalendarOff size={24} /></span>
-            <div><h1>Déclarer un jour sans cours</h1><p>À l'avance, le jour même ou après coup.</p></div>
-          </header>
-          <div class="corps">
-            {@render formulaire()}
-            {@render boutons("Déclarer", !libelle.trim() || !debut || !fin)}
-          </div>
-        </form>
-      {:else if v.peut_modifier}
-        <button class="carte-filtre annee-nouvelle classes-nouvelle" disabled={envoi} onclick={declarer}><Plus size={22} /> Déclarer un jour sans cours…</button>
+        <Fenetre fermer={fermer}>
+          <form class="formulaire cloture-confirmer annee-panneau prog-feuille" onsubmit={(ev) => { ev.preventDefault(); enregistrer(); }}>
+            <header class="entete">
+              <span class="pastille-icone"><CalendarOff size={24} /></span>
+              <div><h1>Déclarer un jour sans cours</h1><p>À l'avance, le jour même ou après coup.</p></div>
+            </header>
+            <div class="corps">
+              {@render formulaire()}
+              {@render boutons("Déclarer", !libelle.trim() || !debut || !fin)}
+            </div>
+          </form>
+        </Fenetre>
       {/if}
 
       {#each v.groupes as g (g.titre)}

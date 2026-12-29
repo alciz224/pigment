@@ -103,6 +103,31 @@ async fn le_tableau_montre_qui_attend_une_classe(pool: PgPool) {
             ("CM2 B", "0 élève · 0 F, 0 G")
         ]
     );
+    // Deux places dans la salle de CM2 A : trois élèves y sont déjà, c'est signalé (D97, D-104).
+    let salle = uuid::Uuid::now_v7();
+    sqlx::query("INSERT INTO salle (id, ecole_id, nom, capacite) VALUES ($1, $2, 'Salle 1', 2)")
+        .bind(salle)
+        .bind(m.ctx.ecole_id.0)
+        .execute(&pool)
+        .await
+        .expect("salle");
+    assert_eq!(
+        cm2.classes[0].places, None,
+        "sans salle, rien n'est inventé"
+    );
+    sqlx::query("UPDATE classe SET salle_id = $1 WHERE id = $2")
+        .bind(salle)
+        .bind(m.cm2a.0)
+        .execute(&pool)
+        .await
+        .expect("salle de la classe");
+    let t2 = tableau(&pool, &m.ctx).await.expect("tableau");
+    let cm2 = t2.niveaux.iter().find(|n| n.niveau == "CM2").expect("CM2");
+    let places = cm2.classes[0].places.as_ref().expect("places");
+    assert_eq!(
+        (places.part, places.libelle.as_str(), places.ton),
+        (100, "1 élève de plus que de places", "attention")
+    );
     // Les critères de D-019, avec leurs contraires ; l'équilibre filles-garçons coché d'office.
     assert_eq!(t.criteres.len(), Critere::TOUS.len());
     let fg = t

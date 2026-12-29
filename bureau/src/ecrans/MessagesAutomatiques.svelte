@@ -5,6 +5,9 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { AnnonceAuto, ApercuAnnonce, CanalExterne, CanalRegle, EcranMessagesAuto, OngletMessages, Renvoi, TextePret } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
+  import Onglets from "../composants/Onglets.svelte";
   import BellRing from "@lucide/svelte/icons/bell-ring";
   import MessageSquareText from "@lucide/svelte/icons/message-square-text";
   import Smartphone from "@lucide/svelte/icons/smartphone";
@@ -16,7 +19,6 @@
   import Tag from "@lucide/svelte/icons/tag";
   import CalendarRange from "@lucide/svelte/icons/calendar-range";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import ArrowRight from "@lucide/svelte/icons/arrow-right";
   import Sparkles from "@lucide/svelte/icons/sparkles";
@@ -227,11 +229,11 @@
   }
 </script>
 
-{#snippet boutons(libelle: string, bloque = false)}
+{#snippet boutons(libelle: string, bloque = false, danger = false)}
   {#if refus}<Refus message={refus} />{/if}
   <div class="panneau-actions">
     <button type="button" class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Annuler</button>
-    <button class="principal" disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : libelle}</button>
+    <button class={["principal", danger && "danger"]} disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : libelle}</button>
   </div>
 {/snippet}
 
@@ -250,112 +252,116 @@
 {/snippet}
 
 {#snippet formAnnonce(a: AnnonceAuto)}
-  <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("regler", { evenement: a.evenement, version: a.version, saisie: saisie() }); }}>
-    <header class="entete">
-      <span class="pastille-icone"><BellRing size={24} /></span>
-      <div><h1>{a.libelle}</h1><p>{a.aide}</p></div>
-    </header>
-    <div class="corps">
-      <div class="auto-reglage">
-        <div>
-          <div class="champ">
-            <label class="etiquette" for="auto-objet">Titre</label>
-            <span class="saisie"><Type size={18} /><input id="auto-objet" bind:value={objet} oninput={() => voir(400)} autocomplete="off" /></span>
-          </div>
-          <div class="champ">
-            <label class="etiquette" for="auto-texte">Message</label>
-            <textarea id="auto-texte" class="ecrire-texte" rows="4" bind:value={texte} oninput={() => voir(400)}></textarea>
-            {@render champs(a.champs)}
-            {#if a.propose}<button type="button" class="lien" onclick={reprendre}><Undo2 size={15} /> Reprendre le texte proposé</button>{/if}
-          </div>
-          {#if a.choisir_destinataires}
-            <div>
-              <span class="etiquette" id="auto-qui">À qui ?</span>
-              <div class="annee-modes" role="group" aria-labelledby="auto-qui">
-                {#each v?.destinataires ?? [] as d (d.valeur)}
-                  <button type="button" class={["annee-mode", destinataires === d.valeur && "choisie"]} aria-pressed={destinataires === d.valeur} onclick={() => (destinataires = d.valeur)}><strong>{d.libelle}</strong>{d.aide}</button>
-                {/each}
-              </div>
+  <Fenetre fermer={fermer}>
+    <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("regler", { evenement: a.evenement, version: a.version, saisie: saisie() }); }}>
+      <header class="entete">
+        <span class="pastille-icone"><BellRing size={24} /></span>
+        <div><h1>{a.libelle}</h1><p>{a.aide}</p></div>
+      </header>
+      <div class="corps">
+        <div class="auto-reglage">
+          <div>
+            <div class="champ">
+              <label class="etiquette" for="auto-objet">Titre</label>
+              <span class="saisie"><Type size={18} /><input id="auto-objet" bind:value={objet} oninput={() => voir(400)} autocomplete="off" /></span>
             </div>
-          {/if}
-          {#if a.choisir_rythme}
-            <div>
-              <span class="etiquette" id="auto-quand">Quand ?</span>
-              <div class="annee-modes" role="group" aria-labelledby="auto-quand">
-                {#each v?.rythmes ?? [] as r (r.valeur)}
-                  <button type="button" class={["annee-mode", resume === r.valeur && "choisie"]} aria-pressed={resume === r.valeur} onclick={() => (resume = r.valeur)}><strong>{r.libelle}</strong>{r.aide}</button>
-                {/each}
-              </div>
+            <div class="champ">
+              <label class="etiquette" for="auto-texte">Message</label>
+              <textarea id="auto-texte" class="ecrire-texte" rows="4" bind:value={texte} oninput={() => voir(400)}></textarea>
+              {@render champs(a.champs)}
+              {#if a.propose}<button type="button" class="lien" onclick={reprendre}><Undo2 size={15} /> Reprendre le texte proposé</button>{/if}
             </div>
-            {#if resume}
-              <div class="champ">
-                <label class="etiquette" for="auto-heure">À quelle heure ?</label>
-                <span class="saisie auto-heure"><Clock size={18} /><input id="auto-heure" type="time" bind:value={heure} required /></span>
-                <span class="aide-champ">Choisir une heure où l'ordinateur de l'école est allumé.</span>
+            {#if a.choisir_destinataires}
+              <div>
+                <span class="etiquette" id="auto-qui">À qui ?</span>
+                <div class="annee-modes" role="group" aria-labelledby="auto-qui">
+                  {#each v?.destinataires ?? [] as d (d.valeur)}
+                    <button type="button" class={["annee-mode", destinataires === d.valeur && "choisie"]} aria-pressed={destinataires === d.valeur} onclick={() => (destinataires = d.valeur)}><strong>{d.libelle}</strong>{d.aide}</button>
+                  {/each}
+                </div>
               </div>
             {/if}
-          {/if}
-          <div class="champ">
-            <span class="etiquette">Par où ?</span>
-            {#if v?.canaux_offerts.length}
-              <div class="ecrire-canaux">
-                <span class="ecrire-canal fixe"><Inbox size={16} /> Boîte de réception</span>
-                {#each v.canaux_offerts as c (c.canal)}
-                  <label class="ecrire-canal"><input type="checkbox" checked={canaux.includes(c.canal)} onchange={() => basculerCanal(c.canal)} /> {c.libelle}</label>
-                {/each}
+            {#if a.choisir_rythme}
+              <div>
+                <span class="etiquette" id="auto-quand">Quand ?</span>
+                <div class="annee-modes" role="group" aria-labelledby="auto-quand">
+                  {#each v?.rythmes ?? [] as r (r.valeur)}
+                    <button type="button" class={["annee-mode", resume === r.valeur && "choisie"]} aria-pressed={resume === r.valeur} onclick={() => (resume = r.valeur)}><strong>{r.libelle}</strong>{r.aide}</button>
+                  {/each}
+                </div>
               </div>
-              {#if canaux.includes("sms")}
-                <label class="ecrire-canal"><input type="checkbox" bind:checked={court} onchange={() => voir()} /> Un texte plus court pour le SMS</label>
-                {#if court}<textarea aria-label="Texte du SMS" id="auto-sms" class="ecrire-texte" rows="2" bind:value={texteSms} oninput={() => voir(400)}></textarea>{/if}
+              {#if resume}
+                <div class="champ">
+                  <label class="etiquette" for="auto-heure">À quelle heure ?</label>
+                  <span class="saisie auto-heure"><Clock size={18} /><input id="auto-heure" type="time" bind:value={heure} required /></span>
+                  <span class="aide-champ">Choisir une heure où l'ordinateur de l'école est allumé.</span>
+                </div>
               {/if}
-            {:else}
-              <span class="aide-champ ecrire-sans-canal"><Inbox size={15} /> {v?.sans_canal}</span>
+            {/if}
+            <div class="champ">
+              <span class="etiquette">Par où ?</span>
+              {#if v?.canaux_offerts.length}
+                <div class="ecrire-canaux">
+                  <span class="ecrire-canal fixe"><Inbox size={16} /> Boîte de réception</span>
+                  {#each v.canaux_offerts as c (c.canal)}
+                    <label class="ecrire-canal"><input type="checkbox" checked={canaux.includes(c.canal)} onchange={() => basculerCanal(c.canal)} /> {c.libelle}</label>
+                  {/each}
+                </div>
+                {#if canaux.includes("sms")}
+                  <label class="ecrire-canal"><input type="checkbox" bind:checked={court} onchange={() => voir()} /> Un texte plus court pour le SMS</label>
+                  {#if court}<textarea aria-label="Texte du SMS" id="auto-sms" class="ecrire-texte" rows="2" bind:value={texteSms} oninput={() => voir(400)}></textarea>{/if}
+                {/if}
+              {:else}
+                <span class="aide-champ ecrire-sans-canal"><Inbox size={15} /> {v?.sans_canal}</span>
+              {/if}
+            </div>
+          </div>
+          <div class="auto-apercu" aria-live="polite">
+            <h2><Eye size={17} /> Ce que la famille lira</h2>
+            {#if refusApercu}
+              <Refus message={refusApercu} />
+            {:else if apercu}
+              <div><strong>{apercu.objet}</strong><p class="ecrire-bulle">{apercu.contenu}</p></div>
+              {#if apercu.sms}
+                <div><span class="etiquette"><Smartphone size={15} /> Par SMS</span><p class="ecrire-bulle">{apercu.sms}</p><span class="doux">{apercu.cout}</span></div>
+              {/if}
+              <span class="doux">Exemple avec un élève inventé.</span>
             {/if}
           </div>
         </div>
-        <div class="auto-apercu" aria-live="polite">
-          <h2><Eye size={17} /> Ce que la famille lira</h2>
-          {#if refusApercu}
-            <Refus message={refusApercu} />
-          {:else if apercu}
-            <div><strong>{apercu.objet}</strong><p class="ecrire-bulle">{apercu.contenu}</p></div>
-            {#if apercu.sms}
-              <div><span class="etiquette"><Smartphone size={15} /> Par SMS</span><p class="ecrire-bulle">{apercu.sms}</p><span class="doux">{apercu.cout}</span></div>
-            {/if}
-            <span class="doux">Exemple avec un élève inventé.</span>
-          {/if}
-        </div>
+        {@render boutons(a.actif ? "Enregistrer" : "Enregistrer et allumer", !objet.trim() || !texte.trim() || !!refusApercu || (resume && !heure))}
       </div>
-      {@render boutons(a.actif ? "Enregistrer" : "Enregistrer et allumer", !objet.trim() || !texte.trim() || !!refusApercu || (resume && !heure))}
-    </div>
-  </form>
+    </form>
+  </Fenetre>
 {/snippet}
 
 {#snippet formTexte()}
-  <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("texte", { texte: pret?.texte ?? null, version: pret ? texteLu() : null, saisie: { nom, objet, contenu: texte } }); }}>
-    <header class="entete">
-      <span class="pastille-icone"><MessageSquareText size={24} /></span>
-      <div><h1>{pret ? `Modifier « ${pret.nom} »` : "Ajouter un texte prêt"}</h1><p>On le choisit par son nom, puis on le change si besoin avant d'envoyer.</p></div>
-    </header>
-    <div class="corps">
-      <div class="annee-champs">
-        <span>
-          <label class="etiquette" for="pret-nom">Son nom</label>
-          <span class="saisie"><Tag size={18} /><input id="pret-nom" bind:value={nom} placeholder="Par exemple : réunion de parents" autocomplete="off" /></span>
-        </span>
-        <span>
-          <label class="etiquette" for="pret-objet">Titre du message</label>
-          <span class="saisie"><Type size={18} /><input id="pret-objet" bind:value={objet} autocomplete="off" /></span>
-        </span>
+  <Fenetre fermer={fermer}>
+    <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("texte", { texte: pret?.texte ?? null, version: pret ? texteLu() : null, saisie: { nom, objet, contenu: texte } }); }}>
+      <header class="entete">
+        <span class="pastille-icone"><MessageSquareText size={24} /></span>
+        <div><h1>{pret ? `Modifier « ${pret.nom} »` : "Ajouter un texte prêt"}</h1><p>On le choisit par son nom, puis on le change si besoin avant d'envoyer.</p></div>
+      </header>
+      <div class="corps">
+        <div class="annee-champs">
+          <span>
+            <label class="etiquette" for="pret-nom">Son nom</label>
+            <span class="saisie"><Tag size={18} /><input id="pret-nom" bind:value={nom} placeholder="Par exemple : réunion de parents" autocomplete="off" /></span>
+          </span>
+          <span>
+            <label class="etiquette" for="pret-objet">Titre du message</label>
+            <span class="saisie"><Type size={18} /><input id="pret-objet" bind:value={objet} autocomplete="off" /></span>
+          </span>
+        </div>
+        <div class="champ">
+          <label class="etiquette" for="auto-texte">Message</label>
+          <textarea id="auto-texte" class="ecrire-texte" rows="4" bind:value={texte}></textarea>
+          {@render champs(v?.champs_textes ?? [])}
+        </div>
+        {@render boutons(pret ? "Enregistrer" : "Ajouter ce texte", !nom.trim() || !objet.trim() || !texte.trim())}
       </div>
-      <div class="champ">
-        <label class="etiquette" for="auto-texte">Message</label>
-        <textarea id="auto-texte" class="ecrire-texte" rows="4" bind:value={texte}></textarea>
-        {@render champs(v?.champs_textes ?? [])}
-      </div>
-      {@render boutons(pret ? "Enregistrer" : "Ajouter ce texte", !nom.trim() || !objet.trim() || !texte.trim())}
-    </div>
-  </form>
+    </form>
+  </Fenetre>
 {/snippet}
 
 {#if v}
@@ -364,29 +370,23 @@
       <h1>{v.titre}</h1>
       <p><BellRing size={17} /><span>{v.resume}</span></p>
     </div>
-    {#if v.annees.length}
-      <label class="classes-annee">
-        <CalendarRange size={17} />
-        <select aria-label="Année" value={v.annee} disabled={envoi} onchange={(ev) => aller({ annee: ev.currentTarget.value })}>
-          {#each v.annees as a (a.annee)}<option value={a.annee}>{a.libelle}</option>{/each}
-        </select>
-      </label>
-    {/if}
+    <div class="bandeau-actions">
+      {#if v.annees.length}
+        <label class="classes-annee">
+          <CalendarRange size={17} />
+          <select aria-label="Année" value={v.annee} disabled={envoi} onchange={(ev) => aller({ annee: ev.currentTarget.value })}>
+            {#each v.annees as a (a.annee)}<option value={a.annee}>{a.libelle}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      {#if v.onglet === "textes"}<button class="principal bandeau-bouton" disabled={envoi} onclick={() => ouvrirTexte(null)}><Plus size={18} /> Ajouter un texte prêt</button>{/if}
+    </div>
   </header>
 
-  {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+  {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
   {#if v.ferme && v.onglet === "annonces"}<p class="info"><Lock size={18} /><span>{v.ferme}</span></p>{/if}
 
-  <ul class="cartes-filtre classes-onglets" aria-label="Que régler ?">
-    {#each v.onglets as o (o.onglet)}
-      <li>
-        <button class={["carte-filtre", o.ton, o.actif && "actif"]} aria-pressed={o.actif} disabled={envoi} onclick={() => aller({ onglet: o.onglet })}>
-          <span class="carte-filtre-tete">{#if o.onglet === "annonces"}<BellRing size={17} />{:else if o.onglet === "dehors"}<Smartphone size={17} />{:else}<MessageSquareText size={17} />{/if} {o.libelle}</span>
-          <span class="carte-filtre-detail">{o.detail}</span>
-        </button>
-      </li>
-    {/each}
-  </ul>
+  <Onglets onglets={v.onglets} icones={{ annonces: BellRing, dehors: Smartphone, textes: MessageSquareText }} titre="Que régler ?" disabled={envoi} aller={(onglet) => aller({ onglet })} />
 
   <section class={["annee-corps", charge && "charge"]} inert={charge && !panneau}>
     {#if (v.hors_ligne && v.onglet !== "textes") || (v.sans_annee && v.onglet === "annonces")}
@@ -412,16 +412,13 @@
           <ul class="auto-groupe">
             {#each g.annonces as a (a.evenement)}
               <li>
-                {#if panneau === "annonce" && evenement === a.evenement}
-                  {@render formAnnonce(a)}
-                {:else}
-                  <div class="auto-ligne">
-                    <button class="interrupteur" role="switch" aria-checked={a.actif} aria-label={a.libelle} disabled={envoi || !v.peut_regler} onclick={() => { fermer(); agir("activer", { evenement: a.evenement, version: a.version, actif: !a.actif }); }}></button>
-                    <div class="auto-dit"><strong>{a.libelle}</strong><span class="doux">{a.aide}</span>{#if a.detail}<span class="auto-detail">{a.detail}</span>{/if}</div>
-                    {#if v.peut_regler}<button class="lien" disabled={envoi} onclick={() => ouvrirAnnonce(a)} aria-label={`Régler ${a.libelle}`}><Pencil size={15} /> Régler</button>{/if}
-                    {#if a.manque}<p class="auto-manque"><TriangleAlert size={16} />{@render renvoi(a.manque)}</p>{/if}
-                  </div>
-                {/if}
+                {#if panneau === "annonce" && evenement === a.evenement}{@render formAnnonce(a)}{/if}
+                <div class="auto-ligne">
+                  <button class="interrupteur" role="switch" aria-checked={a.actif} aria-label={a.libelle} disabled={envoi || !v.peut_regler} onclick={() => { fermer(); agir("activer", { evenement: a.evenement, version: a.version, actif: !a.actif }); }}></button>
+                  <div class="auto-dit"><strong>{a.libelle}</strong><span class="doux">{a.aide}</span>{#if a.detail}<span class="auto-detail">{a.detail}</span>{/if}</div>
+                  {#if v.peut_regler}<button class="lien" disabled={envoi} onclick={() => ouvrirAnnonce(a)} aria-label={`Régler ${a.libelle}`}><Pencil size={15} /> Régler</button>{/if}
+                  {#if a.manque}<p class="auto-manque"><TriangleAlert size={16} />{@render renvoi(a.manque)}</p>{/if}
+                </div>
               </li>
             {/each}
           </ul>
@@ -472,31 +469,23 @@
         </article>
       {/if}
     {:else}
-      {#if panneau === "texte" && !pret}
-        {@render formTexte()}
-      {:else}
-        <button class="carte-filtre annee-nouvelle classes-nouvelle" disabled={envoi} onclick={() => ouvrirTexte(null)}><Plus size={22} /> Ajouter un texte prêt…</button>
-      {/if}
+      {#if panneau === "texte"}{@render formTexte()}{/if}
       {#if v.sans_texte && !panneau}<p class="doux">{v.sans_texte}</p>{/if}
       {#each v.textes as t (t.texte)}
-        {#if panneau === "texte" && pret?.texte === t.texte}
-          {@render formTexte()}
-        {:else}
-          <article class="annee-bloc tarif-court">
-            {#if panneau === "retirer" && pret?.texte === t.texte}
-              <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("activer_texte", { texte: t.texte, version: texteLu(), actif: false }); }}>
-                <p>{t.retirer}</p>
-                {@render boutons("Retirer")}
-              </form>
-            {:else}
-              <div class="classes-ligne">
-                <div class="auto-dit"><strong>{t.nom}</strong><span class="doux auto-texte">{t.contenu}</span></div>
-                <button class="lien" disabled={envoi} onclick={() => ouvrirTexte(t)} aria-label={`Modifier ${t.nom}`}><Pencil size={15} /> Modifier</button>
-                <button class="lien danger" disabled={envoi} onclick={() => { fermer(); pret = t; montrer("retirer"); }} aria-label={`Retirer ${t.nom}`}><Trash2 size={15} /> Retirer</button>
-              </div>
-            {/if}
-          </article>
-        {/if}
+        <article class="annee-bloc tarif-court">
+          {#if panneau === "retirer" && pret?.texte === t.texte}
+            <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("activer_texte", { texte: t.texte, version: texteLu(), actif: false }); }}>
+              <p>{t.retirer}</p>
+              {@render boutons("Retirer", false, true)}
+            </form>
+          {:else}
+            <div class="classes-ligne">
+              <div class="auto-dit"><strong>{t.nom}</strong><span class="doux auto-texte">{t.contenu}</span></div>
+              <button class="lien" disabled={envoi} onclick={() => ouvrirTexte(t)} aria-label={`Modifier ${t.nom}`}><Pencil size={15} /> Modifier</button>
+              <button class="lien danger" disabled={envoi} onclick={() => { fermer(); pret = t; montrer("retirer"); }} aria-label={`Retirer ${t.nom}`}><Trash2 size={15} /> Retirer</button>
+            </div>
+          {/if}
+        </article>
       {/each}
       {#if v.textes_retires.length}
         <article class="annee-bloc">

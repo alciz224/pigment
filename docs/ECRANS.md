@@ -569,21 +569,21 @@ Recherche ; quatre cartes ; une carte par frais (réductions, échéances) ; ré
 échéancier, annulation, ajout ; fratrie proposée ; frais manquants à rattraper.
 
 ### 5.37 Frais et tarifs (`reglages.frais`, B39, D-098)
-Quatre cartes en haut. « Frais demandés » : une carte par frais (à qui il est demandé, ses montants, leurs dates, à qui
+Quatre onglets. « Frais demandés » : une carte par frais (à qui il est demandé, ses montants, leurs dates, à qui
 il n'est pas demandé) ; le montant s'ouvre dans la carte : pour qui, combien, quand, puis les dates modifiables. Un
 bandeau propose d'ajouter les frais qui manquent aux élèves déjà inscrits. En bas, repliés, les frais retirés.
 « Réductions », « Modes de paiement » (cases à cocher), « En cas d'impayé » (quatre conséquences expliquées, délai,
 frais, montant minimum).
 
 ### 5.38 Règles de conduite (`reglages.discipline`, B40, D-099)
-Quatre cartes en haut. « Fautes » et « Sanctions » : une ligne chacune (nom, pastille de gravité ou de niveau, genre
+Quatre onglets. « Fautes » et « Sanctions » : une ligne chacune (nom, pastille de gravité ou de niveau, genre
 ou ce que voit la famille), modifier, retirer, et en bas ce qui a été retiré ; liste vide : un bouton prend la liste
 proposée. Le formulaire d'une sanction dit ce qu'elle est et qui la prononce. « Prévenir la direction » : les alertes
 et combien d'élèves y sont. « Note de conduite » : trois choix, le coefficient seulement s'il sert, l'évaluation
 manquée, le bulletin ; le bouton n'apparaît que si quelque chose a changé.
 
 ### 5.39 Messages automatiques (`reglages.messages`, B41, D-100)
-Trois cartes en haut. « Quand prévenir » : les événements par famille (présence, argent, scolarité…), un interrupteur
+Trois onglets. « Quand prévenir » : les événements par famille (présence, argent, scolarité…), un interrupteur
 chacun, et sous l'allumé : à qui, quand, par où. Rien d'allumé : un bouton allume les quatre plus utiles. « Régler »
 ouvre le titre et le message, les champs à insérer, à qui, quand, par où ; à droite, l'aperçu suit la frappe et compte
 les SMS. « SMS et heures » : SMS, WhatsApp, e-mail avec leur crédit, puis les heures calmes. « Textes prêts » : ceux
@@ -608,6 +608,18 @@ enveloppe fermée et bleue. Un clic ouvre le texte sous la ligne et le marque lu
 À gauche, l'école et le menu ; l'écran ouvert est en bleu plein, son espace en bleu. En haut, une barre fine : l'espace et
 l'écran où l'on est, le bouton clair ou sombre, le profil (nom, identifiant, « Se déconnecter »). Échap ou un clic à côté
 ferme le profil. Rien de tout cela ne s'imprime.
+
+### 5.44 Les composants communs (D-104, points 12 à 14)
+| Composant | Quand | Règle |
+|---|---|---|
+| Bouton en haut à droite | L'action principale de l'écran | Bleu plein, un « + », un verbe ; à côté du choix de l'année. |
+| `Fenetre` | Créer ou modifier une fiche | En-tête bleu ; Échap et la croix ferment, un clic à côté non ; le refus s'écrit dedans. |
+| `Onglets` | Les rubriques d'un écran de réglage | Le nom et une phrase ; les cartes de filtre (D-064), elles, comptent une liste. |
+| Choix en une pièce (`.segments`) | Deux à quatre choix courts qui s'excluent | Au-delà, des boutons séparés. |
+| `Jauge` | Places, part payée, moyenne d'une matière | Part et phrase du moteur (`vues/jauge.rs`) ; vide ou pleine seulement si c'est vrai. |
+| Couleur de matière (`lib/matieres.ts`) | Une séance de l'emploi du temps | Cinq familles et un gris ; le nom toujours écrit. |
+| `Fait` | Après une action | Sous la barre du haut, toujours visible, se ferme. |
+| `Avatar` | Une personne dans une liste | Deux initiales. |
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

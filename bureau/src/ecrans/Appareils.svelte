@@ -5,6 +5,8 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EcranAppareils, GroupeAppareils, LigneAppareil, SaisieEnConflit } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
   import Monitor from "@lucide/svelte/icons/monitor";
   import Server from "@lucide/svelte/icons/server";
   import Smartphone from "@lucide/svelte/icons/smartphone";
@@ -143,6 +145,9 @@
       <h1>{v.titre}</h1>
       <p><MonitorSmartphone size={17} /><span>{v.resume}</span></p>
     </div>
+    <div class="bandeau-actions">
+      {#if v.peut_gerer}<button class="principal bandeau-bouton" disabled={envoi} onclick={() => montrer("ajouter")}><Plus size={18} /> Ajouter un poste ou un téléphone</button>{/if}
+    </div>
   </header>
 
   {#if remise}
@@ -164,7 +169,7 @@
       <button type="button" class="secondaire" onclick={() => { remise = null; clearTimeout(attente); }}><X size={17} /> Fermer</button>
     </section>
   {/if}
-  {#if v.fait}<p class="bandeau-fait jours-fait"><CircleCheck size={18} /> <span>{v.fait}</span></p>{/if}
+  {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
   {#if refus && !panneau}<Refus message={refus} />{/if}
 
   {#each v.conflits as s (s.saisie)}
@@ -203,30 +208,30 @@
 
   {#if v.peut_gerer}
     {#if panneau === "ajouter"}
-      <form class="formulaire cloture-confirmer annee-panneau prog-feuille" onsubmit={(ev) => { ev.preventDefault(); agir("inscrire", { genre, nom }); }}>
-        <header class="entete">
-          <span class="pastille-icone"><MonitorSmartphone size={24} /></span>
-          <div><h1>Ajouter un appareil</h1><p>Il reçoit un code à recopier, une seule fois.</p></div>
-        </header>
-        <div class="corps">
-          <div class="personnel-roles" role="group" aria-label="Quel appareil ?">
-            {#each [["poste", "Un poste", "Un ordinateur du bureau", Monitor], ["telephone", "Un téléphone ou une tablette", "Pour l'appel et les notes", Smartphone]] as const as [g, titre, detail, Icone] (g)}
-              <button type="button" class={["personnel-role", genre === g && "choisie"]} aria-pressed={genre === g} onclick={() => (genre = g)}>
-                <Icone size={22} />
-                <span><strong>{titre}</strong><span class="doux">{detail}</span></span>
-              </button>
-            {/each}
+      <Fenetre fermer={fermer}>
+        <form class="formulaire cloture-confirmer annee-panneau prog-feuille" onsubmit={(ev) => { ev.preventDefault(); agir("inscrire", { genre, nom }); }}>
+          <header class="entete">
+            <span class="pastille-icone"><MonitorSmartphone size={24} /></span>
+            <div><h1>Ajouter un appareil</h1><p>Il reçoit un code à recopier, une seule fois.</p></div>
+          </header>
+          <div class="corps">
+            <div class="personnel-roles" role="group" aria-label="Quel appareil ?">
+              {#each [["poste", "Un poste", "Un ordinateur du bureau", Monitor], ["telephone", "Un téléphone ou une tablette", "Pour l'appel et les notes", Smartphone]] as const as [g, titre, detail, Icone] (g)}
+                <button type="button" class={["personnel-role", genre === g && "choisie"]} aria-pressed={genre === g} onclick={() => (genre = g)}>
+                  <Icone size={22} />
+                  <span><strong>{titre}</strong><span class="doux">{detail}</span></span>
+                </button>
+              {/each}
+            </div>
+            {@render champNom(genre === "poste" ? "Secrétariat, Caisse…" : "Téléphone de M. Barry…")}
+            {#if refus}<Refus message={refus} />{/if}
+            <div class="panneau-actions">
+              <button type="button" class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Annuler</button>
+              <button class="principal" disabled={envoi || !nom.trim()}><Check size={18} /> {envoi ? "…" : "Ajouter"}</button>
+            </div>
           </div>
-          {@render champNom(genre === "poste" ? "Secrétariat, Caisse…" : "Téléphone de M. Barry…")}
-          {#if refus}<Refus message={refus} />{/if}
-          <div class="panneau-actions">
-            <button type="button" class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Annuler</button>
-            <button class="principal" disabled={envoi || !nom.trim()}><Check size={18} /> {envoi ? "…" : "Ajouter"}</button>
-          </div>
-        </div>
-      </form>
-    {:else}
-      <button class="carte-filtre annee-nouvelle classes-nouvelle personnel-nouveau" disabled={envoi} onclick={() => montrer("ajouter")}><Plus size={22} /> Ajouter un poste ou un téléphone…</button>
+        </form>
+      </Fenetre>
     {/if}
 
     <ul class="cartes-filtre cartes-impayes personnel-cartes" aria-label="Filtres">
@@ -287,7 +292,7 @@
                       {#if refus}<Refus message={refus} />{/if}
                       <div class="panneau-actions appareil-choix">
                         <button type="button" class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Annuler</button>
-                        <button type="button" class="principal" disabled={envoi} onclick={() => agir("retirer", { appareil: l.code })}><Ban size={18} /> Oui, retirer</button>
+                        <button type="button" class="principal danger" disabled={envoi} onclick={() => agir("retirer", { appareil: l.code })}><Ban size={18} /> Oui, retirer</button>
                       </div>
                     </div>
                   {:else if l.peut_relier || l.peut_renommer || l.peut_retirer}

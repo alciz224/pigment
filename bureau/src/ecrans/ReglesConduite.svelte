@@ -5,6 +5,9 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { AlerteConduite, EcranReglesConduite, FauteDeclaree, ModeNoteConduite, OngletConduite, PorteeAlerte, SanctionDeclaree, TypeRetire } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
+  import Onglets from "../composants/Onglets.svelte";
   import Flag from "@lucide/svelte/icons/flag";
   import Gavel from "@lucide/svelte/icons/gavel";
   import BellRing from "@lucide/svelte/icons/bell-ring";
@@ -12,7 +15,6 @@
   import ShieldCheck from "@lucide/svelte/icons/shield-check";
   import CalendarRange from "@lucide/svelte/icons/calendar-range";
   import CalendarClock from "@lucide/svelte/icons/calendar-clock";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import ArrowRight from "@lucide/svelte/icons/arrow-right";
   import ListChecks from "@lucide/svelte/icons/list-checks";
@@ -198,121 +200,127 @@
     agir("note", { version: v?.note?.version, fiche: { mode, coefficient, exclusion, sanctions_bulletin: surBulletin } });
 </script>
 
-{#snippet boutons(texte: string, bloque = false)}
+{#snippet boutons(texte: string, bloque = false, danger = false)}
   {#if refus}<Refus message={refus} />{/if}
   <div class="panneau-actions">
     <button type="button" class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Annuler</button>
-    <button class="principal" disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
+    <button class={["principal", danger && "danger"]} disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
   </div>
 {/snippet}
 
 {#snippet formFaute()}
-  <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); enregistrerFaute(); }}>
-    <header class="entete">
-      <span class="pastille-icone"><Flag size={24} /></span>
-      <div><h1>{faute ? `Modifier « ${faute.libelle} »` : "Ajouter une faute"}</h1><p>{faute?.a_savoir ?? "Elle se choisit ensuite quand on signale un incident."}</p></div>
-    </header>
-    <div class="corps">
-      <div>
-        <label class="etiquette" for="faute-nom">Son nom</label>
-        <span class="saisie"><PenLine size={18} /><input id="faute-nom" bind:value={nom} placeholder="Par exemple : téléphone en classe" autocomplete="off" /></span>
-      </div>
-      <div>
-        <span class="etiquette" id="faute-genre">De quel genre ?</span>
-        <div class="annee-jours" role="group" aria-labelledby="faute-genre">
-          {#each v?.categories ?? [] as c (c.valeur)}
-            <button type="button" class={["secondaire", genre === c.valeur && "choisie"]} aria-pressed={genre === c.valeur} onclick={() => (genre = c.valeur)}>{c.libelle}</button>
-          {/each}
+  <Fenetre fermer={fermer}>
+    <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); enregistrerFaute(); }}>
+      <header class="entete">
+        <span class="pastille-icone"><Flag size={24} /></span>
+        <div><h1>{faute ? `Modifier « ${faute.libelle} »` : "Ajouter une faute"}</h1><p>{faute?.a_savoir ?? "Elle se choisit ensuite quand on signale un incident."}</p></div>
+      </header>
+      <div class="corps">
+        <div>
+          <label class="etiquette" for="faute-nom">Son nom</label>
+          <span class="saisie"><PenLine size={18} /><input id="faute-nom" bind:value={nom} placeholder="Par exemple : téléphone en classe" autocomplete="off" /></span>
         </div>
-      </div>
-      <div>
-        <span class="etiquette" id="faute-gravite">Quelle gravité ?</span>
-        <div class="annee-jours" role="group" aria-labelledby="faute-gravite">
-          {#each v?.gravites ?? [] as g (g.valeur)}
-            <button type="button" class={["secondaire", gravite === g.valeur && "choisie"]} aria-pressed={gravite === g.valeur} onclick={() => (gravite = g.valeur)}>{g.libelle}</button>
-          {/each}
+        <div>
+          <span class="etiquette" id="faute-genre">De quel genre ?</span>
+          <div class="annee-jours" role="group" aria-labelledby="faute-genre">
+            {#each v?.categories ?? [] as c (c.valeur)}
+              <button type="button" class={["secondaire", genre === c.valeur && "choisie"]} aria-pressed={genre === c.valeur} onclick={() => (genre = c.valeur)}>{c.libelle}</button>
+            {/each}
+          </div>
         </div>
+        <div>
+          <span class="etiquette" id="faute-gravite">Quelle gravité ?</span>
+          <div class="annee-jours segments" role="group" aria-labelledby="faute-gravite">
+            {#each v?.gravites ?? [] as g (g.valeur)}
+              <button type="button" class={["secondaire", gravite === g.valeur && "choisie"]} aria-pressed={gravite === g.valeur} onclick={() => (gravite = g.valeur)}>{g.libelle}</button>
+            {/each}
+          </div>
+        </div>
+        {@render boutons(faute ? "Enregistrer" : "Ajouter cette faute", !nom.trim() || !genre || !gravite)}
       </div>
-      {@render boutons(faute ? "Enregistrer" : "Ajouter cette faute", !nom.trim() || !genre || !gravite)}
-    </div>
-  </form>
+    </form>
+  </Fenetre>
 {/snippet}
 
 {#snippet formSanction()}
-  <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); enregistrerSanction(); }}>
-    <header class="entete">
-      <span class="pastille-icone"><Gavel size={24} /></span>
-      <div><h1>{sanction ? `Modifier « ${sanction.libelle} »` : "Ajouter une sanction"}</h1><p>{sanction?.a_savoir ?? "Une personne la prononce toujours, élève par élève."}</p></div>
-    </header>
-    <div class="corps">
-      {#if sanction?.nature_figee}
-        <p class="info"><Lock size={18} /><span>{sanction.nature_figee}</span></p>
-      {:else}
-        <div>
-          <span class="etiquette" id="sanction-nature">Qu'est-ce que c'est ?</span>
-          <div class="annee-jours" role="group" aria-labelledby="sanction-nature">
-            {#each v?.natures ?? [] as n (n.nature)}
-              <button type="button" class={["secondaire", nature === n.nature && "choisie"]} aria-pressed={nature === n.nature} onclick={() => choisirNature(n.nature)}>{n.libelle}</button>
-            {/each}
+  <Fenetre fermer={fermer}>
+    <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); enregistrerSanction(); }}>
+      <header class="entete">
+        <span class="pastille-icone"><Gavel size={24} /></span>
+        <div><h1>{sanction ? `Modifier « ${sanction.libelle} »` : "Ajouter une sanction"}</h1><p>{sanction?.a_savoir ?? "Une personne la prononce toujours, élève par élève."}</p></div>
+      </header>
+      <div class="corps">
+        {#if sanction?.nature_figee}
+          <p class="info"><Lock size={18} /><span>{sanction.nature_figee}</span></p>
+        {:else}
+          <div>
+            <span class="etiquette" id="sanction-nature">Qu'est-ce que c'est ?</span>
+            <div class="annee-jours" role="group" aria-labelledby="sanction-nature">
+              {#each v?.natures ?? [] as n (n.nature)}
+                <button type="button" class={["secondaire", nature === n.nature && "choisie"]} aria-pressed={nature === n.nature} onclick={() => choisirNature(n.nature)}>{n.libelle}</button>
+              {/each}
+            </div>
+            {#if choisie}<p class="doux regles-aide"><Info size={16} /> {choisie.aide}</p>{/if}
           </div>
-          {#if choisie}<p class="doux regles-aide"><Info size={16} /> {choisie.aide}</p>{/if}
-        </div>
-      {/if}
-      <div class="annee-champs">
-        <span>
-          <label class="etiquette" for="sanction-nom">Son nom</label>
-          <span class="saisie"><PenLine size={18} /><input id="sanction-nom" bind:value={nom} autocomplete="off" /></span>
-        </span>
-        {#if choisie?.duree}
-          <span>
-            <label class="etiquette" for="sanction-duree">Au plus <span class="doux">(facultatif)</span></label>
-            <span class="saisie"><CalendarClock size={18} /><input id="sanction-duree" inputmode="numeric" bind:value={duree} placeholder="Sans limite" autocomplete="off" /><span class="doux">jours de cours</span></span>
-          </span>
         {/if}
+        <div class="annee-champs">
+          <span>
+            <label class="etiquette" for="sanction-nom">Son nom</label>
+            <span class="saisie"><PenLine size={18} /><input id="sanction-nom" bind:value={nom} autocomplete="off" /></span>
+          </span>
+          {#if choisie?.duree}
+            <span>
+              <label class="etiquette" for="sanction-duree">Au plus <span class="doux">(facultatif)</span></label>
+              <span class="saisie"><CalendarClock size={18} /><input id="sanction-duree" inputmode="numeric" bind:value={duree} placeholder="Sans limite" autocomplete="off" /><span class="doux">jours de cours</span></span>
+            </span>
+          {/if}
+        </div>
+        <div class="annee-modes" role="group" aria-label="Ce que voit la famille">
+          {#each v?.visibilites ?? [] as x (x.valeur)}
+            <button type="button" class={["annee-mode", visible === x.valeur && "choisie"]} aria-pressed={visible === x.valeur} onclick={() => (visible = x.valeur)}><strong>{x.libelle}</strong>{x.aide}</button>
+          {/each}
+        </div>
+        {@render boutons(sanction ? "Enregistrer" : "Ajouter cette sanction", !nom.trim() || !nature || (!!duree.trim() && !!choisie?.duree && !entier(duree)))}
       </div>
-      <div class="annee-modes" role="group" aria-label="Ce que voit la famille">
-        {#each v?.visibilites ?? [] as x (x.valeur)}
-          <button type="button" class={["annee-mode", visible === x.valeur && "choisie"]} aria-pressed={visible === x.valeur} onclick={() => (visible = x.valeur)}><strong>{x.libelle}</strong>{x.aide}</button>
-        {/each}
-      </div>
-      {@render boutons(sanction ? "Enregistrer" : "Ajouter cette sanction", !nom.trim() || !nature || (!!duree.trim() && !!choisie?.duree && !entier(duree)))}
-    </div>
-  </form>
+    </form>
+  </Fenetre>
 {/snippet}
 
 {#snippet formAlerte()}
-  <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); enregistrerAlerte(); }}>
-    <header class="entete">
-      <span class="pastille-icone"><BellRing size={24} /></span>
-      <div><h1>{alerte ? alerte.fautes : "Ajouter une alerte"}</h1><p>L'élève est signalé à la direction dès que le compte y est.</p></div>
-    </header>
-    <div class="corps">
-      <div class="annee-champs">
-        {#if !alerte}
-          <span>
-            <label class="etiquette" for="alerte-cible">Quelles fautes compter ?</label>
-            <span class="saisie"><Flag size={18} />
-              <select id="alerte-cible" bind:value={cible}>
-                {#each v?.cibles ?? [] as g, i (g.titre)}
-                  <optgroup label={g.titre}>{#each g.cibles as c, j (j)}<option value={`${i}.${j}`}>{c.libelle}</option>{/each}</optgroup>
-                {/each}
-              </select>
+  <Fenetre fermer={fermer}>
+    <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); enregistrerAlerte(); }}>
+      <header class="entete">
+        <span class="pastille-icone"><BellRing size={24} /></span>
+        <div><h1>{alerte ? alerte.fautes : "Ajouter une alerte"}</h1><p>L'élève est signalé à la direction dès que le compte y est.</p></div>
+      </header>
+      <div class="corps">
+        <div class="annee-champs">
+          {#if !alerte}
+            <span>
+              <label class="etiquette" for="alerte-cible">Quelles fautes compter ?</label>
+              <span class="saisie"><Flag size={18} />
+                <select id="alerte-cible" bind:value={cible}>
+                  {#each v?.cibles ?? [] as g, i (g.titre)}
+                    <optgroup label={g.titre}>{#each g.cibles as c, j (j)}<option value={`${i}.${j}`}>{c.libelle}</option>{/each}</optgroup>
+                  {/each}
+                </select>
+              </span>
             </span>
+          {/if}
+          <span>
+            <label class="etiquette" for="alerte-nombre">À partir de combien ?</label>
+            <span class="saisie"><Hash size={18} /><input id="alerte-nombre" inputmode="numeric" bind:value={nombre} autocomplete="off" /><span class="doux">fois</span></span>
           </span>
-        {/if}
-        <span>
-          <label class="etiquette" for="alerte-nombre">À partir de combien ?</label>
-          <span class="saisie"><Hash size={18} /><input id="alerte-nombre" inputmode="numeric" bind:value={nombre} autocomplete="off" /><span class="doux">fois</span></span>
-        </span>
+        </div>
+        <div class="annee-modes" role="group" aria-label="Sur quelle durée">
+          {#each v?.portees ?? [] as p (p.valeur)}
+            <button type="button" class={["annee-mode", portee === p.valeur && "choisie"]} aria-pressed={portee === p.valeur} onclick={() => (portee = p.valeur)}><strong>{p.libelle}</strong>{p.aide}</button>
+          {/each}
+        </div>
+        {@render boutons(alerte ? "Enregistrer" : "Ajouter cette alerte", !entier(nombre))}
       </div>
-      <div class="annee-modes" role="group" aria-label="Sur quelle durée">
-        {#each v?.portees ?? [] as p (p.valeur)}
-          <button type="button" class={["annee-mode", portee === p.valeur && "choisie"]} aria-pressed={portee === p.valeur} onclick={() => (portee = p.valeur)}><strong>{p.libelle}</strong>{p.aide}</button>
-        {/each}
-      </div>
-      {@render boutons(alerte ? "Enregistrer" : "Ajouter cette alerte", !entier(nombre))}
-    </div>
-  </form>
+    </form>
+  </Fenetre>
 {/snippet}
 
 {#snippet retires(titre: string, liste: TypeRetire[], remettre: (r: TypeRetire) => void)}
@@ -344,29 +352,25 @@
       <h1>{v.titre}</h1>
       <p><ShieldCheck size={17} /><span>{v.resume}</span></p>
     </div>
-    {#if v.annees.length}
-      <label class="classes-annee">
-        <CalendarRange size={17} />
-        <select aria-label="Année" value={v.annee} disabled={envoi} onchange={(ev) => aller({ annee: ev.currentTarget.value })}>
-          {#each v.annees as a (a.annee)}<option value={a.annee}>{a.libelle}</option>{/each}
-        </select>
-      </label>
-    {/if}
+    <div class="bandeau-actions">
+      {#if v.annees.length}
+        <label class="classes-annee">
+          <CalendarRange size={17} />
+          <select aria-label="Année" value={v.annee} disabled={envoi} onchange={(ev) => aller({ annee: ev.currentTarget.value })}>
+            {#each v.annees as a (a.annee)}<option value={a.annee}>{a.libelle}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      {#if v.onglet === "fautes"}<button class="principal bandeau-bouton" disabled={envoi} onclick={() => ouvrirFaute(null)}><Plus size={18} /> Ajouter une faute</button>{/if}
+      {#if v.onglet === "sanctions"}<button class="principal bandeau-bouton" disabled={envoi} onclick={() => ouvrirSanction(null)}><Plus size={18} /> Ajouter une sanction</button>{/if}
+      {#if v.onglet === "alertes" && v.peut_regler}<button class="principal bandeau-bouton" disabled={envoi} onclick={() => ouvrirAlerte(null)}><Plus size={18} /> Ajouter une alerte</button>{/if}
+    </div>
   </header>
 
-  {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+  {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
   {#if v.ferme && (v.onglet === "alertes" || v.onglet === "note")}<p class="info"><Lock size={18} /><span>{v.ferme}</span></p>{/if}
 
-  <ul class="cartes-filtre classes-onglets" aria-label="Que régler ?">
-    {#each v.onglets as o (o.onglet)}
-      <li>
-        <button class={["carte-filtre", o.ton, o.actif && "actif"]} aria-pressed={o.actif} disabled={envoi} onclick={() => aller({ onglet: o.onglet })}>
-          <span class="carte-filtre-tete">{#if o.onglet === "fautes"}<Flag size={17} />{:else if o.onglet === "sanctions"}<Gavel size={17} />{:else if o.onglet === "alertes"}<BellRing size={17} />{:else}<Star size={17} />{/if} {o.libelle}</span>
-          <span class="carte-filtre-detail">{o.detail}</span>
-        </button>
-      </li>
-    {/each}
-  </ul>
+  <Onglets onglets={v.onglets} icones={{ fautes: Flag, sanctions: Gavel, alertes: BellRing, note: Star }} titre="Que régler ?" disabled={envoi} aller={(onglet) => aller({ onglet })} />
 
   <section class={["annee-corps", charge && "charge"]} inert={charge && !panneau}>
     {#if v.sans_annee && (v.onglet === "alertes" || v.onglet === "note")}
@@ -379,89 +383,65 @@
 
     {#if v.onglet === "fautes"}
       {@render proposer()}
-      {#if panneau === "faute" && !faute}
-        {@render formFaute()}
-      {:else}
-        <button class="carte-filtre annee-nouvelle classes-nouvelle" disabled={envoi} onclick={() => ouvrirFaute(null)}><Plus size={22} /> Ajouter une faute…</button>
-      {/if}
+      {#if panneau === "faute"}{@render formFaute()}{/if}
       {#each v.fautes as f (f.faute)}
-        {#if panneau === "faute" && faute?.faute === f.faute}
-          {@render formFaute()}
-        {:else}
-          <article class="annee-bloc tarif-court">
-            {#if panneau === "retirer-faute" && faute?.faute === f.faute}
-              <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("activer_faute", { faute: f.faute, version: fauteLue(), actif: false }); }}>
-                <p>{f.retirer}</p>
-                {@render boutons("Retirer")}
-              </form>
-            {:else}
-              <div class="classes-ligne regles-ligne">
-                <div><strong>{f.libelle}</strong><span class={["pastille", f.ton]}>{f.gravite_dite}</span><span class="doux">{f.genre}{#if f.notee}{" · "}{f.notee}{/if}</span></div>
-                <button class="lien" disabled={envoi} onclick={() => ouvrirFaute(f)} aria-label={`Modifier ${f.libelle}`}><Pencil size={15} /> Modifier</button>
-                <button class="lien danger" disabled={envoi} onclick={() => { fermer(); faute = f; montrer("retirer-faute"); }} aria-label={`Retirer ${f.libelle}`}><Trash2 size={15} /> Retirer</button>
-              </div>
-            {/if}
-          </article>
-        {/if}
+        <article class="annee-bloc tarif-court">
+          {#if panneau === "retirer-faute" && faute?.faute === f.faute}
+            <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("activer_faute", { faute: f.faute, version: fauteLue(), actif: false }); }}>
+              <p>{f.retirer}</p>
+              {@render boutons("Retirer", false, true)}
+            </form>
+          {:else}
+            <div class="classes-ligne regles-ligne">
+              <div><strong>{f.libelle}</strong><span class={["pastille", f.ton]}>{f.gravite_dite}</span><span class="doux">{f.genre}{#if f.notee}{" · "}{f.notee}{/if}</span></div>
+              <button class="lien" disabled={envoi} onclick={() => ouvrirFaute(f)} aria-label={`Modifier ${f.libelle}`}><Pencil size={15} /> Modifier</button>
+              <button class="lien danger" disabled={envoi} onclick={() => { fermer(); faute = f; montrer("retirer-faute"); }} aria-label={`Retirer ${f.libelle}`}><Trash2 size={15} /> Retirer</button>
+            </div>
+          {/if}
+        </article>
       {/each}
       {@render retires("Fautes retirées", v.fautes_retirees, (r) => agir("activer_faute", { faute: r.id, version: r.version, actif: true }))}
     {:else if v.onglet === "sanctions"}
       {@render proposer()}
-      {#if panneau === "sanction" && !sanction}
-        {@render formSanction()}
-      {:else}
-        <button class="carte-filtre annee-nouvelle classes-nouvelle" disabled={envoi} onclick={() => ouvrirSanction(null)}><Plus size={22} /> Ajouter une sanction…</button>
-      {/if}
+      {#if panneau === "sanction"}{@render formSanction()}{/if}
       {#each v.sanctions as s (s.sanction)}
-        {#if panneau === "sanction" && sanction?.sanction === s.sanction}
-          {@render formSanction()}
-        {:else}
-          <article class="annee-bloc tarif-court">
-            {#if panneau === "retirer-sanction" && sanction?.sanction === s.sanction}
-              <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("activer_sanction", { sanction: s.sanction, version: sanctionLue(), actif: false }); }}>
-                <p>{s.retirer}</p>
-                {@render boutons("Retirer")}
-              </form>
-            {:else}
-              <div class="classes-ligne regles-ligne">
-                <div><strong>{s.libelle}</strong><span class={["pastille", s.ton]}>{s.niveau}</span><span class="doux regles-vue">{#if s.visible}<Eye size={15} />{:else}<EyeOff size={15} />{/if} {s.visibilite}{#if s.detail}{" · "}{s.detail}{/if}</span></div>
-                <button class="lien" disabled={envoi} onclick={() => ouvrirSanction(s)} aria-label={`Modifier ${s.libelle}`}><Pencil size={15} /> Modifier</button>
-                <button class="lien danger" disabled={envoi} onclick={() => { fermer(); sanction = s; montrer("retirer-sanction"); }} aria-label={`Retirer ${s.libelle}`}><Trash2 size={15} /> Retirer</button>
-              </div>
-            {/if}
-          </article>
-        {/if}
+        <article class="annee-bloc tarif-court">
+          {#if panneau === "retirer-sanction" && sanction?.sanction === s.sanction}
+            <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("activer_sanction", { sanction: s.sanction, version: sanctionLue(), actif: false }); }}>
+              <p>{s.retirer}</p>
+              {@render boutons("Retirer", false, true)}
+            </form>
+          {:else}
+            <div class="classes-ligne regles-ligne">
+              <div><strong>{s.libelle}</strong><span class={["pastille", s.ton]}>{s.niveau}</span><span class="doux regles-vue">{#if s.visible}<Eye size={15} />{:else}<EyeOff size={15} />{/if} {s.visibilite}{#if s.detail}{" · "}{s.detail}{/if}</span></div>
+              <button class="lien" disabled={envoi} onclick={() => ouvrirSanction(s)} aria-label={`Modifier ${s.libelle}`}><Pencil size={15} /> Modifier</button>
+              <button class="lien danger" disabled={envoi} onclick={() => { fermer(); sanction = s; montrer("retirer-sanction"); }} aria-label={`Retirer ${s.libelle}`}><Trash2 size={15} /> Retirer</button>
+            </div>
+          {/if}
+        </article>
       {/each}
       {@render retires("Sanctions retirées", v.sanctions_retirees, (r) => agir("activer_sanction", { sanction: r.id, version: r.version, actif: true }))}
     {:else if v.onglet === "alertes"}
       {#if v.principe}<p class="info"><ShieldCheck size={18} /><span>{v.principe}</span></p>{/if}
-      {#if panneau === "alerte" && !alerte}
-        {@render formAlerte()}
-      {:else if v.peut_regler}
-        <button class="carte-filtre annee-nouvelle classes-nouvelle" disabled={envoi} onclick={() => ouvrirAlerte(null)}><Plus size={22} /> Ajouter une alerte…</button>
-      {/if}
+      {#if panneau === "alerte"}{@render formAlerte()}{/if}
       {#if v.sans_alerte && !panneau}<div class="vide"><BellRing size={34} /><p>{v.sans_alerte}</p></div>{/if}
       {#each v.alertes as a (a.alerte)}
-        {#if panneau === "alerte" && alerte?.alerte === a.alerte}
-          {@render formAlerte()}
-        {:else}
-          <article class="annee-bloc tarif-court">
-            {#if panneau === "retirer-alerte" && alerte?.alerte === a.alerte}
-              <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("retirer_alerte", { alerte: a.alerte, version: alerteLue() }); }}>
-                <p>Retirer cette alerte ? Les incidents notés ne changent pas.</p>
-                {@render boutons("Retirer")}
-              </form>
-            {:else}
-              <div class="classes-ligne regles-ligne">
-                <div><strong>{a.fautes}</strong><span class="doux">{a.detail}{#if a.aujourdhui}{" · "}{a.aujourdhui}{/if}</span>{#if a.a_savoir}<span class="annee-alerte"><TriangleAlert size={15} /> {a.a_savoir}</span>{/if}</div>
-                {#if v.peut_regler}
-                  <button class="lien" disabled={envoi} onclick={() => ouvrirAlerte(a)} aria-label={`Modifier l'alerte : ${a.fautes}, ${a.detail}`}><Pencil size={15} /> Modifier</button>
-                  <button class="lien danger" disabled={envoi} onclick={() => { fermer(); alerte = a; montrer("retirer-alerte"); }} aria-label={`Retirer l'alerte : ${a.fautes}, ${a.detail}`}><Trash2 size={15} /> Retirer</button>
-                {/if}
-              </div>
-            {/if}
-          </article>
-        {/if}
+        <article class="annee-bloc tarif-court">
+          {#if panneau === "retirer-alerte" && alerte?.alerte === a.alerte}
+            <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("retirer_alerte", { alerte: a.alerte, version: alerteLue() }); }}>
+              <p>Retirer cette alerte ? Les incidents notés ne changent pas.</p>
+              {@render boutons("Retirer", false, true)}
+            </form>
+          {:else}
+            <div class="classes-ligne regles-ligne">
+              <div><strong>{a.fautes}</strong><span class="doux">{a.detail}{#if a.aujourdhui}{" · "}{a.aujourdhui}{/if}</span>{#if a.a_savoir}<span class="annee-alerte"><TriangleAlert size={15} /> {a.a_savoir}</span>{/if}</div>
+              {#if v.peut_regler}
+                <button class="lien" disabled={envoi} onclick={() => ouvrirAlerte(a)} aria-label={`Modifier l'alerte : ${a.fautes}, ${a.detail}`}><Pencil size={15} /> Modifier</button>
+                <button class="lien danger" disabled={envoi} onclick={() => { fermer(); alerte = a; montrer("retirer-alerte"); }} aria-label={`Retirer l'alerte : ${a.fautes}, ${a.detail}`}><Trash2 size={15} /> Retirer</button>
+              {/if}
+            </div>
+          {/if}
+        </article>
       {/each}
     {:else if v.note}
       <form class="formulaire cloture-confirmer" onsubmit={(ev) => { ev.preventDefault(); enregistrerNote(); }}>

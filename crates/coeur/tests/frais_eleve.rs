@@ -105,6 +105,8 @@ async fn les_frais_d_un_eleve(pool: PgPool) {
         ("31/10/2026", "En retard")
     );
     assert!(s.peut_annuler && s.peut_reduire && s.peut_echeancier);
+    let paye = s.paye.as_ref().expect("part payée");
+    assert_eq!((paye.part, paye.libelle.as_str()), (0, "Rien de versé"));
 
     // Un frais obligatoire posé après les inscriptions : manquant, puis rattrapé.
     type_frais(&pool, &m, "TENUE", "Tenue", true, 50_000).await;

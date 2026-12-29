@@ -2412,3 +2412,21 @@ Règles préalables (fiche écrite avant le code) : D-007, D-008, D-053, D-056, 
    le responsable reproche), le bouton FR/EN (tout est en français), les animations.
 10. **Corrigé en route** : les boutons « Fille / Garçon » de l'inscription étaient abîmés depuis B41 (E-179).
 11. **L'icône de l'application installée** prend les couleurs du logo (elle était verte).
+12. **Les composants du modèle** (question du porteur du projet : « Tu as vérifié d'autres pages ? » ; ses 53 pages ont été
+    revues une à une, E-183) :
+    - l'action principale est un bouton bleu plein en haut à droite, au lieu d'une barre en pointillés au bas de la liste ;
+    - une fiche à créer ou à changer s'ouvre dans une **fenêtre** à en-tête bleu, au-dessus de la liste qui reste en place.
+      Échap et la croix ferment ; un clic à côté ne ferme rien, pour ne pas perdre ce qui est écrit **[AMÉLIORATION]** ;
+    - les rubriques d'un écran sont des **onglets** ; deux à quatre choix qui s'excluent tiennent en une seule pièce ;
+    - des **barres** : places d'une classe, part payée d'un frais, moyenne d'une matière. Le moteur donne la part et la
+      phrase, l'écran dessine (D-008) ; sans salle connue, pas de barre ; au-delà des places, signalé, jamais refusé (D97) ;
+    - une **couleur par famille de matières** dans l'emploi du temps **[ADAPTATION]** : cinq teintes et un gris. Le modèle en
+      met une par matière ; à treize, plusieurs se confondent. Celles-ci se distinguent toutes, daltoniens compris (mesuré).
+      Le nom reste écrit ; un conflit ou une annulation garde sa couleur d'alerte ;
+    - la **fiche de l'élève** : carte d'identité en tête, « Actions rapides » à droite.
+13. **Ce qui vient d'être fait reste sous les yeux**, même en bas d'une longue liste, et se ferme d'une croix (E-181). Il ne
+    disparaît pas tout seul comme dans le modèle : on peut l'avoir manqué **[AMÉLIORATION]**. Un refus vient lui aussi sous les
+    yeux. Dans une longue fenêtre, les boutons restent en bas.
+14. **Retirer ou annuler est en rouge**, le lien et sa confirmation (E-182). Le mot de passe se relit d'un geste, à la connexion.
+15. **Pas repris du modèle non plus** : les menus « ⋮ » qui cachent les actions, l'inscription en plusieurs étapes (une page
+    suffit), l'anneau en graphique, les bandeaux vert, rose et violet.

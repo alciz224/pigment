@@ -90,10 +90,20 @@ const textesIllisibles = () => {
   }
   return trouves;
 };
+// Ce qui vient d'être fait se voit aussi quand on a descendu la page (règle 133).
+const faitVisible = async (ou) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const [bas, place] = [await page.evaluate(() => window.scrollY), await page.locator(".bandeau-fait").boundingBox()];
+  assert.ok(bas > 150 && place.y >= 56 && place.y < 200, `ce qui vient d'être fait reste visible : ${ou} (${bas}, ${place?.y})`);
+  await page.setViewportSize({ width: 1280, height: 800 });
+};
 // Une carte ne coupe pas son contenu et ne le laisse pas sortir : une colonne cachée à droite
 // ne se verrait pas autrement. Un texte fini par « … » est voulu.
 const boitesTropPleines = () => {
   const trouves = [];
+  // Dans une carte, « c'est fait » ne suivrait pas la page et couvrirait la ligne d'après (E-184).
+  if (document.querySelector(".feuille .bandeau-fait")) trouves.push("bandeau-fait dans une carte");
   for (const el of document.querySelectorAll("#app *")) {
     if (el.closest(".cache, svg, option") || el.matches("input, select, textarea") || !el.clientWidth) continue;
     const s = getComputedStyle(el);
@@ -149,6 +159,13 @@ try {
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   await page.getByLabel("Identifiant").fill(identifiant);
   await page.getByLabel("Mot de passe").fill("pas-le-bon");
+  // Un mot de passe se relit d'un geste, puis se cache de nouveau (D-104).
+  const oeil = page.getByRole("button", { name: "Voir ce qui est écrit" });
+  assert.equal(await page.getByLabel("Mot de passe").getAttribute("type"), "password");
+  await oeil.click();
+  assert.equal(await page.getByLabel("Mot de passe").getAttribute("type"), "text");
+  await oeil.click();
+  assert.equal(await page.getByLabel("Mot de passe").getAttribute("type"), "password");
   await page.getByRole("button", { name: "Entrer" }).click();
   const refus = page.getByRole("alert");
   await refus.waitFor();
@@ -247,6 +264,7 @@ try {
     const moment = await page.locator(".moment.actif span").first().innerText();
     await page.getByRole("button", { name: "Enregistrer l'appel" }).click();
     await page.getByRole("status").filter({ hasText: "enregistré" }).waitFor();
+    await faitVisible("l'appel");
     etape(`appel du ${moment.toLowerCase()} enregistré (${absente} absente, un retard)`);
     // Relire le moment appelé : ce qui a été dit y est.
     await page.getByRole("tab", { name: new RegExp(moment) }).click();
@@ -294,6 +312,7 @@ try {
   await capture("9-feuille-de-notes");
   await page.getByRole("button", { name: "Enregistrer (3)" }).click();
   await page.getByRole("status").filter({ hasText: "3 notes enregistrées" }).waitFor();
+  await faitVisible("les notes");
   assert.equal(await notes.nth(0).inputValue(), "14,5");
   assert.equal(await notes.nth(1).inputValue(), "Absent");
   assert.equal(await notes.nth(2).inputValue(), "12");
@@ -306,6 +325,7 @@ try {
   await refusNote.waitFor();
   await page.waitForFunction(() => !document.querySelector(".barre-envoi .principal")?.disabled);
   assert.equal(await notes.nth(2).inputValue(), "25", "la ligne refusée garde ce qui a été tapé");
+  assert.ok(await page.evaluate(() => !!document.activeElement?.closest(".eleve.refusee")), "on est ramené à la note refusée");
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape(`note trop haute refusée sur sa ligne : « ${(await refusNote.innerText()).trim()} »`);
   await capture("10-note-refusee");
@@ -508,7 +528,7 @@ try {
   await menu.getByRole("button", { name: "Arrêtés à valider" }).click();
   await arrete.locator(".message-arrete.bon", { hasText: "La caisse tombe juste." }).waitFor();
   await arrete.getByRole("button", { name: "Valider l'arrêté" }).click();
-  await page.locator(".bandeau-fait", { hasText: /^.*Arrêté de .* validé\.$/ }).waitFor();
+  await page.locator(".bandeau-fait", { hasText: /Arrêté de .* validé\./ }).waitFor();
   await page.locator(".valides .valide-ligne", { hasText: "Validé le" }).first().waitFor();
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape(`arrêté : ${(await page.locator(".bandeau-fait").innerText()).trim()}`);
@@ -527,7 +547,11 @@ try {
   await premier.getByRole("button", { name: "Écrire au tuteur" }).click();
   assert.match(await page.locator("#message-tuteur").inputValue(), /retard de paiement de [0-9 \u00a0]+GNF/);
   await page.getByRole("button", { name: "Envoyer" }).click();
-  await page.locator(".bandeau-fait", { hasText: "Message déposé pour 1 tuteur" }).waitFor();
+  const faitImpaye = page.locator(".bandeau-fait", { hasText: "Message déposé pour 1 tuteur" });
+  await faitImpaye.waitFor();
+  await faitVisible("les impayés");
+  await faitImpaye.getByRole("button", { name: "Fermer ce message" }).click();
+  assert.equal(await page.locator(".bandeau-fait").count(), 0, "le message se ferme");
   await premier.getByRole("button", { name: "Accorder une dérogation" }).click();
   await page.getByRole("button", { name: "Accorder", exact: true }).click();
   await page.locator(".panneau-impaye .refus").waitFor();
@@ -550,6 +574,7 @@ try {
   //     ajusté (deux échéances au lieu de trois), cantine ajoutée puis annulée.
   await page.getByRole("button", { name: "Frais de l'élève" }).click();
   const scol = page.locator("article.frais-carte", { hasText: "Scolarité" });
+  await scol.locator(".jauge", { hasText: "Rien de versé" }).waitFor();
   await scol.waitFor();
   await scol.getByRole("button", { name: "Accorder une réduction" }).click();
   await page.getByRole("button", { name: "Accorder", exact: true }).click();
@@ -785,6 +810,8 @@ try {
   await annule.locator(".pastille", { hasText: "Annulée" }).waitFor();
   await annule.locator("small", { hasText: "Motif : Formation des enseignants" }).waitFor();
   await page.locator(".edt-seance", { hasText: "Mathématiques" }).first().waitFor();
+  const bord = (matiere) => page.locator(".edt-seance", { hasText: matiere }).first().evaluate((x) => getComputedStyle(x).borderLeftColor);
+  assert.equal(await bord("Mathématiques"), "rgb(59, 130, 246)", "les maths ont leur couleur");
   await page.locator(".edt-infos", { hasText: "1 changement cette semaine" }).waitFor();
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -934,6 +961,7 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("48-semaine-proposee");
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  assert.ok((await page.locator(".bandeau-fait").boundingBox()).y < 200, "« Avis envoyé » reste visible en bas");
   await capture("49-avis-donne");
   await entrer(identifiant);
   await page.getByText("1 avis à lire sur l'emploi du temps").waitFor();
@@ -1151,8 +1179,8 @@ try {
   await menu.getByRole("button", { name: "Postes et téléphones" }).click();
   const appareil = (nom) => page.locator(".personnel-ligne", { hasText: nom });
   const ajouterAppareil = async (sorte, nom) => {
-    await page.getByRole("button", { name: "Ajouter un poste ou un téléphone…" }).click();
-    await page.getByRole("button", { name: sorte }).click();
+    await page.getByRole("button", { name: "Ajouter un poste ou un téléphone" }).click();
+    await page.locator("dialog.fenetre").getByRole("button", { name: sorte }).click();
     await page.locator("#appareil-nom").fill(nom);
     if (sorte === "Un poste") await capture("129-appareil-ajouter");
     await page.getByRole("button", { name: "Ajouter", exact: true }).click();
@@ -1295,7 +1323,19 @@ try {
   await page.locator(".tarif-carte", { hasText: "Scolarité" }).getByText("En 3 fois : 31/10/2026, 31/01/2027 et 30/04/2027").waitFor();
   await page.locator(".tarif-carte", { hasText: "Tenue" }).getByText("Aucune date : à payer avant la fin de l'année").waitFor();
   await capture("136-tarifs");
-  await page.getByRole("button", { name: "Ajouter un frais…" }).click();
+  // La fenêtre (D-104) : on y entre au premier champ ; un clic à côté ne ferme rien, Échap ferme
+  // et rend la main au bouton qui l'a ouverte.
+  const fenetre = page.locator("dialog.fenetre");
+  await page.getByRole("button", { name: "Ajouter un frais" }).click();
+  await fenetre.getByRole("heading", { name: "Ajouter un frais" }).waitFor();
+  assert.equal(await fenetre.getAttribute("aria-label"), "Ajouter un frais");
+  assert.ok(await page.evaluate(() => !!document.activeElement?.closest("dialog.fenetre .corps")), "le premier champ");
+  await page.mouse.click(5, 400);
+  assert.equal(await fenetre.count(), 1, "un clic à côté ne perd rien");
+  await page.keyboard.press("Escape");
+  await fenetre.waitFor({ state: "detached" });
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Ajouter un frais");
+  await page.getByRole("button", { name: "Ajouter un frais" }).click();
   await page.getByRole("button", { name: "Cantine", exact: true }).click();
   await page.getByRole("button", { name: "Ajouter ce frais" }).click();
   await page.getByText("« Cantine » existe déjà").waitFor();
@@ -1329,21 +1369,21 @@ try {
   assert.equal(await transport.locator(".tarif-ligne").count(), 2, "deux niveaux d'un coup");
   await transport.scrollIntoViewIfNeeded();
   await capture("139-tarifs-niveaux");
-  await page.locator(".carte-filtre", { hasText: "Réductions" }).click();
-  await page.getByRole("button", { name: "Ajouter une réduction…" }).click();
+  await page.locator(".onglet", { hasText: "Réductions" }).click();
+  await page.getByRole("button", { name: "Ajouter une réduction" }).click();
   await page.locator("#reduction-nom").fill("Enfant du personnel");
   await page.locator("#reduction-valeur").fill("50");
   await page.getByRole("button", { name: "Ajouter cette réduction" }).click();
   await page.getByText("50 % du frais").waitFor();
   await capture("140-tarifs-reductions");
-  await page.locator(".carte-filtre", { hasText: "Modes de paiement" }).click();
+  await page.locator(".onglet", { hasText: "Modes de paiement" }).click();
   await page.getByRole("checkbox", { name: /^Chèque/ }).click();
   await capture("141-tarifs-modes");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await page.locator(".bandeau-fait", { hasText: "Modes de paiement enregistrés." }).waitFor();
-  await page.locator(".carte-filtre", { hasText: "En cas d'impayé" }).click();
+  await page.locator(".onglet", { hasText: "En cas d'impayé" }).click();
   await page.getByText("Après 30 jours de retard · tous les frais").waitFor();
-  await page.getByRole("button", { name: "Ajouter une règle…" }).click();
+  await page.getByRole("button", { name: "Ajouter une règle" }).click();
   await page.getByRole("button", { name: /^Bloquer la réinscription/ }).click();
   await page.locator("#regle-frais").selectOption({ label: "Transport" });
   await page.locator("#regle-minimum").fill("50000");
@@ -1359,11 +1399,11 @@ try {
   // 27 quater. « Règles de conduite » (D-099) : une faute et une sanction de l'école, ce que voit la
   //     famille, une alerte, la note comptée dans la moyenne, puis l'annulation de ce choix.
   await menu.getByRole("button", { name: "Règles de conduite" }).click();
-  await page.locator(".carte-filtre", { hasText: "Prévenir la direction" }).waitFor();
+  await page.locator(".onglet", { hasText: "Prévenir la direction" }).waitFor();
   await page.getByText("Bagarre", { exact: true }).waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("143-regles-fautes");
-  await page.getByRole("button", { name: "Ajouter une faute…" }).click();
+  await page.getByRole("button", { name: "Ajouter une faute" }).click();
   await page.locator("#faute-nom").fill("Téléphone en classe");
   assert.ok(await page.getByRole("button", { name: "Ajouter cette faute" }).isDisabled(), "un genre et une gravité d'abord");
   await page.getByRole("button", { name: "Comportement", exact: true }).click();
@@ -1376,16 +1416,27 @@ try {
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await page.locator(".refus", { hasText: "existe déjà" }).waitFor();
   assert.equal(await page.locator("#faute-nom").inputValue(), "bagarre", "ce qui est tapé reste");
+  // Un refus vient sous les yeux, au-dessus des boutons (règle 133), même dans une petite fenêtre.
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await page.setViewportSize({ width: 1024, height: 420 });
+  await page.getByRole("button", { name: "Modifier Téléphone en classe" }).click();
+  await page.locator("#faute-nom").fill("bagarre");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  const leRefus = page.locator("dialog.fenetre .refus", { hasText: "existe déjà" });
+  await leRefus.waitFor();
+  const [r, b] = [await leRefus.boundingBox(), await page.locator("dialog.fenetre .panneau-actions").boundingBox()];
+  assert.ok(r.y > 60 && r.y + r.height <= b.y + 1 && b.y + b.height <= 420, `refus et boutons visibles (${r.y}, ${b.y})`);
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("button", { name: "Annuler" }).click();
 
-  await page.locator(".carte-filtre", { hasText: "sanctions" }).click();
+  await page.locator(".onglet", { hasText: "sanctions" }).click();
   await page.getByText("Avertissement oral", { exact: true }).waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("145-regles-sanctions");
   await page.getByRole("button", { name: "Modifier Blâme" }).click();
   await page.getByText("Déjà prononcée : ce que c'est ne change plus.").waitFor();
   await page.getByRole("button", { name: "Annuler" }).click();
-  await page.getByRole("button", { name: "Ajouter une sanction…" }).click();
+  await page.getByRole("button", { name: "Ajouter une sanction" }).click();
   await page.getByRole("button", { name: "Exclusion temporaire", exact: true }).click();
   assert.equal(await page.locator("#sanction-nom").inputValue(), "Exclusion temporaire", "un nom proposé");
   await page.locator("#sanction-nom").fill("Exclusion d'une semaine");
@@ -1394,15 +1445,15 @@ try {
   await page.getByRole("button", { name: "Ajouter cette sanction" }).click();
   await page.locator(".regles-ligne", { hasText: "Exclusion d'une semaine" }).getByText("5 jours de cours au plus").waitFor();
 
-  await page.locator(".carte-filtre", { hasText: "Prévenir la direction" }).click();
+  await page.locator(".onglet", { hasText: "Prévenir la direction" }).click();
   await page.getByText("Elle ne le sanctionne jamais d'elle-même.").waitFor();
-  await page.getByRole("button", { name: "Ajouter une alerte…" }).click();
+  await page.getByRole("button", { name: "Ajouter une alerte" }).click();
   await page.locator("#alerte-cible").selectOption({ label: "Violence" });
   await page.locator("#alerte-nombre").fill("1");
   await capture("147-regles-ajouter-alerte");
   await page.getByRole("button", { name: "Ajouter cette alerte" }).click();
   await page.locator(".regles-ligne", { hasText: "Violence" }).getByText("Dès la 1re fois dans la période").waitFor();
-  await page.getByRole("button", { name: "Ajouter une alerte…" }).click();
+  await page.getByRole("button", { name: "Ajouter une alerte" }).click();
   await page.locator("#alerte-cible").selectOption({ label: "Retards" });
   await page.getByRole("button", { name: /^Dans l'année/ }).click();
   await page.getByRole("button", { name: "Ajouter cette alerte" }).click();
@@ -1410,11 +1461,11 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("148-regles-alertes");
   // Un élève qui atteint deux seuils : une seule ligne, et « Sanctions » s'ouvre (E-156).
-  await page.getByRole("button", { name: "Ajouter une alerte…" }).click();
+  await page.getByRole("button", { name: "Ajouter une alerte" }).click();
   await page.locator("#alerte-cible").selectOption({ label: "Toutes les fautes" });
   await page.locator("#alerte-nombre").fill("1");
   await page.getByRole("button", { name: "Ajouter cette alerte" }).click();
-  await page.locator(".carte-filtre", { hasText: "3 alertes" }).waitFor();
+  await page.locator(".onglet", { hasText: "3 alertes" }).waitFor();
   await menu.getByRole("button", { name: "Conduite", exact: true }).click();
   for (const ecran of ["Incidents", "Sanctions"]) {
     await menu.getByRole("button", { name: ecran, exact: true }).click();
@@ -1427,7 +1478,7 @@ try {
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();
   await menu.getByRole("button", { name: "Règles de conduite" }).click();
 
-  await page.locator(".carte-filtre", { hasText: "Note de conduite" }).click();
+  await page.locator(".onglet", { hasText: "Note de conduite" }).click();
   await page.getByText("Une évaluation manquée pendant une exclusion").waitFor();
   assert.equal(await page.getByRole("button", { name: "Enregistrer", exact: true }).count(), 0, "rien à enregistrer");
   await page.getByRole("button", { name: /^Pas de note de conduite/ }).click();
@@ -1440,17 +1491,17 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("149-regles-note");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-  await page.locator(".carte-filtre", { hasText: "Coefficient 0,5" }).waitFor();
+  await page.locator(".onglet", { hasText: "Coefficient 0,5" }).waitFor();
   await page.getByRole("button", { name: /^Écrite sur le bulletin/ }).click();
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-  await page.locator(".carte-filtre", { hasText: "Hors de la moyenne" }).waitFor();
+  await page.locator(".onglet", { hasText: "Hors de la moyenne" }).waitFor();
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-|_/, "ni identifiant ni code visible");
   etape("règles de conduite : faute, sanction et alertes de l'école, note comptée puis hors de la moyenne");
 
   // 27 quinquies. « Messages automatiques » (D-100) : l'essentiel en un geste, un texte changé avec son
   //     aperçu, un SMS trop long puis son texte court, les heures calmes, un texte prêt.
   await menu.getByRole("button", { name: "Messages automatiques" }).click();
-  await page.locator(".carte-filtre", { hasText: "Quand prévenir" }).waitFor();
+  await page.locator(".onglet", { hasText: "Quand prévenir" }).waitFor();
   const bascule = (nom) => page.getByRole("switch", { name: nom, exact: true });
   assert.equal(await page.locator('.interrupteur[aria-checked="true"]').count(), 0, "tout est éteint au départ");
   await page.getByRole("button", { name: "Allumer ces quatre messages" }).click();
@@ -1463,7 +1514,7 @@ try {
   await bascule("Un retard").click();
   await page.locator(".bandeau-fait", { hasText: "« Un retard » est éteint" }).waitFor();
 
-  await page.locator(".carte-filtre", { hasText: "SMS et heures" }).click();
+  await page.locator(".onglet", { hasText: "SMS et heures" }).click();
   await bascule("SMS").click();
   assert.equal(await page.locator("#canal-nom").inputValue(), "GS KALOUM", "le nom de l'école est proposé");
   await page.getByRole("button", { name: "Allumer", exact: true }).click();
@@ -1475,13 +1526,15 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("152-messages-sms");
 
-  await page.locator(".carte-filtre", { hasText: "Quand prévenir" }).click();
+  await page.locator(".onglet", { hasText: "Quand prévenir" }).click();
   await page.getByRole("button", { name: "Régler Une absence" }).click();
   await page.locator(".auto-apercu", { hasText: "Absence de Aïssatou" }).waitFor();
   await page.locator(".ecrire-canal", { hasText: "SMS" }).click();
   await page.locator(".auto-apercu", { hasText: "Coût : 1 SMS par personne." }).waitFor();
   await page.locator(".auto-apercu", { hasText: "Absence de Aissatou" }).waitFor();
   await page.locator("#auto-texte").scrollIntoViewIfNeeded();
+  const croix = await page.getByRole("button", { name: "Fermer", exact: true }).boundingBox();
+  assert.ok(croix.y > 0 && croix.y < 150, "la croix reste visible dans une longue fiche");
   await capture("153-messages-regler");
   const propose = await page.locator("#auto-texte").inputValue();
   await page.locator("#auto-texte").fill(`${propose} ${"Merci de nous écrire. ".repeat(6)}`);
@@ -1502,13 +1555,13 @@ try {
   assert.equal(await page.locator("#auto-texte").inputValue(), propose);
   await page.getByRole("button", { name: "Annuler", exact: true }).click();
 
-  await page.locator(".carte-filtre", { hasText: "SMS et heures" }).click();
+  await page.locator(".onglet", { hasText: "SMS et heures" }).click();
   await bascule("SMS").click();
   await page.getByText("1 message s'en sert : il n'ira plus que par la boîte de réception.").waitFor();
   await page.getByRole("button", { name: "Annuler", exact: true }).click();
 
-  await page.locator(".carte-filtre", { hasText: "Textes prêts" }).click();
-  await page.getByRole("button", { name: "Ajouter un texte prêt…" }).click();
+  await page.locator(".onglet", { hasText: "Textes prêts" }).click();
+  await page.getByRole("button", { name: "Ajouter un texte prêt" }).click();
   await page.locator("#pret-nom").fill("Sortie scolaire");
   await page.locator("#pret-objet").fill("Sortie de la classe");
   await page.locator("#auto-texte").fill("La {classe} sort samedi. Prévoir de l'eau.");
@@ -1860,14 +1913,14 @@ try {
   await page.getByRole("heading", { name: "Années scolaires" }).waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("93-annees");
-  await page.getByRole("button", { name: "Ouvrir 2027-2028…" }).click();
+  await page.getByRole("button", { name: "Ouvrir 2027-2028" }).click();
   assert.equal(await page.locator("#annee-debut").inputValue(), "2027-10-01");
   await capture("94-annee-ouvrir");
   await page.locator("#annee-debut").fill("2026-10-01");
-  await page.getByRole("button", { name: "Ouvrir 2027-2028", exact: true }).click();
+  await page.locator("dialog.fenetre").getByRole("button", { name: "Ouvrir 2027-2028" }).click();
   await page.getByRole("alert").filter({ hasText: "commence en 2027 et finit en 2028" }).waitFor();
   await page.locator("#annee-debut").fill("2027-10-01");
-  await page.getByRole("button", { name: "Ouvrir 2027-2028", exact: true }).click();
+  await page.locator("dialog.fenetre").getByRole("button", { name: "Ouvrir 2027-2028" }).click();
   await page.locator(".bandeau-fait", { hasText: "2027-2028 est ouverte." }).waitFor();
   await page.getByRole("button", { name: "Poser le calendrier" }).first().click();
   await page.getByLabel("Fin du 1er trimestre").waitFor();
@@ -1884,7 +1937,7 @@ try {
   await capture("96-annee-preparee");
   await page.getByRole("button", { name: "Démarrer 2027-2028…" }).click();
   await page.locator(".annee-obstacles", { hasText: "2026-2027 n'a jamais été démarrée" }).waitFor();
-  await page.getByRole("button", { name: "Fermer" }).click();
+  await page.locator(".fenetre-fermer").click();
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("années : la suivante ouverte (faute de frappe refusée), son calendrier posé, pas démarrée avant la clôture");
   const lues = await page.request.post(url + "/bureau/annee/annees", { headers: { authorization, "x-heure-appareil": new Date().toISOString() }, data: {} });
@@ -1947,13 +2000,14 @@ try {
   await menu.getByRole("button", { name: "Classes et programme" }).click();
   await page.getByRole("heading", { name: "Classes et programme" }).waitFor();
   await page.locator(".classes-ligne", { hasText: "CM2 A" }).waitFor();
+  assert.equal(await page.locator(".jauge").count(), 0, "sans salle, aucune place inventée");
   await capture("100-classes");
   await page.getByLabel("Année", { exact: true }).selectOption({ label: "2027-2028" });
   await page.locator(".classes-reprendre").waitFor();
   await capture("101-classes-reprendre");
   await page.locator(".classes-reprendre button").click();
   await page.locator(".bandeau-fait", { hasText: "de 2026-2027." }).waitFor();
-  await page.getByRole("button", { name: "Ouvrir des classes…" }).click();
+  await page.getByRole("button", { name: "Ouvrir des classes" }).click();
   await page.locator("#classe-niveau").selectOption({ label: "CM1" });
   await page.getByRole("button", { name: "2", exact: true }).click();
   await page.locator("#classe-nom-1").fill("CM1 Bleu");
@@ -1976,7 +2030,7 @@ try {
   await page.locator(".bandeau-fait", { hasText: "Classe retirée." }).waitFor();
   assert.equal(await page.locator(".classes-ligne", { hasText: "CM1 Bleu" }).count(), 0);
   // Le programme : partir d'un autre niveau, corriger, ne pas perdre sa saisie.
-  await page.locator(".classes-onglets button", { hasText: "Programme" }).click();
+  await page.locator(".onglet", { hasText: "Programme" }).click();
   await page.locator(".prog-ligne").first().waitFor();
   const coefficient = page.locator(".prog-ligne input").first();
   await coefficient.fill("abc");
@@ -2001,7 +2055,7 @@ try {
   await page.locator(".info", { hasText: "ils gardent leurs coefficients" }).waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("105-programme-bulletins-faits");
-  await page.locator(".classes-onglets button", { hasText: "Classes" }).click();
+  await page.locator(".onglet", { hasText: "Classes" }).click();
   await page.getByRole("button", { name: "Dire qui enseigne" }).click();
   await page.getByRole("heading", { name: "Construire l'emploi du temps" }).waitFor();
   await page.getByText("matière sans enseignant").or(page.getByText("matières sans enseignant")).first().waitFor();
@@ -2029,7 +2083,7 @@ try {
   await page.getByRole("button", { name: /Ajouter ces \d+ dates/ }).click();
   await page.locator(".bandeau-fait", { hasText: "déclarations ajoutées." }).waitFor();
   await page.locator(".jours-ligne", { hasText: "Tabaski" }).getByText("Le vendredi 5 mai 2028").waitFor();
-  await page.getByRole("button", { name: "Déclarer un jour sans cours…" }).click();
+  await page.getByRole("button", { name: "Déclarer un jour sans cours" }).click();
   await page.getByRole("button", { name: "Vacances", exact: true }).click();
   await page.locator("#jour-libelle").fill("Vacances de Noël");
   await page.locator("#jour-debut").fill("2027-12-18");
@@ -2040,7 +2094,7 @@ try {
   await page.locator(".bandeau-fait", { hasText: "Vacances de Noël : c'est noté." }).waitFor();
   await page.getByRole("button", { name: "Écrire aux parents" }).waitFor();
   await capture("108-jours");
-  await page.getByRole("button", { name: "Déclarer un jour sans cours…" }).click();
+  await page.getByRole("button", { name: "Déclarer un jour sans cours" }).click();
   await page.locator("#jour-libelle").fill("tabaski");
   await page.locator("#jour-debut").fill("2028-05-05");
   await page.getByRole("button", { name: "Déclarer", exact: true }).click();
@@ -2079,8 +2133,8 @@ try {
   await page.locator(".bandeau-fait", { hasText: "Préscolaire : l'école ne le propose plus." }).waitFor();
   await page.getByRole("button", { name: "Retirer Primaire" }).click();
   await page.getByText("Il ne se retire pas maintenant.").waitFor();
-  await page.getByRole("button", { name: "Fermer" }).click();
-  await page.getByRole("button", { name: "Ajouter des salles…" }).click();
+  await page.getByRole("button", { name: "Fermer", exact: true }).click();
+  await page.getByRole("button", { name: "Ajouter des salles" }).click();
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Une de plus" }).click();
   await page.locator("#salle-places").fill("50");
   const nomSalle = await page.getByLabel("Nom de la salle 1", { exact: true }).inputValue();
@@ -2088,7 +2142,7 @@ try {
   await capture("110-ecole-salles");
   await page.getByRole("button", { name: "Ajouter ces 4 salles" }).click();
   await page.locator(".bandeau-fait", { hasText: "4 salles ajoutées." }).waitFor();
-  await page.getByRole("button", { name: "Ajouter des salles…" }).click();
+  await page.getByRole("button", { name: "Ajouter des salles" }).click();
   await page.getByLabel("Nom de la salle 1", { exact: true }).fill(nomSalle.toUpperCase());
   await page.getByRole("button", { name: "Ajouter", exact: true }).click();
   await page.getByRole("alert").filter({ hasText: "Une salle s'appelle déjà" }).waitFor();
@@ -2112,6 +2166,17 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("l'école : située, cycle ajouté puis retiré, salles ajoutées, corrigées et retirées, nom corrigé");
 
+  // La salle donnée à une classe : ses places se lisent sur une barre (D-104).
+  await menu.getByRole("button", { name: "Classes et programme" }).click();
+  await page.getByRole("button", { name: "Modifier CM2 A" }).click();
+  const avecPlaces = page.locator("#classe-salle option", { hasText: "50 places" }).first();
+  await page.locator("#classe-salle").selectOption(await avecPlaces.getAttribute("value"));
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  const placesCM2 = page.locator(".classes-ligne", { hasText: "CM2 A" }).locator(".jauge", { hasText: "places libres sur 50" });
+  await placesCM2.waitFor();
+  assert.ok((await placesCM2.locator(".jauge-trait > span").boundingBox()).width > 1, "la barre se remplit");
+  await capture("111-classes-places");
+
   // 36. « Personnel » (D-094) : ajouter, code remis et utilisé, rôles, départ et retour.
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();
   await menu.getByRole("button", { name: "Personnel", exact: true }).click();
@@ -2119,7 +2184,7 @@ try {
   await page.locator(".personnel-ligne").first().waitFor();
   await capture("112-personnel");
   const personne = (nom) => page.locator(".personnel-ligne", { hasText: nom });
-  await page.getByRole("button", { name: "Ajouter une personne…" }).click();
+  await page.getByRole("button", { name: "Ajouter une personne" }).click();
   await page.locator("#personne-nom").fill("Sow");
   await page.locator("#personne-prenom").fill("Binta");
   await page.locator(".personnel-role", { hasText: "Secrétaire" }).click();
@@ -2137,7 +2202,7 @@ try {
   await capture("114-personnel-code");
   await personne("SOW").getByText("Enseignante · Secrétaire").waitFor();
   // Le même nom : signalé, puis confirmé ; sans compte.
-  await page.getByRole("button", { name: "Ajouter une personne…" }).click();
+  await page.getByRole("button", { name: "Ajouter une personne" }).click();
   await page.locator("#personne-nom").fill("SOW");
   await page.locator("#personne-prenom").fill("binta");
   await page.locator(".personnel-role", { hasText: "Enseignant" }).click();
@@ -2224,7 +2289,7 @@ try {
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await page.locator(".bandeau-fait", { hasText: "1 droit ajouté, 1 droit retiré." }).waitFor();
   await carteRole("Secrétaire").getByText("2 changements").waitFor();
-  await page.getByRole("button", { name: "Créer une fonction…" }).click();
+  await page.getByRole("button", { name: "Créer une fonction" }).click();
   await page.locator("#fonction-nom").fill("Secrétaire");
   await page.getByRole("button", { name: "Créer", exact: true }).click();
   await page.getByRole("alert").filter({ hasText: "Ce nom est déjà" }).waitFor();

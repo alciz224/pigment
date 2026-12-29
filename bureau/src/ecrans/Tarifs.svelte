@@ -5,6 +5,9 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { ConsequenceImpaye, DateProposee, EcranTarifs, FraisDeclare, ModeleDates, PourQui, ReductionDeclaree, RegleImpaye, TarifDeclare } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
+  import Onglets from "../composants/Onglets.svelte";
   import Tags from "@lucide/svelte/icons/tags";
   import Percent from "@lucide/svelte/icons/percent";
   import CreditCard from "@lucide/svelte/icons/credit-card";
@@ -247,40 +250,42 @@
   }
 </script>
 
-{#snippet boutons(texte: string, bloque = false)}
+{#snippet boutons(texte: string, bloque = false, danger = false)}
   {#if refus}<Refus message={refus} />{/if}
   <div class="panneau-actions">
     <button type="button" class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Annuler</button>
-    <button class="principal" disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
+    <button class={["principal", danger && "danger"]} disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
   </div>
 {/snippet}
 
 {#snippet formFrais()}
-  <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); enregistrerFrais(); }}>
-    <header class="entete">
-      <span class="pastille-icone"><Tags size={24} /></span>
-      <div><h1>{frais ? `Modifier ${frais.libelle}` : "Ajouter un frais"}</h1><p>{frais ? "Ce que les élèves doivent déjà ne change pas." : "Le montant se fixe juste après."}</p></div>
-    </header>
-    <div class="corps">
-      <div>
-        <span class="etiquette" id="frais-genre">Quel frais ?</span>
-        <div class="annee-jours" role="group" aria-labelledby="frais-genre">
-          {#each v?.genres ?? [] as g (g.categorie)}
-            <button type="button" class={["secondaire", genre === g.categorie && "choisie"]} aria-pressed={genre === g.categorie} onclick={() => choisirGenre(g.categorie)}>{g.libelle}</button>
-          {/each}
+  <Fenetre fermer={fermer}>
+    <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); enregistrerFrais(); }}>
+      <header class="entete">
+        <span class="pastille-icone"><Tags size={24} /></span>
+        <div><h1>{frais ? `Modifier ${frais.libelle}` : "Ajouter un frais"}</h1><p>{frais ? "Ce que les élèves doivent déjà ne change pas." : "Le montant se fixe juste après."}</p></div>
+      </header>
+      <div class="corps">
+        <div>
+          <span class="etiquette" id="frais-genre">Quel frais ?</span>
+          <div class="annee-jours" role="group" aria-labelledby="frais-genre">
+            {#each v?.genres ?? [] as g (g.categorie)}
+              <button type="button" class={["secondaire", genre === g.categorie && "choisie"]} aria-pressed={genre === g.categorie} onclick={() => choisirGenre(g.categorie)}>{g.libelle}</button>
+            {/each}
+          </div>
         </div>
+        <div>
+          <label class="etiquette" for="frais-nom">Son nom</label>
+          <span class="saisie"><PenLine size={18} /><input id="frais-nom" bind:value={nom} placeholder="Par exemple : tenue de sport" autocomplete="off" /></span>
+        </div>
+        <div class="annee-modes" role="group" aria-label="À qui le demander">
+          <button type="button" class={["annee-mode", obligatoire && "choisie"]} aria-pressed={obligatoire} onclick={() => (obligatoire = true)}><strong>Demandé à tous</strong>Ajouté tout seul à chaque élève inscrit.</button>
+          <button type="button" class={["annee-mode", !obligatoire && "choisie"]} aria-pressed={!obligatoire} onclick={() => (obligatoire = false)}><strong>Sur demande</strong>Ajouté à l'élève qui le prend, comme la cantine.</button>
+        </div>
+        {@render boutons(frais ? "Enregistrer" : "Ajouter ce frais", !nom.trim() || !genre)}
       </div>
-      <div>
-        <label class="etiquette" for="frais-nom">Son nom</label>
-        <span class="saisie"><PenLine size={18} /><input id="frais-nom" bind:value={nom} placeholder="Par exemple : tenue de sport" autocomplete="off" /></span>
-      </div>
-      <div class="annee-modes" role="group" aria-label="À qui le demander">
-        <button type="button" class={["annee-mode", obligatoire && "choisie"]} aria-pressed={obligatoire} onclick={() => (obligatoire = true)}><strong>Demandé à tous</strong>Ajouté tout seul à chaque élève inscrit.</button>
-        <button type="button" class={["annee-mode", !obligatoire && "choisie"]} aria-pressed={!obligatoire} onclick={() => (obligatoire = false)}><strong>Sur demande</strong>Ajouté à l'élève qui le prend, comme la cantine.</button>
-      </div>
-      {@render boutons(frais ? "Enregistrer" : "Ajouter ce frais", !nom.trim() || !genre)}
-    </div>
-  </form>
+    </form>
+  </Fenetre>
 {/snippet}
 
 {#snippet formMontant()}
@@ -330,72 +335,76 @@
 {/snippet}
 
 {#snippet formReduction()}
-  <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); enregistrerReduction(); }}>
-    <header class="entete">
-      <span class="pastille-icone"><Percent size={24} /></span>
-      <div><h1>{reduction ? `Modifier ${reduction.libelle}` : "Ajouter une réduction"}</h1><p>{reduction ? "Celles déjà accordées ne changent pas." : "Elle s'accorde ensuite élève par élève, jamais toute seule."}</p></div>
-    </header>
-    <div class="corps">
-      <div class="annee-champs">
-        <span>
-          <label class="etiquette" for="reduction-nom">Son nom</label>
-          <span class="saisie"><PenLine size={18} /><input id="reduction-nom" bind:value={nom} placeholder="Par exemple : enfant du personnel" autocomplete="off" /></span>
-        </span>
-        <span>
-          <span class="etiquette" id="reduction-mode">En moins</span>
-          <span class="annee-jours" role="group" aria-labelledby="reduction-mode">
-            <button type="button" class={["secondaire", mode === "pourcentage" && "choisie"]} aria-pressed={mode === "pourcentage"} onclick={() => (mode = "pourcentage")}>Un pourcentage</button>
-            <button type="button" class={["secondaire", mode === "montant" && "choisie"]} aria-pressed={mode === "montant"} onclick={() => (mode = "montant")}>Une somme</button>
+  <Fenetre fermer={fermer}>
+    <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); enregistrerReduction(); }}>
+      <header class="entete">
+        <span class="pastille-icone"><Percent size={24} /></span>
+        <div><h1>{reduction ? `Modifier ${reduction.libelle}` : "Ajouter une réduction"}</h1><p>{reduction ? "Celles déjà accordées ne changent pas." : "Elle s'accorde ensuite élève par élève, jamais toute seule."}</p></div>
+      </header>
+      <div class="corps">
+        <div class="annee-champs">
+          <span>
+            <label class="etiquette" for="reduction-nom">Son nom</label>
+            <span class="saisie"><PenLine size={18} /><input id="reduction-nom" bind:value={nom} placeholder="Par exemple : enfant du personnel" autocomplete="off" /></span>
           </span>
-        </span>
-        <span>
-          <label class="etiquette" for="reduction-valeur">Combien <span class="doux">(facultatif)</span></label>
-          <span class="saisie"><Percent size={18} /><input id="reduction-valeur" inputmode="numeric" bind:value={valeur} placeholder="Décidé pour chaque élève" autocomplete="off" /><span class="doux">{mode === "montant" ? "GNF" : "%"}</span></span>
-        </span>
+          <span>
+            <span class="etiquette" id="reduction-mode">En moins</span>
+            <span class="annee-jours segments" role="group" aria-labelledby="reduction-mode">
+              <button type="button" class={["secondaire", mode === "pourcentage" && "choisie"]} aria-pressed={mode === "pourcentage"} onclick={() => (mode = "pourcentage")}>Un pourcentage</button>
+              <button type="button" class={["secondaire", mode === "montant" && "choisie"]} aria-pressed={mode === "montant"} onclick={() => (mode = "montant")}>Une somme</button>
+            </span>
+          </span>
+          <span>
+            <label class="etiquette" for="reduction-valeur">Combien <span class="doux">(facultatif)</span></label>
+            <span class="saisie"><Percent size={18} /><input id="reduction-valeur" inputmode="numeric" bind:value={valeur} placeholder="Décidé pour chaque élève" autocomplete="off" /><span class="doux">{mode === "montant" ? "GNF" : "%"}</span></span>
+          </span>
+        </div>
+        {@render boutons(reduction ? "Enregistrer" : "Ajouter cette réduction", !nom.trim() || (!!valeur.trim() && !entier(valeur)))}
       </div>
-      {@render boutons(reduction ? "Enregistrer" : "Ajouter cette réduction", !nom.trim() || (!!valeur.trim() && !entier(valeur)))}
-    </div>
-  </form>
+    </form>
+  </Fenetre>
 {/snippet}
 
 {#snippet formRegle()}
-  <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); enregistrerRegle(); }}>
-    <header class="entete">
-      <span class="pastille-icone"><BellRing size={24} /></span>
-      <div><h1>{regle ? regle.titre : "Ajouter une règle"}</h1><p>{regle ? regle.detail : "Ce qui arrive quand une date de paiement est dépassée."}</p></div>
-    </header>
-    <div class="corps">
-      {#if !regle}
-        <div class="annee-modes" role="group" aria-label="Ce qui arrive">
-          {#each v?.consequences ?? [] as c (c.consequence)}
-            <button type="button" class={["annee-mode", consequence === c.consequence && "choisie"]} aria-pressed={consequence === c.consequence} onclick={() => (consequence = c.consequence)}><strong>{c.titre}</strong>{c.aide}</button>
-          {/each}
-        </div>
-      {/if}
-      <div class="annee-champs">
-        <span>
-          <label class="etiquette" for="regle-jours">Après combien de jours de retard ?</label>
-          <span class="saisie"><CalendarClock size={18} /><input id="regle-jours" inputmode="numeric" bind:value={jours} autocomplete="off" /><span class="doux">jours</span></span>
-        </span>
+  <Fenetre fermer={fermer}>
+    <form class="formulaire cloture-confirmer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); enregistrerRegle(); }}>
+      <header class="entete">
+        <span class="pastille-icone"><BellRing size={24} /></span>
+        <div><h1>{regle ? regle.titre : "Ajouter une règle"}</h1><p>{regle ? regle.detail : "Ce qui arrive quand une date de paiement est dépassée."}</p></div>
+      </header>
+      <div class="corps">
         {#if !regle}
-          <span>
-            <label class="etiquette" for="regle-frais">Pour quel frais ?</label>
-            <span class="saisie"><Tags size={18} />
-              <select id="regle-frais" bind:value={surFrais}>
-                <option value="">Tous les frais</option>
-                {#each v?.frais ?? [] as f (f.frais)}<option value={f.frais}>{f.libelle}</option>{/each}
-              </select>
-            </span>
-          </span>
+          <div class="annee-modes" role="group" aria-label="Ce qui arrive">
+            {#each v?.consequences ?? [] as c (c.consequence)}
+              <button type="button" class={["annee-mode", consequence === c.consequence && "choisie"]} aria-pressed={consequence === c.consequence} onclick={() => (consequence = c.consequence)}><strong>{c.titre}</strong>{c.aide}</button>
+            {/each}
+          </div>
         {/if}
-        <span>
-          <label class="etiquette" for="regle-minimum">À partir de <span class="doux">(facultatif)</span></label>
-          <span class="saisie"><Banknote size={18} /><input id="regle-minimum" inputmode="numeric" bind:value={minimum} placeholder="N'importe quelle somme" autocomplete="off" /><span class="doux">GNF</span></span>
-        </span>
+        <div class="annee-champs">
+          <span>
+            <label class="etiquette" for="regle-jours">Après combien de jours de retard ?</label>
+            <span class="saisie"><CalendarClock size={18} /><input id="regle-jours" inputmode="numeric" bind:value={jours} autocomplete="off" /><span class="doux">jours</span></span>
+          </span>
+          {#if !regle}
+            <span>
+              <label class="etiquette" for="regle-frais">Pour quel frais ?</label>
+              <span class="saisie"><Tags size={18} />
+                <select id="regle-frais" bind:value={surFrais}>
+                  <option value="">Tous les frais</option>
+                  {#each v?.frais ?? [] as f (f.frais)}<option value={f.frais}>{f.libelle}</option>{/each}
+                </select>
+              </span>
+            </span>
+          {/if}
+          <span>
+            <label class="etiquette" for="regle-minimum">À partir de <span class="doux">(facultatif)</span></label>
+            <span class="saisie"><Banknote size={18} /><input id="regle-minimum" inputmode="numeric" bind:value={minimum} placeholder="N'importe quelle somme" autocomplete="off" /><span class="doux">GNF</span></span>
+          </span>
+        </div>
+        {@render boutons(regle ? "Enregistrer" : "Ajouter cette règle", !entier(jours) || (!!minimum.trim() && !entier(minimum)))}
       </div>
-      {@render boutons(regle ? "Enregistrer" : "Ajouter cette règle", !entier(jours) || (!!minimum.trim() && !entier(minimum)))}
-    </div>
-  </form>
+    </form>
+  </Fenetre>
 {/snippet}
 
 {#if v}
@@ -404,29 +413,25 @@
       <h1>{v.titre}</h1>
       <p><Tags size={17} /><span>{v.resume}</span></p>
     </div>
-    {#if v.annees.length}
-      <label class="classes-annee">
-        <CalendarRange size={17} />
-        <select aria-label="Année" value={v.annee} disabled={envoi} onchange={(ev) => aller({ annee: ev.currentTarget.value })}>
-          {#each v.annees as a (a.annee)}<option value={a.annee}>{a.libelle}</option>{/each}
-        </select>
-      </label>
-    {/if}
+    <div class="bandeau-actions">
+      {#if v.annees.length}
+        <label class="classes-annee">
+          <CalendarRange size={17} />
+          <select aria-label="Année" value={v.annee} disabled={envoi} onchange={(ev) => aller({ annee: ev.currentTarget.value })}>
+            {#each v.annees as a (a.annee)}<option value={a.annee}>{a.libelle}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      {#if v.onglet === "frais"}<button class="principal bandeau-bouton" disabled={envoi} onclick={() => ouvrirFrais(null)}><Plus size={18} /> Ajouter un frais</button>{/if}
+      {#if v.onglet === "reductions"}<button class="principal bandeau-bouton" disabled={envoi} onclick={() => ouvrirReduction(null)}><Plus size={18} /> Ajouter une réduction</button>{/if}
+      {#if v.onglet === "impayes" && v.peut_chiffrer}<button class="principal bandeau-bouton" disabled={envoi} onclick={() => ouvrirRegle(null)}><Plus size={18} /> Ajouter une règle</button>{/if}
+    </div>
   </header>
 
-  {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+  {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
   {#if v.ferme && (v.onglet === "frais" || v.onglet === "impayes")}<p class="info"><Lock size={18} /><span>{v.ferme}</span></p>{/if}
 
-  <ul class="cartes-filtre classes-onglets" aria-label="Que régler ?">
-    {#each v.onglets as o (o.onglet)}
-      <li>
-        <button class={["carte-filtre", o.ton, o.actif && "actif"]} aria-pressed={o.actif} disabled={envoi} onclick={() => aller({ onglet: o.onglet })}>
-          <span class="carte-filtre-tete">{#if o.onglet === "frais"}<Tags size={17} />{:else if o.onglet === "reductions"}<Percent size={17} />{:else if o.onglet === "modes"}<CreditCard size={17} />{:else}<BellRing size={17} />{/if} {o.libelle}</span>
-          <span class="carte-filtre-detail">{o.detail}</span>
-        </button>
-      </li>
-    {/each}
-  </ul>
+  <Onglets onglets={v.onglets} icones={{ frais: Tags, reductions: Percent, modes: CreditCard, impayes: BellRing }} titre="Que régler ?" disabled={envoi} aller={(onglet) => aller({ onglet })} />
 
   <section class={["annee-corps", charge && "charge"]} inert={charge && !panneau}>
     {#if v.sans_annee && (v.onglet === "frais" || v.onglet === "impayes")}
@@ -445,64 +450,56 @@
         </div>
       {/if}
       {#if refus && !panneau}<Refus message={refus} />{/if}
-      {#if panneau === "frais" && !frais}
-        {@render formFrais()}
-      {:else}
-        <button class="carte-filtre annee-nouvelle classes-nouvelle" disabled={envoi} onclick={() => ouvrirFrais(null)}><Plus size={22} /> Ajouter un frais…</button>
-      {/if}
+      {#if panneau === "frais"}{@render formFrais()}{/if}
       {#each v.frais as f (f.frais)}
-        {#if panneau === "frais" && frais?.frais === f.frais}
-          {@render formFrais()}
-        {:else}
-          <article class="annee-bloc tarif-carte">
-            <div class="annee-tete">
-              <div><h3>{f.libelle}</h3><p class="doux">{f.qui}</p></div>
-              <button class="lien" disabled={envoi} onclick={() => ouvrirFrais(f)} aria-label={`Modifier ${f.libelle}`}><Pencil size={15} /> Modifier</button>
-              <button class="lien danger" disabled={envoi} onclick={() => { fermer(); frais = f; montrer("retirer-frais"); }} aria-label={`Retirer ${f.libelle}`}><Trash2 size={15} /> Retirer</button>
-            </div>
-            {#if panneau === "retirer-frais" && frais?.frais === f.frais}
-              <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("/bureau/tarifs/activer", { frais: f.frais, version: fraisLu(), actif: false }); }}>
-                <p>{f.retirer}</p>
-                {@render boutons("Retirer ce frais")}
-              </form>
-            {/if}
-            {#if f.alerte}<p class="annee-alerte"><TriangleAlert size={16} /> {f.alerte}</p>{/if}
-            {#if f.tarifs.length}
-              <ul class="classes-liste">
-                {#each f.tarifs as t (t.tarif)}
-                  <li>
-                    {#if panneau === "montant" && tarif?.tarif === t.tarif}
-                      {@render formMontant()}
-                    {:else if panneau === "retirer-montant" && tarif?.tarif === t.tarif}
-                      <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("/bureau/tarifs/retirer", { tarif: t.tarif, version: tarifLu() }); }}>
-                        <p>Retirer le montant de {t.montant} ({t.pour}) ?</p>
-                        {@render boutons("Retirer ce montant")}
-                      </form>
-                    {:else}
-                      <div class="classes-ligne tarif-ligne">
-                        <div>
-                          <strong>{t.pour}</strong>
-                          <span class="tarif-somme">{t.montant}</span>
-                          <span class={t.sans_date ? "annee-alerte" : "doux"}>{#if t.sans_date}<TriangleAlert size={15} />{/if} {t.dates}</span>
-                        </div>
-                        {#if v.peut_chiffrer}
-                          <button class="lien" disabled={envoi} onclick={() => ouvrirMontant(f, t)} aria-label={`Modifier le montant : ${f.libelle}, ${t.pour}`}><Pencil size={15} /> Modifier</button>
-                          {#if t.peut_retirer}<button class="lien danger" disabled={envoi} onclick={() => { fermer(); tarif = t; montrer("retirer-montant"); }} aria-label={`Retirer le montant : ${f.libelle}, ${t.pour}`}><Trash2 size={15} /> Retirer</button>{/if}
-                        {/if}
+        <article class="annee-bloc tarif-carte">
+          <div class="annee-tete">
+            <div><h3>{f.libelle}</h3><p class="doux">{f.qui}</p></div>
+            <button class="lien" disabled={envoi} onclick={() => ouvrirFrais(f)} aria-label={`Modifier ${f.libelle}`}><Pencil size={15} /> Modifier</button>
+            <button class="lien danger" disabled={envoi} onclick={() => { fermer(); frais = f; montrer("retirer-frais"); }} aria-label={`Retirer ${f.libelle}`}><Trash2 size={15} /> Retirer</button>
+          </div>
+          {#if panneau === "retirer-frais" && frais?.frais === f.frais}
+            <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("/bureau/tarifs/activer", { frais: f.frais, version: fraisLu(), actif: false }); }}>
+              <p>{f.retirer}</p>
+              {@render boutons("Retirer ce frais", false, true)}
+            </form>
+          {/if}
+          {#if f.alerte}<p class="annee-alerte"><TriangleAlert size={16} /> {f.alerte}</p>{/if}
+          {#if f.tarifs.length}
+            <ul class="classes-liste">
+              {#each f.tarifs as t (t.tarif)}
+                <li>
+                  {#if panneau === "montant" && tarif?.tarif === t.tarif}
+                    {@render formMontant()}
+                  {:else if panneau === "retirer-montant" && tarif?.tarif === t.tarif}
+                    <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("/bureau/tarifs/retirer", { tarif: t.tarif, version: tarifLu() }); }}>
+                      <p>Retirer le montant de {t.montant} ({t.pour}) ?</p>
+                      {@render boutons("Retirer ce montant", false, true)}
+                    </form>
+                  {:else}
+                    <div class="classes-ligne tarif-ligne">
+                      <div>
+                        <strong>{t.pour}</strong>
+                        <span class="tarif-somme">{t.montant}</span>
+                        <span class={t.sans_date ? "annee-alerte" : "doux"}>{#if t.sans_date}<TriangleAlert size={15} />{/if} {t.dates}</span>
                       </div>
-                    {/if}
-                  </li>
-                {/each}
-              </ul>
-            {/if}
-            {#if f.a_savoir}<p class="doux tarif-savoir"><Info size={16} /> {f.a_savoir}</p>{/if}
-            {#if panneau === "montant" && !tarif && frais?.frais === f.frais}
-              {@render formMontant()}
-            {:else if v.peut_chiffrer && f.libres.length}
-              <button class={f.tarifs.length ? "lien" : "principal annee-ouvrir"} disabled={envoi} onclick={() => ouvrirMontant(f, null)}><Plus size={16} /> {f.tarifs.length ? "Un autre montant pour un cycle ou un niveau" : "Fixer le montant"}</button>
-            {/if}
-          </article>
-        {/if}
+                      {#if v.peut_chiffrer}
+                        <button class="lien" disabled={envoi} onclick={() => ouvrirMontant(f, t)} aria-label={`Modifier le montant : ${f.libelle}, ${t.pour}`}><Pencil size={15} /> Modifier</button>
+                        {#if t.peut_retirer}<button class="lien danger" disabled={envoi} onclick={() => { fermer(); tarif = t; montrer("retirer-montant"); }} aria-label={`Retirer le montant : ${f.libelle}, ${t.pour}`}><Trash2 size={15} /> Retirer</button>{/if}
+                      {/if}
+                    </div>
+                  {/if}
+                </li>
+              {/each}
+            </ul>
+          {/if}
+          {#if f.a_savoir}<p class="doux tarif-savoir"><Info size={16} /> {f.a_savoir}</p>{/if}
+          {#if panneau === "montant" && !tarif && frais?.frais === f.frais}
+            {@render formMontant()}
+          {:else if v.peut_chiffrer && f.libres.length}
+            <button class={f.tarifs.length ? "lien" : "principal annee-ouvrir"} disabled={envoi} onclick={() => ouvrirMontant(f, null)}><Plus size={16} /> {f.tarifs.length ? "Un autre montant pour un cycle ou un niveau" : "Fixer le montant"}</button>
+          {/if}
+        </article>
       {/each}
       {#if v.retires.length}
         <article class="annee-bloc">
@@ -515,31 +512,23 @@
         </article>
       {/if}
     {:else if v.onglet === "reductions"}
-      {#if panneau === "reduction" && !reduction}
-        {@render formReduction()}
-      {:else}
-        <button class="carte-filtre annee-nouvelle classes-nouvelle" disabled={envoi} onclick={() => ouvrirReduction(null)}><Plus size={22} /> Ajouter une réduction…</button>
-      {/if}
+      {#if panneau === "reduction"}{@render formReduction()}{/if}
       {#if !v.reductions.length && !panneau}<div class="vide"><Percent size={34} /><p>Aucune réduction : chaque élève paie le montant entier.</p></div>{/if}
       {#each v.reductions as r (r.reduction)}
-        {#if panneau === "reduction" && reduction?.reduction === r.reduction}
-          {@render formReduction()}
-        {:else}
-          <article class="annee-bloc tarif-court">
-            {#if panneau === "retirer-reduction" && reduction?.reduction === r.reduction}
-              <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("/bureau/tarifs/retirer_reduction", { reduction: r.reduction, version: reductionLue() }); }}>
-                <p>Retirer « {r.libelle} » ? Les élèves qui l'ont déjà la gardent.</p>
-                {@render boutons("Retirer")}
-              </form>
-            {:else}
-              <div class="classes-ligne">
-                <div><strong>{r.libelle}</strong><span class="doux">{r.detail}</span></div>
-                <button class="lien" disabled={envoi} onclick={() => ouvrirReduction(r)} aria-label={`Modifier ${r.libelle}`}><Pencil size={15} /> Modifier</button>
-                <button class="lien danger" disabled={envoi} onclick={() => { fermer(); reduction = r; montrer("retirer-reduction"); }} aria-label={`Retirer ${r.libelle}`}><Trash2 size={15} /> Retirer</button>
-              </div>
-            {/if}
-          </article>
-        {/if}
+        <article class="annee-bloc tarif-court">
+          {#if panneau === "retirer-reduction" && reduction?.reduction === r.reduction}
+            <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("/bureau/tarifs/retirer_reduction", { reduction: r.reduction, version: reductionLue() }); }}>
+              <p>Retirer « {r.libelle} » ? Les élèves qui l'ont déjà la gardent.</p>
+              {@render boutons("Retirer", false, true)}
+            </form>
+          {:else}
+            <div class="classes-ligne">
+              <div><strong>{r.libelle}</strong><span class="doux">{r.detail}</span></div>
+              <button class="lien" disabled={envoi} onclick={() => ouvrirReduction(r)} aria-label={`Modifier ${r.libelle}`}><Pencil size={15} /> Modifier</button>
+              <button class="lien danger" disabled={envoi} onclick={() => { fermer(); reduction = r; montrer("retirer-reduction"); }} aria-label={`Retirer ${r.libelle}`}><Trash2 size={15} /> Retirer</button>
+            </div>
+          {/if}
+        </article>
       {/each}
     {:else if v.onglet === "modes"}
       <form class="formulaire cloture-confirmer" onsubmit={(ev) => { ev.preventDefault(); agir("/bureau/tarifs/modes", { codes: acceptes }); }}>
@@ -566,33 +555,25 @@
         </div>
       </form>
     {:else}
-      {#if panneau === "regle" && !regle}
-        {@render formRegle()}
-      {:else if v.peut_chiffrer}
-        <button class="carte-filtre annee-nouvelle classes-nouvelle" disabled={envoi} onclick={() => ouvrirRegle(null)}><Plus size={22} /> Ajouter une règle…</button>
-      {/if}
+      {#if panneau === "regle"}{@render formRegle()}{/if}
       {#if v.sans_regle && !panneau}<div class="vide"><CircleCheck size={34} /><p>{v.sans_regle}</p></div>{/if}
       {#each v.regles as r (r.regle)}
-        {#if panneau === "regle" && regle?.regle === r.regle}
-          {@render formRegle()}
-        {:else}
-          <article class="annee-bloc tarif-court">
-            {#if panneau === "retirer-regle" && regle?.regle === r.regle}
-              <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("/bureau/tarifs/retirer_regle", { regle: r.regle, version: regleLue() }); }}>
-                <p>Retirer cette règle ? Ce qu'elle bloque aujourd'hui ne le sera plus.</p>
-                {@render boutons("Retirer")}
-              </form>
-            {:else}
-              <div class="classes-ligne tarif-regle">
-                <div><strong>{r.titre}</strong><span class="doux">{r.detail}</span></div>
-                {#if v.peut_chiffrer}
-                  <button class="lien" disabled={envoi} onclick={() => ouvrirRegle(r)} aria-label={`Modifier : ${r.titre}, ${r.detail}`}><Pencil size={15} /> Modifier</button>
-                  <button class="lien danger" disabled={envoi} onclick={() => { fermer(); regle = r; montrer("retirer-regle"); }} aria-label={`Retirer : ${r.titre}, ${r.detail}`}><Trash2 size={15} /> Retirer</button>
-                {/if}
-              </div>
-            {/if}
-          </article>
-        {/if}
+        <article class="annee-bloc tarif-court">
+          {#if panneau === "retirer-regle" && regle?.regle === r.regle}
+            <form class="annee-retirer annee-panneau" onsubmit={(ev) => { ev.preventDefault(); agir("/bureau/tarifs/retirer_regle", { regle: r.regle, version: regleLue() }); }}>
+              <p>Retirer cette règle ? Ce qu'elle bloque aujourd'hui ne le sera plus.</p>
+              {@render boutons("Retirer", false, true)}
+            </form>
+          {:else}
+            <div class="classes-ligne tarif-regle">
+              <div><strong>{r.titre}</strong><span class="doux">{r.detail}</span></div>
+              {#if v.peut_chiffrer}
+                <button class="lien" disabled={envoi} onclick={() => ouvrirRegle(r)} aria-label={`Modifier : ${r.titre}, ${r.detail}`}><Pencil size={15} /> Modifier</button>
+                <button class="lien danger" disabled={envoi} onclick={() => { fermer(); regle = r; montrer("retirer-regle"); }} aria-label={`Retirer : ${r.titre}, ${r.detail}`}><Trash2 size={15} /> Retirer</button>
+              {/if}
+            </div>
+          {/if}
+        </article>
       {/each}
     {/if}
   </section>

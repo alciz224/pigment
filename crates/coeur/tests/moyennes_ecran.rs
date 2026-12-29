@@ -71,6 +71,7 @@ async fn provisoires_et_ce_qui_manque(pool: PgPool) {
         e.matieres[0].etat.as_deref(),
         Some("Pas encore d'évaluation")
     );
+    assert_eq!(e.matieres[0].part, None);
     assert_eq!(e.cartes[0].detail, "dont 3 sans moyenne");
 
     des_notes(&pool, &m).await;
@@ -83,6 +84,13 @@ async fn provisoires_et_ce_qui_manque(pool: PgPool) {
         "{}",
         e.resume
     );
+    // La barre de chaque matière est sa moyenne sur le barème (D-104).
+    for x in &e.matieres {
+        let sur_vingt = x.moyenne.as_ref().map(|t| t.replace(',', "."));
+        let part = sur_vingt.map(|t| (t.parse::<f64>().expect("moyenne") * 5.0) as u8);
+        assert_eq!(x.part, part, "{}", x.libelle);
+    }
+    assert!(e.matieres.iter().any(|x| x.part.is_some()));
     let r = e.reperes.as_ref().expect("repères");
     assert_eq!(
         (r.plus_haute.as_str(), r.plus_basse.as_str()),

@@ -6,6 +6,7 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EcranDemandes, GroupeDemande, LigneDemande, TypeDemande } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
   import Inbox from "@lucide/svelte/icons/inbox";
   import Hourglass from "@lucide/svelte/icons/hourglass";
   import CircleCheckBig from "@lucide/svelte/icons/circle-check-big";
@@ -205,7 +206,7 @@
       {/each}
     </ul>
 
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if refus && !panneau}<Refus message={refus} />{/if}
 
     <section class={["feuille", charge && "charge"]}>

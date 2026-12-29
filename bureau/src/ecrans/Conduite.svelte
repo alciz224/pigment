@@ -6,6 +6,8 @@
   import type { EcranConduite, GroupeConduite, LigneConduiteVue } from "../lib/types";
   import ChoixClasse from "../composants/ChoixClasse.svelte";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Avatar from "../composants/Avatar.svelte";
   import ShieldCheck from "@lucide/svelte/icons/shield-check";
   import Users from "@lucide/svelte/icons/users";
   import Hourglass from "@lucide/svelte/icons/hourglass";
@@ -170,7 +172,7 @@
       </div>
     </section>
   {:else}
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if refus}<Refus message={refus} />{/if}
     {#if v.refus.length}
       <div class="refus conduite-refus" role="alert">
@@ -230,7 +232,7 @@
         <ul class="eleves">
           {#each v.lignes as l (l.inscription)}
             <li class={["eleve conduite-ligne", saisie[l.inscription]?.change && "changee"]} data-eleve={l.nom_affiche}>
-              <span class="avatar-eleve">{l.nom_affiche.charAt(0)}</span>
+              <Avatar nom={l.nom_affiche} />
               <span class="nom-eleve">
                 {l.nom_affiche}
                 {#if l.rappel}<small class={["pastille", l.ton_rappel]}><Flag size={13} /> {l.rappel}</small>{/if}

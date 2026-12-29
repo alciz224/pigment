@@ -7,6 +7,7 @@
   import type { ApercuReinscription, ChoixReinscription, EcranReinscription, GroupeReinscription, LigneReinscription } from "../lib/types";
   import ChoixClasse from "../composants/ChoixClasse.svelte";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
   import UserCheck from "@lucide/svelte/icons/user-check";
   import CalendarRange from "@lucide/svelte/icons/calendar-range";
   import Users from "@lucide/svelte/icons/users";
@@ -219,7 +220,7 @@
     <div class="vide"><Users size={34} /><p>{v.vide}</p></div>
   {:else}
     {#if v.fait}
-      <p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>
+      <Fait texte={v.fait} de={v} />
       {#if v.repartir && visibles.includes(v.repartir.ecran)}
         <p class="info absent-savoir"><Info size={18} /><span>La suite : donner une classe aux élèves réinscrits.</span><button class="secondaire" onclick={() => ouvrir(v!.repartir!.ecran)}>{v.repartir.bouton} <ArrowRight size={16} /></button></p>
       {/if}
@@ -338,7 +339,7 @@
                   <div class="panneau-actions">
                     {#if annule === l.inscription}
                       <button class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Garder</button>
-                      <button class="principal" disabled={envoi} onclick={() => annuler(l)}><Undo2 size={16} /> {envoi ? "…" : "Annuler la réinscription"}</button>
+                      <button class="principal danger" disabled={envoi} onclick={() => annuler(l)}><Undo2 size={16} /> {envoi ? "…" : "Annuler la réinscription"}</button>
                     {:else}
                       {#if visibles.includes("eleves.trouver")}
                         <button class="lien fin-fiche" onclick={() => ouvrir("eleves.fiche", undefined, l.eleve)}><IdCard size={16} /> Fiche</button>

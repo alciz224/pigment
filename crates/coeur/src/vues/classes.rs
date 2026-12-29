@@ -9,6 +9,7 @@ use domaine::id::{AnneeScolaireId, ClasseId, EnseignantId, SalleId};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
+use super::jauge::{Jauge, places};
 use crate::Erreur;
 use crate::acces::droits;
 use crate::accueil::{annee_de_travail, nombre};
@@ -75,6 +76,8 @@ pub struct ClasseLigne {
     /// Confiée à un maître : pourquoi le titulaire ne change pas ici (D-080).
     pub titulaire_fixe: Option<&'static str>,
     pub peut_retirer: bool,
+    /// Les places de sa salle, si elles sont connues.
+    pub places: Option<Jauge>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -263,6 +266,7 @@ struct Classe {
     serie: Option<Uuid>,
     salle: Option<Uuid>,
     salle_nom: Option<String>,
+    capacite: Option<i16>,
     titulaire: Option<Uuid>,
     titulaire_nom: Option<String>,
     maitre_unique: bool,
@@ -600,6 +604,7 @@ fn ligne_classe(c: &Classe) -> ClasseLigne {
             "Classe confiée à un maître : il se change dans « Construire l'emploi du temps ».",
         ),
         peut_retirer: !c.utilisee,
+        places: places(c.eleves, c.capacite),
     }
 }
 
@@ -677,6 +682,7 @@ async fn lire_classes(
                 GROUP BY x.classe_id
            )
            SELECT c.id, c.version, c.nom, c.niveau_id, c.serie_id, c.salle_id, s.nom AS "salle?",
+                  s.capacite AS "capacite?",
                   c.titulaire_id, t.nom || ' ' || t.prenom AS "titulaire?", c.maitre_unique,
                   coalesce(e.presents, 0) AS "eleves!", coalesce(m.n, 0) AS "sans!",
                   (coalesce(e.tous, 0) > 0
@@ -707,6 +713,7 @@ async fn lire_classes(
         serie: r.serie_id,
         salle: r.salle_id,
         salle_nom: r.salle,
+        capacite: r.capacite,
         titulaire: r.titulaire_id,
         titulaire_nom: r.titulaire,
         maitre_unique: r.maitre_unique,

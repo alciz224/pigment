@@ -5,6 +5,8 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { CycleEcole, EcranEcole, Renvoi, SalleEcole, TypeSalle } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
   import School from "@lucide/svelte/icons/school";
   import MapPin from "@lucide/svelte/icons/map-pin";
   import GraduationCap from "@lucide/svelte/icons/graduation-cap";
@@ -15,7 +17,6 @@
   import LibraryBig from "@lucide/svelte/icons/library-big";
   import Warehouse from "@lucide/svelte/icons/warehouse";
   import Users from "@lucide/svelte/icons/users";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import ArrowRight from "@lucide/svelte/icons/arrow-right";
   import PenLine from "@lucide/svelte/icons/pen-line";
   import Pencil from "@lucide/svelte/icons/pencil";
@@ -177,11 +178,11 @@
   {#if r.bouton && visibles.includes(r.ecran)}<button type="button" class="lien jours-lien" onclick={() => ouvrir(r.ecran)}>{r.bouton} <ArrowRight size={16} /></button>{/if}
 {/snippet}
 
-{#snippet boutons(texte: string, bloque = false)}
+{#snippet boutons(texte: string, bloque = false, danger = false)}
   {#if refus}<Refus message={refus} />{/if}
   <div class="panneau-actions">
     <button type="button" class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Annuler</button>
-    <button class="principal" disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
+    <button class={["principal", danger && "danger"]} disabled={envoi || bloque}><Check size={18} /> {envoi ? "…" : texte}</button>
   </div>
 {/snippet}
 
@@ -229,13 +230,15 @@
       <h1>{v.titre}</h1>
       <p><School size={17} /><span>{v.resume}</span></p>
     </div>
+    <div class="bandeau-actions">
+      {#if v.peut_salles}<button class="principal bandeau-bouton" disabled={envoi} onclick={ajouter}><Plus size={18} /> Ajouter des salles</button>{/if}
+    </div>
   </header>
 
   {#if v.fait}
-    <p class="bandeau-fait jours-fait">
-      <CircleCheck size={18} /> <span>{v.fait}</span>
+    <Fait texte={v.fait} de={v}>
       {#if v.ensuite && visibles.includes(v.ensuite.ecran)}<span class="jours-ensuite">{v.ensuite.phrase} {@render renvoi(v.ensuite)}</span>{/if}
-    </p>
+    </Fait>
   {/if}
 
   <section class="annee-corps">
@@ -249,13 +252,13 @@
           <div class="annee-champs">
             <span>
               <span class="etiquette" id="ecole-statut">École</span>
-              <span class="annee-jours" role="group" aria-labelledby="ecole-statut">
+              <span class="annee-jours segments" role="group" aria-labelledby="ecole-statut">
                 {#each v.statuts as s (s.valeur)}<button type="button" class={["secondaire", statut === s.valeur && "choisie"]} aria-pressed={statut === s.valeur} onclick={() => (statut = s.valeur)}>{s.libelle}</button>{/each}
               </span>
             </span>
             <span>
               <span class="etiquette" id="ecole-enseignement">Enseignement</span>
-              <span class="annee-jours" role="group" aria-labelledby="ecole-enseignement">
+              <span class="annee-jours segments" role="group" aria-labelledby="ecole-enseignement">
                 {#each v.enseignements as s (s.valeur)}<button type="button" class={["secondaire", enseignement === s.valeur && "choisie"]} aria-pressed={enseignement === s.valeur} onclick={() => (enseignement = s.valeur)}>{s.libelle}</button>{/each}
               </span>
             </span>
@@ -336,7 +339,7 @@
               </div>
               {#if v.peut_situer}
                 {#if c.offert}
-                  <button class="lien" aria-label={`Retirer ${c.libelle}`} disabled={envoi} onclick={() => { fermer(); cycle = c; montrer("cycle"); }}><Trash2 size={16} /></button>
+                  <button class="lien danger" aria-label={`Retirer ${c.libelle}`} disabled={envoi} onclick={() => { fermer(); cycle = c; montrer("cycle"); }}><Trash2 size={16} /></button>
                 {:else}
                   <button class="lien" aria-label={`Ajouter ${c.libelle}`} disabled={envoi} onclick={() => { fermer(); cycle = c; agir("ajouter_cycle", { cycle: c.cycle }); }}><Plus size={16} /> Ajouter</button>
                 {/if}
@@ -350,7 +353,7 @@
                   <div class="panneau-actions"><button type="button" class="secondaire" onclick={fermer}>Fermer</button></div>
                 {:else}
                   <p>L'école ne le proposera plus. Il pourra être ajouté de nouveau ; les années passées ne changent pas.</p>
-                  {@render boutons("Retirer")}
+                  {@render boutons("Retirer", false, true)}
                 {/if}
               </form>
             {/if}
@@ -360,18 +363,18 @@
     </article>
 
     {#if panneau === "ajouter"}
-      <form class="formulaire cloture-confirmer annee-panneau prog-feuille" onsubmit={(ev) => { ev.preventDefault(); enregistrerSalle(); }}>
-        <header class="entete">
-          <span class="pastille-icone"><DoorOpen size={24} /></span>
-          <div><h1>Ajouter des salles</h1><p>Une ou plusieurs du même genre, d'un coup.</p></div>
-        </header>
-        <div class="corps">
-          {@render reglagesSalle()}
-          {@render boutons(noms.length > 1 ? `Ajouter ces ${noms.length} salles` : "Ajouter", noms.some((n) => !n.trim()))}
-        </div>
-      </form>
-    {:else if v.peut_salles}
-      <button class="carte-filtre annee-nouvelle classes-nouvelle" disabled={envoi} onclick={ajouter}><Plus size={22} /> Ajouter des salles…</button>
+      <Fenetre fermer={fermer}>
+        <form class="formulaire cloture-confirmer annee-panneau prog-feuille" onsubmit={(ev) => { ev.preventDefault(); enregistrerSalle(); }}>
+          <header class="entete">
+            <span class="pastille-icone"><DoorOpen size={24} /></span>
+            <div><h1>Ajouter des salles</h1><p>Une ou plusieurs du même genre, d'un coup.</p></div>
+          </header>
+          <div class="corps">
+            {@render reglagesSalle()}
+            {@render boutons(noms.length > 1 ? `Ajouter ces ${noms.length} salles` : "Ajouter", noms.some((n) => !n.trim()))}
+          </div>
+        </form>
+      </Fenetre>
     {/if}
 
     {#each v.salles as g (g.type_salle)}
@@ -396,7 +399,7 @@
                   </div>
                   {#if v.peut_salles}
                     <button class="lien" aria-label={`Modifier ${s.nom}`} disabled={envoi} onclick={() => modifier(s)}><Pencil size={16} /> Modifier</button>
-                    <button class="lien" aria-label={`Retirer ${s.nom}`} disabled={envoi} onclick={() => { fermer(); salle = s; montrer("retirer"); }}><Trash2 size={16} /></button>
+                    <button class="lien danger" aria-label={`Retirer ${s.nom}`} disabled={envoi} onclick={() => { fermer(); salle = s; montrer("retirer"); }}><Trash2 size={16} /></button>
                   {/if}
                 </div>
                 {#if panneau === "retirer" && salle?.salle === s.salle}
@@ -406,7 +409,7 @@
                       <div class="panneau-actions"><button type="button" class="secondaire" onclick={fermer}>Fermer</button></div>
                     {:else}
                       <p>Elle ne sera plus proposée. Les années passées la citent encore.</p>
-                      {@render boutons("Retirer")}
+                      {@render boutons("Retirer", false, true)}
                     {/if}
                   </form>
                 {/if}

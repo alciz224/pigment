@@ -18,11 +18,12 @@
   import Info from "@lucide/svelte/icons/info";
   import BookOpen from "@lucide/svelte/icons/book-open";
   import CalendarClock from "@lucide/svelte/icons/calendar-clock";
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import MessageSquare from "@lucide/svelte/icons/message-square";
   import Send from "@lucide/svelte/icons/send";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import { couleurMatiere } from "../lib/matieres";
 
   let {
     lire,
@@ -73,6 +74,7 @@
   async function donner() {
     envoi = true;
     refus = "";
+    fait = "";
     try {
       await moteur.appeler("/bureau/emploi_du_temps/donner_avis", { version: proposition, texte: avis });
       avis = "";
@@ -87,6 +89,7 @@
   }
   function regarder(x: VoirEdt) {
     voir = x;
+    fait = "";
     cible = "";
     relire();
   }
@@ -105,11 +108,13 @@
     </div>
   </header>
 
+  {#if fait}<Fait texte={fait} de={fait} />{/if}
+
   {#if v.bloque}
     <div class="vide"><Info size={34} /><p>{v.bloque}</p></div>
   {:else}
     <div class="edt-outils">
-      <div class="ecrire-publics edt-voir" role="group" aria-label="Voir">
+      <div class="ecrire-publics segments edt-voir" role="group" aria-label="Voir">
         {#each v.choix_voir as c (c.voir)}
           <button class={["ecrire-public", voir === c.voir && "actif"]} aria-pressed={voir === c.voir} onclick={() => regarder(c.voir)}>
             {#if c.voir === "moi"}<CalendarCheck size={16} />{:else if c.voir === "classe"}<School size={16} />{:else if c.voir === "enseignant"}<UserRound size={16} />{:else}<DoorOpen size={16} />{/if}
@@ -166,7 +171,7 @@
           {#each r.cases as cases, i (v.jours[i].date)}
             <div class={["edt-case", v.jours[i].aujourd_hui && "aujourdhui", v.jours[i].sans_cours && "ferme"]}>
               {#each cases as c, k (k)}
-                <div class={["edt-seance", c.ton, c.barree && "barree"]}>
+                <div class={["edt-seance", couleurMatiere(c.matiere), c.ton, c.barree && "barree"]}>
                   <strong class="edt-matiere">{c.matiere}</strong>
                   <span class="edt-detail">{c.detail}</span>
                   {#if c.salle}<span class="edt-salle"><MapPin size={13} /> {c.salle}</span>{/if}
@@ -186,7 +191,6 @@
     {#if v.proposition || v.avis.length}
       <section class="feuille publier-bloc edt-avis" aria-label="Votre avis">
         <h2><MessageSquare size={19} /> Votre avis</h2>
-        {#if fait}<p class="bandeau-fait"><CircleCheck size={18} /> {fait}</p>{/if}
         {#if v.avis.length}
           <ul class="publier-avis">
             {#each v.avis as a, i (i)}

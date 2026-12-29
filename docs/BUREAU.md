@@ -10,7 +10,9 @@
 - `src/` : les écrans (Svelte 5, TypeScript). `lib/moteur.ts` est le seul chemin vers le
   moteur : dans Tauri il passe par la coquille, dans un navigateur par le relais de Vite.
 - `src/style.css` : tout le style et toutes les couleurs, en clair et en sombre (D-104) ; `lib/theme.ts` : le choix clair ou
-  sombre du poste.
+  sombre du poste ; `lib/matieres.ts` : la couleur d'une matière.
+- `src/composants/` : ce qui sert à plusieurs écrans (fenêtre, onglets, barre, « c'est fait », initiales), décrit dans
+  `docs/ECRANS.md` § 5.44.
 - `essais/parcours.mjs` : le parcours dans un vrai navigateur (Playwright de la machine).
 
 ## Écrans faits

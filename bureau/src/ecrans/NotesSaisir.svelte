@@ -15,7 +15,9 @@
     NotesDuCours,
     StatutNote,
   } from "../lib/types";
+  import Fait from "../composants/Fait.svelte";
   import Refus from "../composants/Refus.svelte";
+  import Avatar from "../composants/Avatar.svelte";
   import NotebookPen from "@lucide/svelte/icons/notebook-pen";
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
@@ -130,7 +132,9 @@
     feuille = f;
     saisie = Object.fromEntries(f.lignes.map((l) => [l.inscription, garder[l.inscription] ?? depuis(l)]));
     await tick();
-    document.querySelector<HTMLInputElement>(".note input:not([readonly])")?.focus();
+    // Une note refusée d'abord : au milieu d'une longue classe, on ne la verrait pas (règle 133).
+    const ou = document.querySelector<HTMLInputElement>(".eleve.refusee .note input") ?? document.querySelector<HTMLInputElement>(".note input:not([readonly])");
+    ou?.focus();
   }
 
   async function creer(e: SubmitEvent) {
@@ -257,7 +261,7 @@
     </div>
     <button class="retour" onclick={revenirAuCours}><ArrowLeft size={17} /><span>Les évaluations</span></button>
   </header>
-  {#if fait}<p class="succes" role="status"><CircleCheck size={18} /><span>{fait}</span></p>{/if}
+  {#if fait}<Fait texte={fait} de={fait} />{/if}
   {#if refus}<Refus message={refus} />{/if}
   {#if feuille.fermee}
     <p class="info"><Lock size={18} /><span>{feuille.fermee}</span></p>
@@ -276,7 +280,7 @@
           class={["eleve", refusLignes[l.inscription] && "refusee", saisie[l.inscription]?.change && "changee"]}
           data-eleve={l.nom_affiche}
         >
-          <span class="avatar-eleve">{l.nom_affiche.charAt(0)}</span>
+          <Avatar nom={l.nom_affiche} />
           <span class="nom-eleve">
             {l.nom_affiche}
             {#if refusLignes[l.inscription]}<small class="refus-ligne">{refusLignes[l.inscription]}</small>{/if}

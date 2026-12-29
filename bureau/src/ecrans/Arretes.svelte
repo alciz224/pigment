@@ -6,6 +6,7 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { ArretesAValider } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
   import Lock from "@lucide/svelte/icons/lock";
   import Banknote from "@lucide/svelte/icons/banknote";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
@@ -66,7 +67,7 @@
       {/each}
     </ul>
 
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if refus}<Refus message={refus} />{/if}
 
     {#if v.vide}

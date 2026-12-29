@@ -7,6 +7,7 @@
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { Apercu, NiveauARepartir, RepartitionFaite, TableauRepartition } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Jauge from "../composants/Jauge.svelte";
   import School from "@lucide/svelte/icons/school";
   import Shuffle from "@lucide/svelte/icons/shuffle";
   import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
@@ -165,10 +166,11 @@
                 {#if "apres" in c}
                   <span class="classe-rep-detail">{c.apres}</span>
                   <span class="doux">{c.avant}</span>
+                  {#if c.places}<Jauge jauge={c.places} />{/if}
                   {#if c.depasse}<span class="pastille attention">{c.depasse}</span>{/if}
                 {:else}
                   <span class="classe-rep-detail">{c.detail}</span>
-                  {#if c.salle}<span class="doux">{c.salle}</span>{/if}
+                  {#if c.places}<Jauge jauge={c.places} />{/if}
                 {/if}
               </div>
             {:else}

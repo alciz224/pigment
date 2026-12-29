@@ -16,6 +16,8 @@
     StatutIncident,
   } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
   import ShieldAlert from "@lucide/svelte/icons/shield-exclamation-point";
   import CheckCheck from "@lucide/svelte/icons/check-check";
   import ArchiveX from "@lucide/svelte/icons/archive-x";
@@ -219,7 +221,7 @@
       <p><ShieldAlert size={17} /><span>{v.resume}</span></p>
     </div>
     {#if v.peut_signaler && !v.bloque && !v.sans_type}
-      <button class="principal incident-signaler" onclick={ouvrirSignalement}><Plus size={18} /> Signaler un incident</button>
+      <button class="principal bandeau-bouton" onclick={ouvrirSignalement}><Plus size={18} /> Signaler un incident</button>
     {/if}
   </header>
 
@@ -258,7 +260,7 @@
       </ul>
     {/if}
 
-    {#if v.fait}<p class="bandeau-fait"><CircleCheck size={18} /> {v.fait}</p>{/if}
+    {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if refus && !panneau && !signalement}<Refus message={refus} />{/if}
 
     <section class={["feuille liste-suivi", charge && "charge"]}>
@@ -388,67 +390,71 @@
 {/snippet}
 
 {#snippet formulaireSignaler()}
-  <form
-    class="formulaire incident-form"
-    onsubmit={(e) => {
-      e.preventDefault();
-      if (pret) signaler();
-    }}
-  >
-    <header class="entete">
-      <span class="pastille-icone"><ShieldAlert size={24} /></span>
-      <div>
-        <h1>Signaler un incident</h1>
-        <p>Ce qui s'est passé reste dans l'école : les familles n'en voient jamais le récit.</p>
-      </div>
-      <button type="button" class="lien incident-fermer" aria-label="Fermer" onclick={() => (signalement = false)}><X size={20} /></button>
-    </header>
-    <div class="corps incident-corps">
-      <div class="incident-champs">
-        <span class="incident-large">
-          <label class="etiquette" for="type-incident">Type de faute</label>
-          <span class="saisie">
-            <Flag size={18} />
-            <select id="type-incident" bind:value={typeFaute}>
-              <option value="">Choisir…</option>
-              {#each v!.types as t (t.code)}<option value={t.code}>{t.libelle}</option>{/each}
-            </select>
+  <Fenetre fermer={() => (signalement = false)}>
+    <form
+      class="formulaire incident-form"
+      onsubmit={(e) => {
+        e.preventDefault();
+        if (pret) signaler();
+      }}
+    >
+      <header class="entete">
+        <span class="pastille-icone"><ShieldAlert size={24} /></span>
+        <div>
+          <h1>Signaler un incident</h1>
+          <p>Ce qui s'est passé reste dans l'école : les familles n'en voient jamais le récit.</p>
+        </div>
+      </header>
+      <div class="corps incident-corps">
+        <div class="incident-champs">
+          <span class="incident-large">
+            <label class="etiquette" for="type-incident">Type de faute</label>
+            <span class="saisie">
+              <Flag size={18} />
+              <select id="type-incident" bind:value={typeFaute}>
+                <option value="">Choisir…</option>
+                {#each v!.types as t (t.code)}<option value={t.code}>{t.libelle}</option>{/each}
+              </select>
+            </span>
           </span>
-        </span>
-        <span>
-          <label class="etiquette" for="date-incident">Date</label>
-          <span class="saisie"><CalendarDays size={18} /><input id="date-incident" type="date" bind:value={date} max={v!.aujourd_hui} /></span>
-        </span>
-        <span>
-          <label class="etiquette" for="heure-incident">Heure <span class="doux">facultatif</span></label>
-          <span class="saisie"><Clock size={18} /><input id="heure-incident" type="time" bind:value={heure} /></span>
-        </span>
-        <span class="incident-large">
-          <label class="etiquette" for="lieu-incident">Lieu <span class="doux">facultatif</span></label>
-          <span class="saisie"><MapPin size={18} /><input id="lieu-incident" bind:value={lieu} autocomplete="off" placeholder="Par exemple : cour de récréation" /></span>
-        </span>
-      </div>
-      <label class="etiquette" for="texte-incident"><TextQuote size={16} /> Ce qui s'est passé</label>
-      <textarea id="texte-incident" class="ecrire-texte" rows="3" bind:value={description} placeholder="Les faits constatés, simplement."></textarea>
+          <span>
+            <label class="etiquette" for="date-incident">Date</label>
+            <span class="saisie"><CalendarDays size={18} /><input id="date-incident" type="date" bind:value={date} max={v!.aujourd_hui} /></span>
+          </span>
+          <span>
+            <label class="etiquette" for="heure-incident">Heure <span class="doux">facultatif</span></label>
+            <span class="saisie"><Clock size={18} /><input id="heure-incident" type="time" bind:value={heure} /></span>
+          </span>
+          <span class="incident-large">
+            <label class="etiquette" for="lieu-incident">Lieu <span class="doux">facultatif</span></label>
+            <span class="saisie"><MapPin size={18} /><input id="lieu-incident" bind:value={lieu} autocomplete="off" placeholder="Par exemple : cour de récréation" /></span>
+          </span>
+        </div>
+        <label class="etiquette" for="texte-incident"><TextQuote size={16} /> Ce qui s'est passé</label>
+        <textarea id="texte-incident" class="ecrire-texte" rows="3" bind:value={description} placeholder="Les faits constatés, simplement."></textarea>
 
-      <span class="etiquette incident-etiquette"><Users size={16} /> Qui était là <span class="doux">facultatif</span></span>
-      {@render roles()}
-      {@render chercheur()}
-      {#if choisis.length}
-        <ul class="incident-choisis">
-          {#each choisis as c, k (c.inscription)}
-            <li>
-              <span class={["incident-role", c.role]}>{v!.roles.find((r) => r.code === c.role)?.libelle}</span>
-              <span>{c.libelle}</span>
-              <button type="button" class="lien" aria-label={`Retirer ${c.libelle}`} onclick={() => choisis.splice(k, 1)}><X size={15} /></button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-      {#if refus}<Refus message={refus} />{/if}
-      <button class="principal" disabled={!pret || envoi}>{envoi ? "…" : "Signaler"}</button>
-    </div>
-  </form>
+        <span class="etiquette incident-etiquette"><Users size={16} /> Qui était là <span class="doux">facultatif</span></span>
+        {@render roles()}
+        {@render chercheur()}
+        {#if choisis.length}
+          <ul class="incident-choisis">
+            {#each choisis as c, k (c.inscription)}
+              <li>
+                <span class={["incident-role", c.role]}>{v!.roles.find((r) => r.code === c.role)?.libelle}</span>
+                <span>{c.libelle}</span>
+                <button type="button" class="lien" aria-label={`Retirer ${c.libelle}`} onclick={() => choisis.splice(k, 1)}><X size={15} /></button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+        {#if refus}<Refus message={refus} />{/if}
+        <div class="panneau-actions">
+          <button type="button" class="secondaire" disabled={envoi} onclick={() => (signalement = false)}><X size={16} /> Annuler</button>
+          <button class="principal" disabled={!pret || envoi}>{envoi ? "…" : "Signaler"}</button>
+        </div>
+      </div>
+    </form>
+  </Fenetre>
 {/snippet}
 
 {#snippet panneauLigne(l: LigneIncident)}
