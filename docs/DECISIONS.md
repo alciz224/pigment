@@ -2323,7 +2323,7 @@ D-038, D-039, D-040, D-064, D-098, D-099.
 11. **Deux postes à la fois** : ce qui a changé entre-temps se relit avant d'être écrasé.
 12. **Pas fait** : brancher un vrai fournisseur de SMS (choix et contrat à venir) ; le compte propre d'une école.
 
-## D-101 · 2026-12-29 · PROPOSÉE — l'écran « Suivi des envois » (B42)
+## D-101 · 2026-12-29 · VALIDÉE (2026-12-29, porteur du projet) — l'écran « Suivi des envois » (B42)
 Règles préalables (fiche écrite avant le code) : D129 à D132, D136, D168, D-008, D-038, D-039, D-040, D-064, D-072, D-100.
 1. **Un état par destinataire**, calculé par la base (vue `suivi_destinataire`) : lu, parti, en attente, dans sa boîte,
    n'en veut pas, pas joint, annulé. Rien de nouveau n'est stocké.

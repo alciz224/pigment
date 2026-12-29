@@ -696,7 +696,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait : « Suivi des envois » (`messages.suivi`, B42) ; D-101 proposée. Partis, en attente, pas joints et pourquoi,
+Fait : « Suivi des envois » (`messages.suivi`, B42) ; D-101 validée. Partis, en attente, pas joints et pourquoi,
 crédit restant, annuler (`vues/suivi_envois.rs`, E-164 à E-167). 683 tests. 40 écrans du catalogue sur 50.
 Aucun fournisseur de SMS n'est branché. Ensuite : « Demandes des parents » (`messages.demandes`).
 - B41, D-100 validée : `vues/messages_automatiques.rs`, `messages/regles.rs`, un interrupteur et un texte par message
