@@ -409,7 +409,7 @@ zéro, chacune ouvre son écran), `contact` (le contact principal, son lien, son
   tuteurs, années dans l'école) ; « Encaisser pour cet élève » ouvre la caisse sur son compte.
 
 ### 5.5 Inscrire un élève (`eleves.inscrire`, B7, D-065)
-Trois cartes à en-tête en dégradé : l'élève (nom, prénom, « Déjà connu de l'école ? », sexe,
+Trois cartes avec leur en-tête : l'élève (nom, prénom, « Déjà connu de l'école ? », sexe,
 naissance), le niveau (niveau et son effectif, série, date d'entrée, redoublant ; **pas de
 classe** : elle vient à la répartition, D96), le tuteur (lien, nom, prénom, téléphone) ; un
 bouton « Inscrire » ; le compte rendu avec « Répartir dans les classes ».
@@ -603,6 +603,11 @@ type : « Justifier l'absence » (avec le motif), « Changer le numéro », « A
 ### 5.42 Ma boîte (`messages.boite`, B44, D-103)
 Deux cartes : tous, à lire. Une ligne par message : objet, auteur et public, premiers mots, jour. Ce qui est à lire a une
 enveloppe fermée et bleue. Un clic ouvre le texte sous la ligne et le marque lu ; un autre clic le referme.
+
+### 5.43 Le cadre (D-104)
+À gauche, l'école et le menu ; l'écran ouvert est en bleu plein, son espace en bleu. En haut, une barre fine : l'espace et
+l'écran où l'on est, le bouton clair ou sombre, le profil (nom, identifiant, « Se déconnecter »). Échap ou un clic à côté
+ferme le profil. Rien de tout cela ne s'imprime.
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

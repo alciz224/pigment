@@ -9,6 +9,8 @@
   `poste`, `configurer_poste`, `connecter`, `appeler`, `deconnecter`.
 - `src/` : les écrans (Svelte 5, TypeScript). `lib/moteur.ts` est le seul chemin vers le
   moteur : dans Tauri il passe par la coquille, dans un navigateur par le relais de Vite.
+- `src/style.css` : tout le style et toutes les couleurs, en clair et en sombre (D-104) ; `lib/theme.ts` : le choix clair ou
+  sombre du poste.
 - `essais/parcours.mjs` : le parcours dans un vrai navigateur (Playwright de la machine).
 
 ## Écrans faits
@@ -16,7 +18,7 @@
 |---|---|
 | Relier le poste | Une fois par poste : adresse du serveur, clé du poste. |
 | Connexion | Identifiant et mot de passe ; le refus du moteur tel quel. |
-| Cadre | Le menu donné par le moteur (`/bureau/ecrans`), le nom de l'école et de la personne, « Se déconnecter ». |
+| Cadre | Le menu donné par le moteur (`/bureau/ecrans`) et le nom de l'école ; en haut, où l'on est, clair ou sombre, le profil avec « Se déconnecter » (D-104). |
 | Aujourd'hui | Les cartes du moteur (`/bureau/aujourdhui`) ; une carte ouvre son écran. |
 | Faire l'appel | Les classes du jour (`/bureau/classes_a_appeler`), puis la feuille : tous présents, toucher les absents et les retards, enregistrer (D-060). |
 | Saisir des notes | Les cours (`/bureau/cours_a_noter`), le cours et sa ligne de création, puis la feuille au clavier : Entrée descend, `a` absent, refus par ligne (D-061). |

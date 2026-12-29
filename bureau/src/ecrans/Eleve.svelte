@@ -300,7 +300,7 @@
             </span>
             <span role="cell">{l.classe ?? "—"}</span>
             <span role="cell" class="doux">{l.sexe}{l.age ? ` · ${l.age}` : ""}</span>
-            <span role="cell" class="contact-cellule">{#if l.contact}<Phone size={14} /> {l.contact}{:else}<span class="doux">—</span>{/if}</span>
+            <span role="cell" class="contact-cellule">{#if l.contact}<Phone size={14} /> <span>{l.contact}</span>{:else}<span class="doux">—</span>{/if}</span>
             <span role="cell" class="cellule-etat">
               {#if l.etat}<span class={["pastille", l.etat.ton]}>{l.etat.texte}</span>{/if}
               <ChevronRight size={17} />

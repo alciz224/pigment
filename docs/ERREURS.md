@@ -142,9 +142,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
     lecture accepte au moins cette permission. Tester chaque rôle par défaut sur le parcours
     de ses écrans de tous les jours, par les routes (`le_comptable_trouve_l_eleve_a_encaisser`),
     pas seulement le menu. (E-099)
-74. Un écran du bureau suit la charte du skill `/design-ecran` (bleu académique et éducatif,
-    dégradés, icônes) ; « épuré » veut dire peu d'éléments, pas sans relief. Toute capture
-    envoyée est annoncée « application réelle » ou « maquette ». (E-100)
+74. Un écran du bureau suit la charte du skill `/design-ecran` (D-104) ; « épuré » veut dire peu
+    d'éléments, pas sans couleur ni icône (E-100), et « moderne » ne veut pas dire décoré :
+    ni dégradé, ni cercle, ni reflet, ni carte qui se soulève (E-178). Toute capture envoyée
+    est annoncée « application réelle » ou « maquette ».
 75. Une valeur qu'un écran propose (date, type, base) vient du moteur et doit pouvoir être
     **acceptée** par le service qui la recevra : l'essayer hors des jours ordinaires
     (vacances, avant l'année). Avant un essai du bureau, reconstruire `serveur-ecole` : le
@@ -237,6 +238,13 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 128. Une personne peut être désignée par deux fiches (compte, enseignant) reliées après coup : ses listes en montrent une.
 129. Un texte libre passe à la ligne (jamais `white-space: nowrap` sur ce qu'une personne a écrit) ; le parcours vérifie à
      chaque capture que la page ne déborde pas à droite.
+130. Une couleur s'écrit une seule fois, dans les variables de `style.css`, avec son clair et son sombre ; jamais dans une
+     règle ni dans un écran. Pour dire « annulé » ou « éteint », du gris, pas de transparence : le texte doit se lire. Le
+     parcours mesure le contraste de chaque texte.
+131. Avant de nommer une classe de style, chercher si le nom existe déjà : la seconde règle abîme l'écran de la première, et
+     aucun essai de texte ne le voit. Regarder aussi les captures des écrans qu'on n'a pas touchés.
+132. Un écran s'essaie aussi à la plus petite fenêtre permise. Une carte qui cache ce qui dépasse trompe le contrôle de la
+     page : contrôler chaque boîte.
 
 ## Journal
 
@@ -1446,3 +1454,26 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : les premiers mots du message étaient tenus sur une seule ligne, qui poussait toute la page.
 - Correction : ils passent à la ligne ; le parcours refuse tout débordement, sur toutes ses captures (contre-épreuve :
   164 pixels de trop avec l'ancien style, 0 avec le nouveau). Aucun autre écran ne débordait. Parade : règle 129.
+
+### E-178 · 2026-12-29 · Design · « Trop Ai-look »
+- Symptôme : remarque du responsable du porteur du projet sur les 42 écrans : design bon, mais il ressemble à ce que fait une
+  IA.
+- Cause : en réponse à « trop nu » (E-100), des dégradés, des cercles translucides, des ombres et des cartes qui se
+  soulèvent partout : de la décoration à la place d'un style.
+- Correction : le thème et le style de `my-tanstack-app` (D-104), charte du skill `/design-ecran` réécrite. Parade : règles 74
+  et 130.
+
+### E-179 · 2026-12-29 · Inscrire un élève · « Fille » écrasé par un interrupteur
+- Symptôme : vu en comparant les captures d'avant et d'après : le bouton « Fille » était rétréci, un rond blanc sur son texte.
+- Cause : B41 a nommé `.bascule` l'interrupteur des messages automatiques, un nom déjà pris par « Fille / Garçon » (B7). Le
+  parcours cliquait toujours le bouton : rien n'échouait.
+- Correction : l'interrupteur s'appelle `.interrupteur`. Parade : règle 131.
+
+### E-180 · 2026-12-29 · Petite fenêtre · Des colonnes coupées sans un signe
+- Symptôme : vu sur les captures à 1 024 pixels, avant livraison du thème : à la caisse, les colonnes « Reste » et l'état des
+  frais étaient cachées ; le poids des périodes et la salle au programme étaient coupés ; des montants sortaient de leur
+  carte ; à la liste, les noms touchaient la classe.
+- Cause : l'application permet cette taille depuis le début, mais on n'essayait qu'à 1 280. Le contrôle d'E-177 ne regardait
+  que la page, or les cartes cachent ce qui dépasse.
+- Correction : une mise en page pour les petites fenêtres ; le parcours contrôle chaque boîte, aux deux tailles. Parade :
+  règle 132.

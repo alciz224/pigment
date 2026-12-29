@@ -416,7 +416,7 @@
                   {@render formAnnonce(a)}
                 {:else}
                   <div class="auto-ligne">
-                    <button class="bascule" role="switch" aria-checked={a.actif} aria-label={a.libelle} disabled={envoi || !v.peut_regler} onclick={() => { fermer(); agir("activer", { evenement: a.evenement, version: a.version, actif: !a.actif }); }}></button>
+                    <button class="interrupteur" role="switch" aria-checked={a.actif} aria-label={a.libelle} disabled={envoi || !v.peut_regler} onclick={() => { fermer(); agir("activer", { evenement: a.evenement, version: a.version, actif: !a.actif }); }}></button>
                     <div class="auto-dit"><strong>{a.libelle}</strong><span class="doux">{a.aide}</span>{#if a.detail}<span class="auto-detail">{a.detail}</span>{/if}</div>
                     {#if v.peut_regler}<button class="lien" disabled={envoi} onclick={() => ouvrirAnnonce(a)} aria-label={`Régler ${a.libelle}`}><Pencil size={15} /> Régler</button>{/if}
                     {#if a.manque}<p class="auto-manque"><TriangleAlert size={16} />{@render renvoi(a.manque)}</p>{/if}
@@ -433,7 +433,7 @@
         {#each v.canaux as c (c.canal)}
           <div class="auto-canal">
             <div class="auto-ligne">
-              <button class="bascule" role="switch" aria-checked={c.actif} aria-label={c.libelle} disabled={envoi} onclick={() => basculerMoyen(c)}></button>
+              <button class="interrupteur" role="switch" aria-checked={c.actif} aria-label={c.libelle} disabled={envoi} onclick={() => basculerMoyen(c)}></button>
               <div class="auto-dit"><strong>{c.libelle}{#if c.actif && c.demande_nom}{" · "}{c.nom}{/if}</strong><span class="doux">{c.aide}</span>{#if c.credit}<span class={["auto-credit", c.ton]}>{c.credit}</span>{/if}</div>
               {#if c.actif && c.demande_nom && canal !== c.canal}<button class="lien" disabled={envoi} onclick={() => ouvrirCanal(c)}><Pencil size={15} /> Changer le nom</button>{/if}
             </div>

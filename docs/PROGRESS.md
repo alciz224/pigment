@@ -696,6 +696,8 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
+Fait : **le thème de `my-tanstack-app`** sur les 42 écrans, clair et sombre (D-104 **proposée, à valider** ; E-178 à E-180) :
+`bureau/src/style.css`, `lib/theme.ts`, `Cadre.svelte`, skill `/design-ecran` réécrit. Le moteur n'a pas changé.
 Fait : « Ma boîte » (`messages.boite`, B44) ; D-103 **proposée, à valider**. Messages de l'école à son personnel, à lire, lus,
 chercher (`vues/ma_boite.rs`, E-174 à E-177). 696 tests. 42 écrans du catalogue sur 50. L'espace « Messages » est
 complet. Ensuite : « Examens blancs » (`notes.examens_blancs`).

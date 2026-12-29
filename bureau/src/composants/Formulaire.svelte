@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Un formulaire de la charte (skill design-ecran § 4) : carte blanche, en-tête en dégradé
-  // bleu avec son icône, son titre et une phrase d'aide.
+  // Un formulaire de la charte (skill design-ecran § 4) : carte à bordure fine, en-tête simple
+  // avec son icône, son titre et une phrase d'aide.
   import type { Component, Snippet } from "svelte";
 
   let {

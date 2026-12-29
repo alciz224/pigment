@@ -6,6 +6,8 @@
 //   PIGMENT_CLE      clé du poste (serveur-ecole inscrire-poste)
 //   PIGMENT_IDENTIFIANT, PIGMENT_MOT_DE_PASSE
 //   PIGMENT_CAPTURES dossier des captures (facultatif)
+//   PIGMENT_SOMBRE   « oui » : chaque capture est aussi prise en sombre (dossier sombre/) et dans
+//                    la plus petite fenêtre (dossier etroit/)
 //   PIGMENT_BASE_ESSAI  la base de l'école, pour y simuler les envois de SMS
 //   PIGMENT_CARTE    une carte attendue sur « Aujourd'hui » (facultatif)
 
@@ -23,7 +25,9 @@ const identifiant = process.env.PIGMENT_IDENTIFIANT;
 const motDePasse = process.env.PIGMENT_MOT_DE_PASSE;
 const captures = process.env.PIGMENT_CAPTURES;
 assert.ok(cle && identifiant && motDePasse, "PIGMENT_CLE, PIGMENT_IDENTIFIANT, PIGMENT_MOT_DE_PASSE");
+const enSombre = captures && process.env.PIGMENT_SOMBRE === "oui";
 if (captures) mkdirSync(captures, { recursive: true });
+if (enSombre) for (const d of ["sombre", "etroit"]) mkdirSync(`${captures}/${d}`, { recursive: true });
 
 // Le champ de date suit la langue du navigateur : celle d'un poste guinéen, le français.
 const navigateur = await chromium.launch({ args: ["--lang=fr-FR"], env: { ...process.env, LANG: "fr_FR.UTF-8" } });
@@ -31,15 +35,97 @@ const page = await navigateur.newPage({
   viewport: { width: 1280, height: 800 },
   deviceScaleFactor: captures ? 2 : 1,
   locale: "fr-FR",
+  colorScheme: "light",
+  reducedMotion: "reduce", // Les couleurs se mesurent posées, pas en chemin.
 });
 const erreurs = [];
 page.on("pageerror", (e) => erreurs.push(e.message));
 // Rien ne doit élargir la page : un texte trop long passe à la ligne (E-177).
 const debordements = [];
+// Chaque texte se lit, en clair comme en sombre (D-104) : contraste d'au moins 4,5, ou 3 pour un
+// grand titre. Un bouton éteint et le logo ne comptent pas.
+const illisibles = new Set();
+const textesIllisibles = () => {
+  const couleur = (c) => {
+    const n = c.match(/[\d.]+/g).map(Number);
+    return { c: n.slice(0, 3), a: n[3] ?? 1 };
+  };
+  const sur = ({ c, a }, fond) => c.map((v, i) => v * a + fond[i] * (1 - a));
+  const lumiere = (c) => {
+    const [r, v, b] = c.map((x) => (x / 255 <= 0.04045 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * v + 0.0722 * b;
+  };
+  const contraste = (a, b) => {
+    const [x, y] = [lumiere(a), lumiere(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  const trouves = [];
+  const mesurer = (el, encre, texte) => {
+    const chemin = [];
+    for (let e = el; e; e = e.parentElement) chemin.unshift(getComputedStyle(e));
+    const poser = (i, fond) => {
+      const b = sur(couleur(chemin[i].backgroundColor), fond);
+      const r = i === chemin.length - 1 ? [b, sur(couleur(encre), b)] : poser(i + 1, b);
+      const o = Number(chemin[i].opacity);
+      return o < 1 ? r.map((c) => sur({ c, a: o }, fond)) : r;
+    };
+    const [fond, lettre] = poser(0, [255, 255, 255]);
+    const s = getComputedStyle(el);
+    const taille = parseFloat(s.fontSize);
+    const grand = taille >= 24 || (taille >= 18.66 && Number(s.fontWeight) >= 700);
+    const k = contraste(fond, lettre);
+    if (k < (grand ? 3 : 4.5)) trouves.push(`${el.tagName.toLowerCase()}.${el.className} « ${texte.trim().slice(0, 30)} » ${k.toFixed(2)}`);
+  };
+  for (const el of document.body.querySelectorAll("*")) {
+    if (el.closest(":disabled, .logo, .cache, option, svg, script")) continue;
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (el.matches("input, textarea, select")) {
+      if (el.matches("[type=checkbox], [type=radio]")) continue;
+      if (el.value) mesurer(el, getComputedStyle(el).color, el.value);
+      else if (el.placeholder) mesurer(el, getComputedStyle(el, "::placeholder").color, el.placeholder);
+      continue;
+    }
+    const texte = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join("");
+    if (texte.trim()) mesurer(el, getComputedStyle(el).color, texte);
+  }
+  return trouves;
+};
+// Une carte ne coupe pas son contenu et ne le laisse pas sortir : une colonne cachée à droite
+// ne se verrait pas autrement. Un texte fini par « … » est voulu.
+const boitesTropPleines = () => {
+  const trouves = [];
+  for (const el of document.querySelectorAll("#app *")) {
+    if (el.closest(".cache, svg, option") || el.matches("input, select, textarea") || !el.clientWidth) continue;
+    const s = getComputedStyle(el);
+    if (s.textOverflow === "ellipsis" || !el.checkVisibility()) continue;
+    const boite = s.overflowX !== "visible" || s.borderRightWidth !== "0px" || s.backgroundColor !== "rgba(0, 0, 0, 0)";
+    const trop = el.scrollWidth - el.clientWidth;
+    if (boite && trop > 1) trouves.push(`${el.tagName.toLowerCase()}.${el.className} de ${trop} px`);
+  }
+  return trouves;
+};
 const capture = async (nom) => {
-  const trop = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  if (trop > 0) debordements.push(`${nom} : ${trop} px`);
-  if (captures) await page.screenshot({ path: `${captures}/${nom}.png` });
+  // À la taille de tous les jours, puis à la plus petite fenêtre permise (tauri.conf.json).
+  const { width, height } = page.viewportSize();
+  for (const largeur of [1024, width]) {
+    await page.setViewportSize({ width: largeur, height });
+    const trop = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (trop > 0) debordements.push(`${nom} à ${largeur} px : ${trop} px`);
+    for (const t of await page.evaluate(boitesTropPleines)) debordements.push(`${nom} à ${largeur} px : ${t}`);
+    if (enSombre && largeur !== width) await page.screenshot({ path: `${captures}/etroit/${nom}.png` });
+  }
+  const etait = await page.evaluate(() => document.documentElement.classList.contains("sombre"));
+  for (const sombre of [false, true]) {
+    await page.evaluate((s) => document.documentElement.classList.toggle("sombre", s), sombre);
+    for (const t of await page.evaluate(textesIllisibles)) illisibles.add(`${sombre ? "sombre" : "clair"}, ${nom} : ${t}`);
+    if (sombre ? enSombre : captures) await page.screenshot({ path: `${captures}/${sombre ? "sombre/" : ""}${nom}.png` });
+  }
+  await page.evaluate((s) => document.documentElement.classList.toggle("sombre", s), etait);
+};
+// La déconnexion est dans le profil, en haut à droite (D-104).
+const deconnecter = async () => {
+  await page.getByRole("button", { name: "Mon profil" }).click();
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
 };
 const etape = (texte) => console.log(`- ${texte}`);
 
@@ -86,6 +172,46 @@ try {
   assert.doesNotMatch(page_texte, /ecole_id|\/bureau\/|[0-9a-f]{8}-[0-9a-f]{4}-/, "rien de technique visible");
   etape(`Aujourd'hui : ${cartes.length} carte${cartes.length > 1 ? "s" : ""} (${cartes.join(", ")})`);
   await capture("3-aujourdhui");
+
+  //    Clair ou sombre (D-104) : le poste suit l'ordinateur, puis le choix, gardé après une
+  //    relance ; revenir à ce que montre l'ordinateur efface le choix.
+  const estSombre = () => page.evaluate(() => document.documentElement.classList.contains("sombre"));
+  const choixGarde = () => page.evaluate(() => localStorage.getItem("pigment.theme"));
+  assert.equal(await estSombre(), false, "clair comme l'ordinateur");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.getByRole("button", { name: "Passer au clair" }).waitFor();
+  assert.equal(await estSombre(), true, "le bureau suit l'ordinateur");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByRole("button", { name: "Passer au sombre" }).click();
+  await page.getByRole("button", { name: "Passer au clair" }).waitFor();
+  assert.equal(await choixGarde(), "sombre");
+  await page.reload();
+  await page.getByRole("heading", { name: /^Bonjour |^Connexion$/ }).waitFor();
+  assert.equal(await estSombre(), true, "le choix reste après une relance");
+  if (await page.getByRole("heading", { name: "Connexion" }).count()) {
+    await page.getByLabel("Identifiant").fill(identifiant);
+    await page.getByLabel("Mot de passe").fill(motDePasse);
+    await page.getByRole("button", { name: "Entrer" }).click();
+  }
+  await page.locator(".carte[data-carte]").first().waitFor();
+  if (captures) await page.screenshot({ path: `${captures}/3-sombre.png` });
+  // Un bulletin ou un reçu s'imprime toujours en noir sur blanc, même d'un poste en sombre.
+  const encres = () => page.evaluate(() => ["--texte", "--surface"].map((v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()));
+  await page.emulateMedia({ media: "print" });
+  assert.deepEqual(await encres(), ["#0b0f18", "#fff"], "on imprime en clair");
+  await page.emulateMedia({ media: null });
+  await page.getByRole("button", { name: "Passer au clair" }).click();
+  await page.getByRole("button", { name: "Passer au sombre" }).waitFor();
+  assert.deepEqual([await estSombre(), await choixGarde()], [false, null], "de nouveau comme l'ordinateur");
+  await page.getByRole("button", { name: "Mon profil" }).click();
+  await page.locator(".profil-qui", { hasText: identifiant }).waitFor();
+  // Le voile qui ferme le menu au toucher ne cache rien de la page.
+  assert.equal(await page.locator(".profil-voile").evaluate((e) => getComputedStyle(e).backgroundColor), "rgba(0, 0, 0, 0)");
+  await capture("3-profil");
+  await page.keyboard.press("Escape");
+  await page.locator(".profil-menu").waitFor({ state: "detached" });
+  await page.locator(".carte").first().waitFor();
+  etape("clair ou sombre : suit l'ordinateur, le choix reste, l'impression toujours claire");
 
   // 4. Le menu vient du moteur ; une carte ouvre son écran.
   await page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "Élèves" }).waitFor();
@@ -778,7 +904,7 @@ try {
   // 24. « Publication » (D-081) : montrer la semaine, l'enseignant donne son avis, la direction
   //     répond puis publie ; la semaine publiée ne change plus.
   const entrer = async (qui) => {
-    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await deconnecter();
     await page.getByRole("heading", { name: "Connexion" }).waitFor();
     await page.getByLabel("Identifiant").fill(qui);
     await page.getByLabel("Mot de passe").fill(motDePasse);
@@ -1326,10 +1452,10 @@ try {
   await menu.getByRole("button", { name: "Messages automatiques" }).click();
   await page.locator(".carte-filtre", { hasText: "Quand prévenir" }).waitFor();
   const bascule = (nom) => page.getByRole("switch", { name: nom, exact: true });
-  assert.equal(await page.locator('.bascule[aria-checked="true"]').count(), 0, "tout est éteint au départ");
+  assert.equal(await page.locator('.interrupteur[aria-checked="true"]').count(), 0, "tout est éteint au départ");
   await page.getByRole("button", { name: "Allumer ces quatre messages" }).click();
   await page.locator(".bandeau-fait", { hasText: "4 messages allumés" }).waitFor();
-  assert.equal(await page.locator('.bascule[aria-checked="true"]').count(), 4);
+  assert.equal(await page.locator('.interrupteur[aria-checked="true"]').count(), 4);
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("151-messages-quand");
   await bascule("Un retard").click();
@@ -2053,7 +2179,7 @@ try {
   await page.getByRole("button", { name: "Annuler", exact: true }).click();
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   // La personne entre avec son code et choisit son mot de passe.
-  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await deconnecter();
   await page.getByRole("button", { name: "J'ai un code : première connexion" }).click();
   await page.getByLabel("Identifiant").fill("622 00 08 01");
   await page.getByLabel("Code remis par l'école").fill("AAAA AAAA");
@@ -2065,7 +2191,7 @@ try {
   await capture("117-premiere-connexion");
   await page.getByRole("button", { name: "Entrer" }).click();
   await page.getByRole("heading", { name: /^Bonjour / }).waitFor();
-  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await deconnecter();
   await page.getByLabel("Identifiant").fill(identifiant);
   await page.getByLabel("Mot de passe").fill(motDePasse);
   await page.getByRole("button", { name: "Entrer" }).click();
@@ -2196,12 +2322,13 @@ try {
   etape("années : règles réglées, 2026-2027 clôturée, 2027-2028 démarrée");
 
   // 40. Se déconnecter ramène à la connexion.
-  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await deconnecter();
   await page.getByRole("heading", { name: "Connexion" }).waitFor();
   etape("déconnexion");
 
   assert.deepEqual(erreurs, [], "aucune erreur dans la page");
   assert.deepEqual(debordements, [], "aucun écran ne déborde à droite");
+  assert.deepEqual([...illisibles], [], "tout se lit, en clair et en sombre");
   console.log("PARCOURS DU BUREAU RÉUSSI");
 } catch (e) {
   await capture("echec").catch(() => undefined);

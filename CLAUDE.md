@@ -41,7 +41,7 @@ Pas d'abstraction (trait de repository, etc.) sans besoin réel.
 - `/nouvelle-table` : toute migration (conventions, contraintes nommées et traduites, portée).
 - `/reference` : consulter scolaire-guinee (métier seulement, décisions citées, hypothèses marquées).
 - `/fin-etape` : vérifications, documents, commit, push, compte rendu.
-- `/design-ecran` : tout écran ou formulaire du bureau (données → composants, charte bleue, captures).
+- `/design-ecran` : tout écran ou formulaire du bureau (données → composants, charte D-104, captures).
 - `/registre-erreurs` : inscrire chaque erreur corrigée dans `docs/ERREURS.md` ; relire ses « Règles tirées » avant de coder.
 - `/regles-prealables` : avant tout écran ou service, retrouver les décisions déjà validées qui le
   touchent (et le mémo des oublis) ; jamais de contradiction silencieuse.

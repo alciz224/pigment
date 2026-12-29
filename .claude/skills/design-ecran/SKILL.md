@@ -1,13 +1,15 @@
 ---
 name: design-ecran
-description: Dessiner ou retoucher un écran de l'application du bureau (bureau/, Svelte) pour que l'UI colle aux données du moteur et reste épurée et moderne — charte bleu éducatif et académique, dégradés, icônes, formulaires à en-tête en dégradé, états vides et de chargement, captures vérifiées puis envoyées. À utiliser pour tout nouvel écran, tout formulaire, toute retouche visuelle ou toute remarque du porteur du projet sur le design.
+description: Dessiner ou retoucher un écran de l'application du bureau (bureau/, Svelte) pour que l'UI colle aux données du moteur et reste épurée — thème « Academic Blue » clair et sombre (D-104), couleurs pleines, bordures fines, icônes, formulaires, états vides et de chargement, captures vérifiées puis envoyées. À utiliser pour tout nouvel écran, tout formulaire, toute retouche visuelle ou toute remarque du porteur du projet sur le design.
 ---
 
 # Dessiner un écran du bureau
 
 Le moteur décide de tout (CLAUDE.md, D-008) : l'écran **montre** ses données, il ne calcule
-rien. Le design doit être **épuré** (peu d'éléments, beaucoup d'air) mais **moderne** (icônes,
-dégradés, relief doux), jamais nu ni austère.
+rien. Le design est **épuré** (peu d'éléments, beaucoup d'air), avec des icônes et des couleurs
+qui ont un sens : ni nu (E-100), ni décoré. Le porteur du projet et son responsable refusent le
+« look IA » (E-178) : pas de dégradé, de cercle translucide, de reflet, de carte qui se soulève,
+d'emoji ni d'animation d'entrée.
 
 ## 0. Les règles préalables
 Lancer d'abord `/regles-prealables` : les décisions validées qui touchent l'écran (et son mémo
@@ -34,16 +36,30 @@ des oublis) passent avant le dessin.
 - Ce qui n'est pas dans les données n'est pas inventé : un champ manque → le demander au moteur
   (nouvelle lecture), pas le calculer dans l'écran.
 
-## 2. La charte (`bureau/src/style.css`, variables CSS uniquement)
-- **Bleu académique** `--academique: #14306b` (profond : menu, titres, en-têtes) et **bleu
-  éducatif** `--educatif: #2563eb` (vif : actions, liens, chiffres).
-- **Dégradé de marque** `--degrade: linear-gradient(135deg, #14306b 0%, #1d4ed8 55%, #3b82f6 100%)`
-  : en-têtes de formulaire, bouton principal, menu, bandeau d'accueil. Pas ailleurs.
-- Fond `#f4f7fc`, surfaces blanches, rayon 14 px, ombre douce
-  (`0 1px 2px rgb(20 48 107 / .06), 0 8px 24px rgb(20 48 107 / .08)`).
-- Couleurs de sens : succès `#0f9d6b`, attention `#d97706`, alerte `#dc2626`, chacune avec son
-  fond clair. Contraste texte ≥ 4.5:1.
-- Police système, titres 600, chiffres `tabular-nums`.
+## 2. La charte (`bureau/src/style.css`, D-104)
+Le thème du projet `alciz224/my-tanstack-app`, en clair et en sombre. **Une couleur ne s'écrit que
+dans les variables en tête de `style.css`** (règle 130) ; en ajouter une = donner son clair et son
+sombre, en hexadécimal (ni `oklch`, ni `color-mix` : vieux postes Windows).
+
+| Besoin | Variables |
+|---|---|
+| action, écran ouvert, choix actif | fond `--primaire`, texte `--sur-primaire` |
+| lien, icône active | `--lien` |
+| choisi mais pas actif, icône dans sa tuile | `--primaire-doux` ; très léger : `--primaire-pale` |
+| page, carte, champ | `--fond`, `--surface`, `--champ` |
+| panneau ouvert dans une carte, survol | `--creux`, plus léger `--creux-pale` |
+| texte, texte second, bordure | `--texte`, `--doux`, `--trait` |
+| information, fait, attention, alerte | `--info`, `--succes`, `--attention`, `--alerte`, chacun avec `-clair` (fond) et `-trait` (bord) ; fond plein sous un texte blanc : `--attention-plein`, `--alerte-plein` |
+
+- Une carte = `--surface` + bordure de 1 px `--trait` + rayon 8 px (`--rayon`, 12 px pour un grand
+  panneau). **Pas d'ombre**, sauf ce qui flotte au-dessus de la page (liste ouverte, menu du profil).
+- Titre de l'écran : simple, en noir, sur le fond de la page ; phrase grise dessous, actions à droite.
+- Carte de filtre active : bord bleu et fond `--primaire-pale`. Bord de couleur à gauche : seulement
+  les séances de l'emploi du temps.
+- Annulé ou éteint : gris et barré, jamais transparent. Contraste ≥ 4,5 (contrôlé par le parcours).
+- Ce qui s'imprime reste en noir sur blanc (`.papier`), même en sombre.
+- Nouvelle classe : vérifier que le nom n'existe pas (règle 131). Police du système, chiffres
+  `tabular-nums`.
 
 ## 3. Icônes
 - `@lucide/svelte` (D-059), traits 2 px, taille 18–22 px. Une icône par espace du menu, par
@@ -52,11 +68,11 @@ des oublis) passent avant le dessin.
   inconnu prend une icône neutre (jamais d'erreur).
 
 ## 4. Formulaires
-- Carte blanche centrée ; **en-tête en dégradé bleu** : icône dans un rond translucide, titre,
-  une phrase d'aide.
-- Étiquette au-dessus du champ, icône dans le champ, aide en petit sous le champ, focus bleu
-  éducatif avec halo. Grandes cibles (44 px de haut).
-- Un seul bouton principal (dégradé, pleine largeur) ; les autres en lien discret.
+- Carte à bordure fine ; en-tête simple : icône dans une petite tuile bleu pâle, titre, une phrase
+  d'aide, un trait dessous.
+- Étiquette au-dessus du champ, icône dans le champ, aide en petit sous le champ, bord bleu quand on
+  y écrit. Grandes cibles (44 px de haut).
+- Un seul bouton principal, en bleu plein ; les autres en bouton bordé ou en lien discret.
 - Refus du moteur : bandeau d'alerte avec icône, sous les champs, `role="alert"`.
 - Bouton désactivé tant que l'obligatoire manque ; pendant l'envoi : « … » et désactivé.
 
@@ -68,8 +84,10 @@ refus, données. Les quatre sont dessinés et essayés.
 1. `cd bureau && npm run verifier && npm run build` (aucun avertissement).
 2. `scripts/essai-bureau.sh target/debug/serveur-ecole <dossier>` prend les captures
    (`deviceScaleFactor` 2) ; adapter `essais/parcours.mjs` si l'écran change.
+   Avec `PIGMENT_SOMBRE=oui`, aussi en sombre (`sombre/`) et à 1 024 pixels (`etroit/`). Le
+   parcours refuse un texte peu lisible et une page qui déborde, dans les deux thèmes.
 3. **Regarder chaque capture** (outil Read) avec cette grille : charte respectée, une icône
-   par élément, rien de technique, nombres groupés, alignements, air, lisible à 1280×800.
+   par élément, rien de technique, nombres groupés, alignements, air, lisible à 1280×800 et à 1 024 pixels, en clair et en sombre.
 4. Pour l'école réaliste : la base `pigment_grosse_ecole` (3 000 élèves, `scripts/mesurer.sh`).
 5. Envoyer les captures avec `SendUserFile` en disant clairement : **« captures de
    l'application réelle »** ou **« maquette »** — jamais d'ambiguïté.

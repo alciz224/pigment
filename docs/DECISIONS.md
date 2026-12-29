@@ -1343,7 +1343,7 @@ trancher (Tauri recommandé) ; les téléphones restent en Flutter.
    refus en français, connexion, « Aujourd'hui », menu, déconnexion) ; il prend aussi les
    captures envoyées au porteur du projet. La coquille Tauri est compilée et vérifiée (clippy,
    test) quand les bibliothèques graphiques sont installées.
-6. **Charte** (demande du porteur du projet, 2026-12-24) : bleu académique `#14306b` et bleu
+6. **Charte** (remplacée par D-104 ; demande du porteur du projet, 2026-12-24) : bleu académique `#14306b` et bleu
    éducatif `#2563eb`, dégradé bleu sur les en-têtes de formulaire, le menu, le bandeau
    d'accueil et l'action principale ; icônes `@lucide/svelte` (licence ISC, SVG intégrés,
    marche sans Internet) sur le menu, les cartes et les champs. Règles dans le skill
@@ -1468,7 +1468,7 @@ cartes de filtre et les composants d'une liste. L'écran `eleves.trouver` devien
 2. **Cartes de filtre** : Inscrits, Filles, Garçons (« 52 % des inscrits »), Sans classe (« à
    placer » / « tous placés »), En retard de paiement (seulement à qui voit l'argent), Partis
    (transferts, départs). Elles comptent dans la classe et la recherche choisies ; un clic filtre
-   la liste, la carte active est en dégradé bleu.
+   la liste, la carte active est en dégradé bleu (bord bleu et fond très clair depuis D-104).
 3. **Outils** : recherche sans accents ni majuscules (nom, ou matricule exact), filtre par classe
    (« CM2 A · 32 », classes rangées par cycle et niveau), « Effacer les filtres ».
 4. **Lignes** : nom affiché, matricule, classe, « F · 11 ans », contact principal et téléphone,
@@ -2385,3 +2385,30 @@ Règles préalables (fiche écrite avant le code) : D129, D132, D136, D-008, D-0
 8. Deux cartes (tous, à lire), recherche dans l'objet, le texte et le nom, pages (D-064). Dans « À lire », ce qu'on vient
    d'ouvrir reste sous les yeux.
 9. **Pas fait** : écrire à une seule personne du personnel (D128 ne le prévoit pas) ; répondre.
+
+## D-104 · 2026-12-29 · PROPOSÉE — le thème de l'application change (tous les écrans)
+Demande du porteur du projet : son responsable trouve le design bon, mais « trop Ai-look » ; il préfère le thème et le style
+de son autre projet, `alciz224/my-tanstack-app` (guide `THEME_STYLE_GUIDE.md`, thème « Academic Blue »).
+Règles préalables (fiche écrite avant le code) : D-007, D-008, D-053, D-056, D-059 (point 6), D-064 (point 2), D-087.
+1. **Remplace la charte de D-059 (point 6) et la carte active de D-064 (point 2)** : plus de dégradé (le logo seul), plus de
+   cercles ni de reflets, plus de cartes qui se soulèvent. Couleurs pleines, bordures fines, titres simples.
+2. **Les couleurs du modèle** : bleu `#1d44a3` pour l'action et l'endroit où l'on est, fond bleu très pâle, cartes blanches ;
+   sarcelle (information), vert (fait), ambre (attention), rouge (alerte). Un texte en couleur prend une teinte un peu plus
+   foncée que le modèle, pour rester lisible **[ADAPTATION]**.
+3. **Le cadre du modèle** : menu clair à gauche, l'écran ouvert en bleu plein ; barre fine en haut avec l'endroit où l'on est,
+   le bouton clair ou sombre et le profil. « Se déconnecter » passe du bas du menu au profil. Le nom de l'école reste
+   visible quand le menu défile.
+4. **Clair ou sombre** : le bureau suit l'ordinateur ; le bouton change ce poste, et le choix reste après une relance. Réglage
+   d'apparence gardé sur le poste : le moteur ne le connaît pas (D-008). Revenir à ce que montre l'ordinateur efface le choix.
+5. **Le papier reste blanc** : bulletins, reçus et arrêtés s'impriment en clair, même d'un poste en sombre ; le bulletin à
+   l'écran reste une feuille blanche (D-087).
+6. **Lisible partout** : chaque texte a un contraste d'au moins 4,5 (3 pour un grand titre), contrôlé à chaque capture du
+   parcours, en clair et en sombre. Un frais ou un cours annulé est gris et barré, plus jamais transparent.
+7. **Petite fenêtre** : à 1 024 pixels, la plus petite taille permise, rien ne déborde et aucune carte ne coupe son contenu ;
+   contrôlé aussi. À la caisse, le paiement passe alors sous le compte de l'élève (E-180).
+8. **Vieux postes** : couleurs écrites en hexadécimal, le composant web de Windows 7 et 8 ne lisant pas celles du modèle.
+   Aucune dépendance nouvelle : on reprend l'apparence, pas la pile (D-007).
+9. **Pas repris du modèle** : le bandeau violet en dégradé de sa page d'accueil (contraire à son propre guide, et c'est ce que
+   le responsable reproche), le bouton FR/EN (tout est en français), les animations.
+10. **Corrigé en route** : les boutons « Fille / Garçon » de l'inscription étaient abîmés depuis B41 (E-179).
+11. **L'icône de l'application installée** prend les couleurs du logo (elle était verte).

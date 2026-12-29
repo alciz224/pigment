@@ -1195,3 +1195,14 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   optimisé : écran 17 à 27 ms, recherche 67 à 98 ms, ouvrir 25 ms, « Aujourd'hui » 0,52 à 0,63 s. Le compteur
   d'« Aujourd'hui » seul : 4 ms, contre 38 ms avec l'ancienne lecture.
 - Ensemble : 696 tests, 0 échec ; format, clippy, parcours du bureau, essais Windows et Linux réussis.
+
+### Phase 10, thème (2026-12-29, D-104) — tous les écrans
+- Parcours du bureau, à chaque capture : contraste de chaque texte, en clair et en sombre ; page et boîtes qui débordent, à
+  1 280 et à 1 024 pixels. Étape 3 : le poste suit l'ordinateur, le choix reste après une relance, on imprime toujours en
+  clair, la déconnexion est dans le profil.
+- Contre-épreuves : 4, toutes vues (choix non gardé, impression en sombre, voile du profil, ordinateur non suivi).
+- Les contrôles ont trouvé : 6 textes trop pâles (frais annulé, cours annulé), 12 boîtes trop pleines à 1 024 pixels et une à
+  1 280 (E-180). Les captures, regardées une à une, ont trouvé le voile gris du profil et « Fille » abîmé (E-179).
+
+- Ensemble : 696 tests, 0 échec (le moteur n'a pas changé) ; format, clippy, coquille Tauri, parcours du bureau, essais Windows
+  et Linux réussis.

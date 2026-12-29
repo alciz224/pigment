@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Le cadre : le menu à gauche (donné par le moteur, D-056), l'écran à droite.
+  // Le cadre : le menu à gauche (donné par le moteur, D-056), une barre fine en haut (où je
+  // suis, clair ou sombre, mon profil ; D-104), l'écran dessous.
   import { onMount } from "svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { EcranVisible, EspaceVisible, Moi } from "../lib/types";
@@ -48,7 +49,13 @@
   import FraisEleve from "./FraisEleve.svelte";
   import Refus from "../composants/Refus.svelte";
   import { iconeEspace } from "../lib/icones";
+  import { changer, sombre as estSombre, suivre } from "../lib/theme";
+  import ChevronDown from "@lucide/svelte/icons/chevron-down";
+  import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import LogOut from "@lucide/svelte/icons/log-out";
+  import Moon from "@lucide/svelte/icons/moon";
+  import Sun from "@lucide/svelte/icons/sun";
+  import UserRound from "@lucide/svelte/icons/user-round";
 
   let { sessionFinie, deconnecte }: { sessionFinie: () => void; deconnecte: () => void } =
     $props();
@@ -107,7 +114,16 @@
     return espaces.find((x) => x.ecrans.some((y) => y.code === e.code))?.code;
   }
   const ouvert = $derived(ecran ? espaceDe(ecran) : "aujourdhui");
+  // Un seul élément du menu est allumé : l'écran, ou son espace quand il en porte le nom.
+  const espace = $derived(menu.find((e) => e.code === ouvert));
+  const dansEspace = $derived(!!espace && !!ecran && ecran.titre !== espace.titre);
+
+  let sombre = $state(estSombre());
+  let profil = $state(false);
+  onMount(() => suivre((s) => (sombre = s)));
 </script>
+
+<svelte:window onkeydown={(e) => e.key === "Escape" && (profil = false)} />
 
 <div class="cadre">
   <nav class="menu" aria-label="Menu">
@@ -119,8 +135,8 @@
       {#each menu as e (e.code)}
         <li>
           <button
-            class={["espace", ouvert === e.code && "actif"]}
-            onclick={() => ouvrir(e.ecrans[0].code)}><e.Icone size={19} /><span>{e.titre}</span></button
+            class={["espace", ouvert === e.code && (dansEspace ? "ouvert" : "actif")]}
+            onclick={() => ouvrir(e.ecrans[0].code)}><e.Icone size={20} /><span>{e.titre}</span></button
           >
           {#if ouvert === e.code && e.ecrans.length > 1}
             <ul class="ecrans">
@@ -137,16 +153,35 @@
         </li>
       {/each}
     </ul>
-    <div class="pied">
-      {#if moi}
-        <div class="qui">
-          <span class="avatar">{moi.prenom.charAt(0)}{moi.nom.charAt(0)}</span>
-          <span>{moi.prenom} {moi.nom}</span>
+  </nav>
+
+  <div>
+  <header class="haut-page">
+    <div class="ou-suis-je">
+      {#if espace}<span>{espace.titre}</span>{/if}
+      {#if dansEspace && ecran}<ChevronRight size={15} /><span>{ecran.titre}</span>{/if}
+    </div>
+    <button
+      class="bouton-theme"
+      aria-label={sombre ? "Passer au clair" : "Passer au sombre"}
+      title={sombre ? "Passer au clair" : "Passer au sombre"}
+      onclick={() => (sombre = changer())}>{#if sombre}<Moon size={19} />{:else}<Sun size={19} />{/if}</button
+    >
+    <div class="profil">
+      <button class="profil-bouton" aria-label="Mon profil" aria-expanded={profil} onclick={() => (profil = !profil)}>
+        <span class="avatar">{#if moi}{moi.prenom.charAt(0)}{moi.nom.charAt(0)}{:else}<UserRound size={17} />{/if}</span>
+        {#if moi}<span>{moi.prenom} {moi.nom}</span>{/if}
+        <ChevronDown size={16} />
+      </button>
+      {#if profil}
+        <button class="profil-voile" aria-label="Fermer" tabindex="-1" onclick={() => (profil = false)}></button>
+        <div class="profil-menu">
+          {#if moi}<div class="profil-qui"><strong>{moi.prenom} {moi.nom}</strong><span>{moi.identifiant}</span></div>{/if}
+          <button onclick={sortir}><LogOut size={17} /><span>Se déconnecter</span></button>
         </div>
       {/if}
-      <button class="sortie" onclick={sortir}><LogOut size={17} /><span>Se déconnecter</span></button>
     </div>
-  </nav>
+  </header>
 
   <main class="contenu">
     {#if refus}<Refus message={refus} />{/if}
@@ -238,4 +273,5 @@
       <AVenir {ecran} retour={() => ouvrir("aujourdhui")} />
     {/if}
   </main>
+  </div>
 </div>
