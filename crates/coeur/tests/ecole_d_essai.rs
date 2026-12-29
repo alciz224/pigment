@@ -158,5 +158,66 @@ async fn la_petite_ecole_de_l_essai() {
         .expect("appel de la veille");
         assert!(bilan.refus.is_empty(), "{:?}", bilan.refus);
     }
+    // B42 (D-101) : de quoi envoyer des SMS aux familles, pour « Suivi des envois ».
+    for (nom, telephone) in [
+        ("Bah", "+224622000211"),
+        ("Camara", "+224622000222"),
+        ("Diallo", "+224622000233"),
+    ] {
+        sqlx::query("UPDATE tuteur SET telephone = $2 WHERE nom = $1 AND telephone IS NULL")
+            .bind(nom)
+            .bind(telephone)
+            .execute(&pool)
+            .await
+            .expect("téléphone");
+    }
     println!("petite école prête : CM2 A, {} élèves", m.eleves.len());
+}
+
+/// B42 (D-101) : le cloud et son fournisseur de SMS, **simulés**, pour « Suivi des envois ».
+/// Une unité achetée : un SMS part, un numéro est refusé, un autre envoi attend du crédit.
+#[tokio::test]
+#[ignore = "pour scripts/essai-bureau.sh"]
+async fn des_envois_simules() {
+    use coeur::messages::envois::{EnvoiPret, Fournisseur, Remise, crediter, expedier};
+    use domaine::enums::{CanalExterne, TypeMouvement};
+    let adresse = std::env::var("PIGMENT_BASE_ESSAI").expect("PIGMENT_BASE_ESSAI");
+    let pool = base::ouvrir(&adresse, Serveur::Ecole).await.expect("base");
+    let ecole: uuid::Uuid = sqlx::query_scalar("SELECT id FROM ecole")
+        .fetch_one(&pool)
+        .await
+        .expect("école");
+    crediter(
+        &pool,
+        domaine::id::EcoleId(ecole),
+        CanalExterne::Sms,
+        TypeMouvement::Achat,
+        1,
+        Some(300),
+        None,
+    )
+    .await
+    .expect("achat");
+    // Le premier numéro essayé n'existe pas ; le suivant reçoit ; le reste attend.
+    let essais = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let fournisseur: Fournisseur = std::sync::Arc::new(move |_: EnvoiPret| {
+        let n = essais.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Box::pin(async move {
+            if n == 0 {
+                Remise::Refus("Ce numéro n'est plus attribué".into())
+            } else {
+                Remise::Remis {
+                    reference: None,
+                    unites: None,
+                }
+            }
+        })
+    });
+    let demain_midi = (time::OffsetDateTime::now_utc().date() + time::Duration::days(1))
+        .with_time(time::macros::time!(12:00))
+        .assume_utc();
+    let r = expedier(&pool, &fournisseur, demain_midi)
+        .await
+        .expect("envois");
+    println!("envois simulés : {r:?}");
 }

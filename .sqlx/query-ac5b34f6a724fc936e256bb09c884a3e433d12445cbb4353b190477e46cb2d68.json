@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH el AS MATERIALIZED (\n                       SELECT i.id FROM inscription i JOIN eleve e ON e.id = i.eleve_id\n                        WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.deleted_at IS NULL\n                          AND (SELECT bool_and(position(w IN e.nom_recherche) > 0)\n                                 FROM unnest($3::text[]) w)),\n                   tu AS MATERIALIZED (\n                       SELECT t.id FROM tuteur t\n                        WHERE t.ecole_id = $1\n                          AND (SELECT bool_and(position(w IN t.nom_recherche) > 0)\n                                 FROM unnest($3::text[]) w))\n                   SELECT m.id FROM message m\n                    WHERE m.ecole_id = $1 AND m.annee_scolaire_id = $2 AND m.deleted_at IS NULL\n                      AND ((SELECT bool_and(position(w IN outil_cle_recherche(concat_ws(' ', m.objet, m.contenu))) > 0)\n                                FROM unnest($3::text[]) w)\n                           OR m.inscription_id IN (SELECT id FROM el))\n                   UNION\n                   SELECT d.message_id FROM destinataire_message d\n                    WHERE d.ecole_id = $1 AND d.annee_scolaire_id = $2 AND d.deleted_at IS NULL\n                      AND d.tuteur_id IN (SELECT id FROM tu)\n                   UNION\n                   SELECT d.message_id FROM destinataire_message d\n                     JOIN message m ON m.id = d.message_id AND m.inscription_id IS NULL\n                    WHERE d.ecole_id = $1 AND d.annee_scolaire_id = $2 AND d.deleted_at IS NULL\n                      AND d.tuteur_id IN (SELECT u.tuteur_id FROM tutelle u\n                                           WHERE u.deleted_at IS NULL\n                                             AND u.inscription_id IN (SELECT id FROM el))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ac5b34f6a724fc936e256bb09c884a3e433d12445cbb4353b190477e46cb2d68"
+}

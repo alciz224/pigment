@@ -13,6 +13,7 @@
   import Classes from "./Classes.svelte";
   import Tarifs from "./Tarifs.svelte";
   import MessagesAutomatiques from "./MessagesAutomatiques.svelte";
+  import SuiviEnvois from "./SuiviEnvois.svelte";
   import ReglesConduite from "./ReglesConduite.svelte";
   import Jours from "./Jours.svelte";
   import Ecole from "./Ecole.svelte";
@@ -169,6 +170,8 @@
       {#key pour}<FraisEleve {lire} {sessionFinie} {ouvrir} {visibles} {pour} />{/key}
     {:else if courant === "messages.ecrire"}
       <EcrireParents {lire} {sessionFinie} />
+    {:else if courant === "messages.suivi"}
+      <SuiviEnvois {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if courant === "conduite.sanctions"}
       {#key pour}<Sanctions {lire} {sessionFinie} {ouvrir} {visibles} {pour} />{/key}
     {:else if courant === "edt.changements"}

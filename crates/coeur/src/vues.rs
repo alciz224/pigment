@@ -37,6 +37,7 @@ pub mod regles_conduite;
 pub mod reinscrire;
 pub mod repartir;
 pub mod sanctions;
+pub mod suivi_envois;
 
 use domaine::annee::Centiemes;
 use domaine::enums::StatutNote;

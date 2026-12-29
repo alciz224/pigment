@@ -2322,3 +2322,23 @@ D-038, D-039, D-040, D-064, D-098, D-099.
 10. **Éteindre un canal** dit combien de messages s'en servaient ; ils restent dans la boîte de réception.
 11. **Deux postes à la fois** : ce qui a changé entre-temps se relit avant d'être écrasé.
 12. **Pas fait** : brancher un vrai fournisseur de SMS (choix et contrat à venir) ; le compte propre d'une école.
+
+## D-101 · 2026-12-29 · PROPOSÉE — l'écran « Suivi des envois » (B42)
+Règles préalables (fiche écrite avant le code) : D129 à D132, D136, D168, D-008, D-038, D-039, D-040, D-064, D-072, D-100.
+1. **Un état par destinataire**, calculé par la base (vue `suivi_destinataire`) : lu, parti, en attente, dans sa boîte,
+   n'en veut pas, pas joint, annulé. Rien de nouveau n'est stocké.
+2. **« Lu » l'emporte** (D132) : qui a ouvert le message dans sa boîte est informé, même si le SMS a échoué. Sans compte, la
+   boîte ne compte pas : « ne peut pas encore le lire » (référence, 0.26).
+3. **Un refus des messages automatiques n'est pas un échec** (D131) : il se montre à part.
+4. **La raison est dite** pour chaque canal essayé, et un bouton ouvre la fiche de l'élève pour corriger le numéro
+   **[AMÉLIORATION]**. Rien ne repart tout seul après la correction : on écrit de nouveau.
+5. **Trois cartes** (tous, en attente, pas joints), recherche par mots, écrits ou automatiques, période, pages (D-064).
+   Les 30 derniers jours d'abord **[HYPOTHÈSE]**.
+6. **Le crédit** de chaque canal : reste, partis en 30 jours, dernier achat. Épuisé, « Aujourd'hui » alerte la direction
+   (D130) : cette alerte manquait. Le crédit d'un canal éteint reste montré.
+7. **Annuler** un message écrit à la main se fait d'ici, avec une question ; un SMS parti ne se rattrape pas (D-038). Un
+   message automatique se retire quand son fait disparaît (D-039).
+8. **Corrigé en route** : un canal éteint emportait encore ce qui l'attendait (contraire à D-100, point 10 ; E-164) ; un
+   message périmé avant de partir restait ouvert pour toujours (E-165).
+9. **Pas fait** : renvoyer un message en un geste ; brancher un vrai fournisseur (D-040, point 5). Les essais utilisent un
+   fournisseur simulé.

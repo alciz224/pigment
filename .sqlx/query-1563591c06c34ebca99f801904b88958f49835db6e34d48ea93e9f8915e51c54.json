@@ -1,0 +1,110 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.canal, c.mode, c.actif,\n                  coalesce((SELECT sum(k.unites) FROM mouvement_credit k\n                             WHERE k.ecole_id = c.ecole_id AND k.canal = c.canal\n                               AND k.deleted_at IS NULL), 0)::int8 AS \"solde!\",\n                  (SELECT coalesce(sum(e.unites), 0)::int8 FROM envoi_message e\n                    WHERE e.ecole_id = c.ecole_id AND e.canal = c.canal AND e.deleted_at IS NULL\n                      AND e.unites IS NOT NULL AND e.horodatage > $2) AS \"partis!\",\n                  (SELECT count(*) FROM envoi_message e\n                     JOIN destinataire_message d ON d.id = e.destinataire_message_id\n                     JOIN message m ON m.id = d.message_id AND m.statut = 'en_file'\n                    WHERE e.ecole_id = c.ecole_id AND e.canal = c.canal AND e.deleted_at IS NULL\n                      AND e.statut = 'en_attente') AS \"attend!\",\n                  a.unites AS \"achat?\", a.montant_gnf AS \"prix?\", a.le AS \"achat_le?\"\n             FROM configuration_canal c\n             LEFT JOIN LATERAL (SELECT k.unites, k.montant_gnf, k.le FROM mouvement_credit k\n                                 WHERE k.ecole_id = c.ecole_id AND k.canal = c.canal\n                                   AND k.type = 'achat' AND k.deleted_at IS NULL\n                                 ORDER BY k.le DESC, k.id DESC LIMIT 1) a ON true\n            WHERE c.ecole_id = $1 AND c.deleted_at IS NULL\n            ORDER BY array_position(ARRAY['sms', 'whatsapp', 'email'], c.canal)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "canal",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "configuration_canal",
+            "name": "canal"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "mode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "configuration_canal",
+            "name": "mode"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "actif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "configuration_canal",
+            "name": "actif"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "solde!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "partis!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "attend!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "achat?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "mouvement_credit",
+            "name": "unites"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "prix?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "mouvement_credit",
+            "name": "montant_gnf"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "achat_le?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "mouvement_credit",
+            "name": "le"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "1563591c06c34ebca99f801904b88958f49835db6e34d48ea93e9f8915e51c54"
+}

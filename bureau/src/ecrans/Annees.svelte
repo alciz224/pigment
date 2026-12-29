@@ -285,7 +285,7 @@
   {/if}
 
   {#if a}
-    <section class={["annee-corps", charge && "charge"]}>
+    <section class={["annee-corps", charge && "charge"]} inert={charge && !panneau}>
       <div class="annee-tete">
         <div>
           <h2>{a.libelle} <span class={["pastille", a.ton]}>{a.etat}</span></h2>

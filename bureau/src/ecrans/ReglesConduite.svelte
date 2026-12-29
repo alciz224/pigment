@@ -368,7 +368,7 @@
     {/each}
   </ul>
 
-  <section class={["annee-corps", charge && "charge"]}>
+  <section class={["annee-corps", charge && "charge"]} inert={charge && !panneau}>
     {#if v.sans_annee && (v.onglet === "alertes" || v.onglet === "note")}
       <ul class="annee-obstacles">
         <li><TriangleAlert size={18} /><span>{v.sans_annee.phrase}</span>

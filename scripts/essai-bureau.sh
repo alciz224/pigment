@@ -44,7 +44,7 @@ export DATABASE_URL="postgres://school:school@localhost:5432/$base"
 
 echo "--- petite école (CM2 A, trois élèves) et poste inscrit"
 # La même petite école que les tests du moteur (commun::notes::preparer), écrite dans la base.
-PIGMENT_BASE_ESSAI="$DATABASE_URL" cargo test -q -p coeur --test ecole_d_essai -- --ignored \
+PIGMENT_BASE_ESSAI="$DATABASE_URL" cargo test -q -p coeur --test ecole_d_essai -- --ignored la_petite_ecole \
   > "$racine/ecole.log" 2>&1 || { cat "$racine/ecole.log"; exit 1; }
 cle=$(echo "rentree2026" | "$binaire" inscrire-poste 622000111 E01 "Poste de l'essai" \
   | sed -n 's/.*: \([0-9a-f]\{64\}\)$/\1/p')
@@ -78,4 +78,5 @@ echo "--- parcours"
 PIGMENT_URL=http://127.0.0.1:$port_interface PIGMENT_CLE="$cle" \
   PIGMENT_IDENTIFIANT=622000111 PIGMENT_MOT_DE_PASSE=rentree2026 \
   PIGMENT_CLOUD=http://127.0.0.1:$port_cloud PIGMENT_CLOUD_CLE="$cle_cloud" PIGMENT_CLOUD_PID="$pid_cloud" \
+  PIGMENT_BASE_ESSAI="$DATABASE_URL" \
   PIGMENT_CARTE=rentree PIGMENT_CAPTURES="$captures" node essais/parcours.mjs

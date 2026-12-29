@@ -696,9 +696,11 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait : « Messages automatiques » (`reglages.messages`, B41) ; D-100 validée. Un interrupteur et un texte
-par message, aperçu et coût en SMS, heures calmes, textes prêts (`vues/messages_automatiques.rs`, `messages/regles.rs`,
-E-158 à E-162). 675 tests. 39 écrans du catalogue sur 50. Ensuite : « Suivi des envois » (`messages.suivi`).
+Fait : « Suivi des envois » (`messages.suivi`, B42) ; D-101 proposée. Partis, en attente, pas joints et pourquoi,
+crédit restant, annuler (`vues/suivi_envois.rs`, E-164 à E-167). 683 tests. 40 écrans du catalogue sur 50.
+Aucun fournisseur de SMS n'est branché. Ensuite : « Demandes des parents » (`messages.demandes`).
+- B41, D-100 validée : `vues/messages_automatiques.rs`, `messages/regles.rs`, un interrupteur et un texte par message
+  (E-158 à E-162). 675 tests.
 - B40, D-099 validée : `vues/regles_conduite.rs`, fautes, sanctions et ce que la famille en voit, alertes, note de
   conduite (E-152 à E-157). 662 tests.
 - B39, D-098 validée : `vues/frais_tarifs.rs`, un montant pour plusieurs niveaux d'un coup ; inscription ou

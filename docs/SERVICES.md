@@ -2299,3 +2299,16 @@ Toutes demandent `communication.parametrer` et rendent l'écran à jour ; `/aper
 - `ouvrir_annee` reprend les règles (`messages_reconduits`) ; `annuler_ouverture` les retire avec leurs modèles.
 - Relève : `seuil:<inscription>:<période>` ; les échéances d'un résumé attendent son heure.
 - Refus ajoutés : `OBJET_TROP_LONG`, `MODELE_UTILISE`, `MODIFIEE_ENTRE_TEMPS` ; un champ inconnu du titre aussi.
+
+## Phase 10, B42 — suivi des envois (`vues::suivi_envois`, D-101)
+Toutes demandent `communication.consulter`.
+| Route `/bureau/suivi_envois…` | Ce qu'elle fait |
+|---|---|
+| (rien) `{vue}` | L'écran : année, période, origine, groupe, texte, page ; crédit de chaque canal. |
+| `/detail` `{message, combien}` | Les destinataires, les pas joints d'abord : état, canaux essayés, raisons. 30, puis la suite. |
+| `/annuler` `{message, version, vue}` | `annuler_message` (ses droits s'ajoutent), puis l'écran à jour. |
+- Vue `suivi_destinataire` : seule règle des états. `joignable` y reprend `Joignable::canaux` ; un essai compare les deux
+  dans 64 situations.
+- `expedier` fait échouer ce qui attend un canal éteint, puis ouvre le canal suivant.
+- `clore_les_messages` clôt un message périmé dont rien n'est en route.
+- « Aujourd'hui » : carte `credit`, envois qui attendent un canal sans crédit.

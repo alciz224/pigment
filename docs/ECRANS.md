@@ -149,7 +149,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `messages.boite` Ma boîte | Les messages reçus, du plus récent au plus ancien. | tout le monde | messages/boite, messages/lire |
 | `messages.ecrire` Écrire aux parents | Choisir à qui (un tuteur, une classe), écrire ou prendre un modèle, voir l'aperçu, envoyer. | message.envoyer, message.envoyer_siennes | messages/ecrire, messages/apercu, messages/modeles, messages/propositions, messages/ecrits, messages/annuler |
 | `messages.demandes` Demandes des parents | Les demandes reçues du portail : la prendre, répondre. | demande_portail.traiter | portail/demandes_recues, portail/prendre_en_charge, portail/traiter_demande |
-| `messages.suivi` Suivi des envois | Ce qui est parti, ce qui a échoué, le crédit restant. | communication.consulter | messages/suivi_envois, messages/credits |
+| `messages.suivi` Suivi des envois | Ce qui est parti, ce qui a échoué, le crédit restant. | communication.consulter | suivi_envois, suivi_envois/detail, suivi_envois/annuler, messages/suivi_envois, messages/credits |
 
 ### Réglages (`reglages`)
 
@@ -222,6 +222,7 @@ Les importantes passent d'abord ; sinon l'ordre du moteur. Aucune carte : la phr
 | `synchro` | `appareil.gerer`, `conflit.consulter` ou `conflit.resoudre` | rien n'est parti au cloud depuis 3 jours, ou le cloud refuse la clé (école reliée seulement) | `reglages.synchro` | importante |
 | `saisies` | `conflit.consulter` ou `conflit.resoudre` | saisies de téléphone dont une note a changé entre-temps ici | `reglages.appareils` | normale |
 | `conflits` | `conflit.consulter` ou `conflit.resoudre` | désaccords de synchronisation à trancher | `reglages.synchro` | normale |
+| `credit` | `communication.consulter` | envois qui attendent, crédit épuisé (D130) | `messages.suivi` | importante |
 | `messages` | tout le personnel | ses messages non lus | `messages.boite` | normale |
 
 ### 4.2 Ligne d'élève (Trouver, listes de classe, impayés, appel)
@@ -587,6 +588,11 @@ chacun, et sous l'allumé : à qui, quand, par où. Rien d'allumé : un bouton a
 ouvre le titre et le message, les champs à insérer, à qui, quand, par où ; à droite, l'aperçu suit la frappe et compte
 les SMS. « SMS et heures » : SMS, WhatsApp, e-mail avec leur crédit, puis les heures calmes. « Textes prêts » : ceux
 d'« Écrire aux parents », ajouter, modifier, retirer, remettre.
+
+### 5.40 Suivi des envois (`messages.suivi`, B42, D-101)
+En haut, ce qui empêche d'envoyer (école pas reliée, canaux éteints), puis le crédit de chaque canal. Trois cartes : tous,
+en attente, pas joints. Une ligne par message : titre, élève ou public, date, auteur, et des pastilles comptées. « Voir qui
+l'a reçu » ouvre le texte et les personnes, les pas jointes d'abord, avec la raison et « Fiche ». « Annuler » pose une question.
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

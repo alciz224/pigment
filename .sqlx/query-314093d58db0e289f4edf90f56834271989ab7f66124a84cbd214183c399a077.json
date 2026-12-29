@@ -1,0 +1,198 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id AS \"id!\", m.version AS \"version!\", m.origine AS \"origine!\", m.evenement,\n                  m.public AS \"public!\", m.objet, m.contenu AS \"contenu!\", m.statut AS \"statut!\",\n                  m.auteur_id, m.created_at AS \"created_at!\", m.annule_le,\n                  u.prenom || ' ' || u.nom AS \"auteur?\",\n                  e.nom AS \"nom?\", e.prenom AS \"prenom?\", i.suffixe_homonyme AS \"suffixe?\",\n                  coalesce(c.nom, n.libelle, y.libelle) AS \"cible?\"\n             FROM message m\n             LEFT JOIN utilisateur u ON u.id = m.auteur_id\n             LEFT JOIN inscription i ON i.id = m.inscription_id\n             LEFT JOIN eleve e ON e.id = i.eleve_id\n             LEFT JOIN classe c ON c.id = m.classe_id\n             LEFT JOIN niveau n ON n.id = m.niveau_id\n             LEFT JOIN cycle y ON y.id = m.cycle_id\n            WHERE m.id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "origine!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "origine"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "evenement",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "evenement"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "public!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "public"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "objet",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "objet"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "contenu!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "contenu"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "statut!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "auteur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "auteur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "created_at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "annule_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "annule_le"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "auteur?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "nom?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "prenom?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "suffixe?",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "cible?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      true,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "314093d58db0e289f4edf90f56834271989ab7f66124a84cbd214183c399a077"
+}

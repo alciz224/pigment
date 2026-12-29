@@ -1161,3 +1161,15 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   messages écrits en moins de 8,2 s, liaison au cloud comprise.
 - Ensemble : 675 tests, 0 échec ; format, clippy, essais Windows, Linux et bureau réussis. Le premier passage s'est arrêté,
   disque plein (E-163) ; tests et essai Linux rejoués en entier.
+
+### Phase 10, B42 (2026-12-29, D-101) — suivi des envois
+- `coeur/tests/suivi_envois.rs` (8 tests) : états de chaque destinataire, raisons en français, crédit par canal,
+  recherche, filtres et pages, annuler selon les droits, canal éteint, message périmé, année close.
+- Parcours étape 27 sexies, avec des **envois simulés** : aucun fournisseur de SMS n'est encore branché.
+- Contre-épreuves : 12. Onze vues d'emblée ; « annuler proposé à tous », non, vu une fois l'essai renforcé.
+- École de 3 000 élèves (21 005 messages, 36 000 envois), par la route, serveur non optimisé, machine chargée :
+  30 jours 0,40 à 0,43 s, année 0,37 à 0,43 s, recherche 0,31 à 0,41 s, dernière page 0,46 s, détail 70 ms,
+  « Aujourd'hui » 0,35 à 0,44 s.
+- Ensemble : 683 tests, 0 échec ; format, clippy, essais Windows et Linux réussis. Le parcours du bureau, lui, a échoué
+  sur « Jours sans cours » (E-167). Rejoué avec une lecture ralentie exprès : il échoue sans la correction, réussit avec.
+  Seuls des écrans et le parcours ont changé ensuite ; le reste n'a pas été rejoué.

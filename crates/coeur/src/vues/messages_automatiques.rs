@@ -248,7 +248,7 @@ const ESSENTIEL: [Evenement; 4] = [
     Evenement::DemandeTraitee,
 ];
 
-fn evenement_dit(e: Evenement) -> (&'static str, &'static str) {
+pub(super) fn evenement_dit(e: Evenement) -> (&'static str, &'static str) {
     match e {
         Evenement::Absence => (
             "Une absence",

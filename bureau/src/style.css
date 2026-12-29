@@ -1552,3 +1552,36 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .auto-nom button { width: auto; }
 .auto-texte { white-space: pre-wrap; }
 @media (max-width: 900px) { .auto-reglage { grid-template-columns: 1fr; } }
+
+/* Suivi des envois (B42) */
+.envoi-credits { list-style: none; margin: 0 0 1.2rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.9rem; }
+.envoi-credit { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.15rem 0.8rem; align-content: start; padding: 0.9rem 1.1rem; border: 1px solid var(--trait); border-radius: 14px; background: var(--surface); }
+.envoi-credit > svg { grid-row: span 3; color: var(--educatif); margin-top: 0.15rem; }
+.envoi-credit > * { grid-column: 2; }
+.envoi-credit > svg { grid-column: 1; }
+.envoi-credit strong { color: var(--academique); }
+.envoi-credit .envoi-alerte { color: var(--doux); font-size: 0.92rem; }
+.envoi-credit.alerte .envoi-alerte, .envoi-credit.alerte > svg { color: var(--alerte); }
+.envoi-credit.attention .envoi-alerte, .envoi-credit.attention > svg { color: var(--attention); }
+.cartes-filtre.envoi-cartes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.envoi-renvois { margin: 0 0 1.2rem; }
+.envoi-renvois svg { flex: none; }
+.envois { list-style: none; margin: 0; padding: 0 1.4rem; }
+.envoi-ligne { padding: 0.9rem 0; border-bottom: 1px solid var(--trait); display: grid; gap: 0.6rem; }
+.envoi-tete { display: flex; align-items: center; gap: 0.6rem 1rem; flex-wrap: wrap; }
+.envoi-tete > .ev-texte { flex: 1; min-width: 17rem; }
+.envoi-etats { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.envoi-etats .pastille, .envoi-personne .pastille { margin: 0; }
+.envoi-tete button { width: auto; margin: 0; display: inline-flex; align-items: center; gap: 0.35rem; }
+.envoi-tete .secondaire { min-height: 40px; padding: 0.35rem 0.9rem; }
+.envoi-detail { display: grid; gap: 0.7rem; padding: 1rem 1.1rem; border-radius: var(--rayon); background: #f4f7fc; }
+.envoi-detail > p { margin: 0; }
+.envoi-contenu { white-space: pre-wrap; }
+.envoi-personnes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.envoi-personne { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto; gap: 0.3rem 1rem; align-items: center; padding: 0.7rem 0.9rem; border-radius: 12px; background: #fff; }
+.envoi-personne > div { display: grid; gap: 0.2rem; justify-items: start; }
+.envoi-personne .lien, .envoi-detail > .lien { width: auto; margin: 0; display: inline-flex; align-items: center; gap: 0.35rem; }
+.envoi-credit .doux { font-size: 0.92rem; }
+.envoi-confirmer .panneau-actions button { width: auto; min-height: 44px; padding: 0.5rem 1.1rem; white-space: nowrap; font-size: 0.95rem; }
+.envoi-confirmer .panneau-actions { align-items: center; }
+.envoi-confirmer .panneau-actions button { margin: 0; }

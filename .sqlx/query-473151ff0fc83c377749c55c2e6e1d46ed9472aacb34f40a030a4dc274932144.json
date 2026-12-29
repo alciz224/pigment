@@ -1,0 +1,81 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id AS \"id!\",\n                  count(s.id) AS \"total!\",\n                  count(*) FILTER (WHERE s.etat = 'lu') AS \"lus!\",\n                  count(*) FILTER (WHERE s.etat = 'parti') AS \"partis!\",\n                  count(*) FILTER (WHERE s.etat = 'attente') AS \"attente!\",\n                  count(*) FILTER (WHERE s.etat = 'boite') AS \"boite!\",\n                  count(*) FILTER (WHERE s.etat = 'refus') AS \"refus!\",\n                  count(*) FILTER (WHERE s.etat = 'non_joint') AS \"non_joints!\"\n             FROM message m\n             LEFT JOIN suivi_destinataire s ON s.message_id = m.id\n            WHERE m.ecole_id = $1 AND m.annee_scolaire_id = $2 AND m.deleted_at IS NULL\n              AND ($3::date IS NULL OR m.created_at >= $3)\n              AND ($4::text IS NULL OR m.origine = $4)\n              AND ($5::uuid[] IS NULL OR m.id = ANY($5))\n            GROUP BY m.id\n            ORDER BY m.created_at DESC, m.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "lus!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "partis!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "attente!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "boite!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "refus!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "non_joints!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Text",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "473151ff0fc83c377749c55c2e6e1d46ed9472aacb34f40a030a4dc274932144"
+}

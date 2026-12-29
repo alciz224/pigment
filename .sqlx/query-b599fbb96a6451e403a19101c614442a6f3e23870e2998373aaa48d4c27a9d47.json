@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH vides AS MATERIALIZED (\n                   SELECT c.canal FROM configuration_canal c\n                    WHERE c.ecole_id = $1 AND c.actif AND c.mode = 'plateforme'\n                      AND c.deleted_at IS NULL\n                      AND coalesce((SELECT sum(k.unites) FROM mouvement_credit k\n                                     WHERE k.ecole_id = c.ecole_id AND k.canal = c.canal\n                                       AND k.deleted_at IS NULL), 0) <= 0)\n               SELECT count(*) AS \"n!\" FROM envoi_message e\n                 JOIN destinataire_message d ON d.id = e.destinataire_message_id\n                 JOIN message m ON m.id = d.message_id AND m.statut = 'en_file'\n                WHERE e.ecole_id = $1 AND e.statut = 'en_attente' AND e.deleted_at IS NULL\n                  AND e.canal IN (SELECT canal FROM vides)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b599fbb96a6451e403a19101c614442a6f3e23870e2998373aaa48d4c27a9d47"
+}

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT m.id, m.ecole_id, m.canaux_externes, m.origine, d.id AS \"destinataire?\",\n                  u.telephone AS \"telephone?\", u.whatsapp AS \"whatsapp?\", u.email AS \"email?\",\n                  u.canal_prefere AS \"canal_prefere?\",\n                  u.consentement_whatsapp AS \"consentement?\",\n                  u.refuse_messages_automatiques AS \"refuse?\",\n                  coalesce(array_agg(e.canal) FILTER (WHERE e.id IS NOT NULL), '{}') AS \"canaux!\",\n                  coalesce(array_agg(e.statut) FILTER (WHERE e.id IS NOT NULL), '{}') AS \"statuts!\"\n             FROM message m\n             JOIN annee_scolaire y ON y.id = m.annee_scolaire_id AND y.statut <> 'cloturee'\n             LEFT JOIN destinataire_message d\n                    ON d.message_id = m.id AND d.tuteur_id IS NOT NULL AND d.deleted_at IS NULL\n             LEFT JOIN tuteur u ON u.id = d.tuteur_id AND u.deleted_at IS NULL\n             LEFT JOIN envoi_message e ON e.destinataire_message_id = d.id AND e.deleted_at IS NULL\n            WHERE m.statut = 'en_file' AND m.deleted_at IS NULL\n            GROUP BY m.id, d.id, u.id\n            ORDER BY m.id",
+  "query": "SELECT m.id, m.ecole_id, m.canaux_externes, m.origine,\n                  coalesce(m.perime_le <= now(), false) AS \"perime!\", d.id AS \"destinataire?\",\n                  u.telephone AS \"telephone?\", u.whatsapp AS \"whatsapp?\", u.email AS \"email?\",\n                  u.canal_prefere AS \"canal_prefere?\",\n                  u.consentement_whatsapp AS \"consentement?\",\n                  u.refuse_messages_automatiques AS \"refuse?\",\n                  coalesce(array_agg(e.canal) FILTER (WHERE e.id IS NOT NULL), '{}') AS \"canaux!\",\n                  coalesce(array_agg(e.statut) FILTER (WHERE e.id IS NOT NULL), '{}') AS \"statuts!\"\n             FROM message m\n             JOIN annee_scolaire y ON y.id = m.annee_scolaire_id AND y.statut <> 'cloturee'\n             LEFT JOIN destinataire_message d\n                    ON d.message_id = m.id AND d.tuteur_id IS NOT NULL AND d.deleted_at IS NULL\n             LEFT JOIN tuteur u ON u.id = d.tuteur_id AND u.deleted_at IS NULL\n             LEFT JOIN envoi_message e ON e.destinataire_message_id = d.id AND e.deleted_at IS NULL\n            WHERE m.statut = 'en_file' AND m.deleted_at IS NULL\n            GROUP BY m.id, d.id, u.id\n            ORDER BY m.id",
   "describe": {
     "columns": [
       {
@@ -49,6 +49,12 @@
       },
       {
         "ordinal": 4,
+        "name": "perime!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
         "name": "destinataire?",
         "type_info": "Uuid",
         "origin": {
@@ -59,7 +65,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "telephone?",
         "type_info": "Text",
         "origin": {
@@ -70,7 +76,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "whatsapp?",
         "type_info": "Text",
         "origin": {
@@ -81,7 +87,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "email?",
         "type_info": "Text",
         "origin": {
@@ -92,7 +98,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "canal_prefere?",
         "type_info": "Text",
         "origin": {
@@ -103,7 +109,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "consentement?",
         "type_info": "Bool",
         "origin": {
@@ -114,7 +120,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "refuse?",
         "type_info": "Bool",
         "origin": {
@@ -125,13 +131,13 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "canaux!",
         "type_info": "TextArray",
         "origin": "Expression"
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "statuts!",
         "type_info": "TextArray",
         "origin": "Expression"
@@ -145,6 +151,7 @@
       false,
       false,
       false,
+      null,
       false,
       true,
       true,
@@ -156,5 +163,5 @@
       null
     ]
   },
-  "hash": "a9d32a92e323271a6a8e00faa1ab64898d06533c3dfd48a7f88c24cacb412a7f"
+  "hash": "4583dc1ca9f035e8342d417b28e83e8f9e6006bbc0d947bc33a91fe03294b76b"
 }

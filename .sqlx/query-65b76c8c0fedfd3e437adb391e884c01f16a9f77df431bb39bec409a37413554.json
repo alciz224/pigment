@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE envoi_message e\n            SET statut = 'echec', horodatage = $3, erreur = 'Canal éteint par l''école.'\n           FROM annee_scolaire y\n          WHERE e.ecole_id = $1 AND e.statut = 'en_attente' AND e.deleted_at IS NULL\n            AND NOT e.canal = ANY($2)\n            AND y.id = e.annee_scolaire_id AND y.statut <> 'cloturee'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "65b76c8c0fedfd3e437adb391e884c01f16a9f77df431bb39bec409a37413554"
+}

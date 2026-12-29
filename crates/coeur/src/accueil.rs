@@ -664,6 +664,39 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
         }
     }
 
+    // D130 : crédit épuisé, les envois attendent et la direction est alertée.
+    if a("communication.consulter") {
+        let n = sqlx::query_scalar!(
+            r#"WITH vides AS MATERIALIZED (
+                   SELECT c.canal FROM configuration_canal c
+                    WHERE c.ecole_id = $1 AND c.actif AND c.mode = 'plateforme'
+                      AND c.deleted_at IS NULL
+                      AND coalesce((SELECT sum(k.unites) FROM mouvement_credit k
+                                     WHERE k.ecole_id = c.ecole_id AND k.canal = c.canal
+                                       AND k.deleted_at IS NULL), 0) <= 0)
+               SELECT count(*) AS "n!" FROM envoi_message e
+                 JOIN destinataire_message d ON d.id = e.destinataire_message_id
+                 JOIN message m ON m.id = d.message_id AND m.statut = 'en_file'
+                WHERE e.ecole_id = $1 AND e.statut = 'en_attente' AND e.deleted_at IS NULL
+                  AND e.canal IN (SELECT canal FROM vides)"#,
+            ctx.ecole_id.0
+        )
+        .fetch_one(&mut *cx)
+        .await?;
+        carte(
+            "credit",
+            "Crédit épuisé",
+            n,
+            format!(
+                "{} du crédit pour partir.",
+                accorder(n, "envoi attend", "envois attendent")
+            ),
+            "messages.suivi",
+            Importante,
+            None,
+        );
+    }
+
     // Chacun lit sa boîte (sans permission, comme `boite_personnel`).
     let n = sqlx::query_scalar!(
         r#"SELECT count(*) AS "n!" FROM destinataire_message d

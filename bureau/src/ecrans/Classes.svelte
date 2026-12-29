@@ -247,7 +247,7 @@
     </ul>
   {/if}
 
-  <section class={["annee-corps", charge && "charge"]}>
+  <section class={["annee-corps", charge && "charge"]} inert={charge && !panneau}>
     {#if v.renvois.length}
       <ul class="annee-obstacles">
         {#each v.renvois as r (r.phrase)}

@@ -388,7 +388,7 @@
     {/each}
   </ul>
 
-  <section class={["annee-corps", charge && "charge"]}>
+  <section class={["annee-corps", charge && "charge"]} inert={charge && !panneau}>
     {#if (v.hors_ligne && v.onglet !== "textes") || (v.sans_annee && v.onglet === "annonces")}
       <ul class="annee-obstacles">
         {#if v.sans_annee && v.onglet === "annonces"}<li><CalendarDays size={18} />{@render renvoi(v.sans_annee)}</li>{/if}

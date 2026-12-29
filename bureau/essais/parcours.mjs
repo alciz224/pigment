@@ -6,10 +6,12 @@
 //   PIGMENT_CLE      clé du poste (serveur-ecole inscrire-poste)
 //   PIGMENT_IDENTIFIANT, PIGMENT_MOT_DE_PASSE
 //   PIGMENT_CAPTURES dossier des captures (facultatif)
+//   PIGMENT_BASE_ESSAI  la base de l'école, pour y simuler les envois de SMS
 //   PIGMENT_CARTE    une carte attendue sur « Aujourd'hui » (facultatif)
 
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 
 // Playwright est celui de la machine (installé globalement), pas une dépendance du projet.
@@ -1391,6 +1393,44 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-|_/, "ni identifiant ni code visible");
   etape("messages automatiques : l'essentiel allumé, un SMS et son texte court, heures calmes, texte prêt");
 
+  // 27 sexies. « Suivi des envois » (D-101) : un message écrit avec SMS attend, puis des envois simulés
+  //     (aucun vrai fournisseur) : un parti, un refusé, un en attente de crédit ; corriger, annuler.
+  await menu.getByRole("button", { name: "Messages", exact: true }).click();
+  await menu.getByRole("button", { name: "Écrire aux parents" }).click();
+  await page.getByRole("radio", { name: "Une classe" }).click();
+  await page.locator("#modele-message").selectOption({ label: "Réunion des parents" });
+  await page.locator(".ecrire-canal", { hasText: "SMS" }).locator("input").check();
+  await page.getByRole("button", { name: "Voir l'aperçu" }).click();
+  await page.locator(".ecrire-bulle").waitFor();
+  await page.getByRole("button", { name: "Envoyer" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Message déposé" }).waitFor();
+  await menu.getByRole("button", { name: "Suivi des envois" }).click();
+  const envoi = page.locator(".envoi-ligne").first();
+  await envoi.locator(".pastille", { hasText: "en attente" }).waitFor();
+  execFileSync("cargo", ["test", "-q", "-p", "coeur", "--test", "ecole_d_essai", "--", "--ignored", "des_envois_simules"], { cwd: "..", stdio: "pipe" });
+  await page.locator("#suivi-periode").selectOption({ label: "Toute l'année" });
+  await page.locator(".envoi-credit", { hasText: "Aucun crédit" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("155-suivi-envois");
+  await envoi.getByRole("button", { name: "Voir qui l'a reçu" }).click();
+  await page.locator(".envoi-personne", { hasText: "Ce numéro n'est plus attribué" }).waitFor();
+  await page.locator(".envoi-personne", { hasText: "SMS : parti." }).waitFor();
+  await envoi.scrollIntoViewIfNeeded();
+  await capture("156-suivi-destinataires");
+  await page.locator(".carte-filtre", { hasText: "Pas joints" }).click();
+  await page.locator("#chercher-envoi").fill("zzz");
+  await page.getByText("Aucun message ne correspond.").waitFor();
+  await capture("157-suivi-vide");
+  await page.locator(".vide-liste").getByRole("button", { name: "Effacer les filtres" }).click();
+  await envoi.getByRole("button", { name: "Annuler", exact: true }).click();
+  await page.getByText("Ce qui est déjà parti ne se rattrape pas.").waitFor();
+  await capture("158-suivi-annuler");
+  await page.getByRole("button", { name: "Annuler ce message" }).click();
+  await page.locator(".bandeau-fait", { hasText: "Message annulé" }).waitFor();
+  await envoi.locator(".pastille", { hasText: "Annulé" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-|_/, "ni identifiant ni code visible");
+  etape("suivi des envois : en attente, parti, refusé avec sa raison, crédit épuisé, recherche, annulation (envois simulés)");
+
   // 28. « Moyennes de la classe » (D-085) : les notes du parcours donnent les moyennes et les
   //     rangs, l'élève dispensé n'est pas classé, une matière sans évaluation se dit ; « Saisir »
   //     ouvre le cours, et on revient à la même classe.
@@ -1733,10 +1773,16 @@ try {
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();
   await menu.getByRole("button", { name: "Jours sans cours" }).click();
   await page.getByRole("heading", { name: "Jours sans cours", exact: true }).waitFor();
+  // Poste lent : tant que l'autre année se lit, on n'ouvre pas les dates de l'ancienne (E-167).
+  await page.route("**/bureau/jours", async (r) => {
+    await page.waitForTimeout(1500);
+    await r.continue();
+  });
   await page.getByLabel("Année", { exact: true }).selectOption({ label: "2027-2028" });
   await page.getByText("Aucun jour sans cours pour cette année.").waitFor();
   await page.getByRole("button", { name: "Les voir et les ajouter" }).click();
   await page.locator(".jours-proposes input").first().waitFor();
+  await page.unroute("**/bureau/jours");
   await page.getByLabel("Premier jour de Tabaski").fill("2028-05-05");
   assert.equal(await page.getByLabel("Dernier jour de Tabaski").inputValue(), "2028-05-05", "la fin suit le début");
   await page.evaluate(() => window.scrollTo(0, 0));

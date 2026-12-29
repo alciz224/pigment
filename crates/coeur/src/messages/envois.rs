@@ -208,6 +208,31 @@ async fn abandonner(
     .rows_affected())
 }
 
+/// Un canal éteint n'emporte plus rien (D-100, point 10) : ce qui l'attendait échoue ici, et le
+/// canal suivant s'ouvre s'il y en a un. Sans cela, le message partirait quand même, payé.
+async fn fermer_les_eteints(
+    cx: &mut PgConnection,
+    ecole: EcoleId,
+    allumes: &[CanalExterne],
+    maintenant: OffsetDateTime,
+) -> Result<(), Erreur> {
+    let allumes: Vec<String> = allumes.iter().map(|c| c.as_str().to_owned()).collect();
+    sqlx::query!(
+        "UPDATE envoi_message e
+            SET statut = 'echec', horodatage = $3, erreur = 'Canal éteint par l''école.'
+           FROM annee_scolaire y
+          WHERE e.ecole_id = $1 AND e.statut = 'en_attente' AND e.deleted_at IS NULL
+            AND NOT e.canal = ANY($2)
+            AND y.id = e.annee_scolaire_id AND y.statut <> 'cloturee'",
+        ecole.0,
+        &allumes,
+        maintenant
+    )
+    .execute(&mut *cx)
+    .await?;
+    Ok(())
+}
+
 /// Ouvre le prochain canal de chaque destinataire qui n'a rien en route.
 async fn ouvrir(
     cx: &mut PgConnection,
@@ -317,6 +342,7 @@ async fn expedier_l_ecole(
         ..Expedition::default()
     };
     let c = canaux(cx, ecole).await?;
+    fermer_les_eteints(cx, ecole, &c.allumes, maintenant).await?;
     let silence = silence_de(cx, ecole.0).await?;
     let mut soldes = soldes_de(cx, ecole).await?;
     let mut vus: BTreeSet<Uuid> = BTreeSet::new();
@@ -656,7 +682,8 @@ pub async fn suivi_envois(
 /// Rend le nombre de messages clos.
 pub async fn clore_les_messages(pool: &PgPool) -> Result<u64, Erreur> {
     let lignes = sqlx::query!(
-        r#"SELECT m.id, m.ecole_id, m.canaux_externes, m.origine, d.id AS "destinataire?",
+        r#"SELECT m.id, m.ecole_id, m.canaux_externes, m.origine,
+                  coalesce(m.perime_le <= now(), false) AS "perime!", d.id AS "destinataire?",
                   u.telephone AS "telephone?", u.whatsapp AS "whatsapp?", u.email AS "email?",
                   u.canal_prefere AS "canal_prefere?",
                   u.consentement_whatsapp AS "consentement?",
@@ -698,6 +725,11 @@ pub async fn clore_les_messages(pool: &PgPool) -> Result<u64, Erreur> {
             .into_iter()
             .filter(|x| allumes.get(&l.ecole_id).is_some_and(|a| a.contains(x)))
             .collect();
+        let etats = etats(&l.canaux, &l.statuts)?;
+        // Périmé avant d'être ouvert : le cloud n'ouvrira plus rien.
+        if l.perime && !etats.iter().any(|(_, s)| *s == StatutEnvoi::EnAttente) {
+            continue;
+        }
         let j = joignable(
             l.telephone,
             l.whatsapp,
@@ -707,7 +739,7 @@ pub async fn clore_les_messages(pool: &PgPool) -> Result<u64, Erreur> {
             l.refuse.unwrap_or(false),
         )?;
         let ordre = j.canaux(&demandes, l.origine == "automatique");
-        if !plus_rien_a_attendre(&ordre, &etats(&l.canaux, &l.statuts)?) {
+        if !plus_rien_a_attendre(&ordre, &etats) {
             ouverts.insert(l.id);
         }
     }

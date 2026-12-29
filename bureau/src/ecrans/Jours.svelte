@@ -279,7 +279,7 @@
       {#if visibles.includes(v.vide.ecran)}<button class="principal annee-ouvrir" onclick={() => v?.vide && ouvrir(v.vide.ecran)}>{v.vide.bouton} <ArrowRight size={18} /></button>{/if}
     </div>
   {:else}
-    <section class={["annee-corps", charge && "charge"]}>
+    <section class={["annee-corps", charge && "charge"]} inert={charge && !panneau}>
       {#if v.repos}<p class="info jours-repos"><Info size={18} /><span>{v.repos.phrase}</span>{@render renvoi(v.repos)}</p>{/if}
 
       {#if v.propositions.length && panneau === "proposer"}

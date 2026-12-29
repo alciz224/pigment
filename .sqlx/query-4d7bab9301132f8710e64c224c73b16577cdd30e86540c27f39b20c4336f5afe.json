@@ -1,0 +1,137 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT objet, contenu, canaux_externes, programme_pour, perime_le, public, inscription_id,\n                origine, forme_externe, textes_externes FROM message\n          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "objet",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "objet"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "contenu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "contenu"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "canaux_externes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "canaux_externes"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "programme_pour",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "programme_pour"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "perime_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "perime_le"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "public",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "public"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "origine",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "origine"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "forme_externe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "forme_externe"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "textes_externes",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "textes_externes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "4d7bab9301132f8710e64c224c73b16577cdd30e86540c27f39b20c4336f5afe"
+}

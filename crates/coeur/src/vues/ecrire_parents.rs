@@ -174,7 +174,7 @@ pub(crate) fn libelle_canal(c: CanalExterne) -> &'static str {
     }
 }
 
-fn heure_fr(t: OffsetDateTime) -> String {
+pub(super) fn heure_fr(t: OffsetDateTime) -> String {
     format!("{} à {} h {:02}", date_fr(t.date()), t.hour(), t.minute())
 }
 

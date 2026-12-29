@@ -2062,3 +2062,61 @@ export interface EcranMessagesAuto {
   heures: { version: number | null; phrase: string; debut: string; fin: string } | null;
   fait: string | null;
 }
+
+// « Suivi des envois » (B42, D-101).
+export type GroupeEnvoi = "tous" | "attente" | "non_joints";
+export type PeriodeSuivi = "semaine" | "mois" | "annee";
+export type OrigineEnvoi = "manuel" | "automatique";
+export interface PastilleEnvoi { texte: string; ton: string }
+export interface CreditVu {
+  canal: CanalExterne;
+  libelle: string;
+  reste: string;
+  detail: string | null;
+  alerte: string | null;
+  ton: string;
+}
+export interface LigneEnvoi {
+  message: string;
+  version: number;
+  titre: string;
+  detail: string;
+  etats: PastilleEnvoi[];
+  annuler: string | null;
+}
+export interface EcranSuiviEnvois {
+  titre: string;
+  resume: string;
+  annees: AnneeChoix[];
+  annee: string | null;
+  hors_ligne: Renvoi | null;
+  credits: CreditVu[];
+  sans_canal: Renvoi | null;
+  periodes: { valeur: PeriodeSuivi; libelle: string }[];
+  periode: PeriodeSuivi;
+  origines: { valeur: OrigineEnvoi; libelle: string }[];
+  cartes: { groupe: GroupeEnvoi; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  lignes: LigneEnvoi[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  fait: string | null;
+  bloque: string | null;
+}
+export interface DetailEnvoi {
+  message: string;
+  objet: string | null;
+  contenu: string;
+  canaux: string;
+  destinataires: {
+    destinataire: string;
+    nom: string;
+    detail: string;
+    etat: PastilleEnvoi;
+    raisons: string[];
+    eleve: string | null;
+  }[];
+  suite: { nombre: number; libelle: string } | null;
+}

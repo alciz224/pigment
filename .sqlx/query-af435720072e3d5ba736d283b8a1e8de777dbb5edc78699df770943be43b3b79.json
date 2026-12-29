@@ -1,0 +1,178 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id AS \"id!\", s.etat AS \"etat!\", s.compte AS \"compte!\",\n                  coalesce(t.nom, n.nom, u.nom) AS \"nom!\",\n                  coalesce(t.prenom, n.prenom, u.prenom) AS \"prenom!\",\n                  t.telephone AS \"telephone?\", s.tuteur_id,\n                  coalesce(t.refuse_messages_automatiques, false) AS \"refuse!\",\n                  s.adresse_connue AS \"adresse_connue!\", s.joignable AS \"joignable!\",\n                  k.eleve_id AS \"eleve?\", k.nom AS \"eleve_nom?\", k.prenom AS \"eleve_prenom?\",\n                  k.suffixe_homonyme AS \"eleve_suffixe?\",\n                  count(*) OVER () AS \"total!\"\n             FROM suivi_destinataire s\n             LEFT JOIN tuteur t ON t.id = s.tuteur_id\n             LEFT JOIN enseignant n ON n.id = s.enseignant_id\n             LEFT JOIN utilisateur u ON u.id = s.utilisateur_id\n             -- L'élève du message, sinon le premier de ses enfants cette année.\n             LEFT JOIN LATERAL (\n                 SELECT i.eleve_id, e.nom, e.prenom, i.suffixe_homonyme\n                   FROM tutelle x JOIN inscription i ON i.id = x.inscription_id\n                   JOIN eleve e ON e.id = i.eleve_id\n                  WHERE x.tuteur_id = s.tuteur_id AND x.annee_scolaire_id = s.annee_scolaire_id\n                    AND ($3::uuid IS NULL OR i.id = $3)\n                  ORDER BY x.deleted_at IS NOT NULL, i.deleted_at IS NOT NULL, e.nom_recherche, i.id\n                  LIMIT 1) k ON true\n            WHERE s.message_id = $1\n            ORDER BY array_position(ARRAY['non_joint', 'attente', 'refus', 'boite', 'parti', 'lu'],\n                                    s.etat),\n                     lower(coalesce(t.nom, n.nom, u.nom)), lower(coalesce(t.prenom, n.prenom, u.prenom)),\n                     s.id\n            LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "suivi_destinataire",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "etat!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "suivi_destinataire",
+            "name": "etat"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "compte!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "suivi_destinataire",
+            "name": "compte"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "nom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "prenom!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "telephone?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "tuteur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "suivi_destinataire",
+            "name": "tuteur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "refuse!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "adresse_connue!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "suivi_destinataire",
+            "name": "adresse_connue"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "joignable!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "suivi_destinataire",
+            "name": "joignable"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "eleve?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "eleve_nom?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "eleve_prenom?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "eleve_suffixe?",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      null,
+      null,
+      true,
+      true,
+      null,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "af435720072e3d5ba736d283b8a1e8de777dbb5edc78699df770943be43b3b79"
+}

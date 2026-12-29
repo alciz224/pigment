@@ -26,6 +26,7 @@ use coeur::examens::nationaux as en;
 use coeur::vues::frais_tarifs as ft;
 use coeur::vues::messages_automatiques as ma;
 use coeur::vues::regles_conduite as rc;
+use coeur::vues::suivi_envois as se;
 use coeur::{Erreur, acces as ac, annee as an, assiduite as asd, etablissement as et};
 use coeur::{evaluation as ev, finances as fi, messages as me, portail as po, scolarite as sc};
 use domaine::enums::{DemiJournee, StatutAbsence, StatutIncident, StatutInscription};
@@ -581,6 +582,14 @@ bureau! {
     "/bureau/messages_automatiques/activer_texte" => messages_auto_activer_texte {
         annee: Option<AnneeScolaireId>, texte: ModeleMessageId, version: i64, actif: bool,
     } |p, c, d| ma::activer_texte(&p, &c, d.annee, d.texte, d.version, d.actif);
+    "/bureau/suivi_envois" => suivi_envois_ecran { vue: Option<se::VueSuivi> }
+        |p, c, d| se::ecran_suivi(&p, &c, &d.vue.unwrap_or_default(), OffsetDateTime::now_utc());
+    "/bureau/suivi_envois/detail" => suivi_envois_detail { message: MessageId, combien: Option<i64> }
+        |p, c, d| se::detail_envoi(&p, &c, d.message, d.combien, OffsetDateTime::now_utc());
+    "/bureau/suivi_envois/annuler" => suivi_envois_annuler {
+        message: MessageId, version: i64, vue: Option<se::VueSuivi>,
+    } |p, c, d| se::annuler_du_suivi(
+        &p, &c, d.message, d.version, &d.vue.unwrap_or_default(), OffsetDateTime::now_utc());
     "/bureau/fin_annee" => fin_annee_ecran { vue: Option<coeur::vues::fin_annee::VueDecisions> }
         |p, c, d| coeur::vues::fin_annee::ecran_fin_annee(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/fin_annee/confirmer" => fin_annee_confirmer {

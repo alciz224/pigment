@@ -224,6 +224,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 117. Une relève faite une fois par jour ne se marque « faite » qu'après avoir écrit ce qu'elle a trouvé.
 118. Un champ proposé à l'écran a toujours une valeur pour ce fait ; sinon il laisse un trou dans la phrase.
 119. Avant une vérification complète, regarder la place libre ; compiler les essais sans informations de débogage.
+120. Fermer une voie (canal, compte, droit) traite aussi ce qui y attend déjà, pas seulement ce qui arrive ensuite.
+121. Un délai qui empêche un travail de commencer doit aussi le clore, sinon il reste ouvert pour toujours.
+122. Une somme commune à toutes les lignes se calcule une fois, pas une fois par ligne.
+123. Pendant qu'une autre année se lit, l'écran ne laisse rien ouvrir de l'ancienne (`inert={charge && !panneau}`).
 
 ## Journal
 
@@ -1353,3 +1357,26 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : édition de liens en échec, « No space left on device » ; aucun test n'avait tourné.
 - Cause : 44 Go d'anciennes compilations du projet dans `target/debug/deps`, avec informations de débogage.
 - Correction : anciennes compilations supprimées, tests rejoués avec `CARGO_PROFILE_TEST_DEBUG=0`. Parade : règle 119.
+
+### E-164 · 2026-12-29 · Messages · Un canal éteint envoyait encore
+- Symptôme : l'école éteint les SMS ; ceux qui attendaient du crédit partaient quand même, payés, à l'achat suivant.
+- Cause : l'extinction n'était lue qu'à l'ouverture d'un envoi, pas à son départ.
+- Correction : `fermer_les_eteints`, essai `un_canal_eteint_n_emporte_plus_rien`. Parade : règle 120.
+
+### E-165 · 2026-12-29 · Messages · Un message périmé jamais clos
+- Symptôme : écrit sans Internet, périmé avant la connexion, le message restait « en attente » pour toujours.
+- Cause : le cloud n'ouvrait rien (périmé) et l'école attendait une réponse.
+- Correction : `clore_les_messages` le clôt, essai `un_message_perime_se_clot`. Parade : règle 121.
+
+### E-166 · 2026-12-29 · Messages · Le crédit additionné pour chaque envoi
+- Symptôme : vu à la relecture, avant livraison ; la première mesure n'avait aucun mouvement de crédit et ne le montrait pas.
+- Cause : la somme du crédit était une sous-requête de chaque ligne.
+- Correction : une somme par canal, puis nouvelle mesure avec les mouvements. Parade : règles 113 et 122.
+
+### E-167 · 2026-12-29 · Jours sans cours · Les fêtes de l'ancienne année
+- Symptôme : sur une machine chargée, ouvrir les fêtes proposées juste après avoir changé d'année montrait les dates de
+  l'année d'avant ; l'ajout était refusé. Vu à la vérification complète de B42.
+- Cause : l'ancien contenu restait cliquable pendant la lecture de la nouvelle année.
+- Correction : contenu inactif pendant la lecture, sur les six écrans de réglage qui changent d'année ; le parcours
+  ralentit cette lecture exprès. Premier essai trop large : il bloquait aussi un formulaire ouvert, pendant la
+  relecture qui suit un refus ; un formulaire ouvert reste donc actif. Parade : règle 123.
