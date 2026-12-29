@@ -1516,3 +1516,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   leur liste pendant la saisie ; un message posé dans une carte qui coupe ce qui dépasse.
 - Correction : seule la fiche défile, boutons toujours en bas ; colonnes refaites ; la liste reste ; le message en tête. Contre-épreuve : le parcours refuse l'ancienne
   version (« la croix reste visible »). Parade : règle 135.
+
+### E-185 · 2026-12-29 · Rust · `unwrap()` dans les tests de `vues/jauge.rs`
+- Symptôme : clippy `unwrap_used` refuse quatre lignes, vu seulement à la vérification complète.
+- Cause : règle 63 non relue ; le nouveau module avait été essayé avec `cargo test`, qui ne lance pas clippy.
+- Correction : `expect("une jauge")`. Parade : règle 63 ; après un nouveau module Rust, `cargo clippy --all-targets` tout de suite.
