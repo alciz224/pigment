@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE epreuve_examen_blanc\n                SET matiere_id = $4, coefficient = $5::int8 / 100.0, date = $6, heure_debut = $7,\n                    heure_fin = $8, note_sur = $9::int8 / 100.0, correcteur_id = $10,\n                    modifie_par = $11, appareil_id = $12\n              WHERE id = $1 AND ecole_id = $2 AND version = $3 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Uuid",
+        "Int8",
+        "Date",
+        "Time",
+        "Time",
+        "Int8",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d947fd74f71e12bc35176e26ab8054b6e35b0c7b92da12c2382b920b20465b74"
+}

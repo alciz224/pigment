@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE epreuve_examen_blanc\n                SET date = LEAST(GREATEST(date + $2::int4, $3::date), $4::date),\n                    modifie_par = $5, appareil_id = $6\n              WHERE session_id = $1 AND deleted_at IS NULL\n                AND date <> LEAST(GREATEST(date + $2::int4, $3::date), $4::date)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Date",
+        "Date",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a16abc0782831653fc4ed5bc1ba10d1c60a25e616c590da0d0c21d2a236cf595"
+}

@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.nom FROM classe c\n              WHERE c.annee_scolaire_id = $1 AND c.niveau_id = $2\n                AND c.serie_id IS NOT DISTINCT FROM $3 AND c.deleted_at IS NULL\n                AND c.id <> ALL($4) ORDER BY c.nom",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "73c7a9441cfc8bea12c02a7e8bf6d2e8ac575b66bf8331355dd7fcc3fad4f372"
+}

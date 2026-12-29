@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.nom, m.libelle, count(*) AS \"nombre!\"\n             FROM evaluation e\n             JOIN classe c ON c.id = e.classe_id\n             JOIN attribution a ON a.id = e.attribution_id\n             JOIN programme p ON p.id = a.programme_id\n             JOIN matiere m ON m.id = p.matiere_id\n             JOIN inscription i ON i.classe_id = e.classe_id AND i.deleted_at IS NULL\n                               AND e.date >= i.date_entree\n                               AND (i.date_sortie IS NULL OR e.date <= i.date_sortie)\n             JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id\n                               AND (i.date_sortie IS NULL OR i.date_sortie >= cp.date_fin\n                                    OR EXISTS (SELECT 1 FROM inscription s\n                                                WHERE s.inscription_origine_id = i.id\n                                                  AND s.deleted_at IS NULL))\n            WHERE e.calendrier_periode_id = $1 AND e.deleted_at IS NULL\n              -- Un examen blanc publié n'attend plus de note (D-105).\n              AND NOT EXISTS (SELECT 1 FROM epreuve_examen_blanc b\n                               JOIN session_examen_blanc x ON x.id = b.session_id\n                              WHERE b.id = e.epreuve_examen_blanc_id AND x.statut = 'publiee')\n              AND NOT EXISTS (SELECT 1 FROM note n WHERE n.evaluation_id = e.id\n                                AND n.inscription_id = i.id AND n.deleted_at IS NULL)\n            GROUP BY c.id, c.nom, m.libelle, m.code\n            ORDER BY c.nom, m.code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "nombre!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "1b64ef1ab84780e919b5c72617d641092e641531c65f97045cd5544432be30f2"
+}

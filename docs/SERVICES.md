@@ -1652,13 +1652,17 @@ partis_sans_exeat}`.
 | `lancer_session(session, version)` → `Lancement{version, classes, evaluations}` | `MODIFIEE_ENTRE_TEMPS`, `SESSION_SANS_EPREUVE`, `SESSION_SANS_CLASSE`, `ATTRIBUTIONS_MANQUANTES` (liste), `PERIODE_CLOTUREE`, `EXAMEN_BLANC_NON_PONDERE` ; une évaluation `EXAMEN_BLANC` par classe et par épreuve |
 | `saisir_notes` (inchangé pour l'appelant) | sur une épreuve : correcteur (`examen_blanc.noter_siennes`) ou gestionnaire ; `SESSION_PUBLIEE` hors réouverture de la période |
 | `publier_session(session, version)` → `Publication{version, resultats, sans_moyenne}` | statut `en_cours` ; résultats figés (moyenne, base, rang sur la session, mention) ; verrou de la session : deux publications simultanées → une seule série |
+| `creer_session_prete(demande, avec_epreuves)` → session et nombre d'épreuves (D-105) | `creer_session`, puis une épreuve par matière du programme, sur les jours ouverts |
+| `modifier_session(session, version, demande)`, `modifier_epreuve(epreuve, version, demande)`, `ajouter_programme(session)` (D-105) | en préparation seulement ; mêmes refus que la création ; `MODIFIEE_ENTRE_TEMPS` ; les épreuves suivent les dates |
+| `annuler_lancement(session, version)` (D-105) | en cours → préparation, feuilles vides retirées ; `SESSION_NOTEE` dès une note (en base) ; verrou de la session, que la saisie des notes prend aussi |
+| `droit_de_feuille(epreuve, enseignant)` (interne, D-105) | lire et noter : une seule règle pour la feuille, la saisie et les listes |
 | `rouvrir_session(session, version)` → version | publiée → en cours ; résultats annulés (gardés) |
 | `fermer_reouverture` (D43) | refait les sessions publiées de la période dont un résultat a changé |
 | `sessions(annee)` → `[SessionVue]` ; `resultats(session, historique)` → `[ResultatVue]` (lectures) | `examen_blanc.gerer` ou `examen_blanc.noter_siennes` |
 | portail `examens(utilisateur, inscription)` → `ExamensPortail` | `portail.examens_consulter` ; sessions publiées seulement |
 
 Routes du bureau : `/bureau/examens/{creer_session, retirer_session, ajouter_epreuve,
-retirer_epreuve, lancer_session, publier_session, rouvrir_session, sessions, resultats}` ;
+retirer_epreuve, lancer_session, annuler_lancement, publier_session, rouvrir_session, sessions, resultats}` ;
 portail : `GET /portail/inscriptions/{id}/examens`.
 
 ## Tranche M11b — examens nationaux (`coeur::examens::nationaux`, D111, D-048)
@@ -2340,3 +2344,21 @@ Aucune permission : chacun lit le sien.
   `INTROUVABLE` si elle ne l'a jamais reçu.
 - `ecrire_message` au personnel : la ligne de l'auteur naît lue.
 - `lu` des deux boîtes (personnel, portail) est vrai pour une année clôturée.
+
+## Phase 10, B45 — examens blancs (`vues::examens_blancs`, D-105)
+`examen_blanc.gerer` ; avec `examen_blanc.noter_siennes`, lire et ouvrir ses feuilles, sans aucun geste d'organisation.
+| Route `/bureau/examens_blancs…` | Ce qu'elle fait |
+|---|---|
+| (rien) `{vue}` | L'écran : les sessions par état, ou une session ouverte (épreuves, notes, résultats), avec les seuls gestes permis. |
+| `/creer`, `/modifier`, `/retirer` | La session ; la création pose les épreuves du programme si on le demande. |
+| `/epreuve` `{session, modifie?, demande}`, `/completer`, `/retirer_epreuve` | Les épreuves. |
+| `/avancer` `{session, version, etape}` | `lancer`, `revenir`, `publier`, `rouvrir`. |
+| `/liste` `{session, classe?}` | La liste des résultats à imprimer. |
+- Chaque geste rend l'écran à jour et la phrase qui dit ce qui est fait.
+- Ce qui empêche de lancer vient de `attributions_manquantes`, que `lancer_session` emploie aussi : même liste avant et après.
+- `cours_a_noter` ajoute `examens` : les feuilles du correcteur désigné, sessions en cours, épreuves passées, classes avec
+  élèves. « Aujourd'hui » compte de même : le correcteur, sinon l'enseignant actuel ; une session publiée n'attend plus rien.
+- `feuille.fermee` : pourquoi une feuille ne se remplit pas (publiée, corrigée par un autre). La feuille le dit avant de saisir.
+- Notes manquantes de « Moyennes de la classe », de la clôture et des bulletins : une session publiée n'en réclame plus. « Sans
+  évaluation », à ces mêmes endroits : aucune évaluation **qui compte dans la moyenne**.
+- `portail::notes` : la note d'une épreuve ne paraît qu'une fois sa session publiée.

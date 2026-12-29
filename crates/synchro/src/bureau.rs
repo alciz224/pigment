@@ -24,6 +24,7 @@ use coeur::emploi_du_temps as edt;
 use coeur::examens::blancs as ex;
 use coeur::examens::nationaux as en;
 use coeur::vues::demandes_parents as dp;
+use coeur::vues::examens_blancs as xb;
 use coeur::vues::frais_tarifs as ft;
 use coeur::vues::ma_boite as mb;
 use coeur::vues::messages_automatiques as ma;
@@ -605,6 +606,42 @@ bureau! {
         |p, c, d| mb::ecran_boite(&p, &c, &d.vue.unwrap_or_default(), OffsetDateTime::now_utc());
     "/bureau/ma_boite/ouvrir" => ma_boite_ouvrir { message: MessageId, vue: Option<mb::VueBoite> }
         |p, c, d| mb::ouvrir(&p, &c, &d.vue.unwrap_or_default(), d.message, OffsetDateTime::now_utc());
+    "/bureau/examens_blancs" => examens_blancs_ecran { vue: Option<xb::VueExamens>, le: Option<Date> }
+        |p, c, d| xb::ecran_examens(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/examens_blancs/creer" => examens_blancs_creer {
+        vue: Option<xb::VueExamens>, demande: ex::DemandeSession, programme: bool, le: Option<Date>,
+    } |p, c, d| xb::creer(
+        &p, &c, &d.vue.unwrap_or_default(), &d.demande, d.programme, aujourd_hui(d.le));
+    "/bureau/examens_blancs/modifier" => examens_blancs_modifier {
+        vue: Option<xb::VueExamens>, session: SessionExamenBlancId, version: i64,
+        demande: ex::DemandeSession, le: Option<Date>,
+    } |p, c, d| xb::modifier(
+        &p, &c, &d.vue.unwrap_or_default(), d.session, d.version, &d.demande, aujourd_hui(d.le));
+    "/bureau/examens_blancs/retirer" => examens_blancs_retirer {
+        vue: Option<xb::VueExamens>, session: SessionExamenBlancId, version: i64, le: Option<Date>,
+    } |p, c, d| xb::retirer(
+        &p, &c, &d.vue.unwrap_or_default(), d.session, d.version, aujourd_hui(d.le));
+    "/bureau/examens_blancs/epreuve" => examens_blancs_epreuve {
+        vue: Option<xb::VueExamens>, session: SessionExamenBlancId,
+        modifie: Option<xb::EpreuveVisee>, demande: ex::DemandeEpreuve, le: Option<Date>,
+    } |p, c, d| xb::enregistrer_epreuve(
+        &p, &c, &d.vue.unwrap_or_default(), d.session, d.modifie, &d.demande, aujourd_hui(d.le));
+    "/bureau/examens_blancs/completer" => examens_blancs_completer {
+        vue: Option<xb::VueExamens>, session: SessionExamenBlancId, le: Option<Date>,
+    } |p, c, d| xb::completer(&p, &c, &d.vue.unwrap_or_default(), d.session, aujourd_hui(d.le));
+    "/bureau/examens_blancs/retirer_epreuve" => examens_blancs_retirer_epreuve {
+        vue: Option<xb::VueExamens>, session: SessionExamenBlancId, epreuve: EpreuveExamenBlancId,
+        le: Option<Date>,
+    } |p, c, d| xb::retirer_epreuve(
+        &p, &c, &d.vue.unwrap_or_default(), d.session, d.epreuve, aujourd_hui(d.le));
+    "/bureau/examens_blancs/avancer" => examens_blancs_avancer {
+        vue: Option<xb::VueExamens>, session: SessionExamenBlancId, version: i64, etape: xb::Etape,
+        le: Option<Date>,
+    } |p, c, d| xb::avancer(
+        &p, &c, &d.vue.unwrap_or_default(), d.session, d.version, d.etape, aujourd_hui(d.le));
+    "/bureau/examens_blancs/liste" => examens_blancs_liste {
+        session: SessionExamenBlancId, classe: Option<ClasseId>,
+    } |p, c, d| xb::liste_a_afficher(&p, &c, d.session, d.classe);
     "/bureau/fin_annee" => fin_annee_ecran { vue: Option<coeur::vues::fin_annee::VueDecisions> }
         |p, c, d| coeur::vues::fin_annee::ecran_fin_annee(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/fin_annee/confirmer" => fin_annee_confirmer {
@@ -1314,6 +1351,9 @@ bureau! {
     "/bureau/examens/lancer_session" => lancer_session_examen {
         session: SessionExamenBlancId, version: i64,
     } |p, c, d| ex::lancer_session(&p, &c, d.session, d.version);
+    "/bureau/examens/annuler_lancement" => annuler_lancement_examen {
+        session: SessionExamenBlancId, version: i64,
+    } |p, c, d| ex::annuler_lancement(&p, &c, d.session, d.version);
     "/bureau/examens/publier_session" => publier_session_examen {
         session: SessionExamenBlancId, version: i64,
     } |p, c, d| ex::publier_session(&p, &c, d.session, d.version);

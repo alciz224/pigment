@@ -1723,8 +1723,182 @@ try {
     etape("ma boîte : message au personnel reçu, ouvert et marqué lu, un autre retiré");
   }
 
+  // 27 nonies. « Examens blancs » (D-105) : un examen créé avec ses épreuves, un horaire en double
+  //     signalé, le lancement confirmé puis défait, la feuille donnée à un correcteur, la
+  //     publication avec ce qui manque, les résultats, la liste imprimée.
+  {
+    const ouvrirExamens = async () => {
+      await menu.getByRole("button", { name: "Notes", exact: true }).click();
+      await menu.getByRole("button", { name: "Examens blancs" }).click();
+    };
+    const fait = (texte) => page.locator(".bandeau-fait", { hasText: texte }).waitFor();
+    const haut = () => page.evaluate(() => window.scrollTo(0, 0));
+    const confirmer = () => page.locator(".examens-confirmer .principal").click();
+    const fenetre = page.locator(".fenetre");
+    await ouvrirExamens();
+    await page.locator(".vide", { hasText: "Créer le premier" }).waitFor();
+    await page.getByRole("button", { name: "Créer un examen blanc" }).click();
+    const cm2 = await page.locator("#examen-qui option", { hasText: "CEE" }).first().getAttribute("value");
+    await page.locator("#examen-qui").selectOption(cm2);
+    assert.equal(await page.locator("#examen-nom").inputValue(), "CEE blanc n°1", "le nom est proposé");
+    const premier = await page.locator("#examen-du").getAttribute("min");
+    const apres = (n) => {
+      const d = new Date(`${premier}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + n);
+      return d.toISOString().slice(0, 10);
+    };
+    await page.locator("#examen-du").fill(apres(4));
+    await page.locator("#examen-au").fill(apres(6));
+    assert.ok(await fenetre.getByRole("button", { name: "Compte dans les moyennes" }).isDisabled(), "sans poids, il ne peut pas compter");
+    await capture("167-examen-creer");
+    await fenetre.getByRole("button", { name: "Créer l'examen" }).click();
+    await fait("est créé avec");
+    await page.locator(".examens-suite", { hasText: "Avant de lancer" }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Lancer l'examen" }).count(), 0, "il manque des enseignants");
+    await haut();
+    await capture("168-examen-prepare");
+    // L'enseignant qui manque se donne là où l'écran mène, puis l'examen est prêt.
+    await page.getByRole("button", { name: "Dire qui enseigne" }).click();
+    // Choisir, dans une liste, la première ligne qui dit cela (elle peut ne pas être encore lue).
+    const choisir = async (liste, texte) => {
+      const ligne = liste.locator("option", { hasText: texte }).first();
+      await ligne.waitFor({ state: "attached" });
+      await liste.selectOption(await ligne.getAttribute("value"));
+    };
+    await choisir(page.locator("#classe-enseignants"), "CM2 B");
+    await page.locator(".construire-cours select option[value='']:checked").waitFor({ state: "attached" });
+    await choisir(page.getByLabel("Enseignant de Français"), "Touré");
+    await page.locator(".bandeau-fait").waitFor();
+    const examen = page.locator(".evaluation[data-examen='CEE blanc n°1']");
+    await ouvrirExamens();
+    await examen.click();
+    await page.locator(".examens-suite", { hasText: "Tout est prêt" }).waitFor();
+    // Les deux épreuves le même jour, à la même heure : signalé, puis corrigé.
+    const horaire = async (matiere, jour, de, a, qui) => {
+      await page.getByRole("button", { name: `Modifier l'épreuve : ${matiere}` }).click();
+      await page.locator("#epreuve-jour").fill(jour);
+      await page.locator("#epreuve-debut").fill(de);
+      await page.locator("#epreuve-fin").fill(a);
+      if (qui) {
+        await choisir(page.locator("#epreuve-correcteur"), qui);
+        await capture("169-examen-epreuve");
+      }
+      await fenetre.getByRole("button", { name: "Enregistrer" }).click();
+      // Le message d'avant est encore là : c'est la fenêtre fermée qui dit que c'est fait.
+      await fenetre.waitFor({ state: "detached" });
+      await fait("Épreuve modifiée");
+    };
+    const surPage = (matiere) => page.locator(`.examens-jours [data-epreuve='${matiere}']`);
+    await horaire("Mathématiques", apres(4), "08:00", "10:00");
+    await surPage("Mathématiques").getByText("08:00 à 10:00").waitFor();
+    await horaire("Français", apres(4), "09:00", "11:00", "SYLLA");
+    await surPage("Français").getByText("En même temps que Mathématiques").waitFor();
+    await surPage("Français").getByText("Corrigée par Fanta Sylla").waitFor();
+    await haut();
+    await capture("170-examen-meme-heure");
+    await horaire("Français", apres(5), "08:00", "09:30");
+    assert.equal(await page.locator(".examens-epreuve .annee-alerte").count(), 0, "plus rien en même temps");
+    assert.ok(await surPage("Français").getByText("Corrigée par Fanta Sylla").count(), "le correcteur est gardé");
+    // Repoussé d'un jour : les épreuves suivent.
+    await page.getByRole("button", { name: "Modifier l'examen" }).click();
+    await page.locator("#examen-du").fill(apres(5));
+    await page.locator("#examen-au").fill(apres(7));
+    assert.ok(await page.locator("#examen-qui").isDisabled(), "le niveau ne change plus");
+    await capture("171-examen-modifier");
+    await fenetre.getByRole("button", { name: "Enregistrer" }).click();
+    await fait("2 épreuves ont suivi");
+    // Lancer se confirme ; lancé trop tôt, on revient en arrière, puis on relance.
+    const lancer = async (image) => {
+      await page.getByRole("button", { name: "Lancer l'examen" }).click();
+      await page.locator(".examens-confirmer", { hasText: "4 feuilles de notes s'ouvrent pour 2 classes" }).waitFor();
+      if (image) await capture(image);
+      await confirmer();
+      await fait("Examen lancé : 4 feuilles de notes ouvertes");
+    };
+    await lancer("172-examen-lancer");
+    await page.getByRole("button", { name: "Revenir en préparation" }).click();
+    await confirmer();
+    await fait("revenu en préparation");
+    await lancer();
+    assert.equal(await page.getByRole("button", { name: /CM2 B/ }).count(), 0, "sans élève, pas de feuille à ouvrir");
+    await haut();
+    await capture("173-examen-notes");
+    // Le correcteur : ses feuilles l'attendent dans « Saisir des notes ».
+    await entrer("622000555");
+    await menu.getByRole("button", { name: "Notes", exact: true }).click();
+    await page.locator("[data-examen='CM2 A · Français']").waitFor();
+    assert.equal(await page.locator("[data-examen]").count(), 1, "le français, pas les maths ; ni le CM2 B, qui n'a pas d'élève");
+    await capture("174-examens-a-corriger");
+    await page.locator("[data-examen='CM2 A · Français']").click();
+    const champs = page.locator(".note input");
+    await champs.first().waitFor();
+    const nombre = await champs.count();
+    for (let i = 0; i < nombre; i++) await champs.nth(i).fill(["15", "8,5", "12", "9"][i % 4]);
+    await page.getByRole("button", { name: `Enregistrer (${nombre})` }).click();
+    await fait("enregistrées");
+    await page.getByRole("button", { name: "Les cours" }).click();
+    await page.locator("[data-examen='CM2 A · Français'] .pastille.bon").waitFor();
+    await menu.getByRole("button", { name: "Examens blancs" }).click();
+    assert.equal(await page.getByRole("button", { name: "Créer un examen blanc" }).count(), 0, "l'enseignant n'organise pas");
+    await examen.click();
+    await page.locator(".examens-suivi").first().waitFor();
+    assert.equal(await page.locator(".examens-gestes, .examens-confirmer").count(), 0, "il suit, sans rien décider");
+    // La direction saisit deux notes de maths, puis publie : ce qui manque est dit avant.
+    await entrer(identifiant);
+    await ouvrirExamens();
+    await examen.click();
+    assert.equal(await page.getByRole("button", { name: "Revenir en préparation" }).count(), 0, "une note : plus de retour");
+    await page.locator(".examens-suivi", { hasText: "Mathématiques" }).getByRole("button", { name: /CM2 A/ }).click();
+    await champs.first().waitFor();
+    await champs.nth(0).fill("13");
+    await champs.nth(1).fill("10,25");
+    await page.getByRole("button", { name: "Enregistrer (2)" }).click();
+    await fait("2 notes enregistrées");
+    await page.getByRole("button", { name: "L'examen", exact: true }).click();
+    await page.getByRole("button", { name: "Publier les résultats" }).click();
+    await page.locator(".examens-confirmer", { hasText: "encore" }).waitFor();
+    await haut();
+    await capture("175-examen-publier");
+    await confirmer();
+    await fait("Résultats publiés pour");
+    await page.locator(".examens-resultats li").first().waitFor();
+    assert.match(await page.locator(".examens-resultats li").first().innerText(), /1(re|er)/);
+    assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+    await haut();
+    await capture("176-examen-resultats");
+    await page.locator("#chercher-resultat").fill("zzz");
+    await page.locator(".vide-liste", { hasText: "Aucun élève ne correspond" }).waitFor();
+    await page.getByRole("button", { name: "Effacer les filtres" }).click();
+    await page.locator(".examens-resultats li").first().waitFor();
+    // La liste à afficher, puis la même pour soixante élèves : les lignes ne se coupent pas.
+    await page.getByRole("button", { name: "Imprimer la liste" }).click();
+    await page.locator(".examens-liste").waitFor({ state: "attached" });
+    await page.pdf({ preferCSSPageSize: true, printBackground: true, path: captures ? `${captures}/examen-liste.pdf` : undefined });
+    await page.evaluate(() => {
+      const corps = document.querySelector(".examens-liste tbody");
+      while (corps.rows.length < 60) corps.append(corps.rows[0].cloneNode(true));
+    });
+    const longue = await page.pdf({ preferCSSPageSize: true, printBackground: true, path: captures ? `${captures}/examen-liste-60.pdf` : undefined });
+    assert.equal((longue.toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []).length, 2, "60 élèves sur deux pages");
+    // Publié, la feuille se lit seulement ; rouvrir est dit avant de le faire.
+    await page.locator(".onglet", { hasText: "Notes" }).click();
+    await page.locator(".examens-suivi", { hasText: "Mathématiques" }).getByRole("button", { name: /CM2 A/ }).click();
+    await page.locator(".info", { hasText: "Résultats publiés" }).waitFor();
+    assert.equal(await page.locator(".barre-envoi").count(), 0, "rien à enregistrer");
+    await page.getByRole("button", { name: "L'examen", exact: true }).click();
+    await page.locator(".onglet", { hasText: "Résultats" }).click();
+    await page.getByRole("button", { name: "Rouvrir pour corriger" }).click();
+    await page.locator(".examens-confirmer", { hasText: "Les familles ne voient plus les résultats" }).waitFor();
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await page.getByRole("button", { name: "Les examens" }).click();
+    await examen.locator(".pastille.bon", { hasText: "Publié" }).waitFor();
+    await haut();
+    await capture("177-examens-liste");
+    etape("examens blancs : créé avec ses épreuves, horaires et correcteur, lancé, défait, relancé, noté par le correcteur, publié, liste imprimée");
+  }
+
   // 28. « Moyennes de la classe » (D-085) : les notes du parcours donnent les moyennes et les
-  //     rangs, l'élève dispensé n'est pas classé, une matière sans évaluation se dit ; « Saisir »
+  //     rangs, l'élève dispensé n'est pas classé, une matière qui n'a que l'examen blanc (hors moyenne) le dit ; « Saisir »
   //     ouvre le cours, et on revient à la même classe.
   await menu.getByRole("button", { name: "Notes", exact: true }).click();
   await menu.getByRole("button", { name: "Moyennes de la classe" }).click();
@@ -1740,12 +1914,14 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   await page.evaluate(() => window.scrollTo(0, 500));
   await capture("69-moyennes-un-eleve");
-  const aEvaluer = page.locator(".moyennes-matiere", { hasText: "Pas encore d'évaluation" }).first();
+  const aEvaluer = page.locator(".moyennes-matiere", { hasText: "Aucune évaluation ne compte encore dans la moyenne" }).first();
   const matiereVide = await aEvaluer.locator("strong").innerText();
   const classeVue = await page.locator("#classe-moyennes option:checked").innerText();
   await page.locator("#classe-moyennes").selectOption({ label: "CM2 B" });
   await page.locator(".vide-liste", { hasText: "Aucun élève dans cette classe" }).waitFor();
   await page.locator("#classe-moyennes").selectOption({ label: classeVue });
+  // Attendre la classe d'avant : l'autre a la même matière, et le même mot.
+  await ligneMoyenne(payeurEleve).waitFor();
   await aEvaluer.getByRole("button", { name: "Saisir" }).click();
   await page.locator(".bandeau", { hasText: matiereVide }).waitFor();
   await page.locator(".creation").waitFor();
@@ -2056,9 +2232,20 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture("105-programme-bulletins-faits");
   await page.locator(".onglet", { hasText: "Classes" }).click();
+  // Une classe de plus : ses matières attendent un enseignant ; retirée, plus rien n'est réclamé.
+  await page.locator(".classes-ligne", { hasText: "CM2 B" }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Dire qui enseigne" }).count(), 0, "chaque matière a son enseignant");
+  await page.getByRole("button", { name: "Ouvrir des classes" }).click();
+  await page.locator("#classe-niveau").selectOption({ label: "CM2" });
+  await page.getByRole("button", { name: "Ouvrir la classe" }).click();
   await page.getByRole("button", { name: "Dire qui enseigne" }).click();
   await page.getByRole("heading", { name: "Construire l'emploi du temps" }).waitFor();
-  await page.getByText("matière sans enseignant").or(page.getByText("matières sans enseignant")).first().waitFor();
+  await page.getByText("matières sans enseignant").first().waitFor();
+  await menu.getByRole("button", { name: "Réglages", exact: true }).click();
+  await menu.getByRole("button", { name: "Classes et programme" }).click();
+  await page.getByRole("button", { name: "Retirer CM2 C" }).click();
+  await page.locator("form.annee-panneau .principal").click();
+  await page.locator(".bandeau-fait", { hasText: "Classe retirée." }).waitFor();
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("classes : reprises, deux ouvertes, nom en double refusé, une retirée ; programme rempli sans perdre la saisie");
 

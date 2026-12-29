@@ -237,10 +237,17 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
 
         if a("evaluation.gerer_siennes") {
             let n = sqlx::query_scalar!(
+                // Celui qui doit la noter aujourd'hui : le correcteur désigné d'un examen
+                // blanc, sinon l'enseignant actuel de la matière. Un examen publié n'attend plus.
                 r#"SELECT count(*) AS "n!" FROM evaluation e
-                     JOIN enseignant en ON en.id = e.enseignant_id
+                     JOIN attribution t ON t.id = e.attribution_id
+                     LEFT JOIN epreuve_examen_blanc b ON b.id = e.epreuve_examen_blanc_id
+                     LEFT JOIN session_examen_blanc s ON s.id = b.session_id
+                     JOIN enseignant en ON en.id = coalesce(b.correcteur_id, t.enseignant_id)
+                                       AND en.deleted_at IS NULL
                      JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id
                     WHERE e.ecole_id = $1 AND e.annee_scolaire_id = $2 AND e.deleted_at IS NULL
+                      AND s.statut IS DISTINCT FROM 'publiee'
                       AND en.utilisateur_id = $3 AND e.date <= $4 AND NOT cp.cloturee
                       AND EXISTS (
                           SELECT 1 FROM inscription i

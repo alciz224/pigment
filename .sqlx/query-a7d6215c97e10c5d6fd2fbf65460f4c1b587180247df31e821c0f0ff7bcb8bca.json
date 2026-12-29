@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT j.jour::date AS \"jour!\",\n                  CASE WHEN extract(isodow FROM j.jour)::smallint = ANY (y.jours_de_repos)\n                       THEN 'Jour de repos'\n                       ELSE (SELECT s.libelle FROM jour_sans_cours s\n                              WHERE s.annee_scolaire_id = y.id AND s.motif <> 'examen'\n                                AND jour_sans_cours_couvre(s, $2, j.jour::date, 'journee')\n                              ORDER BY s.date_debut, s.id LIMIT 1)\n                  END AS ferme\n             FROM annee_scolaire y\n             CROSS JOIN generate_series($3::date, $4::date, interval '1 day') AS j (jour)\n            WHERE y.id = $1 ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jour!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "ferme",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "a7d6215c97e10c5d6fd2fbf65460f4c1b587180247df31e821c0f0ff7bcb8bca"
+}

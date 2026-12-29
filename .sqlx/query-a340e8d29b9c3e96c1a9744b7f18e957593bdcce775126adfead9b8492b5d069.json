@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.nom, m.libelle\n           FROM session_examen_blanc s\n           JOIN classe c ON c.annee_scolaire_id = s.annee_scolaire_id AND c.niveau_id = s.niveau_id\n                        AND c.serie_id IS NOT DISTINCT FROM s.serie_id AND c.deleted_at IS NULL\n           JOIN epreuve_examen_blanc e ON e.session_id = s.id AND e.deleted_at IS NULL\n           JOIN matiere m ON m.id = e.matiere_id\n          WHERE s.id = $1\n            AND NOT EXISTS (SELECT 1 FROM attribution a JOIN programme g ON g.id = a.programme_id\n                             WHERE a.classe_id = c.id AND g.matiere_id = e.matiere_id\n                               AND a.deleted_at IS NULL)\n          ORDER BY c.nom, m.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "a340e8d29b9c3e96c1a9744b7f18e957593bdcce775126adfead9b8492b5d069"
+}

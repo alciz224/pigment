@@ -408,6 +408,10 @@ async fn notes_attendues(
              JOIN type_evaluation t ON t.id = e.type_evaluation_id
             WHERE voulue.id = $2
               AND (e.classe_id = $4 OR NOT outil_periode_fermee(cp.id, e.classe_id))
+              -- Un examen blanc publié n'attend plus de note (D-105).
+              AND NOT EXISTS (SELECT 1 FROM epreuve_examen_blanc b
+                               JOIN session_examen_blanc x ON x.id = b.session_id
+                              WHERE b.id = e.epreuve_examen_blanc_id AND x.statut = 'publiee')
               AND NOT EXISTS (SELECT 1 FROM note n
                                WHERE n.evaluation_id = e.id AND n.inscription_id = i.id
                                  AND n.deleted_at IS NULL AND n.statut <> 'non_saisie')
@@ -632,13 +636,13 @@ pub async fn ecran_moyennes(
     .into_iter()
     .map(|r| (r.id, (r.eleve, r.nom_recherche, r.sexe == "F", r.matricule)))
     .collect();
-    // Qui enseigne chaque matière, et si elle a déjà été évaluée.
-    let cours: BTreeMap<Uuid, (Uuid, bool, bool)> = sqlx::query!(
+    // Qui enseigne chaque matière, et si elle a déjà une évaluation, et une qui compte.
+    let cours: BTreeMap<Uuid, (Uuid, bool, Option<bool>)> = sqlx::query!(
         r#"SELECT a.programme_id, a.id,
                   coalesce(n.utilisateur_id = $4, false) AS "sien!",
-                  EXISTS (SELECT 1 FROM evaluation e
-                           WHERE e.attribution_id = a.id AND e.calendrier_periode_id = $2
-                             AND e.date <= $3 AND e.deleted_at IS NULL) AS "evaluee!"
+                  (SELECT bool_or(e.compte_dans_moyenne) FROM evaluation e
+                    WHERE e.attribution_id = a.id AND e.calendrier_periode_id = $2
+                      AND e.date <= $3 AND e.deleted_at IS NULL) AS "compte?"
              FROM attribution a LEFT JOIN enseignant n ON n.id = a.enseignant_id
             WHERE a.classe_id = $1 AND a.deleted_at IS NULL"#,
         classe.classe.0,
@@ -649,7 +653,7 @@ pub async fn ecran_moyennes(
     .fetch_all(&mut *cx)
     .await?
     .into_iter()
-    .map(|r| (r.programme_id, (r.id, r.sien, r.evaluee)))
+    .map(|r| (r.programme_id, (r.id, r.sien, r.compte)))
     .collect();
     drop(cx);
 
@@ -676,8 +680,11 @@ pub async fn ecran_moyennes(
             vue.etat = match cours.get(&p) {
                 None => Some("Aucun enseignant désigné".into()),
                 Some(_) if !siennes.is_empty() => manque_en_detail(&siennes),
-                Some((_, _, false)) if m.moyenne_classe.is_none() => {
+                Some((_, _, None)) if m.moyenne_classe.is_none() => {
                     Some("Pas encore d'évaluation".into())
+                }
+                Some((_, _, Some(false))) if m.moyenne_classe.is_none() => {
+                    Some("Aucune évaluation ne compte encore dans la moyenne".into())
                 }
                 Some(_) => None,
             };

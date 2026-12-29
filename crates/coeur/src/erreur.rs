@@ -1816,6 +1816,12 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "Une session se prépare, se lance, se publie, puis se rouvre seulement pour corriger.",
     ),
     exact(
+        "SESSION_NOTEE",
+        Metier,
+        "SESSION_NOTEE",
+        "Des notes sont déjà saisies pour cet examen : il ne revient plus en préparation.",
+    ),
+    exact(
         "epreuve_examen_blanc_heures_ordre",
         Validation,
         "HEURES_INCOHERENTES",

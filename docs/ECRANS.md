@@ -111,7 +111,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `notes.cloturer` Clôturer la période | Ce qui manque encore, puis un bouton : les bulletins sont faits. | periode.cloturer, reouverture.ouvrir, reouverture.fermer | cloture, cloture/cloturer, cloture/rouvrir, cloture/terminer, evaluation/preparer_cloture, evaluation/cloturer_periode, evaluation/rouvrir_periode, evaluation/reouvertures, evaluation/fermer_reouverture |
 | `notes.bulletins` Bulletins | Lire, apprécier et imprimer les bulletins d'une classe. | bulletin.apprecier_siennes, bulletin.apprecier_toutes, distinction.accorder, periode.cloturer | bulletins, bulletins/feuille, bulletins/feuilles, bulletins/apprecier, bulletins/phrases, bulletins/distinguer, evaluation/bulletins, evaluation/bulletin, evaluation/apprecier_bulletin, evaluation/apprecier_matiere, evaluation/accorder_distinction, evaluation/retirer_distinction |
 | `notes.fin_d_annee` Décisions de fin d'année | Admis, redouble : la décision est proposée, on confirme ou on corrige. | decision.gerer | evaluation/preparer_decisions, evaluation/decider, fin_annee, fin_annee/confirmer, fin_annee/choisir |
-| `notes.examens_blancs` Examens blancs | Organiser une session, ses épreuves, publier les résultats. | examen_blanc.gerer, examen_blanc.noter_siennes | examens/sessions, examens/creer_session, examens/retirer_session, examens/ajouter_epreuve, examens/retirer_epreuve, examens/lancer_session, examens/publier_session, examens/rouvrir_session, examens/resultats |
+| `notes.examens_blancs` Examens blancs | Organiser une session, ses épreuves, publier les résultats. | examen_blanc.gerer, examen_blanc.noter_siennes | examens_blancs, examens_blancs/creer, examens_blancs/modifier, examens_blancs/retirer, examens_blancs/epreuve, examens_blancs/completer, examens_blancs/retirer_epreuve, examens_blancs/avancer, examens_blancs/liste, examens/sessions, examens/creer_session, examens/retirer_session, examens/ajouter_epreuve, examens/retirer_epreuve, examens/lancer_session, examens/annuler_lancement, examens/publier_session, examens/rouvrir_session, examens/resultats |
 | `notes.examens_nationaux` Résultats des examens nationaux | Recopier les résultats officiels reçus (l'examen lui-même n'est pas de l'école). | examen_national.saisir | examens/candidats, examens/releves, examens/enregistrer_releves, examens/corriger_releve, examens/retirer_releve |
 
 ### Argent (`argent`)
@@ -620,6 +620,17 @@ ferme le profil. Rien de tout cela ne s'imprime.
 | Couleur de matière (`lib/matieres.ts`) | Une séance de l'emploi du temps | Cinq familles et un gris ; le nom toujours écrit. |
 | `Fait` | Après une action | Sous la barre du haut, toujours visible, se ferme. |
 | `Avatar` | Une personne dans une liste | Deux initiales. |
+
+### 5.45 Examens blancs (`notes.examens_blancs`, B45, D-105)
+La liste, par état, ce qui attend d'abord. Une carte : nom, niveau, dates, période, compte ou non dans les moyennes, notes
+saisies. Ouvert, un examen a sa rangée de pastilles et ses rubriques :
+| Temps | Ce qu'on voit | Ce qu'on fait |
+|---|---|---|
+| En préparation | Les épreuves par jour, celles en même temps signalées, puis « Avant de lancer » ou « Tout est prêt » | Modifier, retirer, compléter le programme, lancer |
+| Notes à saisir | Une carte par épreuve : qui corrige, la barre, une classe par bouton | Ouvrir une feuille, revenir en préparation (sans note), publier |
+| Publié | Moyenne générale, combien ont la moyenne, par classe, puis les élèves par rang | Chercher, choisir une classe, imprimer la liste, rouvrir |
+Créer et modifier se font dans une fenêtre ; lancer, revenir, publier et rouvrir se confirment dans la page, avec ce que cela
+fait. L'enseignant voit les mêmes rubriques, sans les gestes. La feuille est celle de « Saisir des notes » (`FeuilleNotes`).
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

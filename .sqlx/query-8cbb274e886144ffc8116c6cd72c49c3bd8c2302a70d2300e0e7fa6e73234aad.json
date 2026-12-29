@@ -1,0 +1,93 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id, c.nom AS classe, m.libelle AS matiere, s.libelle AS session, e.date,\n                  (SELECT count(*) FROM note n\n                    WHERE n.evaluation_id = e.id AND n.deleted_at IS NULL\n                      AND n.statut <> 'non_saisie') AS \"notes!\",\n                  (SELECT count(*) FROM inscription i\n                    WHERE i.classe_id = e.classe_id AND i.deleted_at IS NULL\n                      AND i.date_entree <= e.date\n                      AND (i.date_sortie IS NULL OR i.date_sortie >= e.date)) AS \"eleves!\"\n             FROM epreuve_examen_blanc b\n             JOIN enseignant t ON t.id = b.correcteur_id AND t.deleted_at IS NULL\n             JOIN session_examen_blanc s ON s.id = b.session_id AND s.statut = 'en_cours'\n             JOIN evaluation e ON e.epreuve_examen_blanc_id = b.id AND e.deleted_at IS NULL\n             JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id AND NOT cp.cloturee\n             JOIN classe c ON c.id = e.classe_id\n             JOIN matiere m ON m.id = b.matiere_id\n            WHERE b.ecole_id = $1 AND b.annee_scolaire_id = $2 AND t.utilisateur_id = $3\n              AND b.deleted_at IS NULL AND e.date <= $4\n            ORDER BY e.date, m.libelle, c.nom, e.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "classe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "matiere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "session",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "notes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "eleves!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "8cbb274e886144ffc8116c6cd72c49c3bd8c2302a70d2300e0e7fa6e73234aad"
+}

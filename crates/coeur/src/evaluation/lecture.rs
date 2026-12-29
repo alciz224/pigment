@@ -115,8 +115,9 @@ pub async fn feuille_de_notes(
     evaluation: EvaluationId,
 ) -> Result<Vec<LigneFeuille>, Erreur> {
     let mut cx = pool.acquire().await?;
-    let enseignant = sqlx::query_scalar!(
-        "SELECT a.enseignant_id FROM evaluation e JOIN attribution a ON a.id = e.attribution_id
+    let e = sqlx::query!(
+        "SELECT a.enseignant_id, e.epreuve_examen_blanc_id
+           FROM evaluation e JOIN attribution a ON a.id = e.attribution_id
           WHERE e.id = $1 AND e.ecole_id = $2 AND e.deleted_at IS NULL",
         evaluation.0,
         ctx.ecole_id.0
@@ -126,7 +127,14 @@ pub async fn feuille_de_notes(
     .ok_or(Erreur::Introuvable {
         entite: "evaluation",
     })?;
-    exiger_droit_sur(&mut cx, ctx, enseignant).await?;
+    match e.epreuve_examen_blanc_id {
+        // Une épreuve d'examen blanc : son correcteur la lit aussi (D134).
+        Some(epreuve) => {
+            crate::examens::blancs::droit_de_feuille(&mut cx, ctx, epreuve, e.enseignant_id)
+                .await?;
+        }
+        None => exiger_droit_sur(&mut cx, ctx, e.enseignant_id).await?,
+    }
     let lignes = sqlx::query!(
         r#"SELECT i.id, m.matricule AS "matricule?", el.nom, el.prenom, i.suffixe_homonyme,
                   n.statut AS "statut?", (n.valeur * 100)::int8 AS "valeur?", n.version AS "version?"
@@ -412,6 +420,10 @@ pub(crate) async fn resultats_de_la_classe(
                               AND e.deleted_at IS NULL
             WHERE i.id = ANY($1) AND e.date >= i.date_entree
               AND (i.date_sortie IS NULL OR e.date <= i.date_sortie)
+              -- Un examen blanc publié n'attend plus de note (D-105).
+              AND NOT EXISTS (SELECT 1 FROM epreuve_examen_blanc b
+                               JOIN session_examen_blanc x ON x.id = b.session_id
+                              WHERE b.id = e.epreuve_examen_blanc_id AND x.statut = 'publiee')
               AND NOT EXISTS (SELECT 1 FROM note n WHERE n.evaluation_id = e.id
                                 AND n.inscription_id = i.id AND n.deleted_at IS NULL)
             GROUP BY i.id"#,

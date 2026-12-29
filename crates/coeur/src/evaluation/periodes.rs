@@ -108,6 +108,10 @@ pub(crate) async fn notes_manquantes(
                                                 WHERE s.inscription_origine_id = i.id
                                                   AND s.deleted_at IS NULL))
             WHERE e.calendrier_periode_id = $1 AND e.deleted_at IS NULL
+              -- Un examen blanc publié n'attend plus de note (D-105).
+              AND NOT EXISTS (SELECT 1 FROM epreuve_examen_blanc b
+                               JOIN session_examen_blanc x ON x.id = b.session_id
+                              WHERE b.id = e.epreuve_examen_blanc_id AND x.statut = 'publiee')
               AND NOT EXISTS (SELECT 1 FROM note n WHERE n.evaluation_id = e.id
                                 AND n.inscription_id = i.id AND n.deleted_at IS NULL)
             GROUP BY c.id, c.nom, m.libelle, m.code

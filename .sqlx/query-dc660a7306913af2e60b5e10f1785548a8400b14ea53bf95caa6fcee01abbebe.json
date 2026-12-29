@@ -1,0 +1,49 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.code AS \"code!\", x.libelle AS \"libelle!\", x.coefficient AS \"coefficient!\" FROM (\n               SELECT DISTINCT ON (m.id) m.code, m.libelle, (g.coefficient * 100)::int8 AS coefficient\n                 FROM programme g JOIN matiere m ON m.id = g.matiere_id AND m.deleted_at IS NULL\n                WHERE g.annee_scolaire_id = $1 AND g.niveau_id = $2 AND g.deleted_at IS NULL\n                  AND (g.serie_id IS NULL OR g.serie_id IS NOT DISTINCT FROM $3)\n                ORDER BY m.id, g.serie_id NULLS LAST) x\n            ORDER BY x.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "coefficient!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "dc660a7306913af2e60b5e10f1785548a8400b14ea53bf95caa6fcee01abbebe"
+}

@@ -292,7 +292,7 @@ svg { flex-shrink: 0; vertical-align: -0.18em; }
 /* --- Faire l'appel ----------------------------------------------------------------------- */
 .doux { color: var(--doux); }
 .resume-ligne { color: var(--doux); margin: -0.5rem 0 1.1rem; }
-.retour { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1rem; border-radius: var(--rayon); border: 1px solid var(--trait); background: var(--surface); font-weight: 550; }
+.retour { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1rem; border-radius: var(--rayon); border: 1px solid var(--trait); background: var(--surface); font-weight: 550; }
 .retour:hover { background: var(--creux); }
 
 .classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1rem; }
@@ -419,7 +419,8 @@ svg { flex-shrink: 0; vertical-align: -0.18em; }
 .eleve.refusee .note { border-color: var(--alerte); }
 .groupe { display: flex; align-items: center; gap: 0.45rem; }
 .evaluations + .groupe { margin-top: 1.5rem; }
-.puces { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.puces { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.puces .pastille { margin: 0; padding: 0.25rem 0.7rem; font-size: 0.88rem; }
 .puce { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.65rem; border-radius: 999px; background: var(--creux); color: var(--texte); font-size: 0.88rem; font-weight: 550; }
 .puce.libre { background: none; padding-inline: 0.2rem; color: var(--doux); }
 .etiquette-type {
@@ -1747,3 +1748,60 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 .matiere-sciences { --teinte: var(--m-sciences); }
 .matiere-etrangere { --teinte: var(--m-etrangere); }
 .matiere-monde { --teinte: var(--m-monde); }
+
+/* --- Examens blancs (B45, D-105) --- */
+.examens-corps { display: grid; gap: 1rem; }
+.examens-corps .groupe { margin: 0.4rem 0 -0.3rem; }
+.evaluation[data-examen] { display: flex; }
+.evaluation[data-examen] .ev-texte { flex: 1; min-width: 0; }
+.evaluation .jauge { flex: none; width: 11rem; }
+.examens-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.8rem; }
+.examens-gestes > span { flex: 1; }
+.examens-gestes button { width: auto; margin: 0; min-height: 44px; padding: 0.5rem 1.1rem; display: inline-flex; align-items: center; gap: 0.4rem; }
+.examens-gestes .lien { padding-inline: 0.4rem; }
+.examens-confirmer .annee-alerte { align-items: flex-start; }
+.examens-confirmer .annee-alerte svg { flex: none; margin-top: 0.15rem; }
+.examens-manques { display: block; margin-top: 0.15rem; color: var(--texte); font-size: 0.95rem; font-weight: 600; }
+.examens-corriger { margin: 0; }
+.examens-jours, .examens-jours ul { list-style: none; margin: 0; }
+.examens-jours { gap: 0; padding-block: 0.3rem; }
+.examens-jours ul { padding: 0; }
+.examens-jours > li { display: grid; grid-template-columns: 11.5rem 1fr; gap: 0 1rem; padding: 0.5rem 0; }
+.examens-jours > li + li { border-top: 1px solid var(--trait); }
+.examens-jour { display: grid; align-content: start; gap: 0.2rem; padding-top: 0.6rem; color: var(--texte); font-variant-numeric: tabular-nums; }
+.examens-jour .annee-alerte { font-size: 0.9rem; }
+.examens-epreuve { display: flex; align-items: center; gap: 1rem; margin: 0.35rem 0; padding: 0.3rem 0 0.3rem 0.9rem; border-left: 3px solid rgb(var(--teinte, var(--m-autre))); }
+.examens-epreuve .ev-texte { flex: 1; min-width: 0; color: var(--texte); }
+.examens-epreuve .ev-titre .doux { margin-left: 0.5rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.examens-epreuve .lien { flex: none; width: auto; display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; min-height: 40px; }
+.examens-suivi { border-left: 3px solid rgb(var(--teinte, var(--m-autre))); }
+.examens-suivi-tete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.examens-suivi-tete p { margin: 0.15rem 0 0; }
+.examens-feuilles { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.examens-feuille { width: auto; margin: 0; min-height: 42px; padding: 0.4rem 0.9rem; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
+.examens-feuille span { color: var(--doux); font-variant-numeric: tabular-nums; font-weight: 400; }
+.examens-feuille .fini { color: var(--succes); }
+.examens-feuille.a-noter { border-color: var(--attention-trait); background: var(--attention-pale); }
+.examens-feuille.lu { border: 1px solid var(--trait); border-radius: var(--rayon); }
+.examens-bilan { grid-template-columns: auto 1fr; align-items: center; gap: 1rem 2rem; }
+.examens-moyenne { display: grid; justify-items: center; min-width: 9rem; padding: 0.7rem 1.2rem; border-radius: var(--rayon); background: var(--creux); }
+.examens-moyenne strong { font-size: 1.9rem; line-height: 1.25; font-variant-numeric: tabular-nums; color: var(--texte); }
+.examens-reussite { display: grid; gap: 0.4rem; }
+.examens-reussite p { margin: 0; }
+.examens-reussite .jauge { width: min(26rem, 100%); font-size: 0.95rem; }
+.examens-classes { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0.8rem 0 0; border-top: 1px solid var(--trait); display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 0.8rem 2rem; }
+.examens-classes li { display: flex; align-items: center; gap: 0.9rem; color: var(--texte); }
+.examens-classes strong { min-width: 4.5rem; }
+.examens-classe-moyenne { min-width: 3rem; text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.examens-classes .jauge { flex: 1; width: auto; }
+.examens-resultats { list-style: none; margin: 0; padding: 0; }
+.examens-resultats li { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.4rem; }
+.examens-resultats li + li { border-top: 1px solid var(--trait); }
+.examens-resultats .pastille { flex: none; margin: 0; }
+.examens-resultats .moyennes-rang { width: 3.2rem; }
+@media print {
+  /* Une longue liste passe d'une page à l'autre, sans couper une ligne. */
+  .impression .examens-liste { break-inside: auto; }
+  .impression .examens-liste:has(tbody tr:nth-child(9)) { zoom: 1; }
+  .impression .examens-liste .papier-date { margin: 0.6rem 0; }
+}

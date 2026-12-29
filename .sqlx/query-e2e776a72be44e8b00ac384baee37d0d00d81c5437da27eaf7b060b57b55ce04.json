@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.nom AS ecole, a.code AS annee, s.annee_scolaire_id\n             FROM session_examen_blanc s\n             JOIN ecole o ON o.id = s.ecole_id\n             JOIN annee_scolaire y ON y.id = s.annee_scolaire_id\n             JOIN annee a ON a.id = y.annee_id\n            WHERE s.id = $1 AND s.ecole_id = $2 AND s.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ecole",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "annee_scolaire_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "e2e776a72be44e8b00ac384baee37d0d00d81c5437da27eaf7b060b57b55ce04"
+}

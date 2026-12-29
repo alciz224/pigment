@@ -696,12 +696,17 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
+Fait : « Examens blancs » (`notes.examens_blancs`, B45) ; **D-105 proposée, à valider**. Préparer, noter, publier, imprimer
+(`vues/examens_blancs.rs`, `annuler_lancement`, `modifier_session`, `modifier_epreuve` ; E-186 à E-195). 709 tests. 43 écrans
+du catalogue sur 50. Ensuite : « Résultats des examens nationaux » (`notes.examens_nationaux`), qui complète l'espace « Notes ».
+À reprendre : « Aujourd'hui » de la direction prend 2 s dans une école de 3 000 élèves quand beaucoup sont en retard de
+paiement (impayés calculés élève par élève, `finances/impayes.rs`).
 Fait : **le thème de `my-tanstack-app`** sur les 42 écrans, clair et sombre, puis **ses composants** (D-104 validée ;
 E-178 à E-185) : fenêtre, onglets, barres, couleurs de matières, fiche de l'élève (`bureau/src/composants/`,
 ECRANS § 5.44). Côté moteur : `vues/jauge.rs` (places d'une classe, part payée, moyenne d'une matière). 698 tests.
 Fait : « Ma boîte » (`messages.boite`, B44) ; D-103 validée. Messages de l'école à son personnel, à lire, lus,
 chercher (`vues/ma_boite.rs`, E-174 à E-177). 696 tests. 42 écrans du catalogue sur 50. L'espace « Messages » est
-complet. Ensuite : « Examens blancs » (`notes.examens_blancs`).
+complet.
 - B43, D-102 validée : `vues/demandes_parents.rs`, justifier, changer un numéro, trancher un recours, répondre (E-168 à
   E-173). 691 tests. Le portail des parents n'a pas encore d'application.
 - B42, D-101 validée : `vues/suivi_envois.rs`, partis, en attente, pas joints et pourquoi, crédit restant, annuler

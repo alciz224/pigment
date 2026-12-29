@@ -1,0 +1,158 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.inscription_id, e.nom, e.prenom, i.suffixe_homonyme, e.sexe, x.matricule AS \"matricule?\",\n                  c.id AS \"classe?\", c.nom AS \"classe_nom?\", (r.moyenne * 100)::int8 AS moyenne,\n                  (r.base_notation * 100)::int8 AS \"base!\", r.rang, m.libelle AS \"mention?\",\n                  r.date_generation::date AS \"le!\"\n             FROM resultat_examen_blanc r\n             JOIN inscription i ON i.id = r.inscription_id\n             JOIN eleve e ON e.id = i.eleve_id\n             LEFT JOIN matricule_ecole x ON x.eleve_id = e.id AND x.ecole_id = r.ecole_id\n                                        AND x.deleted_at IS NULL\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN mention m ON m.id = r.mention_id\n            WHERE r.session_id = $1 AND r.ecole_id = $2 AND r.deleted_at IS NULL\n              AND r.statut = 'valide'\n            ORDER BY r.rang NULLS LAST, e.nom_recherche, i.suffixe_homonyme NULLS FIRST, i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "resultat_examen_blanc",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "matricule?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matricule_ecole",
+            "name": "matricule"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "classe?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "classe_nom?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "moyenne",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "base!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "rang",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "resultat_examen_blanc",
+            "name": "rang"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "mention?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "mention",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "le!",
+        "type_info": "Date",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "e6e409490fa24906f46935cf81ccdb748c5edb0be45f6f2b7db12ab0a6a9af37"
+}

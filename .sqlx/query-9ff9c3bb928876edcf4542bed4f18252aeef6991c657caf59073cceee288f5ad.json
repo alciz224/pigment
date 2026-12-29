@@ -1,0 +1,254 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.version, s.libelle, n.code AS niveau, n.id AS niveau_id,\n                  n.libelle AS niveau_libelle, y.libelle AS cycle, y.id AS cycle_id,\n                  r.code AS \"serie?\", r.id AS \"serie_id?\", r.libelle AS \"serie_libelle?\",\n                  cp.calendrier_id, p.libelle AS periode, cp.cloturee,\n                  (k.base_notation * 100)::int8 AS \"base!\",\n                  s.date_debut, s.date_fin, s.compte_dans_moyennes, s.statut,\n                  (SELECT count(*) FROM epreuve_examen_blanc e\n                    WHERE e.session_id = s.id AND e.deleted_at IS NULL) AS \"epreuves!\",\n                  (SELECT count(*) FROM classe c\n                    WHERE c.annee_scolaire_id = s.annee_scolaire_id AND c.niveau_id = s.niveau_id\n                      AND c.serie_id IS NOT DISTINCT FROM s.serie_id\n                      AND c.deleted_at IS NULL) AS \"classes!\"\n             FROM session_examen_blanc s\n             JOIN niveau n ON n.id = s.niveau_id\n             JOIN cycle y ON y.id = n.cycle_id\n             LEFT JOIN serie r ON r.id = s.serie_id\n             JOIN calendrier_periode cp ON cp.id = s.calendrier_periode_id\n             JOIN calendrier k ON k.id = cp.calendrier_id\n             JOIN periode p ON p.id = cp.periode_id\n            WHERE s.annee_scolaire_id = $1 AND s.ecole_id = $2 AND s.deleted_at IS NULL\n            ORDER BY s.date_debut, y.ordre, n.ordre, s.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "niveau",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "niveau_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "niveau_libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "cycle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "cycle_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "serie?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "serie_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "serie_libelle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "calendrier_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "calendrier_id"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "periode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "cloturee",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "calendrier_periode",
+            "name": "cloturee"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "base!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "compte_dans_moyennes",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "compte_dans_moyennes"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "session_examen_blanc",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "epreuves!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 20,
+        "name": "classes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "9ff9c3bb928876edcf4542bed4f18252aeef6991c657caf59073cceee288f5ad"
+}

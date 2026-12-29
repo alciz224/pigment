@@ -292,7 +292,8 @@ pub struct NotesPortail {
 }
 
 /// **[HYPOTHÈSE]** Une note se voit dès sa saisie, même si la période est encore ouverte ;
-/// les « non saisie » ne se montrent pas.
+/// les « non saisie » ne se montrent pas. La note d'une épreuve d'examen blanc attend, elle, la
+/// publication de l'examen (D-105) : sinon la famille connaît le résultat avant l'école.
 pub async fn notes(
     pool: &PgPool,
     utilisateur: UtilisateurId,
@@ -312,8 +313,11 @@ pub async fn notes(
              JOIN attribution t ON t.id = v.attribution_id
              JOIN programme g ON g.id = t.programme_id
              JOIN matiere m ON m.id = g.matiere_id
+             LEFT JOIN epreuve_examen_blanc b ON b.id = v.epreuve_examen_blanc_id
+             LEFT JOIN session_examen_blanc s ON s.id = b.session_id
             WHERE n.inscription_id = ANY($1) AND n.deleted_at IS NULL
               AND v.deleted_at IS NULL AND n.statut <> 'non_saisie'
+              AND (s.id IS NULL OR s.statut = 'publiee')
             ORDER BY v.date DESC, m.libelle, v.id"#,
         &ids
     )

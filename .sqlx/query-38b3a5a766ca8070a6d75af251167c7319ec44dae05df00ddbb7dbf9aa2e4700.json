@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE evaluation SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n              WHERE id = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "38b3a5a766ca8070a6d75af251167c7319ec44dae05df00ddbb7dbf9aa2e4700"
+}

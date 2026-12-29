@@ -21,6 +21,7 @@ pub mod droits_particuliers;
 pub mod ecole;
 pub mod ecrire_parents;
 pub mod edt;
+pub mod examens_blancs;
 pub mod fin_annee;
 pub mod frais_eleve;
 pub mod frais_tarifs;
@@ -49,7 +50,7 @@ use domaine::enums::{
     TypeAbsence,
 };
 use domaine::id::{AbsenceId, AttributionId, ClasseId, EleveId, EvaluationId, InscriptionId};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use time::{Date, OffsetDateTime};
 
 use crate::Erreur;
@@ -766,6 +767,11 @@ pub async fn mes_cours(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Vec<Mo
                      JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id
                     WHERE e.attribution_id = t.id AND e.deleted_at IS NULL AND e.date <= $4
                       AND NOT cp.cloturee
+                      -- Un examen blanc publié n'attend plus de note ; corrigé par un autre, non plus.
+                      AND NOT EXISTS (SELECT 1 FROM epreuve_examen_blanc b
+                                        JOIN session_examen_blanc x ON x.id = b.session_id
+                                       WHERE b.id = e.epreuve_examen_blanc_id
+                                         AND (x.statut = 'publiee' OR b.correcteur_id IS NOT NULL))
                       AND EXISTS (
                           SELECT 1 FROM inscription i
                            WHERE i.classe_id = e.classe_id AND i.deleted_at IS NULL
@@ -938,10 +944,26 @@ pub struct CoursANoter {
     pub phrase: String,
 }
 
+/// Une feuille d'examen blanc confiée à la personne : elle corrige, sans enseigner forcément
+/// dans la classe (D134).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct FeuilleACorriger {
+    pub evaluation: EvaluationId,
+    /// « CM2 B · Mathématiques ».
+    pub titre: String,
+    /// « CM2 blanc n°1 · 02/11/2026 ».
+    pub detail: String,
+    /// « 18 notes sur 32 ».
+    pub compte: String,
+    pub complete: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct CoursDuJour {
     /// Par classe puis matière ; l'écran les regroupe par classe.
     pub lignes: Vec<CoursANoter>,
+    /// Les épreuves d'examen blanc qu'on lui a données à corriger.
+    pub examens: Vec<FeuilleACorriger>,
     pub resume: String,
 }
 
@@ -959,6 +981,7 @@ pub async fn cours_a_noter(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Co
     let Some((annee, _, _)) = annee_de_travail(&mut cx, ctx.ecole_id).await? else {
         return Ok(CoursDuJour {
             lignes: Vec::new(),
+            examens: Vec::new(),
             resume: "Aucune année scolaire en cours.".to_owned(),
         });
     };
@@ -968,6 +991,11 @@ pub async fn cours_a_noter(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Co
                      JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id
                     WHERE e.attribution_id = t.id AND e.deleted_at IS NULL AND e.date <= $4
                       AND NOT cp.cloturee
+                      AND NOT EXISTS (SELECT 1 FROM epreuve_examen_blanc b
+                                        JOIN session_examen_blanc x ON x.id = b.session_id
+                                       WHERE b.id = e.epreuve_examen_blanc_id
+                                         AND (x.statut = 'publiee'
+                                              OR (NOT $5 AND b.correcteur_id IS NOT NULL)))
                       AND EXISTS (
                           SELECT 1 FROM inscription i
                            WHERE i.classe_id = e.classe_id AND i.deleted_at IS NULL
@@ -1010,14 +1038,97 @@ pub async fn cours_a_noter(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Co
             },
         })
         .collect();
+    let examens = feuilles_a_corriger(&mut cx, ctx, annee.0, le).await?;
     let a_faire = lignes.iter().filter(|l| l.notes_a_saisir > 0).count();
-    let resume = match (lignes.len(), a_faire) {
-        (0, _) => "Aucun cours à noter.".to_owned(),
-        (_, 0) => "Toutes les notes sont saisies.".to_owned(),
-        (n, 1) => format!("1 cours sur {n} attend des notes."),
-        (n, k) => format!("{k} cours sur {n} attendent des notes."),
+    let a_corriger = examens.iter().filter(|f| !f.complete).count();
+    let resume = match (lignes.len(), a_faire, a_corriger) {
+        (0, _, 0) if examens.is_empty() => "Aucun cours à noter.".to_owned(),
+        (_, 0, 0) => "Toutes les notes sont saisies.".to_owned(),
+        (_, 0, x) => format!(
+            "{} vos notes.",
+            accorder_feuilles(x, "d'examen blanc attend", "d'examen blanc attendent")
+        ),
+        (n, k, x) => {
+            let mut r = if k == 1 {
+                format!("1 cours sur {n} attend des notes")
+            } else {
+                format!("{k} cours sur {n} attendent des notes")
+            };
+            if x > 0 {
+                r.push_str(&format!(
+                    ", et {}",
+                    accorder_feuilles(x, "d'examen blanc", "d'examen blanc")
+                ));
+            }
+            r.push('.');
+            r
+        }
     };
-    Ok(CoursDuJour { lignes, resume })
+    Ok(CoursDuJour {
+        lignes,
+        examens,
+        resume,
+    })
+}
+
+/// « 1 feuille d'examen blanc attend », « 2 feuilles d'examen blanc attendent ».
+fn accorder_feuilles(n: usize, un: &str, plusieurs: &str) -> String {
+    if n > 1 {
+        format!("{n} feuilles {plusieurs}")
+    } else {
+        format!("{n} feuille {un}")
+    }
+}
+
+/// Les feuilles des épreuves dont la personne est le correcteur désigné : examen lancé, pas
+/// encore publié, épreuve passée, période ouverte.
+async fn feuilles_a_corriger(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: uuid::Uuid,
+    le: Date,
+) -> Result<Vec<FeuilleACorriger>, Erreur> {
+    Ok(sqlx::query!(
+        r#"SELECT e.id, c.nom AS classe, m.libelle AS matiere, s.libelle AS session, e.date,
+                  (SELECT count(*) FROM note n
+                    WHERE n.evaluation_id = e.id AND n.deleted_at IS NULL
+                      AND n.statut <> 'non_saisie') AS "notes!",
+                  (SELECT count(*) FROM inscription i
+                    WHERE i.classe_id = e.classe_id AND i.deleted_at IS NULL
+                      AND i.date_entree <= e.date
+                      AND (i.date_sortie IS NULL OR i.date_sortie >= e.date)) AS "eleves!"
+             FROM epreuve_examen_blanc b
+             JOIN enseignant t ON t.id = b.correcteur_id AND t.deleted_at IS NULL
+             JOIN session_examen_blanc s ON s.id = b.session_id AND s.statut = 'en_cours'
+             JOIN evaluation e ON e.epreuve_examen_blanc_id = b.id AND e.deleted_at IS NULL
+             JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id AND NOT cp.cloturee
+             JOIN classe c ON c.id = e.classe_id
+             JOIN matiere m ON m.id = b.matiere_id
+            WHERE b.ecole_id = $1 AND b.annee_scolaire_id = $2 AND t.utilisateur_id = $3
+              AND b.deleted_at IS NULL AND e.date <= $4
+            ORDER BY e.date, m.libelle, c.nom, e.id"#,
+        ctx.ecole_id.0,
+        annee,
+        ctx.utilisateur_id.0,
+        le
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    // Une classe sans élève n'a rien à corriger.
+    .filter(|r| r.eleves > 0)
+    .map(|r| FeuilleACorriger {
+        evaluation: EvaluationId(r.id),
+        titre: format!("{} · {}", r.classe, r.matiere),
+        detail: format!("{} · {}", r.session, date_fr(r.date)),
+        compte: format!(
+            "{} sur {}",
+            pluriel(r.notes as usize, "note", "notes"),
+            r.eleves
+        ),
+        complete: r.notes >= r.eleves,
+    })
+    .collect())
 }
 
 /// Une évaluation du cours, telle que la liste la montre.
@@ -1031,8 +1142,10 @@ pub struct EvaluationDuCours {
     /// « 18 notes sur 32 ».
     pub compte: String,
     pub complete: bool,
-    /// Faux si sa période est clôturée (et pas rouverte pour la classe).
+    /// Faux si sa période est clôturée (et pas rouverte pour la classe), ou son examen publié.
     pub ouverte: bool,
+    /// « période clôturée », « résultats publiés » : pourquoi elle ne se remplit plus.
+    pub fermee: Option<&'static str>,
     /// « Devoir », « Composition » : le type, à montrer en étiquette.
     pub type_evaluation: String,
     /// « Trimestre 1 » : la période, à montrer en étiquette et pour regrouper.
@@ -1127,6 +1240,10 @@ pub async fn notes_du_cours(
                   EXISTS (SELECT 1 FROM reouverture_periode r
                            WHERE r.calendrier_periode_id = cp.id AND r.classe_id = e.classe_id
                              AND r.fermee_le IS NULL AND r.deleted_at IS NULL) AS "rouverte!",
+                  EXISTS (SELECT 1 FROM epreuve_examen_blanc b
+                            JOIN session_examen_blanc x ON x.id = b.session_id
+                           WHERE b.id = e.epreuve_examen_blanc_id
+                             AND x.statut = 'publiee') AS "publiee!",
                   (SELECT count(*) FROM note n
                     WHERE n.evaluation_id = e.id AND n.deleted_at IS NULL
                       AND n.statut <> 'non_saisie') AS "notes!",
@@ -1156,6 +1273,11 @@ pub async fn notes_du_cours(
         } else {
             format!("sur {sur} · ne compte pas dans la moyenne")
         };
+        let fermee = match (r.rouverte, r.cloturee, r.publiee) {
+            (true, _, _) | (_, false, false) => None,
+            (_, true, _) => Some("période clôturée"),
+            (_, _, true) => Some("résultats publiés"),
+        };
         EvaluationDuCours {
             evaluation: EvaluationId(r.id),
             type_evaluation: r.type_libelle.clone(),
@@ -1167,13 +1289,13 @@ pub async fn notes_du_cours(
             compte_dans_moyenne: r.compte_dans_moyenne,
             titre,
             detail,
-            compte: format!(
-                "{} sur {}",
-                pluriel(r.notes as usize, "note", "notes"),
-                r.eleves
-            ),
+            compte: match r.eleves {
+                0 => "aucun élève".to_owned(),
+                n => format!("{} sur {n}", pluriel(r.notes as usize, "note", "notes")),
+            },
             complete: r.notes >= r.eleves,
-            ouverte: !r.cloturee || r.rouverte,
+            ouverte: fermee.is_none(),
+            fermee,
         }
     })
     .collect();
@@ -1321,7 +1443,8 @@ pub async fn feuille_de_notes(
         r#"SELECT e.attribution_id, e.classe_id, e.date, (e.note_sur * 100)::int8 AS "note_sur!",
                   e.libelle, te.libelle AS type_libelle, c.nom AS classe_nom,
                   ma.libelle AS matiere, cp.id AS periode, cp.cloturee,
-                  ph.libelle AS periode_libelle, e.compte_dans_moyenne
+                  ph.libelle AS periode_libelle, e.compte_dans_moyenne,
+                  t.enseignant_id, e.epreuve_examen_blanc_id
              FROM evaluation e
              JOIN type_evaluation te ON te.id = e.type_evaluation_id
              JOIN classe c ON c.id = e.classe_id
@@ -1336,8 +1459,30 @@ pub async fn feuille_de_notes(
     )
     .fetch_one(&mut *cx)
     .await?;
-    let ouverte = !e.cloturee
-        || crate::evaluation::reouverture_en_cours(&mut cx, e.periode, e.classe_id).await?;
+    let rouverte = crate::evaluation::reouverture_en_cours(&mut cx, e.periode, e.classe_id).await?;
+    // Pourquoi la feuille se lit seulement : les mêmes conditions que le refus de la saisie.
+    let mut fermee = (e.cloturee && !rouverte).then(|| {
+        "Période clôturée : les bulletins sont faits. La feuille se lit seulement.".to_owned()
+    });
+    if let (None, Some(epreuve)) = (&fermee, e.epreuve_examen_blanc_id) {
+        use domaine::enums::StatutSessionExamen;
+        let f = crate::examens::blancs::droit_de_feuille(&mut cx, ctx, epreuve, e.enseignant_id)
+            .await?;
+        fermee = if f.statut == StatutSessionExamen::Publiee && !rouverte {
+            Some(
+                "Résultats publiés : pour corriger une note, rouvrir d'abord l'examen blanc."
+                    .into(),
+            )
+        } else if !f.peut_noter {
+            Some(format!(
+                "{} corrige cette épreuve. La feuille se lit seulement.",
+                f.correcteur.as_deref().unwrap_or("Un autre enseignant")
+            ))
+        } else {
+            None
+        };
+    }
+    let ouverte = fermee.is_none();
     let ids: Vec<uuid::Uuid> = brutes.iter().map(|l| l.inscription.0).collect();
     let appuis = crate::evaluation::notes::appuis(&mut cx, evaluation.0, &ids).await?;
     let sur = Centiemes::depuis_centiemes(e.note_sur);
@@ -1378,9 +1523,7 @@ pub async fn feuille_de_notes(
         lignes,
         compte: format!("{} sur {n}", pluriel(saisies, "note", "notes")),
         ouverte,
-        fermee: (!ouverte).then(|| {
-            "Période clôturée : les bulletins sont faits. La feuille se lit seulement.".to_owned()
-        }),
+        fermee,
     })
 }
 

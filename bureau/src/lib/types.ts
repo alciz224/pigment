@@ -124,8 +124,18 @@ export interface CoursANoter {
   phrase: string;
 }
 
+/** Une épreuve d'examen blanc confiée à la personne (D110). */
+export interface FeuilleACorriger {
+  evaluation: string;
+  titre: string;
+  detail: string;
+  compte: string;
+  complete: boolean;
+}
+
 export interface CoursDuJour {
   lignes: CoursANoter[];
+  examens: FeuilleACorriger[];
   resume: string;
 }
 
@@ -136,6 +146,8 @@ export interface EvaluationDuCours {
   compte: string;
   complete: boolean;
   ouverte: boolean;
+  /** « période clôturée », « résultats publiés » ; vide : elle se remplit. */
+  fermee: string | null;
   type_evaluation: string;
   periode: string;
   date: string;
@@ -2198,4 +2210,151 @@ export interface EcranDemandes {
   filtre: boolean;
   fait: string | null;
   bloque: string | null;
+}
+
+// --- Examens blancs (B45, D-105) -----------------------------------------------------------
+export type StatutSessionExamen = "preparation" | "en_cours" | "publiee";
+export type OngletExamen = "epreuves" | "notes" | "resultats";
+export interface CarteSession {
+  session: string;
+  version: number;
+  titre: string;
+  pour: string;
+  quand: string;
+  periode: string;
+  moyennes: string;
+  etat: string;
+  ton: string;
+  statut: StatutSessionExamen;
+  jauge: Jauge | null;
+  suite: string | null;
+}
+export interface NiveauExamen {
+  groupe: string;
+  niveau: string;
+  serie: string | null;
+  libelle: string;
+  classes: string;
+  nom_propose: string;
+  peut_compter: boolean;
+  pourquoi: string | null;
+  dates: string;
+  du: string | null;
+  au: string | null;
+}
+export interface EpreuveDite {
+  epreuve: string;
+  version: number;
+  matiere: string;
+  heures: string;
+  detail: string;
+  par: string;
+  signal: string | null;
+  fiche: {
+    matiere: string;
+    coefficient: string;
+    note_sur: string;
+    date: string;
+    heure_debut: string;
+    heure_fin: string;
+    correcteur: string | null;
+  };
+}
+export interface GesteExamen {
+  bouton: string;
+  question: string;
+  detail: string | null;
+  attention: string | null;
+}
+export interface Empechement {
+  phrase: string;
+  details: string[];
+  ecran: string;
+  bouton: string;
+}
+export interface LigneResultat {
+  inscription: string;
+  nom_affiche: string;
+  classe: string;
+  rang: string | null;
+  moyenne: string | null;
+  mention: string | null;
+  ton: string;
+}
+export interface ResultatsDeSession {
+  publies: string;
+  moyenne: string;
+  bareme: string;
+  reussite: Jauge;
+  sans_moyenne: string | null;
+  par_classe: { classe: string; moyenne: string; jauge: Jauge }[];
+  classes: ClasseChoix[];
+  classe: string | null;
+  lignes: LigneResultat[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  peut_imprimer: boolean;
+}
+export interface SessionOuverte {
+  carte: CarteSession;
+  onglets: { onglet: OngletExamen; libelle: string; detail: string; ton: string; actif: boolean }[];
+  onglet: OngletExamen;
+  fiche: {
+    libelle: string;
+    niveau: string;
+    serie: string | null;
+    date_debut: string;
+    date_fin: string;
+    compte_dans_moyennes: boolean;
+    niveau_fixe: string | null;
+  } | null;
+  bareme: string;
+  jours: { jour: string; ferme: string | null; epreuves: EpreuveDite[] }[];
+  matieres: { code: string; libelle: string; coefficient: string; posee: boolean }[];
+  correcteurs: { enseignant: string; libelle: string }[];
+  completer: string | null;
+  empechements: Empechement[];
+  suivi: {
+    epreuve: string;
+    matiere: string;
+    quand: string;
+    par: string;
+    jauge: Jauge;
+    feuilles: { evaluation: string; classe: string; compte: string; complete: boolean; ouvrable: boolean; a_noter: boolean }[];
+  }[];
+  sans_feuille: string | null;
+  resultats: ResultatsDeSession | null;
+  lancer: GesteExamen | null;
+  revenir: GesteExamen | null;
+  publier: GesteExamen | null;
+  rouvrir: GesteExamen | null;
+  retirer: GesteExamen | null;
+  corriger: Empechement | null;
+}
+export interface EcranExamens {
+  titre: string;
+  resume: string;
+  annee: string | null;
+  annees: AnneeChoix[];
+  groupes: { titre: string; sessions: CarteSession[] }[];
+  vide: string | null;
+  bloque: string | null;
+  ferme: string | null;
+  peut_gerer: boolean;
+  pour_qui: NiveauExamen[];
+  creation_impossible: Empechement | null;
+  ouverte: SessionOuverte | null;
+  fait: string | null;
+}
+export interface ListeAAfficher {
+  ecole: string;
+  annee: string;
+  titre: string;
+  sous_titre: string;
+  bareme: string;
+  lignes: LigneResultat[];
+  bilan: string;
 }

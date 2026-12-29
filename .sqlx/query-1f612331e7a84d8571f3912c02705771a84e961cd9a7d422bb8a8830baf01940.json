@@ -1,0 +1,72 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.nom,\n                  (SELECT count(*) FROM inscription i\n                    WHERE i.classe_id = c.id AND i.deleted_at IS NULL AND i.date_entree <= $4\n                      AND (i.date_sortie IS NULL OR i.date_sortie >= $4)) AS \"attendus!\",\n                  (SELECT count(*) FROM bulletin b\n                    WHERE b.classe_id = c.id AND b.calendrier_periode_id = $3\n                      AND b.statut = 'valide' AND b.deleted_at IS NULL) AS \"bulletins!\",\n                  EXISTS (SELECT 1 FROM evaluation e\n                           WHERE e.classe_id = c.id AND e.calendrier_periode_id = $3\n                             AND e.compte_dans_moyenne AND e.deleted_at IS NULL) AS \"evaluee!\",\n                  ARRAY(SELECT m.libelle FROM attribution t\n                          JOIN programme g ON g.id = t.programme_id\n                          JOIN matiere m ON m.id = g.matiere_id\n                         WHERE t.classe_id = c.id AND t.deleted_at IS NULL\n                           AND NOT EXISTS (SELECT 1 FROM evaluation e\n                                            WHERE e.attribution_id = t.id AND e.deleted_at IS NULL\n                                              AND e.compte_dans_moyenne\n                                              AND e.calendrier_periode_id = $3)\n                         ORDER BY m.libelle) AS \"sans_evaluation!: Vec<String>\"\n             FROM classe c JOIN niveau v ON v.id = c.niveau_id\n            WHERE c.annee_scolaire_id = $1 AND c.cycle_id = $2 AND c.ecole_id = $5\n              AND c.deleted_at IS NULL\n            ORDER BY v.ordre, c.nom, c.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "attendus!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "bulletins!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "evaluee!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "sans_evaluation!: Vec<String>",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "1f612331e7a84d8571f3912c02705771a84e961cd9a7d422bb8a8830baf01940"
+}

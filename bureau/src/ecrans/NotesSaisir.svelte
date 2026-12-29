@@ -1,34 +1,26 @@
 <script lang="ts">
   // « Saisir des notes » (ECRANS.md § 5.2, B3 D-061) : les cours (donnés par le moteur), puis
-  // les évaluations du cours (en créer une en une ligne), puis la feuille : on tape la note,
-  // Entrée passe à l'élève suivant ; a = absent, j = absent justifié, d = dispensé. Le moteur
-  // juge chaque note (refus ligne à ligne) ; l'écran ne vérifie rien lui-même.
-  import { onMount, tick } from "svelte";
+  // les évaluations du cours (en créer une en une ligne), puis la feuille (`FeuilleNotes`). Les
+  // épreuves d'examen blanc qu'on lui a données à corriger viennent en premier (D-105).
+  import { onMount } from "svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type {
-    BilanSaisie,
     CoursANoter,
     CoursDuJour,
     EvaluationDuCours,
-    FeuilleDeNotes,
-    LigneDeNotes,
     NotesDuCours,
-    StatutNote,
   } from "../lib/types";
-  import Fait from "../composants/Fait.svelte";
+  import FeuilleNotes from "../composants/FeuilleNotes.svelte";
   import Refus from "../composants/Refus.svelte";
-  import Avatar from "../composants/Avatar.svelte";
   import NotebookPen from "@lucide/svelte/icons/notebook-pen";
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import Clock from "@lucide/svelte/icons/clock";
   import Lock from "@lucide/svelte/icons/lock";
   import Plus from "@lucide/svelte/icons/plus";
-  import Save from "@lucide/svelte/icons/save";
   import FilePen from "@lucide/svelte/icons/file-pen";
+  import GraduationCap from "@lucide/svelte/icons/graduation-cap";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
-  import CalendarDays from "@lucide/svelte/icons/calendar-days";
-  import Tag from "@lucide/svelte/icons/tag";
   import CalendarRange from "@lucide/svelte/icons/calendar-range";
 
   let {
@@ -42,22 +34,11 @@
     depart?: string;
   } = $props();
 
-  const ETIQUETTES: Record<string, string> = {
-    absent: "Absent",
-    absent_justifie: "Abs. justifiée",
-    dispense: "Dispensé",
-  };
-
-  type Saisie = { statut: StatutNote; texte: string; change: boolean };
-
   let liste = $state<CoursDuJour | null>(null);
   let cours = $state<NotesDuCours | null>(null);
-  let feuille = $state<FeuilleDeNotes | null>(null);
-  let saisie = $state<Record<string, Saisie>>({});
-  let refusLignes = $state<Record<string, string>>({});
+  /** L'évaluation dont la feuille est ouverte. */
+  let feuille = $state<string | null>(null);
   let refus = $state("");
-  let fait = $state("");
-  let envoi = $state(false);
   // La ligne de création.
   let type = $state("");
   let periode = $state("");
@@ -87,12 +68,11 @@
       [],
     ),
   );
-  const changees = $derived(Object.values(saisie).filter((s) => s.change).length);
 
   onMount(async () => {
     const l = await lire<CoursDuJour>("/bureau/cours_a_noter");
     if (depart) await ouvrirCours(depart);
-    else if (l && l.lignes.length === 1) await ouvrirCours(l.lignes[0].attribution);
+    else if (l && l.lignes.length === 1 && l.examens.length === 0) await ouvrirCours(l.lignes[0].attribution);
     liste = l;
   });
 
@@ -118,25 +98,6 @@
     if (choisie) date = choisie.date_proposee;
   }
 
-  function depuis(l: LigneDeNotes): Saisie {
-    return {
-      statut: l.statut,
-      texte: l.statut === "notee" ? (l.valeur ?? "") : (ETIQUETTES[l.statut] ?? ""),
-      change: false,
-    };
-  }
-
-  async function ouvrirFeuille(evaluation: string, garder: Record<string, Saisie> = {}) {
-    const f = await lire<FeuilleDeNotes>("/bureau/feuille_de_notes", { evaluation });
-    if (!f) return;
-    feuille = f;
-    saisie = Object.fromEntries(f.lignes.map((l) => [l.inscription, garder[l.inscription] ?? depuis(l)]));
-    await tick();
-    // Une note refusée d'abord : au milieu d'une longue classe, on ne la verrait pas (règle 133).
-    const ou = document.querySelector<HTMLInputElement>(".eleve.refusee .note input") ?? document.querySelector<HTMLInputElement>(".note input:not([readonly])");
-    ou?.focus();
-  }
-
   async function creer(e: SubmitEvent) {
     e.preventDefault();
     if (!cours) return;
@@ -153,90 +114,15 @@
           compte_dans_moyenne: true,
         },
       });
-      await ouvrirFeuille(id);
+      feuille = id;
     } catch (err) {
       await erreur(err);
     }
   }
 
-  // Les touches de la feuille : chiffres (la note), a / j / d, Entrée pour descendre.
-  function touche(e: KeyboardEvent, l: LigneDeNotes, i: number) {
-    const s = saisie[l.inscription];
-    const special = (statut: StatutNote) => {
-      e.preventDefault();
-      saisie[l.inscription] = { statut, texte: ETIQUETTES[statut], change: true };
-    };
-    if (e.key === "Enter") {
-      e.preventDefault();
-      document.querySelectorAll<HTMLInputElement>(".note input")[i + 1]?.focus();
-    } else if (e.key === "a") special("absent");
-    else if (e.key === "j" && l.peut_justifier) special("absent_justifie");
-    else if (e.key === "d" && l.peut_dispenser) special("dispense");
-    else if (s.statut !== "notee" && s.statut !== "non_saisie") {
-      // Une absence affichée : un chiffre la remplace, l'effacement la retire.
-      if (/^[0-9]$/.test(e.key)) {
-        e.preventDefault();
-        saisie[l.inscription] = { statut: "notee", texte: e.key, change: true };
-      } else if (e.key === "Backspace" || e.key === "Delete") {
-        e.preventDefault();
-        saisie[l.inscription] = { statut: "non_saisie", texte: "", change: true };
-      } else if (e.key.length === 1) e.preventDefault();
-    } else if (e.key.length === 1 && !/[0-9.,]/.test(e.key)) e.preventDefault();
-  }
-
-  function tape(l: LigneDeNotes, texte: string) {
-    saisie[l.inscription] = { statut: texte.trim() ? "notee" : "non_saisie", texte, change: true };
-  }
-
-  function choisir(l: LigneDeNotes, statut: StatutNote) {
-    saisie[l.inscription] = { statut, texte: ETIQUETTES[statut] ?? "", change: true };
-  }
-
-  async function enregistrer() {
-    if (!feuille) return;
-    envoi = true;
-    refus = "";
-    fait = "";
-    const lignes = feuille.lignes
-      .filter((l) => saisie[l.inscription].change)
-      .map((l) => {
-        const s = saisie[l.inscription];
-        return {
-          inscription: l.inscription,
-          statut: s.statut,
-          valeur: s.statut === "notee" ? s.texte.trim() : null,
-          version: l.version,
-        };
-      });
-    try {
-      const b = await moteur.appeler<BilanSaisie>("/bureau/evaluation/saisir_notes", {
-        evaluation: feuille.evaluation,
-        lignes,
-      });
-      refusLignes = Object.fromEntries(b.refus.map((r) => [r.inscription, r.message]));
-      // Les lignes refusées gardent ce qui a été tapé ; les autres se relisent.
-      const garder = Object.fromEntries(
-        b.refus.map((r) => [r.inscription, saisie[r.inscription]] as const),
-      );
-      const n = b.enregistrees.length;
-      await ouvrirFeuille(feuille.evaluation, garder);
-      fait =
-        n === 0
-          ? ""
-          : `${n} note${n > 1 ? "s" : ""} enregistrée${n > 1 ? "s" : ""}.`;
-    } catch (err) {
-      await erreur(err);
-    } finally {
-      envoi = false;
-    }
-  }
-
-  async function revenirAuCours() {
-    if (!feuille) return;
-    const a = feuille.attribution;
-    fait = "";
-    refusLignes = {};
-    await ouvrirCours(a);
+  async function revenir() {
+    if (cours) await ouvrirCours(cours.attribution);
+    else await revenirALaListe();
   }
 
   async function revenirALaListe() {
@@ -247,86 +133,16 @@
 </script>
 
 {#if feuille}
-  <header class="bandeau">
-    <div>
-      <h1>{feuille.titre}</h1>
-      <p class="puces">
-        <span class="puce"><Tag size={15} />{feuille.type_evaluation}</span>
-        <span class="puce"><CalendarRange size={15} />{feuille.periode}</span>
-        <span class="puce"><CalendarDays size={15} />{feuille.date}</span>
-        <span class="puce">sur {feuille.note_sur}</span>
-        {#if feuille.libelle}<span class="puce libre">{feuille.libelle}</span>{/if}
-        {#if !feuille.compte_dans_moyenne}<span class="puce libre">ne compte pas dans la moyenne</span>{/if}
-      </p>
-    </div>
-    <button class="retour" onclick={revenirAuCours}><ArrowLeft size={17} /><span>Les évaluations</span></button>
-  </header>
-  {#if fait}<Fait texte={fait} de={fait} />{/if}
-  {#if refus}<Refus message={refus} />{/if}
-  {#if feuille.fermee}
-    <p class="info"><Lock size={18} /><span>{feuille.fermee}</span></p>
-  {/if}
-  <section class="feuille">
-    <div class="feuille-tete">
-      <NotebookPen size={18} />
-      <span>{feuille.compte}</span>
-      {#if feuille.ouverte}
-        <span class="etiquette-douce">Entrée : élève suivant · a : absent · j : justifié · d : dispensé</span>
-      {/if}
-    </div>
-    <ul class="eleves">
-      {#each feuille.lignes as l, i (l.inscription)}
-        <li
-          class={["eleve", refusLignes[l.inscription] && "refusee", saisie[l.inscription]?.change && "changee"]}
-          data-eleve={l.nom_affiche}
-        >
-          <Avatar nom={l.nom_affiche} />
-          <span class="nom-eleve">
-            {l.nom_affiche}
-            {#if refusLignes[l.inscription]}<small class="refus-ligne">{refusLignes[l.inscription]}</small>{/if}
-          </span>
-          <span class="saisie-note">
-            {#if feuille.ouverte}
-              <span class="raccourcis">
-                <button class={[saisie[l.inscription]?.statut === "absent" && "choisi"]} onclick={() => choisir(l, "absent")}>Abs</button>
-                {#if l.peut_justifier}<button class={[saisie[l.inscription]?.statut === "absent_justifie" && "choisi"]} onclick={() => choisir(l, "absent_justifie")}>Just.</button>{/if}
-                {#if l.peut_dispenser}<button class={[saisie[l.inscription]?.statut === "dispense" && "choisi"]} onclick={() => choisir(l, "dispense")}>Disp.</button>{/if}
-              </span>
-            {/if}
-            <label class={["note", saisie[l.inscription]?.statut !== "notee" && saisie[l.inscription]?.statut !== "non_saisie" && "speciale"]}>
-              <span class="cache">Note de {l.nom_affiche}</span>
-              <input
-                inputmode="decimal"
-                autocomplete="off"
-                readonly={!feuille.ouverte}
-                value={saisie[l.inscription]?.texte ?? ""}
-                oninput={(e) => tape(l, e.currentTarget.value)}
-                onkeydown={(e) => touche(e, l, i)}
-              />
-              <span class="sur">/ {feuille.note_sur}</span>
-            </label>
-          </span>
-        </li>
-      {/each}
-    </ul>
-    {#if feuille.ouverte}
-      <div class="barre-envoi">
-        <span class="doux">
-          {changees === 0 ? "Rien de changé." : `${changees} ligne${changees > 1 ? "s" : ""} à enregistrer.`}
-        </span>
-        <button class="principal" disabled={envoi || changees === 0} onclick={enregistrer}>
-          <Save size={19} /><span>{envoi ? "Un instant…" : `Enregistrer (${changees})`}</span>
-        </button>
-      </div>
-    {/if}
-  </section>
+  {#key feuille}
+    <FeuilleNotes evaluation={feuille} retour={cours ? "Les évaluations" : "Les cours"} fermer={revenir} {lire} {sessionFinie} />
+  {/key}
 {:else if cours}
   <header class="bandeau">
     <div>
       <h1>{cours.titre}</h1>
       <p><NotebookPen size={17} /><span>Saisir des notes</span></p>
     </div>
-    {#if liste && liste.lignes.length > 1}
+    {#if liste && liste.lignes.length + liste.examens.length > 1}
       <button class="retour" onclick={revenirALaListe}><ArrowLeft size={17} /><span>Les cours</span></button>
     {/if}
   </header>
@@ -370,7 +186,7 @@
       <ul class="evaluations">
         {#each g.evaluations as ev (ev.evaluation)}
           <li>
-            <button class="evaluation" onclick={() => ouvrirFeuille(ev.evaluation)} data-evaluation={ev.titre}>
+            <button class="evaluation" onclick={() => (feuille = ev.evaluation)} data-evaluation={ev.titre}>
               <span class="icone-carte">{#if ev.ouverte}<FilePen size={20} />{:else}<Lock size={20} />{/if}</span>
               <span class="ev-texte">
                 <span class="ev-titre">
@@ -378,11 +194,11 @@
                   du {ev.date}{#if ev.libelle}{` · ${ev.libelle}`}{/if}
                 </span>
                 <span class="doux">
-                  sur {ev.note_sur}{#if !ev.compte_dans_moyenne} · ne compte pas dans la moyenne{/if}{#if !ev.ouverte} · période clôturée{/if}
+                  sur {ev.note_sur}{ev.compte_dans_moyenne ? "" : " · ne compte pas dans la moyenne"}{ev.fermee ? ` · ${ev.fermee}` : ""}
                 </span>
               </span>
-              <span class={["pastille", ev.complete ? "bon" : "attention"]}>
-                {#if ev.complete}<CircleCheck size={14} />{:else}<Clock size={14} />{/if}{ev.compte}
+              <span class={["pastille", ev.complete ? "bon" : ev.ouverte ? "attention" : "neutre"]}>
+                {#if ev.complete}<CircleCheck size={14} />{:else if ev.ouverte}<Clock size={14} />{/if}{ev.compte}
               </span>
               <ChevronRight size={18} />
             </button>
@@ -399,7 +215,24 @@
     </div>
   </header>
   {#if refus}<Refus message={refus} />{/if}
-  {#if liste.lignes.length === 0}
+  {#if liste.examens.length}
+    <h2 class="groupe"><GraduationCap size={17} /> Examens blancs à corriger</h2>
+    <ul class="evaluations">
+      {#each liste.examens as x (x.evaluation)}
+        <li>
+          <button class="evaluation" onclick={() => (feuille = x.evaluation)} data-examen={x.titre}>
+            <span class="icone-carte"><FilePen size={20} /></span>
+            <span class="ev-texte"><span class="ev-titre">{x.titre}</span><span class="doux">{x.detail}</span></span>
+            <span class={["pastille", x.complete ? "bon" : "attention"]}>
+              {#if x.complete}<CircleCheck size={14} />{:else}<Clock size={14} />{/if}{x.compte}
+            </span>
+            <ChevronRight size={18} />
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+  {#if liste.lignes.length === 0 && liste.examens.length === 0}
     <div class="vide"><CircleCheck size={40} /><p>{liste.resume}</p></div>
   {:else}
     {#each groupes as g (g.classe)}

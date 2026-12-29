@@ -1344,6 +1344,11 @@ Migration `commun/20270102090000_examens_blancs.sql` :
 - `resultat_examen_blanc` (moyenne nullable, base, rang, mention, statut `valide | annule`) ;
   un valide par élève et par session ; figé sauf l'annulation.
 
+Migration `commun/20270125090000_examens_blancs_suite.sql` (2026-12-29, D-105), les deux déclencheurs récrits :
+- une session en cours revient en préparation, sauf si une note vivante existe (`SESSION_NOTEE`) ; au lancement, chaque
+  épreuve est de nouveau vérifiée (dates, programme), puisqu'une session en préparation se modifie ;
+- l'évaluation d'une épreuve se retire (suppression logique) seulement quand sa session est revenue en préparation.
+
 ### Mise en œuvre de M11b (2026-12-23, D-048)
 Migration `commun/20270103090000_examens_nationaux.sql` :
 - `examen_national` (référentiel national : code, libellé, niveau ; un par niveau).

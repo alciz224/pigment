@@ -2433,3 +2433,39 @@ Règles préalables (fiche écrite avant le code) : D-007, D-008, D-053, D-056, 
 14. **Retirer ou annuler est en rouge**, le lien et sa confirmation (E-182). Le mot de passe se relit d'un geste, à la connexion.
 15. **Pas repris du modèle non plus** : les menus « ⋮ » qui cachent les actions, l'inscription en plusieurs étapes (une page
     suffit), l'anneau en graphique, les bandeaux vert, rose et violet.
+
+## D-105 · 2026-12-29 · PROPOSÉE — l'écran « Examens blancs » (B45)
+Règles préalables (fiche écrite avant le code) : D32, D33, D43 à D45, D109, D110, D134, D139, D140, D-008, D-047, D-048, D-061,
+D-064, D-080, D-086, D-104. Les examens nationaux restent hors du système : on n'attend que leurs résultats.
+1. **Trois temps**, dits sur chaque carte : en préparation, notes à saisir, publié. Une session porte toujours son cycle, son
+   niveau, sa période et ses dates (D-061, D-086).
+2. **Créer en une fenêtre** : le niveau, un nom proposé (« CEE blanc n°1 »), les dates, et si l'examen compte dans les moyennes.
+   La période se déduit des dates (D-047). Sans poids au calendrier, « compte » est fermé, avec la raison et où le régler.
+3. **Toutes les épreuves d'un coup [AMÉLIORATION]** : une par matière du programme, avec son coefficient. Les plus gros
+   coefficients d'abord, réparties sur les jours ouverts **[HYPOTHÈSE]** ; l'école retouche ensuite le jour, l'heure, le
+   coefficient, la note maximale et le correcteur.
+4. **Signalé, pas refusé** : deux épreuves en même temps, une épreuve un jour sans cours. Un jour posé pour un examen n'est pas
+   un jour fermé.
+5. **Modifier tant que c'est en préparation [AMÉLIORATION]** : la session et chaque épreuve. Repoussée sans changer de durée,
+   ses épreuves suivent d'autant ; sinon, celle qui tombe dehors va au jour le plus proche. Le niveau ne change qu'une fois les
+   épreuves retirées : elles suivent son programme.
+6. **Ce qui empêche de lancer se voit avant** (D139) : les classes sans enseignant, avec le bouton qui mène à l'étape « Enseignants »
+   de l'emploi du temps.
+7. **Défaire un lancement [AMÉLIORATION]** : « Revenir en préparation », tant qu'aucune note n'est saisie. Les feuilles vides se
+   retirent ; on les retrouve en relançant. Dès la première note, ce n'est plus possible (`SESSION_NOTEE`, en base).
+8. **Le correcteur désigné trouve ses feuilles** (D134) dans « Saisir des notes », sous « Examens blancs à corriger », et sur
+   « Aujourd'hui ». L'enseignant de la classe lit alors les notes sans les changer, et on ne lui réclame rien. Une classe sans
+   élève n'a pas de feuille à remplir.
+9. **Publier même s'il manque des notes** : le nombre qui manque est dit avant, et ce que cela change. Rouvrir annule les
+   résultats, qui restent gardés (D-047). Une fois publié, l'examen n'attend plus rien, nulle part : ni « Aujourd'hui », ni
+   « Moyennes de la classe », ni la clôture. Une matière qui n'a que lui, sans qu'il compte, dit « Aucune évaluation ne compte
+   encore dans la moyenne ».
+10. **Avant la publication, la famille ne voit rien** : ni le résultat (D-047, point 8), ni la note d'une épreuve
+    **[AMÉLIORATION]**, qui paraissait jusqu'ici dès sa saisie. Rouvrir les cache de nouveau. Les notes ordinaires, elles,
+    paraissent toujours dès leur saisie.
+11. **La note suit l'élève** (D33) : composé en CM2 A puis passé en CM2 B, il garde sa note, sa moyenne et son rang. Un départ
+    après la publication ne refait pas le classement des autres.
+12. **La liste à afficher [AMÉLIORATION]** : rang, nom, classe, moyenne, mention ; toute la session ou une classe, le rang
+    restant celui de la session. Une longue liste passe d'une page à l'autre sans couper une ligne, l'en-tête répété.
+13. **Pas fait** : l'anonymat des copies (écarté par la référence, § 19) ; imprimer le calendrier des épreuves ; les feuilles du
+    correcteur sur les téléphones ; une feuille pour une classe ouverte après le lancement (l'écran le signale).

@@ -1,0 +1,102 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.session_id, b.id AS epreuve, e.id AS evaluation, c.id AS classe,\n                  c.nom AS classe_nom, t.utilisateur_id AS \"enseignant?\",\n                  k.attendues AS \"attendues!\", k.saisies AS \"saisies!\"\n             FROM epreuve_examen_blanc b\n             JOIN evaluation e ON e.epreuve_examen_blanc_id = b.id AND e.deleted_at IS NULL\n             JOIN classe c ON c.id = e.classe_id\n             JOIN attribution a ON a.id = e.attribution_id\n             LEFT JOIN enseignant t ON t.id = a.enseignant_id AND t.deleted_at IS NULL\n             CROSS JOIN LATERAL (\n                 SELECT count(*) AS attendues, count(n.id) AS saisies\n                   FROM inscription i\n                   LEFT JOIN note n ON n.evaluation_id = e.id AND n.inscription_id = i.id\n                                   AND n.deleted_at IS NULL AND n.statut <> 'non_saisie'\n                  WHERE i.classe_id = e.classe_id AND i.deleted_at IS NULL\n                    AND i.date_entree <= e.date\n                    AND (i.date_sortie IS NULL OR i.date_sortie >= e.date)) k\n            WHERE b.session_id = ANY($1) AND b.deleted_at IS NULL\n            ORDER BY c.nom, c.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "session_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "epreuve_examen_blanc",
+            "name": "session_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "epreuve",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "epreuve_examen_blanc",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "evaluation",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "evaluation",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "classe",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "classe_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "enseignant?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "enseignant",
+            "name": "utilisateur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "attendues!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "saisies!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "e8b0711e912dd3b8a981bf16f633c336ce7b549b06a247c1c8db4705587b9d8c"
+}

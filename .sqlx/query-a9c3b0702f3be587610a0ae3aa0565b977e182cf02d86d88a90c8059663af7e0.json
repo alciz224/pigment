@@ -1,0 +1,108 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT y.libelle AS cycle, n.code AS niveau, n.libelle AS niveau_libelle,\n                  r.code AS \"serie?\", r.libelle AS \"serie_libelle?\", x.code AS \"examen?\",\n                  k.id AS \"calendrier?\", count(*) AS \"classes!\"\n             FROM classe c\n             JOIN niveau n ON n.id = c.niveau_id\n             JOIN cycle y ON y.id = c.cycle_id\n             LEFT JOIN serie r ON r.id = c.serie_id\n             LEFT JOIN examen_national x ON x.niveau_id = n.id AND x.actif AND x.deleted_at IS NULL\n             LEFT JOIN calendrier k ON k.annee_scolaire_id = c.annee_scolaire_id\n                                   AND k.cycle_id = c.cycle_id AND k.deleted_at IS NULL\n            WHERE c.annee_scolaire_id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL\n            GROUP BY y.id, n.id, r.id, x.id, k.id\n            ORDER BY y.ordre, n.ordre, r.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cycle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "niveau",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "niveau_libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "serie?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "serie_libelle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "examen?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "examen_national",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "calendrier?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "calendrier",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "classes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "a9c3b0702f3be587610a0ae3aa0565b977e182cf02d86d88a90c8059663af7e0"
+}

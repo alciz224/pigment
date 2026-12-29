@@ -1221,3 +1221,28 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   captures, regardées une à une, ont trouvé le reste (E-181 à E-184).
 - Ensemble : 698 tests, 0 échec ; format, clippy, parcours du bureau (clair, sombre, 1 024 pixels), essais Windows et Linux
   réussis. La coquille Tauri n'a pas changé.
+
+### Phase 10, B45 (2026-12-29, D-105) — examens blancs
+- `coeur/tests/examens_blancs_ecran.rs` (11 tests) : la note suit l'élève qui change de classe ; un départ ne refait pas le
+  classement ; le correcteur trouve, ouvre et remplit sa feuille, l'enseignant de la classe la lit ; un lancement défait, puis
+  relancé ; défaire pendant qu'un autre note ; session et épreuves modifiées, épreuves qui suivent les dates ; l'écran du début
+  à la fin ; droits ; la famille attend la publication ; publié, l'examen ne réclame plus rien.
+- Parcours étape 27 nonies : créer avec toutes les épreuves, donner l'enseignant qui manque depuis l'écran, deux épreuves à la
+  même heure puis corrigées, repousser l'examen, lancer, revenir, relancer ; le correcteur se connecte et note ; la direction
+  complète, publie malgré une note qui manque, cherche, imprime (60 élèves sur deux pages), voit la feuille fermée.
+- Contre-épreuves : 13, dont 12 vues : chaîne des inscriptions, lancement défait malgré une note, version, lecture par le
+  correcteur, feuille d'une classe sans élève, feuille d'un examen publié, mêmes candidats quand on refait, portail, et les
+  notes réclamées après la publication (« Aujourd'hui », moyennes, clôture, bulletins). Pas vue : le verrou des feuilles
+  pendant qu'on défait un lancement ; sans lui, deux gestes peuvent s'attendre l'un l'autre, PostgreSQL en arrête un, et le
+  service le rejoue. Le résultat reste juste ; le verrou évite seulement l'attente.
+- Le parcours a trouvé les notes réclamées à tort par « Moyennes de la classe » ; les captures, regardées une à une, le reste
+  d'E-195.
+- L'étape 33 du parcours a changé : l'examen ayant donné un enseignant à chaque matière, une classe est ouverte puis retirée
+  pour essayer « Dire qui enseigne ».
+- École de 3 000 élèves, un examen de 500 élèves en 10 classes et 8 matières, 4 000 notes, par la route, serveur non optimisé :
+  chaque lecture 15 à 33 ms, créer 60 ms, lancer 80 feuilles 0,1 s, publier 0,25 s. « Aujourd'hui » : 0,47 s, inchangé.
+  Vu en passant, sans lien avec cet écran : à une date de février, où beaucoup d'élèves sont en retard de paiement,
+  « Aujourd'hui » prend 2 s, les impayés se calculant élève par élève.
+- Ensemble : 709 tests ; un essai mal écrit (il prenait une autre matière) a échoué dans la passe complète, puis réussi une
+  fois corrigé, sans autre changement. Format, clippy, parcours du bureau (clair, sombre, 1 024 pixels), essais Windows et Linux
+  réussis. La coquille Tauri n'a pas changé.

@@ -227,13 +227,14 @@ pub async fn ecran_cloture(
                       AND b.statut = 'valide' AND b.deleted_at IS NULL) AS "bulletins!",
                   EXISTS (SELECT 1 FROM evaluation e
                            WHERE e.classe_id = c.id AND e.calendrier_periode_id = $3
-                             AND e.deleted_at IS NULL) AS "evaluee!",
+                             AND e.compte_dans_moyenne AND e.deleted_at IS NULL) AS "evaluee!",
                   ARRAY(SELECT m.libelle FROM attribution t
                           JOIN programme g ON g.id = t.programme_id
                           JOIN matiere m ON m.id = g.matiere_id
                          WHERE t.classe_id = c.id AND t.deleted_at IS NULL
                            AND NOT EXISTS (SELECT 1 FROM evaluation e
                                             WHERE e.attribution_id = t.id AND e.deleted_at IS NULL
+                                              AND e.compte_dans_moyenne
                                               AND e.calendrier_periode_id = $3)
                          ORDER BY m.libelle) AS "sans_evaluation!: Vec<String>"
              FROM classe c JOIN niveau v ON v.id = c.niveau_id

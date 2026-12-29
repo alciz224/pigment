@@ -1,0 +1,57 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.programme_id, a.id,\n                  coalesce(n.utilisateur_id = $4, false) AS \"sien!\",\n                  (SELECT bool_or(e.compte_dans_moyenne) FROM evaluation e\n                    WHERE e.attribution_id = a.id AND e.calendrier_periode_id = $2\n                      AND e.date <= $3 AND e.deleted_at IS NULL) AS \"compte?\"\n             FROM attribution a LEFT JOIN enseignant n ON n.id = a.enseignant_id\n            WHERE a.classe_id = $1 AND a.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "programme_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "programme_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "sien!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "compte?",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "6dae6c388590b8ccef80450beb71f438e4b7a81a6ec475fb1a69776859077839"
+}

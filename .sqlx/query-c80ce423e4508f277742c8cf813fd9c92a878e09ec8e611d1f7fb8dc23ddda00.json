@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.id AS \"id!\", x.coefficient AS \"coefficient!\", x.base AS \"base!\" FROM (\n               SELECT DISTINCT ON (m.id) m.id, m.libelle, (g.coefficient * 100)::int8 AS coefficient,\n                      (k.base_notation * 100)::int8 AS base\n                 FROM programme g\n                 JOIN matiere m ON m.id = g.matiere_id AND m.deleted_at IS NULL\n                 JOIN calendrier k ON k.id = $5\n                WHERE g.annee_scolaire_id = $2 AND g.niveau_id = $3 AND g.deleted_at IS NULL\n                  AND (g.serie_id IS NULL OR g.serie_id IS NOT DISTINCT FROM $4)\n                  AND NOT EXISTS (SELECT 1 FROM epreuve_examen_blanc e\n                                   WHERE e.session_id = $1 AND e.matiere_id = m.id\n                                     AND e.deleted_at IS NULL)\n                ORDER BY m.id, g.serie_id NULLS LAST) x\n            ORDER BY x.coefficient DESC, x.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "coefficient!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "base!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "c80ce423e4508f277742c8cf813fd9c92a878e09ec8e611d1f7fb8dc23ddda00"
+}

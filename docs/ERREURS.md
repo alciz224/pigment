@@ -251,6 +251,21 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
      porteur du projet ce qui n'a pas été vu.
 135. Une fenêtre s'essaie avec sa fiche la plus longue : le titre, la croix et les boutons restent atteignables, et rien n'est
      plus large qu'elle.
+136. Une lecture qui part de l'inscription du jour perd ce qui s'est passé dans la classe d'avant : tout calcul par élève suit
+     la chaîne de ses inscriptions, et s'essaie avec un élève qui change de classe au milieu (D33).
+137. Une personne qui a le droit d'écrire doit pouvoir lire, et un écran doit l'y mener : suivre chaque droit jusqu'au geste.
+     Lire, écrire et compter emploient la même règle.
+138. Un compteur de travail à faire s'essaie jusqu'à zéro, et quand le travail est confié à un autre. Une condition corrigée
+     dans une lecture se cherche dans toutes les autres (`grep` de la table).
+139. Un calcul figé puis refait reprend les mêmes candidats ; on ne remplace pas ce qui n'a pas changé.
+140. Un geste qui ouvre beaucoup de choses d'un coup a son retour en arrière, tant que rien n'est fait dessus.
+141. Une information gardée pour plus tard (résultat à publier) se cherche partout où elle paraît : la note seule la révèle.
+142. `CREATE OR REPLACE FUNCTION` oublie les réglages de la fonction : récrire `SET plan_cache_mode = force_custom_plan`.
+143. TypeScript réunit sans rien dire deux `interface` du même nom : chercher le nom dans `types.ts` avant de le prendre.
+144. Pendant un parcours du bureau, ne toucher ni aux migrations ni au code Rust : le serveur et la base d'essai doivent venir
+     des mêmes sources.
+145. Une ligne en grille compte ses colonnes : une carte à laquelle on ajoute une donnée se regarde aussi dans la liste. Une
+     classe sans élève n'est ni « finie » ni « à faire ».
 
 ## Journal
 
@@ -1521,3 +1536,50 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : clippy `unwrap_used` refuse quatre lignes, vu seulement à la vérification complète.
 - Cause : règle 63 non relue ; le nouveau module avait été essayé avec `cargo test`, qui ne lance pas clippy.
 - Correction : `expect("une jauge")`. Parade : règle 63 ; après un nouveau module Rust, `cargo clippy --all-targets` tout de suite.
+
+### E-186 · 2026-12-29 · Métier · Examen blanc : l'élève qui change de classe perdait sa note
+- Symptôme : composé en CM2 A puis passé en CM2 B, l'élève n'avait ni moyenne ni rang à la publication.
+- Cause : `calculer` lisait les notes de la seule inscription du jour.
+- Correction : les notes suivent la chaîne des inscriptions, une épreuve ne comptant qu'une fois. Parade : règle 136.
+
+### E-187 · 2026-12-29 · Métier · Le correcteur désigné pouvait noter, pas ouvrir la feuille
+- Symptôme : `examen_blanc.noter_siennes` permettait d'écrire ; la lecture de la feuille était refusée et aucun écran n'y menait.
+- Cause : deux règles de droit, une pour lire, une pour écrire.
+- Correction : `droit_de_feuille`, employée par la feuille, la saisie et les listes. Parade : règle 137.
+
+### E-188 · 2026-12-29 · Métier · « Notes à saisir » ne tombait jamais à zéro après un examen blanc
+- Symptôme : « Aujourd'hui », « Mes cours » et « Saisir des notes » réclamaient les notes manquantes d'une session publiée,
+  qu'on ne peut plus saisir, et celles qu'un autre correcteur devait mettre ; la feuille publiée se montrait ouverte.
+- Le parcours en a trouvé la suite : « Moyennes de la classe » et la clôture réclamaient les mêmes notes, et une matière qui
+  n'avait que cet examen, hors moyenne, passait pour évaluée.
+- Correction : une session publiée n'attend plus rien, dans les six lectures ; on compte au correcteur, sinon à l'enseignant
+  actuel ; `feuille.fermee` dit pourquoi ; « sans évaluation » veut dire « sans évaluation qui compte ». Parade : règle 138.
+
+### E-189 · 2026-12-29 · Métier · Un départ refaisait tout le classement d'un examen publié
+- Symptôme : après la réouverture d'une période, un élève parti depuis la publication sortait du calcul, et les rangs de tous
+  étaient refaits sans lui.
+- Correction : le refait reprend les candidats de la publication. Parade : règle 139.
+
+### E-190 · 2026-12-29 · Métier · Un lancement par erreur ne se défaisait pas
+- Symptôme : une fois lancé, un examen aux mauvaises dates restait ; en préparation, rien ne se modifiait non plus.
+- Correction : `annuler_lancement` tant qu'aucune note n'est saisie, `modifier_session`, `modifier_epreuve`. Parade : règle 140.
+
+### E-191 · 2026-12-29 · Métier · Les familles voyaient les notes d'un examen avant sa publication
+- Cause : `portail::notes` montrait toute note saisie ; seule la moyenne attendait la publication.
+- Correction : la note d'une épreuve attend sa session. Parade : règle 141.
+
+### E-192 · 2026-12-29 · SQL · Deux déclencheurs récrits sans leur réglage
+- Symptôme : test `schema` en échec, `plan_cache_mode` absent. Correction : réglage récrit. Parade : règle 142.
+
+### E-193 · 2026-12-29 · TypeScript · Deux types du même nom réunis en silence
+- Symptôme : `PourQui` existait déjà ; ses champs s'ajoutaient à ceux du nouveau, sans erreur. Correction : `NiveauExamen`.
+  Parade : règle 143.
+
+### E-194 · 2026-12-29 · Essais · Parcours en échec ou ralenti sans défaut dans l'application
+- Cause : une migration, puis du code Rust, changés pendant que le parcours tournait. Parade : règle 144.
+
+### E-195 · 2026-12-29 · Écran · Chevron à la ligne, « 0 sur 0 » avec une coche verte
+- Symptôme : vus sur les captures seulement. La carte d'un examen a cinq morceaux dans une grille de quatre colonnes ; une classe
+  sans élève était dite « finie » et proposée au correcteur.
+- Correction : carte en ligne souple ; « aucun élève », sans feuille à ouvrir ; dans la liste d'un cours, une épreuve publiée
+  porte le cadenas et « résultats publiés ». Parade : règle 145.
