@@ -699,7 +699,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 Fait : **le thème de `my-tanstack-app`** sur les 42 écrans, clair et sombre, puis **ses composants** (D-104 validée ;
 E-178 à E-185) : fenêtre, onglets, barres, couleurs de matières, fiche de l'élève (`bureau/src/composants/`,
 ECRANS § 5.44). Côté moteur : `vues/jauge.rs` (places d'une classe, part payée, moyenne d'une matière). 698 tests.
-Fait : « Ma boîte » (`messages.boite`, B44) ; D-103 validée, points 5 et 6 **à confirmer**. Messages de l'école à son personnel, à lire, lus,
+Fait : « Ma boîte » (`messages.boite`, B44) ; D-103 validée. Messages de l'école à son personnel, à lire, lus,
 chercher (`vues/ma_boite.rs`, E-174 à E-177). 696 tests. 42 écrans du catalogue sur 50. L'espace « Messages » est
 complet. Ensuite : « Examens blancs » (`notes.examens_blancs`).
 - B43, D-102 validée : `vues/demandes_parents.rs`, justifier, changer un numéro, trancher un recours, répondre (E-168 à

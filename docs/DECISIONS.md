@@ -2368,9 +2368,9 @@ D-042 (point 7), D-064, D-071, D-074.
 12. **Pas fait** : le portail des parents n'a pas encore d'application (D-035) ; les essais utilisent des demandes
     simulées.
 
-## D-103 · 2026-12-29 · VALIDÉE (2026-12-29, porteur du projet : « si c'était prévu comme ça »), points 5 et 6 à confirmer — l'écran « Ma boîte » (B44)
-Condition vérifiée dans la référence (2026-12-29) : les points 1, 2, 3, 4 et 7 y étaient prévus ; le point 8 suit D-064, déjà
-validée ; les points 5 et 6 sont des ajouts.
+## D-103 · 2026-12-29 · VALIDÉE (2026-12-29, porteur du projet) — l'écran « Ma boîte » (B44)
+Validée « si c'était prévu comme ça », condition vérifiée dans la référence : les points 1, 2, 3, 4 et 7 y étaient prévus ; le point 8 suit D-064, déjà
+validée ; les points 5 et 6 sont des ajouts, confirmés ensuite.
 Règles préalables (fiche écrite avant le code) : D129, D132, D136, D-008, D-038, D-056, D-064, D-101.
 1. **Tout le personnel a sa boîte** (D132), sans permission, et n'y voit que ce qui lui est adressé : à tout le personnel,
    ou aux enseignants. Le plus récent d'abord, avec qui l'écrit et à qui.
