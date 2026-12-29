@@ -1184,3 +1184,14 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - École de 3 000 élèves, 6 000 demandes, 8 130 absences, par la route, serveur non optimisé : écran 0,07 à 0,09 s (5 à 7 s
   avant E-173), « Absences à suivre » 0,59 à 0,62 s, « Aujourd'hui » 0,39 à 0,47 s.
 - Ensemble : 691 tests, 0 échec ; format, clippy, parcours du bureau, essais Windows et Linux réussis.
+
+### Phase 10, B44 (2026-12-29, D-103) — ma boîte
+- `coeur/tests/ma_boite.rs` (5 tests) : chacun lit le sien, message retiré, recherche, filtres et pages, année clôturée (boîte,
+  « Aujourd'hui », portail), fiche d'enseignant reliée après coup, deux ouvertures au même instant.
+- Parcours étape 27 octies : la direction écrit, l'enseignant se connecte, lit, un message retiré quitte sa boîte. Le parcours
+  vérifie désormais à chaque capture que la page ne déborde pas à droite (E-177).
+- Contre-épreuves : 14, toutes vues. Une seule ne l'était pas d'abord (deux ouvertures au même instant) : essai ajouté.
+- École de 3 000 élèves, 1 000 messages reçus par la même personne, 127 000 destinataires, par la route, serveur non
+  optimisé : écran 17 à 27 ms, recherche 67 à 98 ms, ouvrir 25 ms, « Aujourd'hui » 0,52 à 0,63 s. Le compteur
+  d'« Aujourd'hui » seul : 4 ms, contre 38 ms avec l'ancienne lecture.
+- Ensemble : 696 tests, 0 échec ; format, clippy, parcours du bureau, essais Windows et Linux réussis.

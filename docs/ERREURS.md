@@ -232,6 +232,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 125. Une demande vise une chose qui a pu changer depuis (corrigée, retirée, déjà faite) : essayer chacun de ces cas ; il doit
      toujours rester une réponse possible.
 126. Un détail coûteux (fonction de base par ligne) ne se lit que pour la page affichée, pas pour toute la liste.
+127. Ce que « Aujourd'hui » compte doit pouvoir tomber à zéro : essayer chaque compteur avec une année clôturée, où la base
+     n'écrit plus.
+128. Une personne peut être désignée par deux fiches (compte, enseignant) reliées après coup : ses listes en montrent une.
+129. Un texte libre passe à la ligne (jamais `white-space: nowrap` sur ce qu'une personne a écrit) ; le parcours vérifie à
+     chaque capture que la page ne déborde pas à droite.
 
 ## Journal
 
@@ -1418,3 +1423,26 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : 5 à 7 s avec 6 000 demandes sur 3 000 élèves, vu à la mesure, avant livraison.
 - Cause : l'absence visée et sa période étaient cherchées pour toutes les demandes, page ou pas.
 - Correction : liste légère, puis détail de 25 lignes : 0,07 à 0,09 s. Parade : règle 126.
+
+### E-174 · 2026-12-29 · Messages · Un compteur bloqué pour toujours
+- Symptôme : vu à la relecture, avant l'écran. Un message resté fermé quand l'année est clôturée comptait « non lu » sur
+  « Aujourd'hui » et au portail des parents, sans moyen de le lire.
+- Cause : la base n'écrit plus dans une année clôturée ; les compteurs ne le savaient pas.
+- Correction : `messages_recus` et `boite_portail`, essai `une_annee_cloturee_n_attend_plus`. Parade : règle 127.
+
+### E-175 · 2026-12-29 · Messages · Le même message deux fois
+- Symptôme : vu à la relecture. Fiche d'enseignant reliée à un compte après l'envoi : le message arrivait en double, et en
+  lire un laissait l'autre « non lu ».
+- Cause : la boîte listait les lignes de destinataires, pas les messages.
+- Correction : une ligne par message, essai `une_fiche_reliee_apres_coup`. Parade : règle 128.
+
+### E-176 · 2026-12-29 · Messages · L'auteur prévenu de son propre message
+- Symptôme : vu à la relecture. Écrire à tout le personnel laissait « 1 message non lu » à celui qui venait de l'écrire.
+- Cause : l'auteur fait partie du personnel, sans distinction.
+- Correction : sa ligne naît lue, essai `chacun_lit_le_sien`.
+
+### E-177 · 2026-12-29 · Ma boîte · Une page élargie par un message
+- Symptôme : vu sur la première capture : bandeau, cartes et liste dépassaient à droite.
+- Cause : les premiers mots du message étaient tenus sur une seule ligne, qui poussait toute la page.
+- Correction : ils passent à la ligne ; le parcours refuse tout débordement, sur toutes ses captures (contre-épreuve :
+  164 pixels de trop avec l'ancien style, 0 avec le nouveau). Aucun autre écran ne débordait. Parade : règle 129.

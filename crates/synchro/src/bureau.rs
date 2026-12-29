@@ -25,6 +25,7 @@ use coeur::examens::blancs as ex;
 use coeur::examens::nationaux as en;
 use coeur::vues::demandes_parents as dp;
 use coeur::vues::frais_tarifs as ft;
+use coeur::vues::ma_boite as mb;
 use coeur::vues::messages_automatiques as ma;
 use coeur::vues::regles_conduite as rc;
 use coeur::vues::suivi_envois as se;
@@ -600,6 +601,10 @@ bureau! {
         demande: DemandePortailId, reponse: dp::Reponse, vue: Option<dp::VueDemandes>,
     } |p, c, d| dp::repondre(
         &p, &c, &d.vue.unwrap_or_default(), d.demande, d.reponse, OffsetDateTime::now_utc());
+    "/bureau/ma_boite" => ma_boite_ecran { vue: Option<mb::VueBoite> }
+        |p, c, d| mb::ecran_boite(&p, &c, &d.vue.unwrap_or_default(), OffsetDateTime::now_utc());
+    "/bureau/ma_boite/ouvrir" => ma_boite_ouvrir { message: MessageId, vue: Option<mb::VueBoite> }
+        |p, c, d| mb::ouvrir(&p, &c, &d.vue.unwrap_or_default(), d.message, OffsetDateTime::now_utc());
     "/bureau/fin_annee" => fin_annee_ecran { vue: Option<coeur::vues::fin_annee::VueDecisions> }
         |p, c, d| coeur::vues::fin_annee::ecran_fin_annee(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/fin_annee/confirmer" => fin_annee_confirmer {

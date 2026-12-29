@@ -1610,3 +1610,22 @@ button.alerte-fiche:hover { border-color: var(--educatif); }
 .demande-panneau .panneau-actions button { width: auto; margin: 0; min-height: 44px; padding: 0.5rem 1.1rem; }
 .suivi-demande > svg { flex: none; }
 .suivi-demande .lien { flex: none; width: auto; margin: 0 0 0 auto; display: inline-flex; align-items: center; gap: 0.3rem; }
+
+/* Ma boîte (B44) */
+.cartes-filtre.boite-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.boite { list-style: none; margin: 0; padding: 0; }
+.boite-ligne { border-bottom: 1px solid var(--trait); }
+.boite-ligne:last-child { border-bottom: 0; }
+.boite-ligne.a-lire { background: linear-gradient(90deg, var(--educatif-clair), transparent 60%); }
+.boite-tete { width: 100%; margin: 0; padding: 1rem 1.4rem; display: flex; align-items: flex-start; gap: 0.9rem; background: none; border: 0; border-radius: 0; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.boite-ligne:not(.ouverte) .boite-tete:hover { background: #f4f7fc; }
+.boite-tete > .ev-texte { flex: 1; min-width: 0; }
+.boite-icone { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #e8eef8; color: var(--doux); }
+.a-lire .boite-icone { background: var(--educatif); color: #fff; }
+.boite-ligne:not(.a-lire) .ev-titre { font-weight: 500; }
+.boite-ligne .ev-titre .pastille { margin-left: 0.6rem; }
+.boite-debut { color: var(--doux); overflow-wrap: anywhere; }
+.boite-quand { flex: none; display: grid; justify-items: end; gap: 0.2rem; font-size: 0.92rem; }
+.boite-fleche { flex: none; color: var(--doux); display: grid; margin-top: 0.15rem; transition: transform 0.15s; }
+.boite-fleche.ouverte { transform: rotate(180deg); }
+.boite-contenu { margin: 0 1.4rem 1.2rem calc(1.4rem + 42px + 0.9rem); padding: 0.9rem 1.1rem; border-radius: 12px; background: #f4f7fc; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }

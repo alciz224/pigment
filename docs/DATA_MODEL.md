@@ -1244,6 +1244,8 @@ traitement d'une demande (statut, réponse).
 - `absence` reçoit l'unicité `(id, ecole_id, annee_scolaire_id)`, cible de la clé composite.
 - `absence_visee(demande)` (2026-12-29, D-102) : l'absence désignée ; si l'appel l'a retirée, celle du même jour qui
   reste ; sinon rien. Aucune colonne nouvelle.
+- `messages_recus(école, compte)` (2026-12-29, D-103) : ce qu'un membre du personnel a reçu, une ligne par message, à lire ou
+  non. Aucune colonne nouvelle.
 
 ### Routes des portails (2026-12-22, D-037)
 - `session_portail` (cloud, locale) : compte, empreinte du jeton, ouverte, expire, vue,

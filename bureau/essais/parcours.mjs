@@ -34,7 +34,11 @@ const page = await navigateur.newPage({
 });
 const erreurs = [];
 page.on("pageerror", (e) => erreurs.push(e.message));
+// Rien ne doit élargir la page : un texte trop long passe à la ligne (E-177).
+const debordements = [];
 const capture = async (nom) => {
+  const trop = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (trop > 0) debordements.push(`${nom} : ${trop} px`);
   if (captures) await page.screenshot({ path: `${captures}/${nom}.png` });
 };
 const etape = (texte) => console.log(`- ${texte}`);
@@ -1486,6 +1490,60 @@ try {
     etape("demandes des parents : absence justifiée avec le motif de l'école, numéro changé, réponse à un message (demandes simulées)");
   }
 
+  // 27 octies. « Ma boîte » (D-103) : la direction écrit au personnel, l'enseignant en est prévenu,
+  //     lit (l'école le sait), et un message retiré quitte sa boîte.
+  {
+    const ecrire = async (public_, objet, texte) => {
+      await menu.getByRole("button", { name: "Écrire aux parents" }).click();
+      await page.getByRole("radio", { name: public_ }).click();
+      await page.locator("#objet-message").fill(objet);
+      await page.locator("#texte-message").fill(texte);
+      await page.getByRole("button", { name: "Envoyer" }).click();
+      await page.locator(".bandeau-fait", { hasText: "Message déposé" }).waitFor();
+    };
+    const recu = (titre) => page.locator(".boite-ligne", { hasText: titre });
+    await menu.getByRole("button", { name: "Messages", exact: true }).click();
+    await menu.getByRole("button", { name: "Ma boîte" }).click();
+    await page.getByText("Aucun message pour l'instant.").waitFor();
+    await capture("164-boite-vide");
+    await ecrire("Tout le personnel", "Réunion de rentrée du trimestre", "Chers collègues,\n\nLa réunion aura lieu lundi à 15 h, dans la salle des maîtres.\nMerci d'apporter vos cahiers de notes.\n\nLa direction");
+    await ecrire("Les enseignants", "Remise des notes", "Les notes du premier trimestre sont à saisir avant vendredi soir.");
+    await menu.getByRole("button", { name: "Ma boîte" }).click();
+    await recu("Réunion de rentrée").getByText("Vous, à tout le personnel").waitFor();
+    assert.equal(await page.locator(".boite-ligne.a-lire").count(), 0, "qui l'écrit l'a déjà lu");
+    await entrer("622000555");
+    await page.getByText("messages à lire").first().waitFor();
+    await menu.getByRole("button", { name: "Messages", exact: true }).click();
+    await menu.getByRole("button", { name: "Ma boîte" }).click();
+    await page.locator(".bandeau", { hasText: "2 messages à lire" }).waitFor();
+    await capture("165-ma-boite");
+    await page.locator(".carte-filtre", { hasText: "À lire" }).click();
+    await recu("Réunion de rentrée").locator(".boite-tete").click();
+    await page.locator(".boite-contenu", { hasText: "salle des maîtres" }).waitFor();
+    await page.locator(".bandeau", { hasText: "1 message à lire" }).waitFor();
+    assert.equal(await page.locator(".boite-ligne").count(), 2, "ouvert, il reste sous les yeux");
+    assert.equal(await recu("Réunion de rentrée").locator(".pastille").count(), 0, "il n'est plus à lire");
+    await page.waitForTimeout(250); // la flèche finit de tourner
+    await capture("166-boite-message");
+    await page.locator("#chercher-boite").fill("zzz");
+    await page.getByText("Aucun message ne correspond.").waitFor();
+    await page.locator(".vide-liste").getByRole("button", { name: "Effacer les filtres" }).click();
+    await recu("Remise des notes").waitFor();
+    assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-|_/, "ni identifiant ni code visible");
+    await entrer(identifiant);
+    await menu.getByRole("button", { name: "Messages", exact: true }).click();
+    await menu.getByRole("button", { name: "Écrire aux parents" }).click();
+    await page.locator(".ecrire-derniers li", { hasText: "Remise des notes" }).getByRole("button", { name: "Annuler" }).click();
+    await page.locator(".ecrire-derniers li.annule", { hasText: "Remise des notes" }).waitFor();
+    await entrer("622000555");
+    await menu.getByRole("button", { name: "Messages", exact: true }).click();
+    await menu.getByRole("button", { name: "Ma boîte" }).click();
+    await page.locator(".bandeau", { hasText: "Tout est lu" }).waitFor();
+    assert.equal(await recu("Remise des notes").count(), 0, "retiré, il n'est plus là");
+    await entrer(identifiant);
+    etape("ma boîte : message au personnel reçu, ouvert et marqué lu, un autre retiré");
+  }
+
   // 28. « Moyennes de la classe » (D-085) : les notes du parcours donnent les moyennes et les
   //     rangs, l'élève dispensé n'est pas classé, une matière sans évaluation se dit ; « Saisir »
   //     ouvre le cours, et on revient à la même classe.
@@ -2143,6 +2201,7 @@ try {
   etape("déconnexion");
 
   assert.deepEqual(erreurs, [], "aucune erreur dans la page");
+  assert.deepEqual(debordements, [], "aucun écran ne déborde à droite");
   console.log("PARCOURS DU BUREAU RÉUSSI");
 } catch (e) {
   await capture("echec").catch(() => undefined);

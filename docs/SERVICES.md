@@ -2327,3 +2327,16 @@ Toutes demandent `demande_portail.traiter`.
 - `absence_visee(demande)` (base) : l'absence désignée ; si l'appel l'a retirée, celle du même jour qui reste à justifier.
   Employée par le service, cet écran, « Absences à suivre » et le portail.
 - L'écran lit d'abord une liste légère de toutes les demandes (compter, chercher, trier), puis le détail d'une page.
+
+## Phase 10, B44 — ma boîte (`vues::ma_boite`, D-103)
+Aucune permission : chacun lit le sien.
+| Route `/bureau/ma_boite…` | Ce qu'elle fait |
+|---|---|
+| (rien) `{vue}` | L'écran : groupe, texte, page ; `ouverts` garde dans « À lire » ce qu'on vient d'ouvrir. |
+| `/ouvrir` `{message, vue}` | `lire_recu`, puis l'écran à jour. |
+- `messages_recus(ecole, utilisateur)` (base) : seule règle de ce qu'une personne a reçu (son compte ou sa fiche
+  d'enseignant), une ligne par message, avec `a_lire`. Employée par l'écran, « Aujourd'hui », `boite_personnel` et la lecture.
+- `lire_recu` : marque toutes les lignes de la personne, garde la première date. `MESSAGE_RETIRE` si l'auteur l'a retiré ;
+  `INTROUVABLE` si elle ne l'a jamais reçu.
+- `ecrire_message` au personnel : la ligne de l'auteur naît lue.
+- `lu` des deux boîtes (personnel, portail) est vrai pour une année clôturée.

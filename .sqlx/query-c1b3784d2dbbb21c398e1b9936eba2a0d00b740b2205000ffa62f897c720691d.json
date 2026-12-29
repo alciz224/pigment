@@ -1,0 +1,134 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.message_id AS \"id!\", r.a_lire AS \"a_lire!\", m.objet, m.contenu, m.public,\n                  m.created_at, m.auteur_id, u.nom AS \"nom?\", u.prenom AS \"prenom?\",\n                  an.libelle AS annee, (y.statut = 'cloturee') AS \"close!\"\n             FROM messages_recus($1, $2) r\n             JOIN message m ON m.id = r.message_id\n             JOIN annee_scolaire y ON y.id = m.annee_scolaire_id\n             JOIN annee an ON an.id = y.annee_id\n             LEFT JOIN utilisateur u ON u.id = m.auteur_id\n            ORDER BY m.created_at DESC, m.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "a_lire!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "objet",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "objet"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "contenu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "contenu"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "public",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "public"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "auteur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "message",
+            "name": "auteur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "nom?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "prenom?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "close!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "c1b3784d2dbbb21c398e1b9936eba2a0d00b740b2205000ffa62f897c720691d"
+}

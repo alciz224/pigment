@@ -683,7 +683,7 @@ async fn lignes(
             .map(|(n, p)| nom_affiche(n, p, l.suffixe));
         let sujet = match l.evenement.as_deref() {
             Some(ev) => evenement_dit(ev.parse::<Evenement>()?).0.to_owned(),
-            None => l.objet.clone().unwrap_or_else(|| debut(&l.contenu)),
+            None => l.objet.clone().unwrap_or_else(|| debut(&l.contenu, 60)),
         };
         let mut detail = vec![heure_fr(l.created_at)];
         if eleve.is_none() {
@@ -725,9 +725,11 @@ async fn lignes(
     Ok(vues)
 }
 
-fn debut(contenu: &str) -> String {
-    let d: String = contenu.chars().take(60).collect();
-    if contenu.chars().count() > 60 {
+/// Les premiers mots d'un message, sur une seule ligne.
+pub(super) fn debut(contenu: &str, longueur: usize) -> String {
+    let contenu = contenu.split_whitespace().collect::<Vec<_>>().join(" ");
+    let d: String = contenu.chars().take(longueur).collect();
+    if contenu.chars().count() > longueur {
         format!("{}…", d.trim_end())
     } else {
         d

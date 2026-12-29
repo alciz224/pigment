@@ -1,18 +1,13 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT d.id, ec.nom AS ecole, m.objet, m.contenu, m.created_at, d.lu_le\n             FROM destinataire_message d\n             JOIN message m ON m.id = d.message_id\n             JOIN ecole ec ON ec.id = m.ecole_id\n             LEFT JOIN enseignant e ON e.id = d.enseignant_id\n            WHERE d.ecole_id = $1 AND d.deleted_at IS NULL AND m.deleted_at IS NULL\n              AND m.statut <> 'annule'\n              AND (d.utilisateur_id = $2 OR e.utilisateur_id = $2)\n            ORDER BY m.created_at DESC, d.id DESC",
+  "query": "SELECT r.destinataires[1] AS \"id!\", ec.nom AS ecole, m.objet, m.contenu, m.created_at,\n                  r.a_lire AS \"a_lire!\"\n             FROM messages_recus($1, $2) r\n             JOIN message m ON m.id = r.message_id\n             JOIN ecole ec ON ec.id = m.ecole_id\n            ORDER BY m.created_at DESC, m.id DESC",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id",
+        "name": "id!",
         "type_info": "Uuid",
-        "origin": {
-          "Table": {
-            "table": "destinataire_message",
-            "name": "id"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 1,
@@ -60,14 +55,9 @@
       },
       {
         "ordinal": 5,
-        "name": "lu_le",
-        "type_info": "Timestamptz",
-        "origin": {
-          "Table": {
-            "table": "destinataire_message",
-            "name": "lu_le"
-          }
-        }
+        "name": "a_lire!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -77,13 +67,13 @@
       ]
     },
     "nullable": [
-      false,
+      null,
       false,
       true,
       false,
       false,
-      true
+      null
     ]
   },
-  "hash": "2782cb3da06cc31e3045d9c475e225ae2d0439652ffba1639686d39093f6cb61"
+  "hash": "6707bcbb4822747b577c3165c6ce91e7161b87cce0e0633dbaf6115b8e07b3a5"
 }

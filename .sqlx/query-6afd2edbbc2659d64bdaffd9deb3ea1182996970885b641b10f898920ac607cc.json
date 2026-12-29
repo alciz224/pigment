@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE destinataire_message d\n                    SET lu_le = now(), modifie_par = $3, appareil_id = $4\n                  WHERE d.message_id = $1 AND d.ecole_id = $2 AND d.lu_le IS NULL\n                    AND d.deleted_at IS NULL\n                    AND (d.utilisateur_id = $3\n                         OR d.enseignant_id IN (SELECT e.id FROM enseignant e\n                                                 WHERE e.utilisateur_id = $3 AND e.ecole_id = $2))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6afd2edbbc2659d64bdaffd9deb3ea1182996970885b641b10f898920ac607cc"
+}

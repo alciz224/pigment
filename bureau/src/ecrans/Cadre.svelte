@@ -15,6 +15,7 @@
   import MessagesAutomatiques from "./MessagesAutomatiques.svelte";
   import SuiviEnvois from "./SuiviEnvois.svelte";
   import DemandesParents from "./DemandesParents.svelte";
+  import MaBoite from "./MaBoite.svelte";
   import ReglesConduite from "./ReglesConduite.svelte";
   import Jours from "./Jours.svelte";
   import Ecole from "./Ecole.svelte";
@@ -169,6 +170,8 @@
       {#key eleve}<Eleve {lire} {ouvrir} {visibles} {eleve} />{/key}
     {:else if courant === "argent.frais_eleve"}
       {#key pour}<FraisEleve {lire} {sessionFinie} {ouvrir} {visibles} {pour} />{/key}
+    {:else if courant === "messages.boite"}
+      <MaBoite {lire} {sessionFinie} />
     {:else if courant === "messages.ecrire"}
       <EcrireParents {lire} {sessionFinie} />
     {:else if courant === "messages.suivi"}

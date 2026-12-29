@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT message_id AS \"id!\" FROM messages_recus($1, $2)\n            WHERE $3::uuid = ANY (destinataires)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "dd51ec9d9ba11e0df51d3eadf6657a714da9515717a8e38d7850acb290c8cbcd"
+}

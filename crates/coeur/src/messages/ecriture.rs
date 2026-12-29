@@ -81,6 +81,8 @@ struct Destinataire {
     adresse: Option<String>,
     premier: Option<CanalExterne>,
     a_compte: bool,
+    /// Celui qui l'écrit : il l'a déjà lu (D-103).
+    auteur: bool,
 }
 
 /// La cible attendue pour ce public, et rien d'autre.
@@ -310,6 +312,7 @@ async fn familles(
             adresse: premier.and_then(|c| j.adresse(c)).map(str::to_owned),
             premier,
             a_compte: l.a_compte,
+            auteur: false,
         });
     }
     Ok(sortie)
@@ -330,19 +333,20 @@ async fn personnel(
     )
     .fetch_all(&mut *cx)
     .await?;
-    let vide = |tuteur, enseignant, utilisateur, a_compte| Destinataire {
-        tuteur,
+    let recoit = |enseignant, utilisateur, compte: Option<Uuid>| Destinataire {
+        tuteur: None,
         enseignant,
         utilisateur,
         inscription: None,
         adresse: None,
         premier: None,
-        a_compte,
+        a_compte: compte.is_some(),
+        auteur: compte == Some(ctx.utilisateur_id.0),
     };
     if public == PublicMessage::Enseignants {
         return Ok(enseignants
             .into_iter()
-            .map(|e| vide(None, Some(e.id), None, e.utilisateur_id.is_some()))
+            .map(|e| recoit(Some(e.id), None, e.utilisateur_id))
             .collect());
     }
     let comptes = sqlx::query_scalar!(
@@ -360,12 +364,12 @@ async fn personnel(
     let mut connus: BTreeSet<Uuid> = comptes.iter().copied().collect();
     let mut sortie: Vec<Destinataire> = comptes
         .into_iter()
-        .map(|u| vide(None, None, Some(u), true))
+        .map(|u| recoit(None, Some(u), Some(u)))
         .collect();
     for e in enseignants {
         match e.utilisateur_id {
-            None => sortie.push(vide(None, Some(e.id), None, false)),
-            Some(u) if connus.insert(u) => sortie.push(vide(None, None, Some(u), true)),
+            None => sortie.push(recoit(Some(e.id), None, None)),
+            Some(u) if connus.insert(u) => sortie.push(recoit(None, Some(u), Some(u))),
             Some(_) => {}
         }
     }
@@ -483,14 +487,16 @@ async fn preparer(
     let utilisateurs: Vec<Option<Uuid>> = destinataires.iter().map(|d| d.utilisateur).collect();
     let inscriptions: Vec<Option<Uuid>> = destinataires.iter().map(|d| d.inscription).collect();
     let adresses: Vec<Option<String>> = destinataires.iter().map(|d| d.adresse.clone()).collect();
+    let lus: Vec<bool> = destinataires.iter().map(|d| d.auteur).collect();
     sqlx::query!(
         "INSERT INTO destinataire_message (id, ecole_id, annee_scolaire_id, message_id, tuteur_id,
                                            enseignant_id, utilisateur_id, inscription_id, adresse,
-                                           modifie_par, appareil_id)
+                                           lu_le, modifie_par, appareil_id)
          SELECT d.id, $1, $2, $3, d.tuteur, d.enseignant, d.utilisateur, d.inscription, d.adresse,
-                $4, $5
-           FROM unnest($6::uuid[], $7::uuid[], $8::uuid[], $9::uuid[], $10::uuid[], $11::text[])
-                AS d (id, tuteur, enseignant, utilisateur, inscription, adresse)",
+                CASE WHEN d.lu THEN now() END, $4, $5
+           FROM unnest($6::uuid[], $7::uuid[], $8::uuid[], $9::uuid[], $10::uuid[], $11::text[],
+                       $12::bool[])
+                AS d (id, tuteur, enseignant, utilisateur, inscription, adresse, lu)",
         ctx.ecole_id.0,
         m.annee.0,
         id,
@@ -501,7 +507,8 @@ async fn preparer(
         &enseignants as &[Option<Uuid>],
         &utilisateurs as &[Option<Uuid>],
         &inscriptions as &[Option<Uuid>],
-        &adresses as &[Option<String>]
+        &adresses as &[Option<String>],
+        &lus
     )
     .execute(&mut *tx)
     .await?;

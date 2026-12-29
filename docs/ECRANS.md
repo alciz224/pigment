@@ -146,7 +146,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 
 | Écran | Ce qu'on y fait | Pour qui (une permission suffit) | Routes |
 |---|---|---|---|
-| `messages.boite` Ma boîte | Les messages reçus, du plus récent au plus ancien. | tout le monde | messages/boite, messages/lire |
+| `messages.boite` Ma boîte | Les messages reçus, du plus récent au plus ancien. | tout le monde | ma_boite, ma_boite/ouvrir, messages/boite, messages/lire |
 | `messages.ecrire` Écrire aux parents | Choisir à qui (un tuteur, une classe), écrire ou prendre un modèle, voir l'aperçu, envoyer. | message.envoyer, message.envoyer_siennes | messages/ecrire, messages/apercu, messages/modeles, messages/propositions, messages/ecrits, messages/annuler |
 | `messages.demandes` Demandes des parents | Les demandes reçues du portail : la prendre, répondre. | demande_portail.traiter | demandes, demandes/prendre, demandes/repondre, portail/demandes_recues, portail/prendre_en_charge, portail/traiter_demande |
 | `messages.suivi` Suivi des envois | Ce qui est parti, ce qui a échoué, le crédit restant. | communication.consulter | suivi_envois, suivi_envois/detail, suivi_envois/annuler, messages/suivi_envois, messages/credits |
@@ -599,6 +599,10 @@ Trois cartes : à traiter, en retard, terminées. Une ligne par demande : ce qui
 numéro, les mots du parent, depuis quand elle attend, ce qu'il faut savoir avant de répondre. Un bouton principal par
 type : « Justifier l'absence » (avec le motif), « Changer le numéro », « Accepter » un recours, « Répondre » à un message.
 « Refuser » demande pourquoi. « Absences à suivre » ouvre la demande de l'élève.
+
+### 5.42 Ma boîte (`messages.boite`, B44, D-103)
+Deux cartes : tous, à lire. Une ligne par message : objet, auteur et public, premiers mots, jour. Ce qui est à lire a une
+enveloppe fermée et bleue. Un clic ouvre le texte sous la ligne et le marque lu ; un autre clic le referme.
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

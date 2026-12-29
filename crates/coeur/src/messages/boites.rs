@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use domaine::id::{DestinataireMessageId, EcoleId, UtilisateurId};
+use domaine::id::{DestinataireMessageId, EcoleId, MessageId, UtilisateurId};
 use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -23,6 +23,7 @@ pub struct MessageRecu {
     pub contenu: String,
     #[serde(with = "time::serde::rfc3339")]
     pub ecrit_le: OffsetDateTime,
+    /// Lu, ou d'une année clôturée : on ne l'attend plus (D-103).
     pub lu: bool,
     /// L'élève dont parle un message individuel.
     pub eleve: Option<String>,
@@ -50,15 +51,12 @@ fn boite(messages: Vec<MessageRecu>) -> BoiteDeReception {
 /// Chaque membre du personnel lit toujours sa boîte, sans permission particulière.
 pub async fn boite_personnel(pool: &PgPool, ctx: &Contexte) -> Result<BoiteDeReception, Erreur> {
     let messages = sqlx::query!(
-        r#"SELECT d.id, ec.nom AS ecole, m.objet, m.contenu, m.created_at, d.lu_le
-             FROM destinataire_message d
-             JOIN message m ON m.id = d.message_id
+        r#"SELECT r.destinataires[1] AS "id!", ec.nom AS ecole, m.objet, m.contenu, m.created_at,
+                  r.a_lire AS "a_lire!"
+             FROM messages_recus($1, $2) r
+             JOIN message m ON m.id = r.message_id
              JOIN ecole ec ON ec.id = m.ecole_id
-             LEFT JOIN enseignant e ON e.id = d.enseignant_id
-            WHERE d.ecole_id = $1 AND d.deleted_at IS NULL AND m.deleted_at IS NULL
-              AND m.statut <> 'annule'
-              AND (d.utilisateur_id = $2 OR e.utilisateur_id = $2)
-            ORDER BY m.created_at DESC, d.id DESC"#,
+            ORDER BY m.created_at DESC, m.id DESC"#,
         ctx.ecole_id.0,
         ctx.utilisateur_id.0
     )
@@ -71,7 +69,7 @@ pub async fn boite_personnel(pool: &PgPool, ctx: &Contexte) -> Result<BoiteDeRec
         objet: l.objet,
         contenu: l.contenu,
         ecrit_le: l.created_at,
-        lu: l.lu_le.is_some(),
+        lu: !l.a_lire,
         eleve: None,
         a_jour_au: None,
     })
@@ -85,30 +83,63 @@ pub async fn lire_message_personnel(
     ctx: &Contexte,
     destinataire: DestinataireMessageId,
 ) -> Result<(), Erreur> {
+    let message = sqlx::query_scalar!(
+        r#"SELECT message_id AS "id!" FROM messages_recus($1, $2)
+            WHERE $3::uuid = ANY (destinataires)"#,
+        ctx.ecole_id.0,
+        ctx.utilisateur_id.0,
+        destinataire.0
+    )
+    .fetch_optional(pool)
+    .await?
+    .ok_or(Erreur::Introuvable { entite: "message" })?;
+    lire_recu(pool, ctx, MessageId(message)).await
+}
+
+/// Marque lu un message reçu, qu'il soit adressé au compte de la personne ou à sa fiche
+/// d'enseignant. Déjà lu, ou d'une année clôturée : rien ne change.
+pub async fn lire_recu(pool: &PgPool, ctx: &Contexte, message: MessageId) -> Result<(), Erreur> {
     rejouer!(async {
         let mut tx = pool.begin().await?;
-        let d = sqlx::query!(
-            r#"SELECT d.lu_le, y.statut AS annee
-                 FROM destinataire_message d
-                 JOIN message m ON m.id = d.message_id
-                 JOIN annee_scolaire y ON y.id = d.annee_scolaire_id
-                 LEFT JOIN enseignant e ON e.id = d.enseignant_id
-                WHERE d.id = $1 AND d.ecole_id = $2 AND d.deleted_at IS NULL
-                  AND m.statut <> 'annule'
-                  AND (d.utilisateur_id = $3 OR e.utilisateur_id = $3)
-                FOR UPDATE OF d"#,
-            destinataire.0,
+        let a_lire = sqlx::query_scalar!(
+            r#"SELECT a_lire AS "a_lire!" FROM messages_recus($1, $2) WHERE message_id = $3"#,
             ctx.ecole_id.0,
-            ctx.utilisateur_id.0
+            ctx.utilisateur_id.0,
+            message.0
         )
         .fetch_optional(&mut *tx)
-        .await?
-        .ok_or(Erreur::Introuvable { entite: "message" })?;
-        if d.lu_le.is_none() && d.annee != "cloturee" {
+        .await?;
+        let Some(a_lire) = a_lire else {
+            // Il était là, son auteur l'a retiré depuis : le dire simplement (D-038).
+            let retire = sqlx::query_scalar!(
+                r#"SELECT EXISTS (
+                     SELECT 1 FROM destinataire_message d JOIN message m ON m.id = d.message_id
+                       LEFT JOIN enseignant e ON e.id = d.enseignant_id
+                      WHERE d.message_id = $1 AND d.ecole_id = $2 AND m.statut = 'annule'
+                        AND $3 IN (d.utilisateur_id, e.utilisateur_id)) AS "retire!""#,
+                message.0,
+                ctx.ecole_id.0,
+                ctx.utilisateur_id.0
+            )
+            .fetch_one(&mut *tx)
+            .await?;
+            return Err(if retire {
+                Erreur::metier("MESSAGE_RETIRE", "Ce message a été retiré par l'école.")
+            } else {
+                Erreur::Introuvable { entite: "message" }
+            });
+        };
+        if a_lire {
             sqlx::query!(
-                "UPDATE destinataire_message SET lu_le = now(), modifie_par = $2, appareil_id = $3
-                  WHERE id = $1",
-                destinataire.0,
+                "UPDATE destinataire_message d
+                    SET lu_le = now(), modifie_par = $3, appareil_id = $4
+                  WHERE d.message_id = $1 AND d.ecole_id = $2 AND d.lu_le IS NULL
+                    AND d.deleted_at IS NULL
+                    AND (d.utilisateur_id = $3
+                         OR d.enseignant_id IN (SELECT e.id FROM enseignant e
+                                                 WHERE e.utilisateur_id = $3 AND e.ecole_id = $2))",
+                message.0,
+                ctx.ecole_id.0,
                 ctx.utilisateur_id.0,
                 ctx.appareil_id.0
             )
@@ -136,13 +167,16 @@ pub async fn boite_portail(
     lecture::compte_actif(&mut cx, utilisateur).await?;
     let lignes = sqlx::query!(
         r#"SELECT d.id, m.ecole_id, ec.nom AS ecole, m.objet, m.contenu, m.created_at,
-                  EXISTS (SELECT 1 FROM lecture_message l
-                           WHERE l.destinataire_message_id = d.id AND l.deleted_at IS NULL) AS "lu!",
+                  (y.statut = 'cloturee'
+                   OR EXISTS (SELECT 1 FROM lecture_message l
+                               WHERE l.destinataire_message_id = d.id
+                                 AND l.deleted_at IS NULL)) AS "lu!",
                   el.prenom AS "prenom?", el.nom AS "nom?"
              FROM destinataire_message d
              JOIN message m ON m.id = d.message_id
              JOIN tuteur u ON u.id = d.tuteur_id
              JOIN ecole ec ON ec.id = m.ecole_id
+             JOIN annee_scolaire y ON y.id = m.annee_scolaire_id
              LEFT JOIN inscription i ON i.id = d.inscription_id
              LEFT JOIN eleve el ON el.id = i.eleve_id
             WHERE u.utilisateur_id = $1 AND u.deleted_at IS NULL

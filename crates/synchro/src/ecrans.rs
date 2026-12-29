@@ -690,7 +690,12 @@ pub const ESPACES: &[Espace] = &[
                 "Ma boîte",
                 "Les messages reçus, du plus récent au plus ancien.",
                 &[],
-                &["/bureau/messages/boite", "/bureau/messages/lire"],
+                &[
+                    "/bureau/ma_boite",
+                    "/bureau/ma_boite/ouvrir",
+                    "/bureau/messages/boite",
+                    "/bureau/messages/lire",
+                ],
             ),
             e(
                 "messages.ecrire",

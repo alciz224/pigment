@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT d.id, m.ecole_id, ec.nom AS ecole, m.objet, m.contenu, m.created_at,\n                  EXISTS (SELECT 1 FROM lecture_message l\n                           WHERE l.destinataire_message_id = d.id AND l.deleted_at IS NULL) AS \"lu!\",\n                  el.prenom AS \"prenom?\", el.nom AS \"nom?\"\n             FROM destinataire_message d\n             JOIN message m ON m.id = d.message_id\n             JOIN tuteur u ON u.id = d.tuteur_id\n             JOIN ecole ec ON ec.id = m.ecole_id\n             LEFT JOIN inscription i ON i.id = d.inscription_id\n             LEFT JOIN eleve el ON el.id = i.eleve_id\n            WHERE u.utilisateur_id = $1 AND u.deleted_at IS NULL\n              AND d.deleted_at IS NULL AND m.deleted_at IS NULL AND m.statut <> 'annule'\n              AND EXISTS (SELECT 1 FROM tutelle t\n                           WHERE t.tuteur_id = u.id AND t.annee_scolaire_id = m.annee_scolaire_id\n                             AND t.acces_portail AND t.deleted_at IS NULL)\n            ORDER BY m.created_at DESC, d.id DESC",
+  "query": "SELECT d.id, m.ecole_id, ec.nom AS ecole, m.objet, m.contenu, m.created_at,\n                  (y.statut = 'cloturee'\n                   OR EXISTS (SELECT 1 FROM lecture_message l\n                               WHERE l.destinataire_message_id = d.id\n                                 AND l.deleted_at IS NULL)) AS \"lu!\",\n                  el.prenom AS \"prenom?\", el.nom AS \"nom?\"\n             FROM destinataire_message d\n             JOIN message m ON m.id = d.message_id\n             JOIN tuteur u ON u.id = d.tuteur_id\n             JOIN ecole ec ON ec.id = m.ecole_id\n             JOIN annee_scolaire y ON y.id = m.annee_scolaire_id\n             LEFT JOIN inscription i ON i.id = d.inscription_id\n             LEFT JOIN eleve el ON el.id = i.eleve_id\n            WHERE u.utilisateur_id = $1 AND u.deleted_at IS NULL\n              AND d.deleted_at IS NULL AND m.deleted_at IS NULL AND m.statut <> 'annule'\n              AND EXISTS (SELECT 1 FROM tutelle t\n                           WHERE t.tuteur_id = u.id AND t.annee_scolaire_id = m.annee_scolaire_id\n                             AND t.acces_portail AND t.deleted_at IS NULL)\n            ORDER BY m.created_at DESC, d.id DESC",
   "describe": {
     "columns": [
       {
@@ -115,5 +115,5 @@
       false
     ]
   },
-  "hash": "d31573154f9ffe58011649e8f057ddc662aa03491507b68b890c015efe207474"
+  "hash": "688c2eca56ea36a835fd483a525209d712beef02a6a535be9beeabfc6f1a848d"
 }

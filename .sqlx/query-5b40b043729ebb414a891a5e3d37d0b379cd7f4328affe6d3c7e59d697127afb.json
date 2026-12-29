@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO destinataire_message (id, ecole_id, annee_scolaire_id, message_id, tuteur_id,\n                                           enseignant_id, utilisateur_id, inscription_id, adresse,\n                                           lu_le, modifie_par, appareil_id)\n         SELECT d.id, $1, $2, $3, d.tuteur, d.enseignant, d.utilisateur, d.inscription, d.adresse,\n                CASE WHEN d.lu THEN now() END, $4, $5\n           FROM unnest($6::uuid[], $7::uuid[], $8::uuid[], $9::uuid[], $10::uuid[], $11::text[],\n                       $12::bool[])\n                AS d (id, tuteur, enseignant, utilisateur, inscription, adresse, lu)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "UuidArray",
+        "UuidArray",
+        "UuidArray",
+        "UuidArray",
+        "UuidArray",
+        "TextArray",
+        "BoolArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5b40b043729ebb414a891a5e3d37d0b379cd7f4328affe6d3c7e59d697127afb"
+}

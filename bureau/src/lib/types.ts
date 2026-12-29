@@ -2121,6 +2121,30 @@ export interface DetailEnvoi {
   suite: { nombre: number; libelle: string } | null;
 }
 
+// « Ma boîte » (B44, D-103).
+export type GroupeBoite = "tous" | "a_lire";
+export interface LigneBoite {
+  message: string;
+  titre: string;
+  de: string;
+  quand: string;
+  debut: string;
+  contenu: string;
+  a_lire: boolean;
+  annee: string | null;
+}
+export interface EcranBoite {
+  titre: string;
+  resume: string;
+  cartes: { groupe: GroupeBoite; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  lignes: LigneBoite[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+}
+
 // « Demandes des parents » (B43, D-102).
 export type GroupeDemande = "a_traiter" | "en_retard" | "terminees";
 export type TypeDemande = "justification_absence" | "modification_contact" | "recours_sanction" | "message";

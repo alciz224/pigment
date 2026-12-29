@@ -700,12 +700,7 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
 
     // Chacun lit sa boîte (sans permission, comme `boite_personnel`).
     let n = sqlx::query_scalar!(
-        r#"SELECT count(*) AS "n!" FROM destinataire_message d
-             JOIN message m ON m.id = d.message_id
-             LEFT JOIN enseignant e ON e.id = d.enseignant_id
-            WHERE d.ecole_id = $1 AND d.deleted_at IS NULL AND m.deleted_at IS NULL
-              AND m.statut <> 'annule' AND d.lu_le IS NULL
-              AND (d.utilisateur_id = $2 OR e.utilisateur_id = $2)"#,
+        r#"SELECT count(*) AS "n!" FROM messages_recus($1, $2) WHERE a_lire"#,
         ctx.ecole_id.0,
         ctx.utilisateur_id.0
     )
@@ -715,7 +710,7 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
         "messages",
         "Messages",
         n,
-        accorder(n, "message non lu.", "messages non lus."),
+        accorder(n, "message à lire.", "messages à lire."),
         "messages.boite",
         Normale,
         None,

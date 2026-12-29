@@ -509,7 +509,8 @@ async fn la_boite_du_personnel_et_l_annulation(pool: PgPool) {
             .await
             .expect("suivi")[0]
             .lus,
-        1
+        2,
+        "lui et l'auteur (D-103)"
     );
     assert_eq!(
         code(lire_message_personnel(&pool, &m.prof, DestinataireMessageId(Uuid::now_v7())).await),
