@@ -103,7 +103,7 @@ pub async fn justifier(
     rejouer!(async {
         let mut tx = pool.begin().await?;
         let droits = droits::de(&mut tx, ctx).await?;
-        let bilan = justifier_dans(&mut tx, ctx, &droits, absence, Some(version), d).await?;
+        let bilan = justifier_dans(&mut tx, ctx, &droits, absence, Some(version), None, d).await?;
         tx.commit().await?;
         Ok(bilan)
     })
@@ -111,13 +111,16 @@ pub async fn justifier(
 }
 
 /// Le cœur de [`justifier`], dans la transaction de l'appelant (droits déjà lus) ; sans
-/// version, la version en base est prise (acceptation d'une demande du portail).
+/// version, la version en base est prise (acceptation d'une demande du portail). `recue_le` :
+/// le jour où la famille l'a envoyée ; le délai de l'école se compte jusque-là, pas jusqu'au
+/// jour où l'école la lit (D51, D-036 point 5).
 pub(crate) async fn justifier_dans(
     tx: &mut PgConnection,
     ctx: &Contexte,
     droits: &droits::Droits,
     absence: AbsenceId,
     version: Option<i64>,
+    recue_le: Option<Date>,
     d: &DemandeJustification,
 ) -> Result<BilanJustification, Erreur> {
     {
@@ -150,7 +153,7 @@ pub(crate) async fn justifier_dans(
             nouveau: d.statut,
             motif_donne: motif.is_some() || a.motif_absence_id.is_some(),
             justificatif_donne: d.justificatif.is_some() || a.justificatif.is_some(),
-            jours_ecoules: (aujourd_hui() - a.date).whole_days(),
+            jours_ecoules: (recue_le.unwrap_or_else(aujourd_hui) - a.date).whole_days(),
             delai_jours: delai,
             droit_hors_delai: hors_delai,
         })?;

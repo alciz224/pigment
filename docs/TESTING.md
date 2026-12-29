@@ -1173,3 +1173,14 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Ensemble : 683 tests, 0 échec ; format, clippy, essais Windows et Linux réussis. Le parcours du bureau, lui, a échoué
   sur « Jours sans cours » (E-167). Rejoué avec une lecture ralentie exprès : il échoue sans la correction, réussit avec.
   Seuls des écrans et le parcours ont changé ensuite ; le reste n'a pas été rejoué.
+
+### Phase 10, B43 (2026-12-29, D-102) — demandes des parents
+- `coeur/tests/demandes_parents.rs` (7 tests) : de la demande à la réponse, délai compté à l'envoi, déjà justifiée ou appel
+  corrigé, numéro et WhatsApp, sanction contestée, filtres et deux années ouvertes, délai direct inchangé.
+  `notifications.rs` : une longue réponse ne coûte qu'un SMS.
+- Parcours étape 27 septies, avec des **demandes simulées** écrites dans la base de l'école : aucun portail de parents
+  n'existe encore. Le recours y est affiché, pas tranché ; il l'est dans les tests du moteur.
+- Contre-épreuves : 19, toutes vues. Une seule ne l'était pas d'abord (message classé sans un mot) : essai renforcé.
+- École de 3 000 élèves, 6 000 demandes, 8 130 absences, par la route, serveur non optimisé : écran 0,07 à 0,09 s (5 à 7 s
+  avant E-173), « Absences à suivre » 0,59 à 0,62 s, « Aujourd'hui » 0,39 à 0,47 s.
+- Ensemble : 691 tests, 0 échec ; format, clippy, parcours du bureau, essais Windows et Linux réussis.

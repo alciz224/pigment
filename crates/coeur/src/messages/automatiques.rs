@@ -364,7 +364,7 @@ async fn faits_demandes(
     r: &Regle,
 ) -> Result<Vec<Fait>, Erreur> {
     let lignes = sqlx::query!(
-        "SELECT x.id, x.statut, x.reponse, x.traitee_le, d.inscription_id, d.tuteur_id
+        "SELECT x.id, x.statut, x.reponse, x.traitee_le, d.inscription_id, d.tuteur_id, d.type
            FROM reponse_demande x JOIN demande_portail d ON d.id = x.demande_portail_id
           WHERE x.annee_scolaire_id = $1 AND x.deleted_at IS NULL
             AND x.statut IN ('acceptee', 'refusee') AND x.traitee_le >= $2
@@ -383,6 +383,9 @@ async fn faits_demandes(
                 "Demande refusée."
             };
             let motif = match l.reponse.as_deref().map(str::trim) {
+                // Un message n'est ni accepté ni refusé : on y répond, ou on l'a lu.
+                Some(t) if l.r#type == "message" && !t.is_empty() => t.to_owned(),
+                _ if l.r#type == "message" => "Votre message a été lu.".to_owned(),
                 Some(t) if !t.is_empty() => format!("{decision} {t}"),
                 _ => decision.to_owned(),
             };
@@ -761,9 +764,12 @@ async fn ecrire(
     };
     let contenu = remplir_tout(&r.portail.contenu);
     let objet = r.portail.objet.as_deref().map(|o| remplir(o, &a.lignes[0]));
-    // Un résumé de plusieurs faits ne coûte jamais plus d'un SMS : au-delà, c'est l'avis.
+    // Un résumé de plusieurs faits, ou une réponse écrite à un parent (jusqu'à 2 000 signes),
+    // ne coûte jamais plus d'un SMS : au-delà, c'est l'avis.
     let tient = |c: CanalExterne, texte: &str| {
-        c != CanalExterne::Sms || a.lignes.len() == 1 || nombre_de_sms(&ecrire_le_sms(texte)) <= 1
+        c != CanalExterne::Sms
+            || (a.lignes.len() == 1 && r.evenement != Evenement::DemandeTraitee)
+            || nombre_de_sms(&ecrire_le_sms(texte)) <= 1
     };
     let externes: BTreeMap<&str, String> = r
         .canaux

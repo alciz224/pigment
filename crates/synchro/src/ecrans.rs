@@ -717,6 +717,9 @@ pub const ESPACES: &[Espace] = &[
                 "Les demandes reçues du portail : la prendre, répondre.",
                 &["demande_portail.traiter"],
                 &[
+                    "/bureau/demandes",
+                    "/bureau/demandes/prendre",
+                    "/bureau/demandes/repondre",
                     "/bureau/portail/demandes_recues",
                     "/bureau/portail/prendre_en_charge",
                     "/bureau/portail/traiter_demande",

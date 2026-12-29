@@ -696,9 +696,11 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait : « Suivi des envois » (`messages.suivi`, B42) ; D-101 validée. Partis, en attente, pas joints et pourquoi,
-crédit restant, annuler (`vues/suivi_envois.rs`, E-164 à E-167). 683 tests. 40 écrans du catalogue sur 50.
-Aucun fournisseur de SMS n'est branché. Ensuite : « Demandes des parents » (`messages.demandes`).
+Fait : « Demandes des parents » (`messages.demandes`, B43) ; D-102 **proposée, à valider**. Justifier, changer un numéro,
+trancher un recours, répondre (`vues/demandes_parents.rs`, E-168 à E-173). 691 tests. 41 écrans du catalogue sur 50.
+Le portail des parents n'a pas encore d'application. Ensuite : « Ma boîte » (`messages.boite`).
+- B42, D-101 validée : `vues/suivi_envois.rs`, partis, en attente, pas joints et pourquoi, crédit restant, annuler
+  (E-164 à E-167). 683 tests. Aucun fournisseur de SMS n'est branché.
 - B41, D-100 validée : `vues/messages_automatiques.rs`, `messages/regles.rs`, un interrupteur et un texte par message
   (E-158 à E-162). 675 tests.
 - B40, D-099 validée : `vues/regles_conduite.rs`, fautes, sanctions et ce que la famille en voit, alertes, note de

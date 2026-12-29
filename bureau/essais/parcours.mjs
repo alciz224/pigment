@@ -1431,6 +1431,61 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-|_/, "ni identifiant ni code visible");
   etape("suivi des envois : en attente, parti, refusé avec sa raison, crédit épuisé, recherche, annulation (envois simulés)");
 
+  // 27 septies. « Demandes des parents » (D-102) : demandes simulées (à la place du portail). La plus
+  //     ancienne d'abord ; l'école donne le motif que le parent n'a pas mis, change un numéro, répond
+  //     à un message ; « Absences à suivre » mène à la demande de l'élève.
+  {
+    await menu.getByRole("button", { name: "Demandes des parents" }).click();
+    await page.getByText("Aucune demande n'attend de réponse.").waitFor();
+    execFileSync("cargo", ["test", "-q", "-p", "coeur", "--test", "ecole_d_essai", "--", "--ignored", "des_demandes_simulees"], { cwd: "..", stdio: "pipe" });
+    await menu.getByRole("button", { name: "Appel", exact: true }).click();
+    await menu.getByRole("button", { name: "Absences à suivre" }).click();
+    await page.getByRole("button", { name: "Voir la demande" }).first().scrollIntoViewIfNeeded();
+    await capture("159-absences-demande");
+    await page.getByRole("button", { name: "Voir la demande" }).first().click();
+    const demande = (titre) => page.locator(".demande-ligne", { hasText: titre });
+    await demande("Justifier une absence").waitFor();
+    assert.equal(await page.locator(".demande-ligne").count(), 1, "cet élève seulement");
+    await page.getByRole("button", { name: "Effacer les filtres" }).first().click();
+    await demande("Changer de numéro").waitFor();
+    assert.match(await page.locator(".demande-ligne").first().innerText(), /Justifier une absence/, "la plus ancienne d'abord");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await capture("160-demandes");
+    await demande("Justifier une absence").getByRole("button", { name: "Je m'en occupe" }).click();
+    await demande("Justifier une absence").locator(".pastille", { hasText: "s'en occupe" }).waitFor();
+    await demande("Justifier une absence").getByRole("button", { name: "Justifier l'absence" }).click();
+    const formulaire = page.locator(".demande-panneau");
+    assert.ok(await formulaire.locator(".principal").isDisabled(), "il manque le motif");
+    await page.locator("#demande-motif").selectOption({ label: "Maladie" });
+    await page.locator("#demande-reponse").fill("Merci. Bon rétablissement à elle.");
+    await formulaire.scrollIntoViewIfNeeded();
+    await capture("161-demande-justifier");
+    await formulaire.locator(".principal").click();
+    await page.locator(".bandeau-fait", { hasText: "Absence justifiée" }).waitFor();
+    await demande("Changer de numéro").getByRole("button", { name: "Changer le numéro" }).click();
+    await page.getByText("Le numéro de CAMARA Mariama passera de").waitFor();
+    await formulaire.scrollIntoViewIfNeeded();
+    await capture("162-demande-numero");
+    await formulaire.locator(".principal").click();
+    await page.locator(".bandeau-fait", { hasText: "Numéro changé" }).waitFor();
+    const mot = demande("Peut-on rencontrer le maître");
+    await mot.getByRole("button", { name: "Répondre", exact: true }).click();
+    await page.locator("#demande-reponse").fill("Oui : lundi à 12 h 30, dans sa classe.");
+    await formulaire.locator(".principal").click();
+    await page.locator(".bandeau-fait", { hasText: "Réponse envoyée" }).waitFor();
+    await page.locator(".carte-filtre", { hasText: "Terminées" }).click();
+    await demande("Peut-on rencontrer le maître").locator(".pastille", { hasText: "Répondu" }).waitFor();
+    assert.equal(await page.locator(".demande-ligne .principal").count(), 0, "une réponse ne change plus");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await capture("163-demandes-terminees");
+    await page.locator("#chercher-demande").fill("zzz");
+    await page.getByText("Aucune demande ne correspond.").waitFor();
+    await page.locator(".vide-liste").getByRole("button", { name: "Effacer les filtres" }).click();
+    await page.getByText("Aucune demande ne correspond.").waitFor({ state: "detached" });
+    assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-|_/, "ni identifiant ni code visible");
+    etape("demandes des parents : absence justifiée avec le motif de l'école, numéro changé, réponse à un message (demandes simulées)");
+  }
+
   // 28. « Moyennes de la classe » (D-085) : les notes du parcours donnent les moyennes et les
   //     rangs, l'élève dispensé n'est pas classé, une matière sans évaluation se dit ; « Saisir »
   //     ouvre le cours, et on revient à la même classe.

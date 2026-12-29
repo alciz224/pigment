@@ -46,6 +46,7 @@
 | Frais et tarifs | Ce que l'école demande, à qui, combien et quand ; réductions, modes de paiement, règles d'impayé (D-098). |
 | Règles de conduite | Fautes, sanctions et ce que la famille en voit, quand prévenir la direction, note de conduite (D-099). |
 | Messages automatiques | Quand prévenir les familles, le texte et son aperçu, SMS et heures calmes, textes prêts (D-100). |
+| Demandes des parents | Demandes du portail, la plus ancienne d'abord : justifier, changer un numéro, trancher un recours, répondre (D-102). |
 | Suivi des envois | Messages partis, en attente, personnes pas jointes et pourquoi, crédit restant, annuler (D-101). |
 | Synchronisation | État de l'échange avec le cloud, le lancer, relier l'école, désaccords (D-096). |
 | Conseils de discipline | Noter un conseil, sanction proposée, prononcer depuis Sanctions (D-075). |

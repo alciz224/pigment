@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tuteur\n                                SET telephone = $3,\n                                    whatsapp = CASE WHEN whatsapp = telephone THEN $3 ELSE whatsapp END,\n                                    modifie_par = $4, appareil_id = $5\n                              WHERE id = $1 AND ecole_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1898fe358c58b8fb9c5af9c17b4032cabef239697666f3f2c7bbcc8e26687f55"
+}

@@ -31,6 +31,7 @@
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import Send from "@lucide/svelte/icons/send";
   import X from "@lucide/svelte/icons/x";
+  import ArrowRight from "@lucide/svelte/icons/arrow-right";
 
   let {
     lire,
@@ -226,7 +227,12 @@
                 {#if l.au_dessus_du_seuil}<span class="pastille alerte">Au-dessus du seuil</span>{/if}
                 {#if l.motif}<span class="doux suivi-motif"><Paperclip size={14} /> {l.motif}</span>{/if}
               </div>
-              {#if l.demande_parent}<p class="suivi-demande"><Smartphone size={15} /> {l.demande_parent}</p>{/if}
+              {#if l.demande_parent}
+                <p class="suivi-demande">
+                  <Smartphone size={15} /> <span>{l.demande_parent}</span>
+                  {#if visibles.includes("messages.demandes")}<button class="lien" onclick={() => ouvrir("messages.demandes", l.inscription)}><ArrowRight size={15} /> Voir la demande</button>{/if}
+                </p>
+              {/if}
               {#if l.pourquoi_pas && v.peut_justifier}<p class="doux suivi-pourquoi"><Info size={14} /> {l.pourquoi_pas}</p>{/if}
               <div class="suivi-actions">
                 {#if l.peut_justifier}

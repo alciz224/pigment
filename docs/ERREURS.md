@@ -228,6 +228,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 121. Un délai qui empêche un travail de commencer doit aussi le clore, sinon il reste ouvert pour toujours.
 122. Une somme commune à toutes les lignes se calcule une fois, pas une fois par ligne.
 123. Pendant qu'une autre année se lit, l'écran ne laisse rien ouvrir de l'ancienne (`inert={charge && !panneau}`).
+124. Un délai imposé à quelqu'un se compte jusqu'au jour où il agit, jamais jusqu'au jour où l'école le lit.
+125. Une demande vise une chose qui a pu changer depuis (corrigée, retirée, déjà faite) : essayer chacun de ces cas ; il doit
+     toujours rester une réponse possible.
+126. Un détail coûteux (fonction de base par ligne) ne se lit que pour la page affichée, pas pour toute la liste.
 
 ## Journal
 
@@ -1380,3 +1384,37 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : contenu inactif pendant la lecture, sur les six écrans de réglage qui changent d'année ; le parcours
   ralentit cette lecture exprès. Premier essai trop large : il bloquait aussi un formulaire ouvert, pendant la
   relecture qui suit un refus ; un formulaire ouvert reste donc actif. Parade : règle 123.
+
+### E-168 · 2026-12-29 · Demandes des parents · Une justification impossible à accepter
+- Symptôme : vu à la relecture, avant l'écran. Sans motif du parent, accepter était refusé (`MOTIF_REQUIS`) et l'école ne
+  pouvait pas en donner un.
+- Cause : le service ne prenait que le motif du parent, qui est facultatif.
+- Correction : `Decision.motif`, essai `de_la_demande_a_la_reponse`. Parade : règle 125.
+
+### E-169 · 2026-12-29 · Demandes des parents · Le retard de l'école compté au parent
+- Symptôme : envoyée à temps mais lue tard, une justification était refusée au surveillant (`DELAI_DEPASSE`).
+- Cause : le délai se comptait jusqu'au jour du traitement.
+- Correction : `recue_le`, essai `le_delai_se_compte_a_l_envoi`. Parade : règle 124.
+
+### E-170 · 2026-12-29 · Demandes des parents · Des demandes sans réponse possible
+- Symptôme : absence déjà justifiée, sanction déjà annulée ou appel corrigé entre-temps : accepter échouait, la demande
+  restait ouverte ou ne pouvait qu'être refusée.
+- Cause : le service supposait que rien n'avait changé depuis l'envoi.
+- Correction : « déjà fait », « sans objet » et `absence_visee`, essais `deja_justifiee_ou_appel_corrige` et
+  `une_sanction_contestee`. Parade : règle 125.
+
+### E-171 · 2026-12-29 · Messages · « Demande acceptée » en réponse à une question
+- Symptôme : un parent qui demandait un rendez-vous recevait « Demande acceptée. Jeudi à 10 h. », et une longue réponse
+  serait partie en plusieurs SMS payés.
+- Cause : un seul texte pour tous les types de demande ; la limite d'un SMS ne valait que pour les résumés.
+- Correction : `faits_demandes`, essais `la_reponse_va_a_qui_a_demande` et `une_longue_reponse_ne_coute_qu_un_sms`.
+
+### E-172 · 2026-12-29 · Demandes des parents · Demandes de l'année suivante invisibles
+- Symptôme : « Aujourd'hui » ne comptait que l'année de travail ; clôturer une année fermait les demandes sans le dire.
+- Cause : la règle 95 (deux années ouvertes) n'avait pas été appliquée à cette carte.
+- Correction : carte, écran et étape « Clôturer » ; essai `filtres_et_deux_annees`.
+
+### E-173 · 2026-12-29 · Demandes des parents · Cinq secondes pour ouvrir l'écran
+- Symptôme : 5 à 7 s avec 6 000 demandes sur 3 000 élèves, vu à la mesure, avant livraison.
+- Cause : l'absence visée et sa période étaient cherchées pour toutes les demandes, page ou pas.
+- Correction : liste légère, puis détail de 25 lignes : 0,07 à 0,09 s. Parade : règle 126.

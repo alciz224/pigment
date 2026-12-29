@@ -700,6 +700,7 @@ async fn la_reponse_va_a_qui_a_demande(pool: PgPool) {
             accepter: true,
             reponse: Some("Jeudi à 10 h.".into()),
             appliquer: false,
+            motif: None,
         },
     )
     .await
@@ -707,11 +708,90 @@ async fn la_reponse_va_a_qui_a_demande(pool: PgPool) {
     assert_eq!(passe(&pool, MIDI).await, rapport(1, 0));
     let v = valables(&pool).await;
     assert!(
-        v[0].1.ends_with("Demande acceptée. Jeudi à 10 h."),
+        v[0].1.ends_with(" Jeudi à 10 h.") && !v[0].1.contains("acceptée"),
         "{}",
         v[0].1
     );
     assert_eq!(passe(&pool, MIDI).await, rapport(0, 0));
+}
+
+/// D-102 : une réponse longue ne part pas en dix SMS : le SMS prévient, le texte est au portail.
+#[sqlx::test(migrations = false)]
+async fn une_longue_reponse_ne_coute_qu_un_sms(pool: PgPool) {
+    let m = preparer(&pool).await;
+    let bah = m.eleves[0];
+    regler_canal(
+        &pool,
+        &m.ctx,
+        &ReglageCanal {
+            canal: CanalExterne::Sms,
+            mode: ModeCanal::Plateforme,
+            nom_expediteur: Some("GS KALOUM".into()),
+            actif: true,
+        },
+    )
+    .await
+    .expect("sms");
+    let p = modele(&pool, &m, Evenement::DemandeTraitee, Canal::Portail).await;
+    let s = modele(&pool, &m, Evenement::DemandeTraitee, Canal::Sms).await;
+    let mut r = reglage(&m, Evenement::DemandeTraitee, vec![p, s]);
+    r.canaux_externes = vec![CanalExterne::Sms];
+    regler_notification(&pool, &m.ctx, &r).await.expect("règle");
+    let mere = creer_compte_portail_secours(
+        &pool,
+        &m.ctx,
+        FicheCompte::Tuteur(tuteur_de(&pool, bah).await),
+        "Bah",
+        "Mariama",
+        "622000501",
+    )
+    .await
+    .expect("compte")
+    .utilisateur_id;
+    for (reponse, dans_le_sms) in [
+        (Some("Jeudi.".to_owned()), true),
+        (Some("a b ".repeat(120)), false),
+        (None, true),
+    ] {
+        let d = envoyer_demande(
+            &pool,
+            mere,
+            &NouvelleDemande {
+                inscription: bah,
+                objet: Objet::Message,
+                contenu: "Quand se voir ?".into(),
+            },
+        )
+        .await
+        .expect("demande");
+        traiter_demande(
+            &pool,
+            &m.ctx,
+            d.id,
+            &Decision {
+                accepter: true,
+                reponse: reponse.clone(),
+                appliquer: false,
+                motif: None,
+            },
+        )
+        .await
+        .expect("réponse");
+        assert_eq!(passe(&pool, MIDI).await, rapport(1, 0));
+        let (contenu, forme, externes): (String, String, Option<serde_json::Value>) =
+            sqlx::query_as(
+                "SELECT contenu, forme_externe, textes_externes FROM message
+                  ORDER BY created_at DESC, id DESC LIMIT 1",
+            )
+            .fetch_one(&pool)
+            .await
+            .expect("message");
+        // Classé sans un mot : la famille sait au moins qu'il a été lu.
+        let attendu = reponse.as_deref().unwrap_or("Votre message a été lu.");
+        assert!(contenu.contains(attendu.trim()), "{contenu}");
+        assert_eq!(externes.is_some(), dans_le_sms, "{externes:?}");
+        assert_eq!(forme == "copie", dans_le_sms, "{forme}");
+    }
 }
 
 /// D68 : un bulletin bloqué par un impayé n'est annoncé qu'une fois le blocage tombé.

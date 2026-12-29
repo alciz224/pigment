@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM demande_portail d\n                    WHERE d.annee_scolaire_id = $1 AND d.deleted_at IS NULL AND d.retiree_le IS NULL\n                      AND NOT EXISTS (SELECT 1 FROM reponse_demande r\n                                       WHERE r.demande_portail_id = d.id AND r.deleted_at IS NULL\n                                         AND r.statut <> 'prise_en_charge')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "7f234f9a4f461dc9e18ff4c64a139ba5c0ef2cd6e9a5339712401b3d0af9aa7a"
+}

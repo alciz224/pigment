@@ -435,14 +435,15 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
 
         if a("demande_portail.traiter") {
             let n = sqlx::query_scalar!(
+                // Toute année encore ouverte : un parent écrit aussi pour la rentrée d'après.
                 r#"SELECT count(*) AS "n!" FROM demande_portail d
-                    WHERE d.ecole_id = $1 AND d.annee_scolaire_id = $2 AND d.deleted_at IS NULL
+                     JOIN annee_scolaire y ON y.id = d.annee_scolaire_id AND y.statut <> 'cloturee'
+                    WHERE d.ecole_id = $1 AND d.deleted_at IS NULL
                       AND d.retiree_le IS NULL
                       AND NOT EXISTS (SELECT 1 FROM reponse_demande r
                                        WHERE r.demande_portail_id = d.id AND r.deleted_at IS NULL
                                          AND r.statut <> 'prise_en_charge')"#,
-                ctx.ecole_id.0,
-                annee.0
+                ctx.ecole_id.0
             )
             .fetch_one(&mut *cx)
             .await?;

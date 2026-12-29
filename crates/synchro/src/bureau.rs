@@ -23,6 +23,7 @@ use coeur::discipline as di;
 use coeur::emploi_du_temps as edt;
 use coeur::examens::blancs as ex;
 use coeur::examens::nationaux as en;
+use coeur::vues::demandes_parents as dp;
 use coeur::vues::frais_tarifs as ft;
 use coeur::vues::messages_automatiques as ma;
 use coeur::vues::regles_conduite as rc;
@@ -590,6 +591,15 @@ bureau! {
         message: MessageId, version: i64, vue: Option<se::VueSuivi>,
     } |p, c, d| se::annuler_du_suivi(
         &p, &c, d.message, d.version, &d.vue.unwrap_or_default(), OffsetDateTime::now_utc());
+    "/bureau/demandes" => demandes_ecran { vue: Option<dp::VueDemandes> }
+        |p, c, d| dp::ecran_demandes(&p, &c, &d.vue.unwrap_or_default(), OffsetDateTime::now_utc());
+    "/bureau/demandes/prendre" => demandes_prendre {
+        demande: DemandePortailId, vue: Option<dp::VueDemandes>,
+    } |p, c, d| dp::prendre(&p, &c, &d.vue.unwrap_or_default(), d.demande, OffsetDateTime::now_utc());
+    "/bureau/demandes/repondre" => demandes_repondre {
+        demande: DemandePortailId, reponse: dp::Reponse, vue: Option<dp::VueDemandes>,
+    } |p, c, d| dp::repondre(
+        &p, &c, &d.vue.unwrap_or_default(), d.demande, d.reponse, OffsetDateTime::now_utc());
     "/bureau/fin_annee" => fin_annee_ecran { vue: Option<coeur::vues::fin_annee::VueDecisions> }
         |p, c, d| coeur::vues::fin_annee::ecran_fin_annee(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/fin_annee/confirmer" => fin_annee_confirmer {

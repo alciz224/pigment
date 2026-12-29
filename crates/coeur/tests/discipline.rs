@@ -713,6 +713,7 @@ async fn le_recours_par_le_portail(pool: PgPool) {
         accepter: false,
         reponse: Some("Plusieurs témoins l'ont vu.".into()),
         appliquer: false,
+        motif: None,
     };
     traiter_demande(&pool, &m.ctx, DemandePortailId(r1.id.0), &refuser)
         .await
@@ -742,6 +743,7 @@ async fn le_recours_par_le_portail(pool: PgPool) {
         accepter: true,
         reponse: Some("Vérifié : il était absent, justifié.".into()),
         appliquer: false,
+        motif: None,
     };
     let t = traiter_demande(&pool, &m.ctx, DemandePortailId(r2.id.0), &accepter)
         .await

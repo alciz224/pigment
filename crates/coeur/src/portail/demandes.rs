@@ -6,7 +6,7 @@
 //! choisit d'appliquer le changement dans la même action, avec ses propres permissions
 //! (**[AMÉLIORATION]**).
 
-use domaine::discipline::ANNULER;
+use domaine::discipline::{ANNULER, EtatSanction};
 use domaine::enums::{Justificatif, StatutAbsence, StatutReponse, TypeDemande};
 use domaine::id::{AbsenceId, DemandePortailId, InscriptionId, UtilisateurId};
 use domaine::portail::{
@@ -356,7 +356,7 @@ async fn lire(
              JOIN eleve e ON e.id = i.eleve_id
              JOIN tuteur u ON u.id = d.tuteur_id
              JOIN annee_scolaire y ON y.id = d.annee_scolaire_id
-             LEFT JOIN absence a ON a.id = d.absence_id
+             LEFT JOIN absence a ON a.id = coalesce(absence_visee(d.id), d.absence_id)
              LEFT JOIN motif_absence m ON m.id = d.motif_absence_id
              LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id AND r.deleted_at IS NULL
             WHERE d.deleted_at IS NULL
@@ -470,9 +470,9 @@ async fn demande_verrouillee(
     demande: DemandePortailId,
 ) -> Result<Verrouillee, Erreur> {
     let d = sqlx::query!(
-        r#"SELECT d.annee_scolaire_id, d.type, d.absence_id, d.tuteur_id, d.telephone_propose,
+        r#"SELECT d.annee_scolaire_id, d.type, d.tuteur_id, d.telephone_propose,
                   m.code AS "motif?", d.retiree_le, r.statut AS "statut?", d.sanction_id,
-                  d.contenu
+                  d.contenu, d.envoyee_le
              FROM demande_portail d
              LEFT JOIN motif_absence m ON m.id = d.motif_absence_id
              LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id AND r.deleted_at IS NULL
@@ -489,12 +489,12 @@ async fn demande_verrouillee(
         annee: d.annee_scolaire_id,
         genre: d.r#type.parse()?,
         etat: etat_demande(reponse, d.retiree_le.is_some()),
-        absence: d.absence_id,
         tuteur: d.tuteur_id,
         telephone: d.telephone_propose,
         motif: d.motif,
         sanction: d.sanction_id,
         contenu: d.contenu,
+        envoyee_le: d.envoyee_le.date(),
     })
 }
 
@@ -502,12 +502,48 @@ struct Verrouillee {
     annee: Uuid,
     genre: TypeDemande,
     etat: EtatDemande,
-    absence: Option<Uuid>,
     tuteur: Uuid,
     telephone: Option<String>,
     motif: Option<String>,
     sanction: Option<Uuid>,
     contenu: String,
+    envoyee_le: Date,
+}
+
+/// Ce qu'il reste à justifier derrière une demande.
+enum AJustifier {
+    Absence(AbsenceId),
+    Deja,
+    /// L'appel a été corrigé : plus d'absence ce jour-là.
+    Plus,
+}
+
+async fn absence_a_justifier(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    demande: DemandePortailId,
+) -> Result<AJustifier, Erreur> {
+    let visee = sqlx::query_scalar!("SELECT absence_visee($1)", demande.0)
+        .fetch_one(&mut *cx)
+        .await?;
+    let Some(id) = visee else {
+        return Ok(AJustifier::Plus);
+    };
+    // Retirée entre les deux lectures : relire.
+    let statut = sqlx::query_scalar!(
+        "SELECT statut FROM absence
+          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
+        id,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or_else(Erreur::modifiee_entre_temps)?;
+    Ok(if statut == StatutAbsence::Justifiee.as_str() {
+        AJustifier::Deja
+    } else {
+        AJustifier::Absence(AbsenceId(id))
+    })
 }
 
 async fn repondre(
@@ -584,12 +620,20 @@ pub struct Decision {
     /// Appliquer le changement dans la même action (justification, téléphone).
     #[serde(default)]
     pub appliquer: bool,
+    /// Le motif d'absence retenu (code national), quand le parent n'en a pas proposé ou s'est
+    /// trompé ; vide : le sien.
+    #[serde(default)]
+    pub motif: Option<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Traitement {
     pub statut: StatutReponse,
     pub appliquee: bool,
+    /// Le changement demandé était déjà en place : rien n'a été réécrit.
+    pub deja_fait: bool,
+    /// L'appel a été corrigé : il n'y a plus d'absence à justifier ce jour-là.
+    pub sans_objet: bool,
     /// Quand l'absence a été justifiée : les notes du jour à requalifier (D53).
     pub justification: Option<BilanJustification>,
 }
@@ -623,66 +667,105 @@ pub async fn traiter_demande(
             verifier_contenu(TypeDemande::Message, r)?;
         }
         let mut justification = None;
+        let (mut deja_fait, mut sans_objet) = (false, false);
         if appliquer {
             match d.genre {
                 TypeDemande::JustificationAbsence => {
-                    let absence =
-                        AbsenceId(d.absence.ok_or(Erreur::Introuvable { entite: "absence" })?);
-                    justification = Some(
-                        justifier_dans(
-                            &mut tx,
-                            ctx,
-                            &droits,
-                            absence,
-                            None,
-                            &DemandeJustification {
-                                statut: StatutAbsence::Justifiee,
-                                motif: d.motif.clone(),
-                                justificatif: Some(Justificatif::MotTuteur),
-                                commentaire: Some("Justifiée depuis le portail du parent.".into()),
-                            },
-                        )
-                        .await?,
-                    );
+                    match absence_a_justifier(&mut tx, ctx, demande).await? {
+                        AJustifier::Plus => sans_objet = true,
+                        AJustifier::Deja => deja_fait = true,
+                        AJustifier::Absence(absence) => {
+                            let motif = decision
+                                .motif
+                                .as_deref()
+                                .map(str::trim)
+                                .filter(|m| !m.is_empty())
+                                .map(str::to_owned)
+                                .or_else(|| d.motif.clone());
+                            justification = Some(
+                                justifier_dans(
+                                    &mut tx,
+                                    ctx,
+                                    &droits,
+                                    absence,
+                                    None,
+                                    Some(d.envoyee_le),
+                                    &DemandeJustification {
+                                        statut: StatutAbsence::Justifiee,
+                                        motif,
+                                        justificatif: Some(Justificatif::MotTuteur),
+                                        commentaire: Some(
+                                            "Justifiée depuis le portail du parent.".into(),
+                                        ),
+                                    },
+                                )
+                                .await?,
+                            );
+                        }
+                    }
                 }
                 TypeDemande::ModificationContact => {
-                    droits.exiger("eleve.gerer")?;
-                    sqlx::query!(
-                        "UPDATE tuteur SET telephone = $3, modifie_par = $4, appareil_id = $5
-                          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL",
+                    let actuel = sqlx::query_scalar!(
+                        "SELECT telephone FROM tuteur
+                          WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
                         d.tuteur,
-                        ctx.ecole_id.0,
-                        d.telephone,
-                        ctx.utilisateur_id.0,
-                        ctx.appareil_id.0
+                        ctx.ecole_id.0
                     )
-                    .execute(&mut *tx)
-                    .await?;
+                    .fetch_optional(&mut *tx)
+                    .await?
+                    .ok_or(Erreur::Introuvable { entite: "tuteur" })?;
+                    if actuel == d.telephone {
+                        deja_fait = true;
+                    } else {
+                        droits.exiger("eleve.gerer")?;
+                        // Un WhatsApp noté au même ancien numéro suit : il ne répond plus.
+                        sqlx::query!(
+                            "UPDATE tuteur
+                                SET telephone = $3,
+                                    whatsapp = CASE WHEN whatsapp = telephone THEN $3 ELSE whatsapp END,
+                                    modifie_par = $4, appareil_id = $5
+                              WHERE id = $1 AND ecole_id = $2",
+                            d.tuteur,
+                            ctx.ecole_id.0,
+                            d.telephone,
+                            ctx.utilisateur_id.0,
+                            ctx.appareil_id.0
+                        )
+                        .execute(&mut *tx)
+                        .await?;
+                    }
                 }
                 TypeDemande::RecoursSanction => {
                     let id = d
                         .sanction
                         .ok_or(Erreur::Introuvable { entite: "sanction" })?;
                     let s = sanction_verrouillee(&mut tx, ctx, id).await?;
-                    let motif = format!(
-                        "Recours accepté : {}",
-                        reponse.unwrap_or(d.contenu.as_str())
-                    );
-                    annuler_dans(&mut tx, ctx, &s, id, &motif, true).await?;
+                    if s.etat == EtatSanction::Annulee {
+                        deja_fait = true;
+                    } else {
+                        let motif = format!(
+                            "Recours accepté : {}",
+                            reponse.unwrap_or(d.contenu.as_str())
+                        );
+                        annuler_dans(&mut tx, ctx, &s, id, &motif, true).await?;
+                    }
                 }
                 TypeDemande::Message => {}
             }
         }
+        let appliquee = appliquer && !sans_objet;
         let statut = if decision.accepter {
             StatutReponse::Acceptee
         } else {
             StatutReponse::Refusee
         };
-        repondre(&mut tx, ctx, demande, d.annee, statut, reponse, appliquer).await?;
+        repondre(&mut tx, ctx, demande, d.annee, statut, reponse, appliquee).await?;
         tx.commit().await?;
         Ok(Traitement {
             statut,
-            appliquee: appliquer,
+            appliquee,
+            deja_fait,
+            sans_objet,
             justification,
         })
     })

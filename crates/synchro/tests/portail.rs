@@ -1012,12 +1012,14 @@ async fn une_demande_fait_l_aller_retour(pool: PgPool) {
         accepter: true,
         reponse: Some("C'est noté.".into()),
         appliquer: true,
+        motif: None,
     };
     traiter_demande(&pool, ctx, j.id, &oui)
         .await
         .expect("justification");
     let oui_simple = Decision {
         appliquer: false,
+        motif: None,
         ..oui
     };
     traiter_demande(&pool, ctx, m.id, &oui_simple)

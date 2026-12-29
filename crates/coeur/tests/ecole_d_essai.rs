@@ -221,3 +221,183 @@ async fn des_envois_simules() {
         .expect("envois");
     println!("envois simulés : {r:?}");
 }
+
+/// B43 (D-102) : ce que des parents auraient envoyé depuis leur portail, **simulé** : une absence
+/// à justifier sans motif, un numéro à changer, un message et, s'il y a une sanction, un recours.
+#[tokio::test]
+#[ignore = "pour scripts/essai-bureau.sh"]
+async fn des_demandes_simulees() {
+    use coeur::assiduite::appel::{DemandeAppel, LigneAppel, Quand, faire_l_appel};
+    use coeur::portail::demandes::{NouvelleDemande, Objet, envoyer_demande};
+    use coeur::portail::rattachement::{FicheCompte, creer_compte_portail_secours};
+    use domaine::enums::{DemiJournee, TypeAbsence};
+    use domaine::id::{
+        AbsenceId, AppareilId, ClasseId, EcoleId, InscriptionId, TuteurId, UtilisateurId,
+    };
+    use time::{Duration, OffsetDateTime, Weekday};
+    use uuid::Uuid;
+    let adresse = std::env::var("PIGMENT_BASE_ESSAI").expect("PIGMENT_BASE_ESSAI");
+    let pool = base::ouvrir(&adresse, Serveur::Ecole).await.expect("base");
+    let (ecole, direction, appareil): (Uuid, Uuid, Uuid) = sqlx::query_as(
+        "SELECT ecole_id, modifie_par, appareil_id FROM annee_scolaire ORDER BY created_at LIMIT 1",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("direction");
+    let ctx = coeur::contexte::Contexte {
+        utilisateur_id: UtilisateurId(direction),
+        ecole_id: EcoleId(ecole),
+        appareil_id: AppareilId(appareil),
+        geste: None,
+    };
+    let familles: Vec<(Uuid, Uuid, Uuid, String, String)> = sqlx::query_as(
+        "SELECT DISTINCT ON (u.nom) i.id, i.classe_id, u.id, u.nom, u.prenom
+           FROM inscription i
+           JOIN tutelle t ON t.inscription_id = i.id AND t.acces_portail AND t.deleted_at IS NULL
+           JOIN tuteur u ON u.id = t.tuteur_id AND u.deleted_at IS NULL
+          WHERE i.statut = 'inscrit' AND i.deleted_at IS NULL AND i.classe_id IS NOT NULL
+            AND u.utilisateur_id IS NULL AND u.nom IN ('Bah', 'Camara', 'Diallo')
+          ORDER BY u.nom",
+    )
+    .fetch_all(&pool)
+    .await
+    .expect("familles");
+    assert_eq!(familles.len(), 3, "{familles:?}");
+    let mut comptes = Vec::new();
+    for (k, f) in familles.iter().enumerate() {
+        let compte = creer_compte_portail_secours(
+            &pool,
+            &ctx,
+            FicheCompte::Tuteur(TuteurId(f.2)),
+            &f.3,
+            &f.4,
+            &format!("62200090{k}"),
+        )
+        .await
+        .expect("compte du parent")
+        .utilisateur_id;
+        comptes.push((compte, InscriptionId(f.0)));
+    }
+    let envoyer = async |k: usize, objet: Objet, contenu: &str| {
+        let (compte, inscription) = comptes[k];
+        envoyer_demande(
+            &pool,
+            compte,
+            &NouvelleDemande {
+                inscription,
+                objet,
+                contenu: contenu.into(),
+            },
+        )
+        .await
+        .map(|d| d.id.0)
+    };
+    // Une absence de la semaine passée, un jour où la classe avait cours.
+    let aujourd_hui = OffsetDateTime::now_utc().date();
+    let mut absence = None;
+    for k in 5..40 {
+        let jour = aujourd_hui - Duration::days(k);
+        if matches!(jour.weekday(), Weekday::Saturday | Weekday::Sunday) {
+            continue;
+        }
+        let r = faire_l_appel(
+            &pool,
+            &ctx,
+            Quand::Rattrapage(jour),
+            &DemandeAppel {
+                classe: ClasseId(familles[0].1),
+                demi_journee: DemiJournee::Matin,
+                attribution: None,
+                moment: None,
+                manquants: vec![LigneAppel {
+                    inscription: comptes[0].1,
+                    genre: TypeAbsence::Absence,
+                    minutes_retard: None,
+                    heure_depart: None,
+                    commentaire: None,
+                }],
+            },
+        )
+        .await;
+        if r.is_ok_and(|b| b.refus.is_empty()) {
+            let id: Uuid = sqlx::query_scalar(
+                "SELECT id FROM absence WHERE inscription_id = $1 AND date = $2 AND deleted_at IS NULL",
+            )
+            .bind(familles[0].0)
+            .bind(jour)
+            .fetch_one(&pool)
+            .await
+            .expect("absence");
+            absence = Some((id, jour));
+            break;
+        }
+    }
+    let (id, jour) = absence.expect("un jour de classe");
+    let justification = Objet::JustificationAbsence {
+        absence: AbsenceId(id),
+        motif: None,
+    };
+    let d = envoyer(
+        0,
+        justification,
+        "Bonjour, elle avait de la fièvre ce matin-là. Merci.",
+    )
+    .await
+    .expect("justification");
+    // Envoyée le soir même : le portail, lui, ne sait écrire que maintenant.
+    let mut cx = pool.acquire().await.expect("connexion");
+    for sql in [
+        "SET session_replication_role = replica".to_owned(),
+        format!(
+            "UPDATE demande_portail SET envoyee_le = to_timestamp({}) WHERE id = '{d}'",
+            jour.with_hms(18, 20, 0)
+                .expect("heure")
+                .assume_utc()
+                .unix_timestamp()
+        ),
+        "SET session_replication_role = DEFAULT".to_owned(),
+    ] {
+        sqlx::query(sqlx::AssertSqlSafe(sql))
+            .execute(&mut *cx)
+            .await
+            .expect("date d'envoi");
+    }
+    envoyer(
+        1,
+        Objet::ModificationContact {
+            telephone: "628 11 22 33".into(),
+        },
+        "J'ai changé de numéro.",
+    )
+    .await
+    .expect("numéro");
+    envoyer(
+        2,
+        Objet::Message,
+        "Peut-on rencontrer le maître la semaine prochaine ?",
+    )
+    .await
+    .expect("message");
+    let sanctions: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "SELECT s.id, s.inscription_id FROM sanction s
+          WHERE s.statut = 'prononcee' AND s.deleted_at IS NULL ORDER BY s.created_at",
+    )
+    .fetch_all(&pool)
+    .await
+    .expect("sanctions");
+    for (s, i) in sanctions {
+        if let Some(k) = familles.iter().position(|f| f.0 == i)
+            && envoyer(
+                k,
+                Objet::RecoursSanction { sanction: s },
+                "Il n'était pas dans la cour ce jour-là.",
+            )
+            .await
+            .is_ok()
+        {
+            println!("un recours simulé");
+            break;
+        }
+    }
+    println!("demandes simulées : absence du {jour}");
+}

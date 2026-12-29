@@ -2120,3 +2120,48 @@ export interface DetailEnvoi {
   }[];
   suite: { nombre: number; libelle: string } | null;
 }
+
+// « Demandes des parents » (B43, D-102).
+export type GroupeDemande = "a_traiter" | "en_retard" | "terminees";
+export type TypeDemande = "justification_absence" | "modification_contact" | "recours_sanction" | "message";
+export interface LigneDemande {
+  demande: string;
+  type_demande: TypeDemande;
+  titre: string;
+  nom_affiche: string;
+  classe: string;
+  eleve: string;
+  parent: string;
+  sujet: string | null;
+  contenu: string | null;
+  motif: string | null;
+  recue: string;
+  etat: PastilleEnvoi;
+  attente: PastilleEnvoi | null;
+  a_savoir: string[];
+  reponse: string | null;
+  prendre: boolean;
+  accepter: { bouton: string; aide: string; choisir_motif: boolean; motif: string | null; reponse: string | null } | null;
+  refuser: boolean;
+  repondre: boolean;
+  pourquoi_pas: string | null;
+}
+export interface EcranDemandes {
+  titre: string;
+  resume: string;
+  annees: AnneeChoix[];
+  annee: string | null;
+  hors_ligne: Renvoi | null;
+  cartes: { groupe: GroupeDemande; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  types: { valeur: TypeDemande; libelle: string }[];
+  classes: { classe: string; libelle: string }[];
+  motifs: { code: string; libelle: string }[];
+  lignes: LigneDemande[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  fait: string | null;
+  bloque: string | null;
+}

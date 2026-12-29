@@ -661,6 +661,26 @@ async fn lire_annee(
                     pluriel(r.examens, "élève attend", "élèves attendent")
                 ));
             }
+            let demandes = sqlx::query_scalar!(
+                r#"SELECT count(*) AS "n!" FROM demande_portail d
+                    WHERE d.annee_scolaire_id = $1 AND d.deleted_at IS NULL AND d.retiree_le IS NULL
+                      AND NOT EXISTS (SELECT 1 FROM reponse_demande r
+                                       WHERE r.demande_portail_id = d.id AND r.deleted_at IS NULL
+                                         AND r.statut <> 'prise_en_charge')"#,
+                annee.0
+            )
+            .fetch_one(&mut *cx)
+            .await?;
+            if demandes > 0 {
+                a_savoir.push(format!(
+                    "{} une réponse : y répondre avant, dans Messages.",
+                    pluriel(
+                        demandes,
+                        "demande de parent attend",
+                        "demandes de parents attendent"
+                    )
+                ));
+            }
             a_savoir
                 .push("Ce que les familles doivent encore se paie toujours à la caisse.".into());
             a_savoir.push("Une année clôturée ne se rouvre pas.".into());

@@ -2342,3 +2342,28 @@ Règles préalables (fiche écrite avant le code) : D129 à D132, D136, D168, D-
    message périmé avant de partir restait ouvert pour toujours (E-165).
 9. **Pas fait** : renvoyer un message en un geste ; brancher un vrai fournisseur (D-040, point 5). Les essais utilisent un
    fournisseur simulé.
+
+## D-102 · 2026-12-29 · PROPOSÉE — l'écran « Demandes des parents » (B43)
+Règles préalables (fiche écrite avant le code) : D51, D53, D58, D77, D78, D79, D117, D120, D129, D-008, D-034, D-036, D-039,
+D-042 (point 7), D-064, D-071, D-074.
+1. **La plus ancienne d'abord** (D-036), avec l'élève, qui demande et son numéro d'aujourd'hui. Trois cartes : à traiter,
+   en retard (3 jours ou plus **[HYPOTHÈSE]**), terminées.
+2. **Répondre et appliquer en un geste** (D78, D-036), avec les droits de la personne. Qui n'a pas le droit d'appliquer lit
+   qui peut le faire, et ne refuse pas non plus à sa place **[HYPOTHÈSE]** ; il peut dire « Je m'en occupe ».
+3. **Un message** ne s'accepte pas et ne se refuse pas : on y répond, ou « Lu, rien à répondre ». Le message automatique
+   ne dit plus « Demande acceptée » à qui posait une question.
+4. **L'école choisit le motif de l'absence** quand le parent ne l'a pas donné, ou le corrige.
+5. **Le délai se compte jusqu'au jour où le parent envoie**, pas jusqu'au jour où l'école lit **[ADAPTATION de D51,
+   cohérente avec D-036, point 5]** : une réponse tardive de l'école ne pénalise plus la famille. Ce que l'école décide
+   elle-même dans « Absences à suivre » ne change pas.
+6. **Déjà fait** : absence déjà justifiée, numéro déjà noté, sanction déjà annulée. On le dit à la famille, rien n'est
+   réécrit. **Appel corrigé** : la demande suit l'absence du même jour s'il en reste une, sinon elle est sans objet
+   (`absence_visee`).
+7. **Numéro changé** : un WhatsApp noté au même ancien numéro suit **[AMÉLIORATION]**.
+8. **Période clôturée** : l'écran le dit avant, on rouvre la période (D51) ou on explique le refus.
+9. **Deux années ouvertes** : les demandes de l'année suivante se voient aussi, ici et sur « Aujourd'hui ». Avant de
+   clôturer une année, l'école est prévenue des demandes encore sans réponse ; après, on n'y répond plus.
+10. **Une réponse longue** ne part pas en plusieurs SMS : le SMS prévient, le texte est au portail.
+11. **« Absences à suivre »** ouvre la demande de l'élève.
+12. **Pas fait** : le portail des parents n'a pas encore d'application (D-035) ; les essais utilisent des demandes
+    simulées.

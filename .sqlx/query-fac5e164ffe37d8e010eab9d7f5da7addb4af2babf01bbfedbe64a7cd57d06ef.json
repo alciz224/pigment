@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT d.annee_scolaire_id, d.type, d.absence_id, d.tuteur_id, d.telephone_propose,\n                  m.code AS \"motif?\", d.retiree_le, r.statut AS \"statut?\", d.sanction_id,\n                  d.contenu\n             FROM demande_portail d\n             LEFT JOIN motif_absence m ON m.id = d.motif_absence_id\n             LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id AND r.deleted_at IS NULL\n            WHERE d.id = $1 AND d.ecole_id = $2 AND d.deleted_at IS NULL\n            FOR UPDATE OF d",
+  "query": "SELECT d.annee_scolaire_id, d.type, d.tuteur_id, d.telephone_propose,\n                  m.code AS \"motif?\", d.retiree_le, r.statut AS \"statut?\", d.sanction_id,\n                  d.contenu, d.envoyee_le\n             FROM demande_portail d\n             LEFT JOIN motif_absence m ON m.id = d.motif_absence_id\n             LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id AND r.deleted_at IS NULL\n            WHERE d.id = $1 AND d.ecole_id = $2 AND d.deleted_at IS NULL\n            FOR UPDATE OF d",
   "describe": {
     "columns": [
       {
@@ -27,17 +27,6 @@
       },
       {
         "ordinal": 2,
-        "name": "absence_id",
-        "type_info": "Uuid",
-        "origin": {
-          "Table": {
-            "table": "demande_portail",
-            "name": "absence_id"
-          }
-        }
-      },
-      {
-        "ordinal": 3,
         "name": "tuteur_id",
         "type_info": "Uuid",
         "origin": {
@@ -48,7 +37,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 3,
         "name": "telephone_propose",
         "type_info": "Text",
         "origin": {
@@ -59,7 +48,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 4,
         "name": "motif?",
         "type_info": "Text",
         "origin": {
@@ -70,7 +59,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 5,
         "name": "retiree_le",
         "type_info": "Timestamptz",
         "origin": {
@@ -81,7 +70,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 6,
         "name": "statut?",
         "type_info": "Text",
         "origin": {
@@ -92,7 +81,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 7,
         "name": "sanction_id",
         "type_info": "Uuid",
         "origin": {
@@ -103,13 +92,24 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 8,
         "name": "contenu",
         "type_info": "Text",
         "origin": {
           "Table": {
             "table": "demande_portail",
             "name": "contenu"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "envoyee_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "envoyee_le"
           }
         }
       }
@@ -123,15 +123,15 @@
     "nullable": [
       false,
       false,
-      true,
       false,
       true,
       false,
       true,
       false,
       true,
+      false,
       false
     ]
   },
-  "hash": "8846fa7b2897d51944dabbb71c23961b777ef2e8b42417506f8a34b5242de184"
+  "hash": "fac5e164ffe37d8e010eab9d7f5da7addb4af2babf01bbfedbe64a7cd57d06ef"
 }

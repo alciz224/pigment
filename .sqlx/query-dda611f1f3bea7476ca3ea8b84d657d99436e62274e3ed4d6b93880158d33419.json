@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.reussie_le AS \"reussie_le?\"\n             FROM liaison_cloud l LEFT JOIN passe_synchro p ON p.id = l.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "reussie_le?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "passe_synchro",
+            "name": "reussie_le"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "dda611f1f3bea7476ca3ea8b84d657d99436e62274e3ed4d6b93880158d33419"
+}

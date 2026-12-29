@@ -150,7 +150,7 @@ pub fn libelle_justificatif(j: Justificatif) -> &'static str {
     }
 }
 
-fn demi(d: DemiJournee) -> &'static str {
+pub(super) fn demi(d: DemiJournee) -> &'static str {
     match d {
         DemiJournee::Matin => "matin",
         DemiJournee::ApresMidi => "après-midi",
@@ -359,7 +359,18 @@ pub async fn ecran_suivi(
                FROM absence a
               WHERE a.ecole_id = $1 AND a.annee_scolaire_id = $2 AND a.deleted_at IS NULL
                 AND pas_de_cours(a.classe_id, a.date, a.demi_journee) IS NULL
-              GROUP BY a.inscription_id, a.date, a.type, a.classe_id)
+              GROUP BY a.inscription_id, a.date, a.type, a.classe_id),
+           -- Les justifications du portail sans réponse, et l'absence qu'elles visent aujourd'hui.
+           dem AS MATERIALIZED (
+             SELECT absence_visee(q.id) AS absence, q.envoyee_le,
+                    coalesce(mp.libelle, 'sans motif') AS libelle
+               FROM demande_portail q
+               LEFT JOIN motif_absence mp ON mp.id = q.motif_absence_id
+              WHERE q.ecole_id = $1 AND q.annee_scolaire_id = $2 AND q.absence_id IS NOT NULL
+                AND q.retiree_le IS NULL AND q.deleted_at IS NULL
+                AND NOT EXISTS (SELECT 1 FROM reponse_demande r
+                                 WHERE r.demande_portail_id = q.id AND r.deleted_at IS NULL
+                                   AND r.statut IN ('acceptee', 'refusee')))
            SELECT j.id AS "id!", j.version AS "version!", j.statut AS "statut!", j.demis AS "demis!",
                   j.cours AS "cours!", j.minutes, j.heure, j.date,
                   j.type AS "type!", j.justificatif, j.commentaire,
@@ -379,15 +390,7 @@ pub async fn ecran_suivi(
                                  WHERE u.inscription_id = i.id AND u.contact_principal
                                    AND u.deleted_at IS NULL AND x.deleted_at IS NULL
                                  LIMIT 1) t ON true
-             LEFT JOIN LATERAL (SELECT coalesce(mp.libelle, 'sans motif') AS libelle
-                                  FROM demande_portail q
-                                  LEFT JOIN motif_absence mp ON mp.id = q.motif_absence_id
-                                 WHERE q.absence_id = ANY(j.ids) AND q.retiree_le IS NULL
-                                   AND q.deleted_at IS NULL
-                                   AND NOT EXISTS (SELECT 1 FROM reponse_demande r
-                                                    WHERE r.demande_portail_id = q.id
-                                                      AND r.statut IN ('acceptee', 'refusee')
-                                                      AND r.deleted_at IS NULL)
+             LEFT JOIN LATERAL (SELECT q.libelle FROM dem q WHERE q.absence = ANY(j.ids)
                                  ORDER BY q.envoyee_le DESC LIMIT 1) dp ON true
             WHERE i.deleted_at IS NULL
             ORDER BY j.date DESC, e.nom_recherche, j.type"#,
@@ -653,7 +656,7 @@ fn note_fr(s: StatutNote) -> &'static str {
 
 /// Ce que la décision a fait, et les notes de ce jour à revoir (D53 : proposées, jamais
 /// changées d'office).
-fn texte_decision(statut: StatutAbsence, b: &BilanJustification) -> String {
+pub(super) fn texte_decision(statut: StatutAbsence, b: &BilanJustification) -> String {
     let mut t = match statut {
         StatutAbsence::Justifiee => "Absence justifiée.".to_string(),
         StatutAbsence::EnAttente => {

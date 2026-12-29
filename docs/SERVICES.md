@@ -886,7 +886,7 @@ D-028, D-030, D-031.
   (`ABSENCE_DEJA_DECIDEE`, D50 : refuser reste tracé) ; `en_attente` ou `justifiee` sans
   motif (`MOTIF_REQUIS`) ; `justifiee` sans justificatif (`JUSTIFICATIF_REQUIS`) ; jours
   écoulés depuis l'absence > délai de l'école sans `absence.justifier_hors_delai`
-  (`DELAI_DEPASSE`, D51 ; le jour limite passe encore) ; même statut (`DEJA_DECIDEE`).
+  (`DELAI_DEPASSE`, D51 ; le jour limite passe encore ; pour une demande du portail, jusqu'à son envoi, D-102) ; même statut (`DEJA_DECIDEE`).
   Version périmée : `MODIFIEE_ENTRE_TEMPS` ; année clôturée : `ANNEE_CLOTUREE` ; période
   clôturée pour la classe, sans réouverture : `PERIODE_CLOTUREE` (base).
 - Écritures : **toutes** les lignes du même élève, du même jour et du même type sont tranchées
@@ -2312,3 +2312,18 @@ Toutes demandent `communication.consulter`.
 - `expedier` fait échouer ce qui attend un canal éteint, puis ouvre le canal suivant.
 - `clore_les_messages` clôt un message périmé dont rien n'est en route.
 - « Aujourd'hui » : carte `credit`, envois qui attendent un canal sans crédit.
+
+## Phase 10, B43 — demandes des parents (`vues::demandes_parents`, D-102)
+Toutes demandent `demande_portail.traiter`.
+| Route `/bureau/demandes…` | Ce qu'elle fait |
+|---|---|
+| (rien) `{vue}` | L'écran : année, groupe, type, classe, texte, élève, page ; ce que la personne peut faire de chaque ligne. |
+| `/prendre` `{demande, vue}` | `prendre_en_charge`, puis l'écran à jour. |
+| `/repondre` `{demande, reponse: {accepter, motif, reponse}, vue}` | `traiter_demande` ; accepter applique toujours le changement (sauf un message). |
+- `Decision.motif` : le motif d'absence retenu par l'école ; vide, celui du parent. Aucun des deux : `MOTIF_REQUIS`.
+- `justifier_dans(recue_le)` : le délai (D51) se compte jusqu'à l'envoi du parent. `justifier` compte jusqu'à aujourd'hui.
+- `Traitement.deja_fait` : le changement était déjà en place, rien n'est réécrit et aucun droit de plus n'est demandé.
+  `Traitement.sans_objet` : plus d'absence ce jour-là ; acceptée, `appliquee` reste faux.
+- `absence_visee(demande)` (base) : l'absence désignée ; si l'appel l'a retirée, celle du même jour qui reste à justifier.
+  Employée par le service, cet écran, « Absences à suivre » et le portail.
+- L'écran lit d'abord une liste légère de toutes les demandes (compter, chercher, trier), puis le détail d'une page.

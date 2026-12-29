@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT absence_visee($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "absence_visee",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1c46c6e9e9442119e15b9446233fdde458b076e182cb10552e3af29ad9e594b0"
+}

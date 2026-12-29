@@ -115,6 +115,7 @@ fn decision(accepter: bool, reponse: Option<&str>, appliquer: bool) -> Decision 
         accepter,
         reponse: reponse.map(str::to_owned),
         appliquer,
+        motif: None,
     }
 }
 

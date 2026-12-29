@@ -1,0 +1,162 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.type AS genre, d.contenu, d.envoyee_le, d.retiree_le, i.eleve_id,\n                  e.nom_recherche AS \"nom_recherche!\", mat.matricule AS \"matricule?\",\n                  k.classe_id AS \"classe?\", u.nom_recherche AS t_recherche,\n                  r.statut AS \"reponse_statut?\", r.traitee_le AS \"traitee_le?\"\n             FROM demande_portail d\n             JOIN annee_scolaire y ON y.id = d.annee_scolaire_id\n             JOIN inscription i ON i.id = d.inscription_id\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN tuteur u ON u.id = d.tuteur_id\n             LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id AND r.deleted_at IS NULL\n             LEFT JOIN LATERAL (SELECT z.classe_id\n                                  FROM inscription z\n                                 WHERE z.eleve_id = i.eleve_id AND z.ecole_id = d.ecole_id\n                                   AND z.annee_scolaire_id = d.annee_scolaire_id\n                                   AND z.deleted_at IS NULL\n                                 ORDER BY (z.statut = 'inscrit') DESC, z.date_entree DESC, z.id DESC\n                                 LIMIT 1) k ON true\n             LEFT JOIN matricule_ecole mat ON mat.ecole_id = d.ecole_id AND mat.eleve_id = i.eleve_id\n            WHERE d.ecole_id = $1 AND d.deleted_at IS NULL\n              AND (d.annee_scolaire_id = $2\n                   OR ($3 AND y.statut <> 'cloturee' AND d.retiree_le IS NULL\n                       AND coalesce(r.statut, 'prise_en_charge') = 'prise_en_charge'))\n            ORDER BY d.envoyee_le, d.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "genre",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "contenu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "contenu"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "envoyee_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "envoyee_le"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "retiree_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "retiree_le"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "nom_recherche!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_recherche"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "matricule?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matricule_ecole",
+            "name": "matricule"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "classe?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "classe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "t_recherche",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "nom_recherche"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "reponse_statut?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reponse_demande",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "traitee_le?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "reponse_demande",
+            "name": "traitee_le"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "ec7df9c54c93d7ad41e371974abb5cc55d03eeb0372ce080a26b79afc5d8c38a"
+}

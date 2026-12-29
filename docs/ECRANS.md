@@ -148,7 +148,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 |---|---|---|---|
 | `messages.boite` Ma boîte | Les messages reçus, du plus récent au plus ancien. | tout le monde | messages/boite, messages/lire |
 | `messages.ecrire` Écrire aux parents | Choisir à qui (un tuteur, une classe), écrire ou prendre un modèle, voir l'aperçu, envoyer. | message.envoyer, message.envoyer_siennes | messages/ecrire, messages/apercu, messages/modeles, messages/propositions, messages/ecrits, messages/annuler |
-| `messages.demandes` Demandes des parents | Les demandes reçues du portail : la prendre, répondre. | demande_portail.traiter | portail/demandes_recues, portail/prendre_en_charge, portail/traiter_demande |
+| `messages.demandes` Demandes des parents | Les demandes reçues du portail : la prendre, répondre. | demande_portail.traiter | demandes, demandes/prendre, demandes/repondre, portail/demandes_recues, portail/prendre_en_charge, portail/traiter_demande |
 | `messages.suivi` Suivi des envois | Ce qui est parti, ce qui a échoué, le crédit restant. | communication.consulter | suivi_envois, suivi_envois/detail, suivi_envois/annuler, messages/suivi_envois, messages/credits |
 
 ### Réglages (`reglages`)
@@ -593,6 +593,12 @@ d'« Écrire aux parents », ajouter, modifier, retirer, remettre.
 En haut, ce qui empêche d'envoyer (école pas reliée, canaux éteints), puis le crédit de chaque canal. Trois cartes : tous,
 en attente, pas joints. Une ligne par message : titre, élève ou public, date, auteur, et des pastilles comptées. « Voir qui
 l'a reçu » ouvre le texte et les personnes, les pas jointes d'abord, avec la raison et « Fiche ». « Annuler » pose une question.
+
+### 5.41 Demandes des parents (`messages.demandes`, B43, D-102)
+Trois cartes : à traiter, en retard, terminées. Une ligne par demande : ce qui est demandé, l'élève, le parent et son
+numéro, les mots du parent, depuis quand elle attend, ce qu'il faut savoir avant de répondre. Un bouton principal par
+type : « Justifier l'absence » (avec le motif), « Changer le numéro », « Accepter » un recours, « Répondre » à un message.
+« Refuser » demande pourquoi. « Absences à suivre » ouvre la demande de l'élève.
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les
