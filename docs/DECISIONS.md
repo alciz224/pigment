@@ -2386,7 +2386,7 @@ Règles préalables (fiche écrite avant le code) : D129, D132, D136, D-008, D-0
    d'ouvrir reste sous les yeux.
 9. **Pas fait** : écrire à une seule personne du personnel (D128 ne le prévoit pas) ; répondre.
 
-## D-104 · 2026-12-29 · PROPOSÉE — le thème de l'application change (tous les écrans)
+## D-104 · 2026-12-29 · VALIDÉE (2026-12-29, porteur du projet) — le thème de l'application change (tous les écrans)
 Demande du porteur du projet : son responsable trouve le design bon, mais « trop Ai-look » ; il préfère le thème et le style
 de son autre projet, `alciz224/my-tanstack-app` (guide `THEME_STYLE_GUIDE.md`, thème « Academic Blue »).
 Règles préalables (fiche écrite avant le code) : D-007, D-008, D-053, D-056, D-059 (point 6), D-064 (point 2), D-087.
