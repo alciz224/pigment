@@ -696,7 +696,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait et vérifié : « Règles de conduite » (`reglages.discipline`, B40) ; **D-099 à valider**. Fautes, sanctions et ce
+Fait et vérifié : « Règles de conduite » (`reglages.discipline`, B40) ; D-099 validée. Fautes, sanctions et ce
 que la famille en voit, alertes, note de conduite (`vues/regles_conduite.rs`, `discipline/reglages.rs`, E-152 à E-157).
 662 tests. Ensuite : « Messages automatiques » (`reglages.messages`).
 - B39, D-098 validée : `vues/frais_tarifs.rs`, un montant pour plusieurs niveaux d'un coup ; inscription ou

@@ -2274,7 +2274,7 @@ Règles préalables (fiche écrite avant le code) : D60 à D68, D143, D-008, D-0
 12. **Pas fait** : corriger d'un coup le montant des élèves déjà inscrits ; il se corrige élève par élève
     (« Frais de l'élève »).
 
-## D-099 · 2026-12-28 · PROPOSÉE — l'écran « Règles de conduite » (B40)
+## D-099 · 2026-12-28 · VALIDÉE (2026-12-29, porteur du projet) — l'écran « Règles de conduite » (B40)
 Règles préalables (fiche écrite avant le code) : D112 à D122, D-008, D-042, D-043, D-064, D-076, D-091, D-098.
 1. **Quatre cartes** : les fautes, les sanctions, quand prévenir la direction, la note de conduite. L'année se
    choisit pour les deux dernières ; une année close se lit seulement. Sans année, fautes et sanctions se préparent.
