@@ -29,6 +29,7 @@ pub mod indisponibilites;
 pub mod jours;
 pub mod liste;
 pub mod ma_caisse;
+pub mod messages_automatiques;
 pub mod moyennes;
 pub mod personnel;
 pub mod publication;

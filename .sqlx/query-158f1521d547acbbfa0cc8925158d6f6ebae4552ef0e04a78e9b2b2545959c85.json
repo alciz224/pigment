@@ -1,0 +1,78 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, version, canaux_externes, forme_externe, validite_heures\n           FROM regle_notification\n          WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND evenement = $3 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "canaux_externes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "canaux_externes"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "forme_externe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "forme_externe"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "validite_heures",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "validite_heures"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "158f1521d547acbbfa0cc8925158d6f6ebae4552ef0e04a78e9b2b2545959c85"
+}

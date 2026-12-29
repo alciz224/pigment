@@ -10,8 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use domaine::enums::{CanalExterne, FormeExterne, OrigineMessage, PublicMessage, StatutMessage};
 use domaine::id::{AnneeScolaireId, ClasseId, InscriptionId, MessageId, UtilisateurId};
 use domaine::messages::{
-    Joignable, forme_conseillee, nombre_de_sms, remplir, sans_accents, texte_externe,
-    verifier_message,
+    Joignable, forme_conseillee, nombre_de_sms, remplir, texte_externe, verifier_message,
 };
 use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
@@ -67,9 +66,8 @@ pub struct MessageEcrit {
     pub sans_compte: usize,
     /// Joints aussi dehors (SMS, WhatsApp, e-mail) : leur premier canal a une adresse.
     pub joints_dehors: usize,
-    /// **[AMÉLIORATION]** SMS consommés par les premiers envois, tels quels et sans accents.
+    /// **[AMÉLIORATION]** SMS consommés par les premiers envois.
     pub sms: u32,
-    pub sms_sans_accents: u32,
     /// L'envoi externe attend la fin du silence de nuit.
     #[serde(with = "time::serde::rfc3339::option")]
     pub differe_jusqu_a: Option<OffsetDateTime>,
@@ -442,7 +440,6 @@ async fn preparer(
         id: Some(MessageId(Uuid::now_v7())),
         objet,
         sms: sms(&contenu),
-        sms_sans_accents: sms(&sans_accents(&contenu)),
         contenu,
         forme_externe: forme,
         destinataires: destinataires.len(),

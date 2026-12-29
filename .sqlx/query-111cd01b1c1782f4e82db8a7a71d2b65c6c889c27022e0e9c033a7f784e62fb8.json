@@ -1,0 +1,137 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.evenement, r.version, r.actif, r.destinataires, r.canaux_externes, r.heure_envoi,\n                  p.objet AS \"objet?\", p.contenu AS \"contenu?\", p.actif AS \"texte_actif?\",\n                  s.contenu AS \"sms?\"\n             FROM regle_notification r\n             LEFT JOIN (regle_notification_modele lp JOIN modele_message p\n                          ON p.id = lp.modele_message_id AND p.deleted_at IS NULL)\n                    ON lp.regle_notification_id = r.id AND lp.canal = 'portail' AND lp.deleted_at IS NULL\n             LEFT JOIN (regle_notification_modele ls JOIN modele_message s\n                          ON s.id = ls.modele_message_id AND s.deleted_at IS NULL AND s.actif)\n                    ON ls.regle_notification_id = r.id AND ls.canal = 'sms' AND ls.deleted_at IS NULL\n            WHERE r.ecole_id = $1 AND r.annee_scolaire_id = $2 AND r.deleted_at IS NULL\n            ORDER BY r.evenement",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "evenement",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "evenement"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "actif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "actif"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "destinataires",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "destinataires"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "canaux_externes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "canaux_externes"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "heure_envoi",
+        "type_info": "Time",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "heure_envoi"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "objet?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "objet"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "contenu?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "contenu"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "texte_actif?",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "actif"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "sms?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "contenu"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "111cd01b1c1782f4e82db8a7a71d2b65c6c889c27022e0e9c033a7f784e62fb8"
+}

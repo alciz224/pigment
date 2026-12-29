@@ -509,3 +509,71 @@ async fn deux_expeditions_en_meme_temps(pool: PgPool) {
         "jamais en négatif, jamais deux fois"
     );
 }
+
+/// D168, D-100 : ce que la famille reçoit vraiment par SMS.
+#[sqlx::test(migrations = false)]
+async fn le_sms_dit_ce_que_l_ecole_a_ecrit(pool: PgPool) {
+    use coeur::assiduite::appel::{DemandeAppel, LigneAppel, Quand, faire_l_appel};
+    use coeur::messages::automatiques::passe_des_messages;
+    use coeur::messages::regles::{FicheAnnonce, regler_annonce};
+    use domaine::enums::{DemiJournee, Evenement, TypeAbsence};
+    let m = ouvrir(&pool).await;
+    acheter(&pool, &m, CanalExterne::Sms, 10).await;
+    // Un long texte dans la boîte, un texte court et accentué pour le SMS.
+    let f = FicheAnnonce {
+        canaux: vec![CanalExterne::Sms],
+        texte: format!(
+            "Absence de {{prenom_eleve}}. {}",
+            "Merci d'écrire à l'école. ".repeat(10)
+        ),
+        texte_sms: Some(format!("{{prenom_eleve}} : absence. {}", "x".repeat(80))),
+        ..FicheAnnonce::proposee(Evenement::Absence)
+    };
+    regler_annonce(&pool, &m.ctx, m.annee, Evenement::Absence, None, &f, true)
+        .await
+        .expect("règle");
+    faire_l_appel(
+        &pool,
+        &m.ctx,
+        Quand::Appareil {
+            fait_le: time::macros::datetime!(2026-11-02 08:00 UTC),
+            ecart_secondes: None,
+        },
+        &DemandeAppel {
+            classe: m.cm2a,
+            demi_journee: DemiJournee::Matin,
+            attribution: None,
+            moment: None,
+            manquants: vec![LigneAppel {
+                inscription: m.eleves[0],
+                genre: TypeAbsence::Absence,
+                minutes_retard: None,
+                heure_depart: None,
+                commentaire: None,
+            }],
+        },
+    )
+    .await
+    .expect("appel");
+    let le = demain(time!(12:00));
+    passe_des_messages(&pool, le).await.expect("passe");
+    let banc = Banc::default();
+    let r = expedier(&pool, &banc.fournisseur(remis), le)
+        .await
+        .expect("envoi");
+    assert_eq!((r.envoyes, r.unites), (1, 1), "un seul SMS malgré le « ï »");
+    assert_eq!(
+        banc.remis.lock().expect("banc")[0].texte,
+        format!("Aissatou : absence. {}", "x".repeat(80))
+    );
+    // Abandonné s'il n'est pas parti sous 48 h.
+    assert_eq!(
+        compter(
+            &pool,
+            "SELECT extract(epoch FROM validite_heures * interval '1 hour')::int8 / 3600
+               FROM regle_notification"
+        )
+        .await,
+        48
+    );
+}

@@ -12,6 +12,7 @@
   import Annees from "./Annees.svelte";
   import Classes from "./Classes.svelte";
   import Tarifs from "./Tarifs.svelte";
+  import MessagesAutomatiques from "./MessagesAutomatiques.svelte";
   import ReglesConduite from "./ReglesConduite.svelte";
   import Jours from "./Jours.svelte";
   import Ecole from "./Ecole.svelte";
@@ -216,6 +217,8 @@
       <Tarifs {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "reglages.discipline"}
       <ReglesConduite {lire} {ouvrir} {visibles} {sessionFinie} />
+    {:else if courant === "reglages.messages"}
+      <MessagesAutomatiques {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "reglages.classes"}
       <Classes {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.reinscrire"}

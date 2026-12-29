@@ -220,6 +220,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 113. Une mesure sur une table vide ne prouve rien : compter d'abord les lignes que l'écran doit lire.
 114. La clé d'une liste (`{#each … (clé)}`) est unique dans les données, pas seulement d'habitude.
 115. Un essai vérifie **lesquels**, pas seulement combien.
+116. Un texte qui part en SMS s'essaie avec de vrais prénoms d'ici (Aïssatou) et chaque texte proposé tient en un SMS.
+117. Une relève faite une fois par jour ne se marque « faite » qu'après avoir écrit ce qu'elle a trouvé.
+118. Un champ proposé à l'écran a toujours une valeur pour ce fait ; sinon il laisse un trou dans la phrase.
+119. Avant une vérification complète, regarder la place libre ; compiler les essais sans informations de débogage.
 
 ## Journal
 
@@ -1315,3 +1319,37 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : la contre-épreuve « le bulletin lit la règle du type » passait inaperçue.
 - Cause : l'essai vérifiait « 2 sanctions » ; l'ancienne règle en donnait 2 aussi, d'autres.
 - Correction : il vérifie leurs noms. Parade : règle 115.
+
+### E-158 · 2026-12-29 · Messages · « Aïssatou » coûtait deux SMS
+- Symptôme : un prénom avec « ï », ou « n° » dans le reçu, doublait le coût ; la famille ne recevait alors qu'un avis
+  vague (« un message vous attend »).
+- Cause : ces lettres ne sont pas dans l'alphabet des SMS ; le message entier change de codage.
+- Correction : `ecrire_le_sms` retire ces accents quand cela économise un SMS ; « ° » devient « o ». Parade : règle 116.
+
+### E-159 · 2026-12-29 · Messages · Le résumé des échéances pouvait ne jamais partir
+- Symptôme : si l'école se synchronisait avant l'heure du résumé, les échéances du jour étaient perdues.
+- Cause : les comptes étaient marqués « relus aujourd'hui » avant l'heure où le résumé s'écrit.
+- Correction : la relecture attend l'heure du résumé. Parade : règle 117.
+
+### E-160 · 2026-12-29 · Messages · Le SMS de l'école remplacé par un avis
+- Symptôme : un texte court écrit par l'école pour le SMS ne partait pas si le message de la boîte était long (D168).
+- Cause : la forme se décidait sur le texte de la boîte, puis s'appliquait à tous les canaux.
+- Correction : `texte_du_canal`, essai `le_sms_dit_ce_que_l_ecole_a_ecrit`.
+
+### E-161 · 2026-12-29 · Messages · Réglages perdus ou écrasés
+- Symptôme : les messages ne passaient pas à l'année suivante ; retirer un modèle faisait taire un message allumé ; deux
+  postes s'écrasaient sans le savoir ; le seuil d'absences n'était jamais annoncé.
+- Cause : reprise à la main (règle 112 oubliée), aucun contrôle d'usage ni de version, événement remis à plus tard.
+- Correction : reprise par `ouvrir_annee`, `MODELE_UTILISE`, versions vérifiées, `faits_seuil`. Essais dans
+  `messages_automatiques.rs` et `notifications.rs`.
+
+### E-162 · 2026-12-29 · Messages · Un champ « Heure » vide pour une absence
+- Symptôme : l'écran proposait d'insérer « Heure » dans le message d'absence ; une absence n'a pas d'heure. Vu sur la
+  première capture.
+- Cause : absence, retard et départ partageaient la même liste de champs.
+- Correction : l'absence ne propose plus que date, matin ou après-midi et motif. Parade : règle 118.
+
+### E-163 · 2026-12-29 · Essais · Disque plein pendant la vérification
+- Symptôme : édition de liens en échec, « No space left on device » ; aucun test n'avait tourné.
+- Cause : 44 Go d'anciennes compilations du projet dans `target/debug/deps`, avec informations de débogage.
+- Correction : anciennes compilations supprimées, tests rejoués avec `CARGO_PROFILE_TEST_DEBUG=0`. Parade : règle 119.

@@ -1,0 +1,72 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id, m.objet, m.contenu, m.actif,\n                  EXISTS (SELECT 1 FROM regle_notification_modele x\n                           WHERE x.modele_message_id = m.id AND x.deleted_at IS NULL\n                             AND x.regle_notification_id <> l.regle_notification_id) AS \"partage!\"\n             FROM regle_notification_modele l\n             JOIN modele_message m ON m.id = l.modele_message_id AND m.deleted_at IS NULL\n            WHERE l.regle_notification_id = $1 AND l.canal = $2 AND l.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "objet",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "objet"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "contenu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "contenu"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "actif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "modele_message",
+            "name": "actif"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "partage!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "133537b15280e01e06703b4de5f4cd486d1b44496988e6780f5ce38518dc8be9"
+}

@@ -1315,6 +1315,82 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-|_/, "ni identifiant ni code visible");
   etape("règles de conduite : faute, sanction et alertes de l'école, note comptée puis hors de la moyenne");
 
+  // 27 quinquies. « Messages automatiques » (D-100) : l'essentiel en un geste, un texte changé avec son
+  //     aperçu, un SMS trop long puis son texte court, les heures calmes, un texte prêt.
+  await menu.getByRole("button", { name: "Messages automatiques" }).click();
+  await page.locator(".carte-filtre", { hasText: "Quand prévenir" }).waitFor();
+  const bascule = (nom) => page.getByRole("switch", { name: nom, exact: true });
+  assert.equal(await page.locator('.bascule[aria-checked="true"]').count(), 0, "tout est éteint au départ");
+  await page.getByRole("button", { name: "Allumer ces quatre messages" }).click();
+  await page.locator(".bandeau-fait", { hasText: "4 messages allumés" }).waitFor();
+  assert.equal(await page.locator('.bascule[aria-checked="true"]').count(), 4);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("151-messages-quand");
+  await bascule("Un retard").click();
+  await page.locator(".bandeau-fait", { hasText: "« Un retard » est allumé" }).waitFor();
+  await bascule("Un retard").click();
+  await page.locator(".bandeau-fait", { hasText: "« Un retard » est éteint" }).waitFor();
+
+  await page.locator(".carte-filtre", { hasText: "SMS et heures" }).click();
+  await bascule("SMS").click();
+  assert.equal(await page.locator("#canal-nom").inputValue(), "GS KALOUM", "le nom de l'école est proposé");
+  await page.getByRole("button", { name: "Allumer", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "SMS : allumé." }).waitFor();
+  await page.getByRole("button", { name: "Modifier les heures calmes" }).click();
+  await page.locator("#calme-debut").fill("21:00");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "Rien ne sonne de 21 h à 7 h." }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("152-messages-sms");
+
+  await page.locator(".carte-filtre", { hasText: "Quand prévenir" }).click();
+  await page.getByRole("button", { name: "Régler Une absence" }).click();
+  await page.locator(".auto-apercu", { hasText: "Absence de Aïssatou" }).waitFor();
+  await page.locator(".ecrire-canal", { hasText: "SMS" }).click();
+  await page.locator(".auto-apercu", { hasText: "Coût : 1 SMS par personne." }).waitFor();
+  await page.locator(".auto-apercu", { hasText: "Absence de Aissatou" }).waitFor();
+  await page.locator("#auto-texte").scrollIntoViewIfNeeded();
+  await capture("153-messages-regler");
+  const propose = await page.locator("#auto-texte").inputValue();
+  await page.locator("#auto-texte").fill(`${propose} ${"Merci de nous écrire. ".repeat(6)}`);
+  await page.locator(".auto-apercu", { hasText: "un seul part, qui renvoie au portail" }).waitFor();
+  await page.getByText("Un texte plus court pour le SMS").click();
+  await page.locator("#auto-sms").fill("Absence de {prenom_eleve} le {date}.");
+  await page.locator(".auto-apercu", { hasText: "Coût : 1 SMS par personne." }).waitFor();
+  await page.locator("#auto-sms").fill("Reste {solde}.");
+  await page.locator(".auto-apercu .refus").waitFor();
+  assert.ok(await page.getByRole("button", { name: "Enregistrer", exact: true }).isDisabled(), "un champ impossible ne s'enregistre pas");
+  await page.locator("#auto-sms").fill("Absence de {prenom_eleve} le {date}.");
+  await page.locator(".auto-apercu", { hasText: "Coût : 1 SMS par personne." }).waitFor();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "« Une absence » : enregistré et allumé." }).waitFor();
+  await page.locator(".auto-ligne", { hasText: "boîte de réception et SMS" }).waitFor();
+  await page.getByRole("button", { name: "Régler Une absence" }).click();
+  await page.getByRole("button", { name: "Reprendre le texte proposé" }).click();
+  assert.equal(await page.locator("#auto-texte").inputValue(), propose);
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+
+  await page.locator(".carte-filtre", { hasText: "SMS et heures" }).click();
+  await bascule("SMS").click();
+  await page.getByText("1 message s'en sert : il n'ira plus que par la boîte de réception.").waitFor();
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+
+  await page.locator(".carte-filtre", { hasText: "Textes prêts" }).click();
+  await page.getByRole("button", { name: "Ajouter un texte prêt…" }).click();
+  await page.locator("#pret-nom").fill("Sortie scolaire");
+  await page.locator("#pret-objet").fill("Sortie de la classe");
+  await page.locator("#auto-texte").fill("La {classe} sort samedi. Prévoir de l'eau.");
+  await page.getByRole("button", { name: "Ajouter ce texte" }).click();
+  await page.locator(".bandeau-fait", { hasText: "« Sortie scolaire » se choisit maintenant" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("154-messages-textes");
+  await page.getByRole("button", { name: "Retirer Sortie scolaire" }).click();
+  await page.locator("form.annee-panneau .principal").click();
+  await page.getByRole("button", { name: "Remettre Sortie scolaire" }).click();
+  await page.locator(".bandeau-fait", { hasText: "de nouveau dans la liste" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-|_/, "ni identifiant ni code visible");
+  etape("messages automatiques : l'essentiel allumé, un SMS et son texte court, heures calmes, texte prêt");
+
   // 28. « Moyennes de la classe » (D-085) : les notes du parcours donnent les moyennes et les
   //     rangs, l'élève dispensé n'est pas classé, une matière sans évaluation se dit ; « Saisir »
   //     ouvre le cours, et on revient à la même classe.

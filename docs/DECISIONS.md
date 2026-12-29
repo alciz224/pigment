@@ -642,7 +642,7 @@ Ajouts **[AMÉLIORATION]**, absents de la référence, à valider :
    échéance proche (7 jours, D169), retard de paiement, bulletin disponible (pas tant que
    sa délivrance est bloquée par un impayé, D68), réponse à une demande. **[HYPOTHÈSE]** Le
    seuil d'absences, l'examen blanc, la séance modifiée et la sanction viendront avec leur
-   module (refus `EVENEMENT_PAS_ENCORE`).
+   module (refus `EVENEMENT_PAS_ENCORE`). *Tous sont venus ; ce refus n'existe plus (D-100).*
 5. **[HYPOTHÈSE]** Les faits d'avant l'activation ne sont pas annoncés (pas de rafale le
    premier jour) ; pas de rappel pour une échéance passée avant l'activation. Les comptes
    ne sont relus qu'une fois par jour. Un résumé par élève et par jour **[ADAPTATION]** ; ce
@@ -2299,3 +2299,26 @@ Règles préalables (fiche écrite avant le code) : D112 à D122, D-008, D-042, 
 10. **Deux postes à la fois** : ce qui a changé entre-temps se relit avant d'être écrasé.
 11. **Les élèves signalés** dans « Incidents » et « Sanctions » : une ligne par élève, même pour plusieurs alertes ;
     cinq visibles, les autres à la demande **[AMÉLIORATION]**.
+
+## D-100 · 2026-12-29 · PROPOSÉE — l'écran « Messages automatiques » (B41)
+Règles préalables (fiche écrite avant le code) : D52, D68, D120, D127, D130 à D132, D138, D168 à D170, D-008, D-034,
+D-038, D-039, D-040, D-064, D-098, D-099.
+1. **Trois cartes** : quand prévenir, SMS et heures, textes prêts. L'année se choisit ; une année close se lit seulement.
+2. **Tout est éteint au départ** (D131). Un bouton allume les quatre messages les plus utiles **[AMÉLIORATION]** ; ensuite
+   un interrupteur par message. Seul ce qui arrive après l'allumage est annoncé (D-039).
+3. **L'école n'écrit qu'un texte par message** ; le moteur tient les modèles par canal (D138). Un texte plus court pour le
+   SMS est possible. Changer un texte ne change pas celui d'une autre année.
+4. **L'aperçu** montre ce que la famille lira et le nombre de SMS, avec un élève inventé **[AMÉLIORATION]**.
+5. **La boîte de réception est toujours servie** (D132) ; SMS, WhatsApp et e-mail s'ajoutent. L'écran dit quand il manque
+   du crédit (D130). **Aucun fournisseur réel n'est encore branché** (D-040, point 5) : rien ne part vraiment dehors.
+6. **Le SMS part tel que l'école l'a écrit** (D168), sauf les accents que l'alphabet des SMS n'a pas, retirés quand cela
+   économise un SMS (« Aïssatou » → « Aissatou ») **[ADAPTATION]**. Cela remplace le double coût « tel quel et sans
+   accents » de D-038 dans « Écrire aux parents ».
+7. **Le seuil d'absences s'annonce** (D52), une fois par élève et par période ; il manquait. Le message n'est pas retiré si
+   des absences sont justifiées ensuite **[HYPOTHÈSE]**.
+8. **Durée de validité proposée** : 48 heures pour absence, retard, départ et séance, 7 jours pour le reste
+   **[HYPOTHÈSE]**. Passé ce délai, l'envoi dehors est abandonné ; la boîte de réception garde le message.
+9. **L'année suivante reprend les messages allumés** (référence) : c'était à faire à la main.
+10. **Éteindre un canal** dit combien de messages s'en servaient ; ils restent dans la boîte de réception.
+11. **Deux postes à la fois** : ce qui a changé entre-temps se relit avant d'être écrasé.
+12. **Pas fait** : brancher un vrai fournisseur de SMS (choix et contrat à venir) ; le compte propre d'une école.

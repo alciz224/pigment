@@ -156,6 +156,23 @@ fn verifier_texte(contenu: &str) -> Result<String, RefusScolarite> {
     Ok(texte.to_owned())
 }
 
+/// Longueur maximale d'un objet : il se lit dans une liste.
+pub const LONGUEUR_OBJET: usize = 120;
+
+/// L'objet porte des champs comme le texte : un champ inconnu y resterait affiché tel quel.
+fn verifier_objet(objet: Option<&str>) -> Result<Option<String>, RefusScolarite> {
+    let Some(objet) = objet.map(str::trim).filter(|o| !o.is_empty()) else {
+        return Ok(None);
+    };
+    if objet.chars().count() > LONGUEUR_OBJET {
+        return Err(refus(
+            "OBJET_TROP_LONG",
+            format!("Le titre dépasse {LONGUEUR_OBJET} caractères."),
+        ));
+    }
+    verifier_texte(objet).map(Some)
+}
+
 /// Un modèle : un texte, un objet pour la boîte de réception et l'e-mail, des champs connus.
 pub fn verifier_modele(
     canal: Canal,
@@ -163,14 +180,14 @@ pub fn verifier_modele(
     contenu: &str,
 ) -> Result<(Option<String>, String), RefusScolarite> {
     let texte = verifier_texte(contenu)?;
-    let objet = objet.map(str::trim).filter(|o| !o.is_empty());
+    let objet = verifier_objet(objet)?;
     if canal.exige_un_objet() && objet.is_none() {
         return Err(refus(
             "OBJET_REQUIS",
             "Un message du portail ou un e-mail porte un objet : sans lui, il ne se retrouve pas.",
         ));
     }
-    Ok((objet.map(str::to_owned), texte))
+    Ok((objet, texte))
 }
 
 /// Un message écrit à la main. La règle qui compte le plus : **un message collectif ne
@@ -181,7 +198,8 @@ pub fn verifier_message(
     contenu: &str,
 ) -> Result<(Option<String>, String), RefusScolarite> {
     let texte = verifier_texte(contenu)?;
-    let demandes = champs(&texte);
+    let objet = verifier_objet(objet)?;
+    let demandes = champs(&format!("{} {texte}", objet.as_deref().unwrap_or_default()));
     if public.collectif() || !public.vers_des_familles() {
         let fautifs: Vec<String> = demandes
             .iter()
@@ -211,8 +229,7 @@ pub fn verifier_message(
             ),
         ));
     }
-    let objet = objet.map(str::trim).filter(|o| !o.is_empty());
-    Ok((objet.map(str::to_owned), texte))
+    Ok((objet, texte))
 }
 
 /// Remplace les champs ; un champ sans valeur devient vide, et les espaces doublés se
@@ -309,6 +326,8 @@ pub fn sans_accents(texte: &str) -> String {
                 '«' | '»' | '“' | '”' => "\"".into(),
                 '–' | '—' => "-".into(),
                 '…' => "...".into(),
+                // « reçu n° 12 » : ce seul signe doublait le prix de tous les reçus.
+                '°' | 'º' => "o".into(),
                 '\u{a0}' | '\u{202f}' => " ".into(),
                 autre => autre.to_string(),
             }
@@ -316,9 +335,21 @@ pub fn sans_accents(texte: &str) -> String {
         .collect()
 }
 
+/// Le SMS tel qu'il part : sans les accents que l'alphabet des SMS n'a pas, quand ils coûtent
+/// plus cher (« Aïssatou » → « Aissatou »). **[AMÉLIORATION]** Un seul prénom accentué doublait
+/// le prix, et la famille ne recevait que l'avis.
+pub fn ecrire_le_sms(texte: &str) -> String {
+    let simple = sans_accents(texte);
+    if nombre_de_sms(&simple) < nombre_de_sms(texte) {
+        simple
+    } else {
+        texte.to_owned()
+    }
+}
+
 /// `copie` si le texte tient dans un SMS, `avis` sinon (section 17).
 pub fn forme_conseillee(contenu: &str) -> FormeExterne {
-    if nombre_de_sms(contenu) <= 1 {
+    if nombre_de_sms(&ecrire_le_sms(contenu)) <= 1 {
         FormeExterne::Copie
     } else {
         FormeExterne::Avis
@@ -329,11 +360,55 @@ pub fn forme_conseillee(contenu: &str) -> FormeExterne {
 pub fn texte_externe(contenu: &str, forme: FormeExterne, canal: CanalExterne) -> String {
     match forme {
         FormeExterne::Avis => AVIS_PAR_DEFAUT.to_owned(),
-        FormeExterne::Copie if canal == CanalExterne::Sms && nombre_de_sms(contenu) > 1 => {
-            AVIS_PAR_DEFAUT.to_owned()
+        FormeExterne::Copie if canal == CanalExterne::Sms => {
+            let sms = ecrire_le_sms(contenu);
+            if nombre_de_sms(&sms) > 1 {
+                AVIS_PAR_DEFAUT.to_owned()
+            } else {
+                sms
+            }
         }
         FormeExterne::Copie => contenu.to_owned(),
     }
+}
+
+/// Le texte que l'école a écrit pour ce canal part tel quel (D168) ; sinon, la forme décide.
+pub fn texte_du_canal(
+    propre: Option<&str>,
+    contenu: &str,
+    forme: FormeExterne,
+    canal: CanalExterne,
+) -> String {
+    match propre.filter(|p| *p != contenu) {
+        Some(p) if canal == CanalExterne::Sms => ecrire_le_sms(p),
+        Some(p) => p.to_owned(),
+        None => texte_externe(contenu, forme, canal),
+    }
+}
+
+/// Le nom d'expéditeur proposé pour les SMS d'une école : son nom, réduit à 11 signes.
+pub fn expediteur_propose(ecole: &str) -> String {
+    let mut nom = String::new();
+    for mot in crate::texte::cle_de_comparaison(ecole)
+        .replace("groupe scolaire", "gs")
+        .replace("complexe scolaire", "cs")
+        .to_uppercase()
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|m| !m.is_empty())
+    {
+        let espace = usize::from(!nom.is_empty());
+        if nom.len() + espace + mot.len() > 11 {
+            if nom.is_empty() {
+                nom = mot.chars().take(11).collect();
+            }
+            break;
+        }
+        if espace == 1 {
+            nom.push(' ');
+        }
+        nom.push_str(mot);
+    }
+    nom
 }
 
 /// La plage de l'école où rien ne part dehors (D131 : 20 h – 7 h par défaut, réglable). La
@@ -577,6 +652,67 @@ mod tests {
     }
 
     #[test]
+    fn un_prenom_accentue_ne_double_pas_le_sms() {
+        let texte = format!("Absence de Aïssatou. {}", "a".repeat(100));
+        assert_eq!(nombre_de_sms(&texte), 2);
+        assert_eq!(forme_conseillee(&texte), FormeExterne::Copie);
+        assert_eq!(
+            texte_externe(&texte, FormeExterne::Copie, CanalExterne::Sms),
+            texte.replace('ï', "i")
+        );
+        assert_eq!(
+            texte_externe("Fête", FormeExterne::Copie, CanalExterne::Sms),
+            "Fête",
+            "les accents restent quand ils ne coûtent rien"
+        );
+        assert_eq!(
+            texte_externe(&texte, FormeExterne::Copie, CanalExterne::Email),
+            texte
+        );
+    }
+
+    #[test]
+    fn le_texte_de_l_ecole_part_tel_quel() {
+        let long = "a".repeat(200);
+        let sms = |p| texte_du_canal(p, &long, FormeExterne::Avis, CanalExterne::Sms);
+        assert_eq!(sms(Some("Court")), "Court");
+        assert_eq!(sms(Some(&long)), AVIS_PAR_DEFAUT, "le même texte : l'avis");
+        assert_eq!(sms(None), AVIS_PAR_DEFAUT);
+        let trois = "b".repeat(400);
+        assert_eq!(sms(Some(&trois)), trois);
+    }
+
+    #[test]
+    fn expediteur_d_apres_le_nom_de_l_ecole() {
+        for (ecole, attendu) in [
+            ("Groupe scolaire Kaloum", "GS KALOUM"),
+            ("Lycée Donka de Conakry", "LYCEE DONKA"),
+            ("GS Élite", "GS ELITE"),
+            ("Internationale", "INTERNATION"),
+            ("—", ""),
+        ] {
+            assert_eq!(expediteur_propose(ecole), attendu);
+        }
+    }
+
+    #[test]
+    fn l_objet_est_verifie_comme_le_texte() {
+        assert_eq!(
+            verifier_modele(Canal::Portail, Some("Bonjour {prenom}"), "Texte").map_err(|e| e.code),
+            Err("CHAMP_INCONNU")
+        );
+        assert_eq!(
+            verifier_modele(Canal::Portail, Some(&"a".repeat(121)), "Texte").map_err(|e| e.code),
+            Err("OBJET_TROP_LONG")
+        );
+        assert_eq!(
+            verifier_message(PublicMessage::Classe, Some("Pour {prenom_eleve}"), "Texte")
+                .map_err(|e| e.code),
+            Err("MESSAGE_COLLECTIF_INDIVIDUEL")
+        );
+    }
+
+    #[test]
     fn silence_de_nuit() {
         assert_eq!(prochaine_ouverture(datetime!(2027-01-10 12:00 UTC)), None);
         assert_eq!(prochaine_ouverture(datetime!(2027-01-10 07:00 UTC)), None);
@@ -671,29 +807,24 @@ pub const DELAI_ECHEANCE_PROCHE: i64 = 7;
 const DE_L_ELEVE: [&str; 4] = ["prenom_eleve", "nom_eleve", "classe", "ecole"];
 
 impl Evenement {
-    /// **[HYPOTHÈSE]** Les événements que le moteur sait annoncer aujourd'hui ; les autres
-    /// (seuil, examen blanc, séance, sanction) viendront avec leur module.
-    pub fn pris_en_charge(self) -> bool {
-        matches!(
-            self,
+    /// **[HYPOTHÈSE]** Au-delà, un SMS pas encore parti (crédit épuisé, panne) n'informe plus :
+    /// il est abandonné. Une absence d'il y a deux semaines ne se paie pas.
+    pub fn validite_proposee(self) -> i16 {
+        match self {
             Evenement::Absence
-                | Evenement::Retard
-                | Evenement::DepartAnticipe
-                | Evenement::RecuPaiement
-                | Evenement::EcheanceProche
-                | Evenement::Impaye
-                | Evenement::BulletinDisponible
-                | Evenement::DemandeTraitee
-                | Evenement::Sanction
-                | Evenement::ResultatExamenBlanc
-                | Evenement::SeanceModifiee
-        )
+            | Evenement::Retard
+            | Evenement::DepartAnticipe
+            | Evenement::SeanceModifiee => 48,
+            _ => 7 * 24,
+        }
     }
 
     /// Les champs que cet événement remplit (D170) : un modèle n'en demande pas d'autre.
     pub fn champs(self) -> Vec<&'static str> {
         let propres: &[&str] = match self {
-            Evenement::Absence | Evenement::Retard | Evenement::DepartAnticipe => {
+            // Une absence n'a pas d'heure : le champ laisserait un trou.
+            Evenement::Absence => &["date", "demi_journee", "motif"],
+            Evenement::Retard | Evenement::DepartAnticipe => {
                 &["date", "demi_journee", "heure", "motif"]
             }
             Evenement::SeuilAbsences => &["date", "periode", "motif"],

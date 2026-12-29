@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n                   SELECT 1 FROM modele_message m\n                     JOIN regle_notification_modele l\n                       ON l.modele_message_id = m.id AND l.deleted_at IS NULL\n                     JOIN regle_notification r\n                       ON r.id = l.regle_notification_id AND r.actif AND r.deleted_at IS NULL\n                     JOIN annee_scolaire y ON y.id = r.annee_scolaire_id AND y.statut <> 'cloturee'\n                    WHERE m.id = $1 AND m.ecole_id = $2\n                      AND (NOT $3 OR m.canal <> $4 OR m.evenement IS DISTINCT FROM $5)) AS \"sert!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sert!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5395af2e4477007f27da8b80c336b963074b4992321b005cef591f15a9220637"
+}

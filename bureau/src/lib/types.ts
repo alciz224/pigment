@@ -1987,3 +1987,78 @@ export interface EcranReglesConduite {
   } | null;
   fait: string | null;
 }
+
+// « Messages automatiques » (B41, D-100).
+export type OngletMessages = "annonces" | "dehors" | "textes";
+export interface AnnonceAuto {
+  evenement: string;
+  version: number | null;
+  libelle: string;
+  aide: string;
+  actif: boolean;
+  detail: string | null;
+  manque: Renvoi | null;
+  choisir_destinataires: boolean;
+  choisir_rythme: boolean;
+  destinataires: string;
+  resume_a: string | null;
+  canaux: CanalExterne[];
+  objet: string;
+  texte: string;
+  texte_sms: string | null;
+  champs: { code: string; libelle: string }[];
+  propose: { objet: string; texte: string } | null;
+}
+export interface CanalRegle {
+  canal: CanalExterne;
+  version: number | null;
+  libelle: string;
+  aide: string;
+  actif: boolean;
+  credit: string | null;
+  ton: string;
+  demande_nom: boolean;
+  nom: string;
+  eteindre: string | null;
+}
+export interface TextePret {
+  texte: string;
+  version: number;
+  nom: string;
+  objet: string | null;
+  contenu: string;
+  retirer: string;
+}
+export interface ApercuAnnonce {
+  objet: string;
+  contenu: string;
+  sms: string | null;
+  cout: string | null;
+}
+export interface EcranMessagesAuto {
+  titre: string;
+  resume: string;
+  annee: string | null;
+  annees: { annee: string; libelle: string }[];
+  sans_annee: Renvoi | null;
+  ferme: string | null;
+  hors_ligne: Renvoi | null;
+  onglets: { onglet: OngletMessages; libelle: string; detail: string; ton: string; actif: boolean }[];
+  onglet: OngletMessages;
+  principe: string;
+  peut_regler: boolean;
+  proposes: { phrase: string; bouton: string } | null;
+  groupes: { titre: string; annonces: AnnonceAuto[] }[];
+  destinataires: ChoixRegle<string>[];
+  rythmes: ChoixRegle<boolean>[];
+  heure_proposee: string;
+  canaux_offerts: { canal: CanalExterne; libelle: string }[];
+  sans_canal: string | null;
+  sans_texte: string | null;
+  textes: TextePret[];
+  textes_retires: TextePret[];
+  champs_textes: { code: string; libelle: string }[];
+  canaux: CanalRegle[];
+  heures: { version: number | null; phrase: string; debut: string; fin: string } | null;
+  fait: string | null;
+}

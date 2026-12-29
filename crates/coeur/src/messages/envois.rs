@@ -22,7 +22,7 @@ use domaine::enums::{CanalExterne, FormeExterne, ModeCanal, StatutEnvoi, TypeMou
 use domaine::id::{EcoleId, MessageId};
 use domaine::messages::{
     CREDIT_BAS, Joignable, TENTATIVES_PERMISES, adresse_d_envoi, plus_rien_a_attendre,
-    prochain_canal, texte_externe, unites_d_envoi,
+    prochain_canal, texte_du_canal, unites_d_envoi,
 };
 use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
@@ -349,7 +349,7 @@ async fn expedier_l_ecole(
             }
             let canal: CanalExterne = p.canal.parse()?;
             let forme: FormeExterne = p.forme_externe.parse()?;
-            let texte = texte_externe(p.propre.as_deref().unwrap_or(&p.contenu), forme, canal);
+            let texte = texte_du_canal(p.propre.as_deref(), &p.contenu, forme, canal);
             let unites = unites_d_envoi(canal, &texte);
             let (mode, expediteur) = c
                 .modes

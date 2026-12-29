@@ -1,7 +1,7 @@
 //! Les réglages des messages : canaux de l'école, modèles, coordonnées des tuteurs
 //! (D126, D127, D131, D170).
 
-use domaine::enums::{Canal, CanalExterne, Evenement, ModeCanal};
+use domaine::enums::{Canal, CanalExterne, Evenement, ModeCanal, PublicMessage};
 use domaine::id::{ConfigurationCanalId, ModeleMessageId, TuteurId};
 use domaine::messages::{
     Joignable, Silence, verifier_expediteur, verifier_modele, verifier_preference,
@@ -27,6 +27,20 @@ pub struct ReglageCanal {
     pub actif: bool,
 }
 
+/// Les réglages des messages d'une école se changent l'un après l'autre.
+pub(crate) async fn verrouiller(cx: &mut sqlx::PgConnection, ctx: &Contexte) -> Result<(), Erreur> {
+    crate::noms::verrou(cx, format!("reglages-messages:{}", ctx.ecole_id)).await
+}
+
+/// Ce que la personne a lu est encore ce qui est réglé ; `None` : rien n'était réglé.
+pub(crate) fn exiger_version(lue: Option<i64>, actuelle: Option<i64>) -> Result<(), Erreur> {
+    if lue == actuelle {
+        Ok(())
+    } else {
+        Err(Erreur::modifiee_entre_temps())
+    }
+}
+
 /// Règle (ou règle de nouveau) un canal : une ligne par canal et par école.
 pub async fn regler_canal(
     pool: &PgPool,
@@ -37,7 +51,24 @@ pub async fn regler_canal(
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger(PARAMETRER)?;
-        let id = sqlx::query_scalar!(
+        verrouiller(&mut tx, ctx).await?;
+        let id = poser_canal(&mut tx, ctx, r.canal, r.mode, nom.as_deref(), r.actif).await?;
+        tx.commit().await?;
+        Ok(id)
+    })
+    .await
+}
+
+async fn poser_canal(
+    cx: &mut sqlx::PgConnection,
+    ctx: &Contexte,
+    canal: CanalExterne,
+    mode: ModeCanal,
+    nom: Option<&str>,
+    actif: bool,
+) -> Result<ConfigurationCanalId, Erreur> {
+    Ok(ConfigurationCanalId(
+        sqlx::query_scalar!(
             "INSERT INTO configuration_canal (id, ecole_id, canal, mode, nom_expediteur, actif,
                                               modifie_par, appareil_id)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -48,17 +79,51 @@ pub async fn regler_canal(
              RETURNING id",
             Uuid::now_v7(),
             ctx.ecole_id.0,
-            r.canal.as_str(),
-            r.mode.as_str(),
+            canal.as_str(),
+            mode.as_str(),
             nom,
-            r.actif,
+            actif,
             ctx.utilisateur_id.0,
             ctx.appareil_id.0
         )
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut *cx)
+        .await?,
+    ))
+}
+
+/// Allume ou éteint un canal depuis l'écran : le mode déjà choisi reste, et ce qu'un autre
+/// poste a réglé entre-temps ne s'écrase pas.
+pub async fn changer_canal(
+    pool: &PgPool,
+    ctx: &Contexte,
+    canal: CanalExterne,
+    version: Option<i64>,
+    nom_expediteur: Option<&str>,
+    actif: bool,
+) -> Result<(), Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(PARAMETRER)?;
+        verrouiller(&mut tx, ctx).await?;
+        let regle = sqlx::query!(
+            "SELECT version, mode, nom_expediteur FROM configuration_canal
+              WHERE ecole_id = $1 AND canal = $2 AND deleted_at IS NULL",
+            ctx.ecole_id.0,
+            canal.as_str()
+        )
+        .fetch_optional(&mut *tx)
         .await?;
+        exiger_version(version, regle.as_ref().map(|r| r.version))?;
+        let mode = match &regle {
+            Some(r) => r.mode.parse()?,
+            None => ModeCanal::Plateforme,
+        };
+        // Éteindre garde le nom : il revient quand on rallume.
+        let nom = nom_expediteur.or(regle.as_ref().and_then(|r| r.nom_expediteur.as_deref()));
+        let nom = verifier_expediteur(canal, mode, nom)?;
+        poser_canal(&mut tx, ctx, canal, mode, nom.as_deref(), actif).await?;
         tx.commit().await?;
-        Ok(ConfigurationCanalId(id))
+        Ok(())
     })
     .await
 }
@@ -126,10 +191,39 @@ pub(crate) async fn silence_de(
 
 /// D131 : l'école règle les heures où rien ne part dehors.
 pub async fn regler_silence(pool: &PgPool, ctx: &Contexte, s: Silence) -> Result<(), Erreur> {
+    poser_silence(pool, ctx, None, s).await
+}
+
+/// Depuis l'écran : ce qu'un autre poste a réglé entre-temps ne s'écrase pas.
+pub async fn changer_silence(
+    pool: &PgPool,
+    ctx: &Contexte,
+    version: Option<i64>,
+    s: Silence,
+) -> Result<(), Erreur> {
+    poser_silence(pool, ctx, Some(version), s).await
+}
+
+async fn poser_silence(
+    pool: &PgPool,
+    ctx: &Contexte,
+    lue: Option<Option<i64>>,
+    s: Silence,
+) -> Result<(), Erreur> {
     let s = s.verifier()?;
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger(PARAMETRER)?;
+        verrouiller(&mut tx, ctx).await?;
+        if let Some(lue) = lue {
+            let actuelle = sqlx::query_scalar!(
+                "SELECT version FROM reglage_messages WHERE ecole_id = $1 AND deleted_at IS NULL",
+                ctx.ecole_id.0
+            )
+            .fetch_optional(&mut *tx)
+            .await?;
+            exiger_version(lue, actuelle)?;
+        }
         sqlx::query!(
             "INSERT INTO reglage_messages (id, ecole_id, silence_debut, silence_fin, modifie_par,
                                            appareil_id)
@@ -197,8 +291,21 @@ fn verifier(f: &FicheModele) -> Result<ModeleVerifie, Erreur> {
         return Err(Erreur::validation("NOM_REQUIS", "Donner un nom au modèle."));
     }
     let (objet, contenu) = verifier_modele(f.canal, f.objet.as_deref(), &f.contenu)?;
-    if let Some(e) = f.evenement {
-        domaine::messages::verifier_champs_evenement(e, &contenu)?;
+    match f.evenement {
+        Some(e) => {
+            domaine::messages::verifier_champs_evenement(e, &contenu)?;
+            domaine::messages::verifier_champs_evenement(e, objet.as_deref().unwrap_or_default())?;
+        }
+        // Un texte prêt sert aux messages écrits à la main : il ne demande que ce qu'ils savent
+        // remplir, sinon il serait refusé le jour où on s'en sert.
+        None if !f.actif => {}
+        None => {
+            domaine::messages::verifier_message(
+                PublicMessage::TuteursEleve,
+                objet.as_deref(),
+                &contenu,
+            )?;
+        }
     }
     Ok(ModeleVerifie {
         nom: nom.to_owned(),
@@ -252,6 +359,33 @@ pub async fn modifier_modele(
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger(PARAMETRER)?;
+        verrouiller(&mut tx, ctx).await?;
+        // Un message automatique allumé s'en sert : l'éteindre par ce chemin le ferait taire
+        // sans que personne le sache.
+        let sert = sqlx::query_scalar!(
+            r#"SELECT EXISTS (
+                   SELECT 1 FROM modele_message m
+                     JOIN regle_notification_modele l
+                       ON l.modele_message_id = m.id AND l.deleted_at IS NULL
+                     JOIN regle_notification r
+                       ON r.id = l.regle_notification_id AND r.actif AND r.deleted_at IS NULL
+                     JOIN annee_scolaire y ON y.id = r.annee_scolaire_id AND y.statut <> 'cloturee'
+                    WHERE m.id = $1 AND m.ecole_id = $2
+                      AND (NOT $3 OR m.canal <> $4 OR m.evenement IS DISTINCT FROM $5)) AS "sert!""#,
+            modele.0,
+            ctx.ecole_id.0,
+            f.actif,
+            f.canal.as_str(),
+            f.evenement.map(Evenement::as_str)
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if sert {
+            return Err(Erreur::metier(
+                "MODELE_UTILISE",
+                "Un message automatique allumé se sert de ce texte : éteindre d'abord ce message.",
+            ));
+        }
         let nouvelle = sqlx::query_scalar!(
             "UPDATE modele_message SET nom = $4, evenement = $5, canal = $6, objet = $7,
                                        contenu = $8, actif = $9, modifie_par = $10, appareil_id = $11

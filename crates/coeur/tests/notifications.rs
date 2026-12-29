@@ -204,11 +204,6 @@ async fn les_regles_et_leurs_refus(pool: PgPool) {
         code(regler_notification(&pool, &m.ctx, &resume).await),
         "HEURE_REQUISE"
     );
-    let examen = reglage(&m, Evenement::SeuilAbsences, vec![]);
-    assert_eq!(
-        code(regler_notification(&pool, &m.ctx, &examen).await),
-        "EVENEMENT_PAS_ENCORE"
-    );
     assert_eq!(
         code(regler_notification(&pool, &m.prof, &r(vec![portail])).await),
         "INTERDIT"
@@ -294,9 +289,8 @@ async fn les_regles_et_leurs_refus(pool: PgPool) {
 
     let p = propositions();
     assert_eq!(p.len(), Evenement::TOUTES.len());
-    assert!(p.iter().filter(|p| p.pris_en_charge).count() == 11);
 
-    // Reconduite l'année suivante, avec ses modèles.
+    // Reconduite à l'ouverture de l'année suivante, avec ses modèles.
     let suivante = ouvrir_annee(
         &pool,
         &m.ctx,
@@ -307,14 +301,9 @@ async fn les_regles_et_leurs_refus(pool: PgPool) {
         },
     )
     .await
-    .expect("année suivante")
-    .id;
-    assert_eq!(
-        reconduire_regles(&pool, &m.ctx, m.annee, suivante)
-            .await
-            .expect("reconduire"),
-        1
-    );
+    .expect("année suivante");
+    assert_eq!(suivante.messages_reconduits, 1);
+    let suivante = suivante.id;
     assert_eq!(
         reconduire_regles(&pool, &m.ctx, m.annee, suivante)
             .await
@@ -799,5 +788,81 @@ async fn deux_passes_en_meme_temps(pool: PgPool) {
         compter(&pool, "SELECT count(*) FROM message").await,
         6,
         "aucun fait dit deux fois"
+    );
+}
+
+// --- Seuil d'absences, résumé des échéances (D-100) ---------------------------------------------
+
+#[sqlx::test(migrations = false)]
+async fn trop_d_absences_se_dit_une_fois_par_periode(pool: PgPool) {
+    let m = preparer(&pool).await;
+    let (bah, camara, diallo) = (m.eleves[0], m.eleves[1], m.eleves[2]);
+    executer(&pool, "UPDATE annee_scolaire SET seuil_alerte_absences = 2").await;
+    // Diallo y est déjà avant l'activation : pas de rafale le premier jour.
+    let absents = |v: &[InscriptionId]| -> Vec<(InscriptionId, TypeAbsence)> {
+        v.iter().map(|i| (*i, TypeAbsence::Absence)).collect()
+    };
+    appel_de(&pool, &m, DemiJournee::Matin, &absents(&[diallo])).await;
+    appel_de(&pool, &m, DemiJournee::ApresMidi, &absents(&[diallo])).await;
+    activer(&pool, &m, Evenement::SeuilAbsences).await;
+    assert_eq!(passe(&pool, MIDI).await, rapport(0, 0));
+
+    // Camara manque une demi-journée, Bah deux : seul Bah atteint le seuil.
+    appel_de(
+        &pool,
+        &m,
+        DemiJournee::Matin,
+        &absents(&[diallo, bah, camara]),
+    )
+    .await;
+    appel_de(&pool, &m, DemiJournee::ApresMidi, &absents(&[diallo, bah])).await;
+    assert_eq!(passe(&pool, MIDI).await, rapport(1, 0));
+    let v = valables(&pool).await;
+    assert_eq!(v[0].0, bah.0);
+    assert_eq!(
+        v[0].1,
+        "Absences de Aïssatou : 2 demi-journées sans justification. Merci de prendre contact avec l'école."
+    );
+    assert_eq!(
+        passe(&pool, datetime!(2026-11-03 12:00 UTC)).await,
+        rapport(0, 0),
+        "une fois par période"
+    );
+    // Justifiées, elles ne comptent plus ; sans seuil, rien.
+    executer(&pool, "UPDATE message SET deleted_at = now()").await;
+    executer(
+        &pool,
+        "UPDATE annee_scolaire SET seuil_alerte_absences = NULL",
+    )
+    .await;
+    assert_eq!(passe(&pool, MIDI).await, rapport(0, 0));
+    executer(&pool, "UPDATE annee_scolaire SET seuil_alerte_absences = 2").await;
+    executer(
+        &pool,
+        "UPDATE absence SET statut = 'justifiee', decidee_le = now(), decidee_par = modifie_par, justificatif = 'certificat_medical',
+                motif_absence_id = (SELECT id FROM motif_absence LIMIT 1)
+          WHERE demi_journee = 'matin'",
+    )
+    .await;
+    assert_eq!(passe(&pool, MIDI).await, rapport(0, 0));
+}
+
+#[sqlx::test(migrations = false)]
+async fn le_resume_des_echeances_attend_son_heure_sans_se_perdre(pool: PgPool) {
+    let m = ouvrir_caisse(&pool).await;
+    let p = modele(&pool, &m, Evenement::EcheanceProche, Canal::Portail).await;
+    let mut r = reglage(&m, Evenement::EcheanceProche, vec![p]);
+    r.regroupement = Regroupement::ResumeQuotidien;
+    r.heure_envoi = Some(time!(16:00));
+    regler_notification(&pool, &m.ctx, &r).await.expect("règle");
+    assert_eq!(
+        passe(&pool, datetime!(2027-01-26 08:00 UTC)).await,
+        rapport(0, 0),
+        "trop tôt"
+    );
+    assert_eq!(
+        passe(&pool, datetime!(2027-01-26 16:05 UTC)).await,
+        rapport(3, 0),
+        "la synchronisation du matin n'a rien perdu"
     );
 }

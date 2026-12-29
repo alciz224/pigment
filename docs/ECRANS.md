@@ -164,7 +164,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `reglages.appareils` Postes et téléphones | Inscrire un poste ou un téléphone, en retirer un perdu ; les notes saisies sur un téléphone à trancher (rares). | appareil.gerer, conflit.consulter, conflit.resoudre | appareils, appareils/inscrire, appareils/code, appareils/renommer, appareils/retirer, appareils/trancher, acces/appareils, acces/inscrire_appareil, acces/nouvelle_cle_appareil, acces/revoquer_appareil |
 | `reglages.frais` Frais et tarifs | Ce que l'école fait payer, combien, en combien de fois, les réductions, les modes de paiement, ce qui arrive en cas d'impayé. | finance.parametrer | tarifs, tarifs/frais, tarifs/activer, tarifs/dates, tarifs/poser, tarifs/changer, tarifs/retirer, tarifs/rattraper, tarifs/reduction, tarifs/retirer_reduction, tarifs/modes, tarifs/regle, tarifs/changer_regle, tarifs/retirer_regle, finances/types_de_frais, finances/declarer_type_frais, finances/retirer_type_frais, finances/tarifs, finances/poser_tarif, finances/retirer_tarif, finances/proposer_echeancier, finances/poser_echeancier, finances/types_de_reduction, finances/declarer_type_reduction, finances/retirer_type_reduction, finances/accepter_modes, finances/politiques, finances/poser_politique, finances/retirer_politique |
 | `reglages.discipline` Règles de conduite | Les fautes qu'on note, les sanctions possibles, quand prévenir la direction, la note de conduite. | discipline.parametrer | regles_conduite, regles_conduite/faute, regles_conduite/activer_faute, regles_conduite/sanction, regles_conduite/activer_sanction, regles_conduite/prendre, regles_conduite/alerte, regles_conduite/changer_alerte, regles_conduite/retirer_alerte, regles_conduite/note, discipline/types_de_faute, discipline/declarer_type_faute, discipline/types_de_sanction, discipline/declarer_type_sanction, discipline/retirer_type, discipline/adopter_types_proposes, discipline/seuils, discipline/poser_seuil, discipline/retirer_seuil, discipline/reglages, discipline/regler |
-| `reglages.messages` Messages automatiques | Les canaux (SMS…), les modèles, quand prévenir les parents, les heures de silence. | communication.parametrer | messages/canaux, messages/regler_canal, messages/creer_modele, messages/modifier_modele, messages/regles, messages/regler_notification, messages/reconduire_regles, messages/silence, messages/regler_silence |
+| `reglages.messages` Messages automatiques | Quand prévenir les familles et avec quel texte ; les SMS, les heures calmes, les textes prêts. | communication.parametrer | messages_automatiques, messages_automatiques/commencer, messages_automatiques/activer, messages_automatiques/regler, messages_automatiques/apercu, messages_automatiques/canal, messages_automatiques/heures, messages_automatiques/texte, messages_automatiques/activer_texte, messages/canaux, messages/regler_canal, messages/creer_modele, messages/modifier_modele, messages/regles, messages/regler_notification, messages/reconduire_regles, messages/silence, messages/regler_silence |
 | `reglages.synchro` Synchronisation | L'échange avec le cloud : où il en est, le lancer, relier l'école ; les désaccords (rares). | appareil.gerer, conflit.consulter, conflit.resoudre | synchro, synchro/lancer, synchro/relier, synchro/trancher, synchro/conflits, synchro/trancher_conflit |
 
 ## 4. Les composants : ce que chacun montre (P9b, D-057) **[AMÉLIORATION]**
@@ -580,6 +580,13 @@ ou ce que voit la famille), modifier, retirer, et en bas ce qui a été retiré 
 proposée. Le formulaire d'une sanction dit ce qu'elle est et qui la prononce. « Prévenir la direction » : les alertes
 et combien d'élèves y sont. « Note de conduite » : trois choix, le coefficient seulement s'il sert, l'évaluation
 manquée, le bulletin ; le bouton n'apparaît que si quelque chose a changé.
+
+### 5.39 Messages automatiques (`reglages.messages`, B41, D-100)
+Trois cartes en haut. « Quand prévenir » : les événements par famille (présence, argent, scolarité…), un interrupteur
+chacun, et sous l'allumé : à qui, quand, par où. Rien d'allumé : un bouton allume les quatre plus utiles. « Régler »
+ouvre le titre et le message, les champs à insérer, à qui, quand, par où ; à droite, l'aperçu suit la frappe et compte
+les SMS. « SMS et heures » : SMS, WhatsApp, e-mail avec leur crédit, puis les heures calmes. « Textes prêts » : ceux
+d'« Écrire aux parents », ajouter, modifier, retirer, remettre.
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

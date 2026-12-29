@@ -1146,3 +1146,18 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   quand les 6 000 sont à traiter.
 - Ensemble : 662 tests, 0 échec ; format, essais Windows, Linux et bureau réussis. Clippy : une remarque de style
   corrigée après coup, sans effet sur le comportement ; clippy et les essais de discipline rejoués.
+
+### Phase 10, B41 (2026-12-29, D-100) — messages automatiques
+- `coeur/tests/messages_automatiques.rs` (6 tests) : l'essentiel d'un geste ; texte, canaux, aperçu et refus ; les douze
+  textes proposés tiennent chacun en un SMS ; textes prêts ; reprise à la rentrée ; deux postes ; droits et année close.
+- `notifications.rs` : seuil d'absences une fois par période, résumé des échéances qui attend son heure ; `envois.rs` : le
+  SMS dit ce que l'école a écrit.
+- Parcours étape 27 quinquies : quatre messages allumés, SMS nommé, heures calmes, SMS trop long puis texte court, champ
+  impossible, texte prêt retiré puis remis.
+- Contre-épreuves : 15. Treize vues d'emblée. L'année close ne se voit pas : la base refuse aussi. Le droit de l'écran ne
+  se voyait pas (les lectures dessous refusent aussi) : essai renforcé avec quelqu'un qui consulte sans régler.
+- École de 3 000 élèves, par la route, serveur non optimisé, machine chargée : chaque carte 13 à 28 ms ; quatre messages
+  allumés d'un coup 147 ms ; relève du seuil sur 8 130 absences 0,12 s ; 1 485 absences annoncées d'un coup : 1 047
+  messages écrits en moins de 8,2 s, liaison au cloud comprise.
+- Ensemble : 675 tests, 0 échec ; format, clippy, essais Windows, Linux et bureau réussis. Le premier passage s'est arrêté,
+  disque plein (E-163) ; tests et essai Linux rejoués en entier.

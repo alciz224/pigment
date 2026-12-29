@@ -24,6 +24,7 @@ use coeur::emploi_du_temps as edt;
 use coeur::examens::blancs as ex;
 use coeur::examens::nationaux as en;
 use coeur::vues::frais_tarifs as ft;
+use coeur::vues::messages_automatiques as ma;
 use coeur::vues::regles_conduite as rc;
 use coeur::{Erreur, acces as ac, annee as an, assiduite as asd, etablissement as et};
 use coeur::{evaluation as ev, finances as fi, messages as me, portail as po, scolarite as sc};
@@ -552,6 +553,34 @@ bureau! {
     "/bureau/regles_conduite/note" => regles_note {
         annee: AnneeScolaireId, version: i64, fiche: rc::FicheNote, le: Option<Date>,
     } |p, c, d| rc::regler_note(&p, &c, d.annee, d.version, &d.fiche, aujourd_hui(d.le));
+    "/bureau/messages_automatiques" => messages_auto { vue: Option<ma::VueMessages> }
+        |p, c, d| ma::ecran_messages(&p, &c, &d.vue.unwrap_or_default());
+    "/bureau/messages_automatiques/commencer" => messages_auto_commencer { annee: AnneeScolaireId }
+        |p, c, d| ma::commencer(&p, &c, d.annee);
+    "/bureau/messages_automatiques/activer" => messages_auto_activer {
+        annee: AnneeScolaireId, evenement: domaine::enums::Evenement, version: Option<i64>, actif: bool,
+    } |p, c, d| ma::activer(&p, &c, d.annee, d.evenement, d.version, d.actif);
+    "/bureau/messages_automatiques/regler" => messages_auto_regler {
+        annee: AnneeScolaireId, evenement: domaine::enums::Evenement, version: Option<i64>,
+        saisie: ma::SaisieAnnonce,
+    } |p, c, d| ma::regler(&p, &c, d.annee, d.evenement, d.version, &d.saisie);
+    "/bureau/messages_automatiques/apercu" => messages_auto_apercu {
+        evenement: domaine::enums::Evenement, saisie: ma::SaisieAnnonce, le: Option<Date>,
+    } |p, c, d| ma::apercu(&p, &c, d.evenement, &d.saisie, aujourd_hui(d.le));
+    "/bureau/messages_automatiques/canal" => messages_auto_canal {
+        annee: Option<AnneeScolaireId>, canal: domaine::enums::CanalExterne, version: Option<i64>,
+        nom: Option<String>, actif: bool,
+    } |p, c, d| ma::regler_canal(&p, &c, d.annee, d.canal, d.version, d.nom.as_deref(), d.actif);
+    "/bureau/messages_automatiques/heures" => messages_auto_heures {
+        annee: Option<AnneeScolaireId>, version: Option<i64>, debut: String, fin: String,
+    } |p, c, d| ma::regler_heures(&p, &c, d.annee, d.version, &d.debut, &d.fin);
+    "/bureau/messages_automatiques/texte" => messages_auto_texte {
+        annee: Option<AnneeScolaireId>, texte: Option<ModeleMessageId>, version: Option<i64>,
+        saisie: ma::SaisieTexte,
+    } |p, c, d| ma::enregistrer_texte(&p, &c, d.annee, d.texte.zip(d.version), &d.saisie);
+    "/bureau/messages_automatiques/activer_texte" => messages_auto_activer_texte {
+        annee: Option<AnneeScolaireId>, texte: ModeleMessageId, version: i64, actif: bool,
+    } |p, c, d| ma::activer_texte(&p, &c, d.annee, d.texte, d.version, d.actif);
     "/bureau/fin_annee" => fin_annee_ecran { vue: Option<coeur::vues::fin_annee::VueDecisions> }
         |p, c, d| coeur::vues::fin_annee::ecran_fin_annee(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/fin_annee/confirmer" => fin_annee_confirmer {

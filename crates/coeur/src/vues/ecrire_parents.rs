@@ -166,7 +166,7 @@ fn libelle_champ(c: &str) -> &'static str {
     }
 }
 
-fn libelle_canal(c: CanalExterne) -> &'static str {
+pub(crate) fn libelle_canal(c: CanalExterne) -> &'static str {
     match c {
         CanalExterne::Sms => "SMS",
         CanalExterne::Whatsapp => "WhatsApp",
@@ -498,9 +498,8 @@ fn phrases(p: PublicMessage, m: &MessageEcrit) -> Vec<String> {
         ));
         if m.sms > 0 {
             l.push(format!(
-                "Coût : {} par envoi ({} sans accents).",
-                pluriel(i64::from(m.sms), "SMS", "SMS"),
-                nombre(i64::from(m.sms_sans_accents))
+                "Coût : {} par envoi.",
+                pluriel(i64::from(m.sms), "SMS", "SMS")
             ));
         }
     }

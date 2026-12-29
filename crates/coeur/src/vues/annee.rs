@@ -1123,6 +1123,13 @@ pub async fn ouvrir(
             "alertes de conduite",
         ));
     }
+    if o.messages_reconduits > 0 {
+        repris.push(pluriel(
+            o.messages_reconduits as i64,
+            "message automatique",
+            "messages automatiques",
+        ));
+    }
     let suite = if repris.is_empty() {
         String::new()
     } else {

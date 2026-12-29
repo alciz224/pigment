@@ -96,6 +96,8 @@ pub struct AnneeOuverte {
     pub politiques_reconduites: u64,
     /// Seuils d'alerte de conduite repris de l'année précédente **[AMÉLIORATION]**.
     pub alertes_reconduites: u64,
+    /// Messages automatiques repris de l'année précédente (section 17).
+    pub messages_reconduits: u64,
 }
 
 /// Ouvre une année en préparation, même si une autre est en cours (D90). Reprend les réglages
@@ -217,9 +219,14 @@ pub async fn ouvrir_annee(
                 crate::discipline::seuils::reconduire_seuils(&mut tx, ctx, p.id, id.0).await?
             }
         };
+        let messages_reconduits = match &precedente {
+            None => 0,
+            Some(p) => crate::messages::regles::reconduire(&mut tx, ctx, p.id, id.0).await?,
+        };
         tx.commit().await?;
         Ok(AnneeOuverte {
             id,
+            messages_reconduits,
             alertes_reconduites,
             programme_reconduit,
             tarifs_reconduits,
@@ -509,6 +516,7 @@ pub async fn annuler_ouverture(
             "echeance_tarif",
             "tarif",
             "politique_impaye",
+            "regle_notification_modele",
             "regle_notification",
             "seuil_alerte_discipline",
         ] {

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT canaux_externes FROM regle_notification\n                  WHERE annee_scolaire_id = $1 AND evenement = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "canaux_externes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "regle_notification",
+            "name": "canaux_externes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0b9269de1766bf3d2c30489277f9a3f0cff223b7da61e65e73eae5bf266d6d4f"
+}

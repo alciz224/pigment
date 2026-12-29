@@ -1471,7 +1471,7 @@ Repris : D125 à D132, D168, D170 (référence `core/communication.py`, `data/co
 | `regler_canal` | `communication.parametrer` | expéditeur SMS requis en mode plateforme, ≤ 11 caractères ; une ligne par canal (`ON CONFLICT`) | id ; `EXPEDITEUR_REQUIS`, `EXPEDITEUR_SMS_INVALIDE` |
 | `canaux` | `communication.consulter` ou `parametrer` | — | réglages |
 | `creer_modele`, `modifier_modele` (version) | `communication.parametrer` | objet pour portail et e-mail ; champs connus ; nom unique par canal | `OBJET_REQUIS`, `CHAMP_INCONNU`, `MODELE_EN_DOUBLE` |
-| `modeles` | qui écrit ou règle | — | modèles, avec le coût en SMS tel quel et sans accents |
+| `modeles` | qui écrit ou règle | — | modèles, avec leur coût en SMS |
 | `modifier_coordonnees` (version) | `eleve.gerer` | e-mail valide, WhatsApp au format, canal préféré joignable | version ; `EMAIL_INVALIDE`, `PREFERENCE_SANS_ADRESSE`, `WHATSAPP_SANS_ACCORD` |
 | `ecrire_message` | `message.envoyer`, ou `message.envoyer_siennes` (familles de ses classes) | cible du public ; année ouverte ; canaux allumés, aucun pour le personnel ; pas de champ individuel en collectif ; champs remplis ; au moins un destinataire | `MessageEcrit` ; `CIBLE_REQUISE`, `CIBLE_INCOHERENTE`, `CANAL_ETEINT`, `CANAL_INUTILE`, `MESSAGE_COLLECTIF_INDIVIDUEL`, `CHAMP_NON_REMPLI`, `AUCUN_DESTINATAIRE`, `PAS_SA_CLASSE`, `PUBLIC_NON_PERMIS` |
 | `apercu_message` | idem | la même préparation, annulée | `MessageEcrit` sans id |
@@ -1493,7 +1493,7 @@ destinataires figés (`MESSAGE_FIGE`, `DESTINATAIRE_FIGE`), un annulé ne revit 
 **`regler_notification(ctx, ReglageNotification)`** — permission `message.parametrer`.
 Une règle par (année, événement), réglée de nouveau par la même action (upsert).
 - Refus : `HEURE_REQUISE` (résumé sans heure, ou heure sans résumé), `VALIDITE_INVALIDE`,
-  `EVENEMENT_PAS_ENCORE` (activer un événement non pris en charge), `Introuvable`,
+  `Introuvable`,
   `MODELE_INCOMPATIBLE` (autre événement ; aussi en base), `MODELE_EN_DOUBLE`,
   `MODELE_INACTIF`, `MODELE_MANQUANT` (boîte ou canal demandé sans modèle),
   `CANAL_ETEINT`, `ANNEE_CLOTUREE`, `INTERDIT`.
@@ -1501,7 +1501,7 @@ Une règle par (année, événement), réglée de nouveau par la même action (u
 - Les modèles de la règle sont remplacés (anciens retirés en douceur).
 
 **`regles(ctx, annee)`** (consulter ou paramétrer), **`propositions()`** (textes de D170,
-champs remplis, pris en charge), **`reconduire_regles(ctx, de, vers)`** (rend le nombre
+champs remplis), **`reconduire_regles(ctx, de, vers)`** (rend le nombre
 reconduit ; événement déjà réglé laissé tel quel).
 
 **`passe_des_messages(pool, maintenant) → RapportPasse { crees, annules }`** — sans
@@ -2284,3 +2284,18 @@ Toutes demandent `discipline.parametrer` et rendent l'écran à jour (`le` facul
   `SEUIL_EXISTANT`, `VALEUR_INVALIDE`, `MODIFIEE_ENTRE_TEMPS`, `ANNEE_CLOTUREE`.
 - « Incidents » et « Sanctions » : `alertes` porte une ligne par élève ; `alertes_suite` `{visibles, libelle}` dit
   combien restent à déplier.
+
+## Phase 10, B41 — messages automatiques (`vues::messages_automatiques`, `messages::{regles, reglages}`, D-100)
+Toutes demandent `communication.parametrer` et rendent l'écran à jour ; `/apercu` ne rend que l'aperçu et n'écrit rien.
+| Route `/bureau/messages_automatiques…` | Ce qu'elle fait |
+|---|---|
+| (rien) `{vue}` | L'écran : l'année et la carte choisies. |
+| `/commencer` | Allumer les quatre messages proposés, si aucun n'est allumé. |
+| `/activer`, `/regler` | Allumer ou éteindre un message ; enregistrer son texte, à qui, quand, par où (et l'allumer). |
+| `/apercu` | Le message rempli avec un élève inventé, le SMS et son coût. |
+| `/canal`, `/heures` | Allumer, éteindre ou nommer un canal ; les heures calmes. |
+| `/texte`, `/activer_texte` | Un texte prêt : ajouter, modifier, retirer, remettre. |
+- Une règle garde ses modèles ; un modèle partagé avec une autre règle est copié avant d'être changé.
+- `ouvrir_annee` reprend les règles (`messages_reconduits`) ; `annuler_ouverture` les retire avec leurs modèles.
+- Relève : `seuil:<inscription>:<période>` ; les échéances d'un résumé attendent son heure.
+- Refus ajoutés : `OBJET_TROP_LONG`, `MODELE_UTILISE`, `MODIFIEE_ENTRE_TEMPS` ; un champ inconnu du titre aussi.

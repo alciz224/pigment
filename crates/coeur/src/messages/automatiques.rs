@@ -20,7 +20,7 @@ use domaine::enums::{
 use domaine::id::{EcoleId, InscriptionId};
 use domaine::messages::{
     DELAI_ECHEANCE_PROCHE, Joignable, ecrire_la_date, ecrire_la_demi_journee, ecrire_le_montant,
-    forme_conseillee, remplir, texte_du_resume,
+    ecrire_le_sms, forme_conseillee, nombre_de_sms, remplir, texte_du_resume,
 };
 use sqlx::{PgConnection, PgPool};
 use time::{Duration, OffsetDateTime};
@@ -581,6 +581,66 @@ async fn faits_bulletins(
     Ok(faits)
 }
 
+/// D52, D169 : un élève a atteint le seuil d'absences non justifiées de l'école, dit une fois
+/// par période, pendant la période (sur le bulletin, il est trop tard). Sans seuil, rien. Il faut
+/// une absence notée depuis l'activation : pas de rafale le premier jour.
+async fn faits_seuil(
+    cx: &mut PgConnection,
+    annee: Uuid,
+    r: &Regle,
+    aujourd_hui: time::Date,
+) -> Result<Vec<Fait>, Erreur> {
+    Ok(sqlx::query!(
+        r#"WITH en_cours AS (
+               SELECT DISTINCT ON (c.id) c.cycle_id, cp.id, cp.date_debut,
+                      least(cp.date_fin, $3::date) AS au, p.libelle
+                 FROM calendrier c
+                 JOIN calendrier_periode cp ON cp.calendrier_id = c.id AND cp.deleted_at IS NULL
+                 JOIN periode p ON p.id = cp.periode_id
+                WHERE c.annee_scolaire_id = $1 AND c.deleted_at IS NULL AND cp.date_debut <= $3
+                ORDER BY c.id, cp.date_debut DESC)
+           SELECT i.id, t.id AS periode, t.libelle, k.absences_non_justifiees AS "n!"
+             FROM annee_scolaire y
+             JOIN inscription i ON i.annee_scolaire_id = y.id AND i.statut = 'inscrit'
+                               AND i.deleted_at IS NULL
+             JOIN niveau v ON v.id = i.niveau_id
+             JOIN en_cours t ON t.cycle_id = v.cycle_id
+             CROSS JOIN LATERAL compteurs_absences(i.id, t.date_debut, t.au) k
+            WHERE y.id = $1 AND k.absences_non_justifiees >= y.seuil_alerte_absences
+              AND EXISTS (SELECT 1 FROM absence a
+                           WHERE a.inscription_id = i.id AND a.type = 'absence'
+                             AND a.deleted_at IS NULL AND a.created_at >= $2
+                             AND a.date BETWEEN t.date_debut AND t.au)
+            ORDER BY i.id"#,
+        annee,
+        r.actif_depuis,
+        aujourd_hui
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|l| {
+        let mut v = BTreeMap::new();
+        v.insert("date", ecrire_la_date(aujourd_hui));
+        v.insert("periode", l.libelle);
+        v.insert(
+            "motif",
+            format!(
+                "{} demi-journée{} sans justification",
+                l.n,
+                if l.n > 1 { "s" } else { "" }
+            ),
+        );
+        Fait {
+            cle: format!("seuil:{}:{}", l.id, l.periode),
+            inscription: l.id,
+            tuteur: None,
+            valeurs: v,
+        }
+    })
+    .collect())
+}
+
 /// Une fois par jour : les échéances qui approchent (D169) et celles en retard.
 async fn faits_echeances(
     cx: &mut PgConnection,
@@ -701,10 +761,17 @@ async fn ecrire(
     };
     let contenu = remplir_tout(&r.portail.contenu);
     let objet = r.portail.objet.as_deref().map(|o| remplir(o, &a.lignes[0]));
+    // Un résumé de plusieurs faits ne coûte jamais plus d'un SMS : au-delà, c'est l'avis.
+    let tient = |c: CanalExterne, texte: &str| {
+        c != CanalExterne::Sms || a.lignes.len() == 1 || nombre_de_sms(&ecrire_le_sms(texte)) <= 1
+    };
     let externes: BTreeMap<&str, String> = r
         .canaux
         .iter()
-        .filter_map(|c| r.externes.get(c).map(|m| (c.as_str(), remplir_tout(m))))
+        .filter(|_| r.forme != Some(FormeExterne::Avis))
+        .filter_map(|c| r.externes.get(c).map(|m| (*c, remplir_tout(m))))
+        .filter(|(c, texte)| tient(*c, texte))
+        .map(|(c, texte)| (c.as_str(), texte))
         .collect();
     let forme = r.forme.unwrap_or_else(|| forme_conseillee(&contenu));
     let differe = if r.canaux.is_empty() {
@@ -791,15 +858,18 @@ async fn passe_de_l_annee(
     let dits = deja_dits(cx, annee).await?;
     let eleves = eleves(cx, annee).await?;
     let regle = |e: Evenement| regles.iter().find(|r| r.evenement == e);
-    let (a_venir, en_retard) = faits_echeances(
-        cx,
-        ecole,
-        annee,
-        regle(Evenement::EcheanceProche),
-        regle(Evenement::Impaye),
-        aujourd_hui,
-    )
-    .await?;
+    // Les comptes ne se relisent qu'une fois par jour : pas avant l'heure du résumé, sinon ce
+    // qu'on y trouve se perd, tous les jours.
+    let (proche, retard) = (regle(Evenement::EcheanceProche), regle(Evenement::Impaye));
+    let trop_tot = [proche, retard]
+        .into_iter()
+        .flatten()
+        .any(|r| r.heure_envoi.is_some_and(|h| maintenant.time() < h));
+    let (a_venir, en_retard) = if trop_tot {
+        (Vec::new(), Vec::new())
+    } else {
+        faits_echeances(cx, ecole, annee, proche, retard, aujourd_hui).await?
+    };
     let mut par_echeance = Some((a_venir, en_retard));
     for r in &regles {
         let faits = match r.evenement {
@@ -822,7 +892,7 @@ async fn passe_de_l_annee(
                 .as_mut()
                 .map(|(_, b)| std::mem::take(b))
                 .unwrap_or_default(),
-            _ => Vec::new(),
+            Evenement::SeuilAbsences => faits_seuil(cx, annee, r, aujourd_hui).await?,
         };
         let nouveaux: Vec<Fait> = faits
             .into_iter()
