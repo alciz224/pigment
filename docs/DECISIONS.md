@@ -2469,3 +2469,32 @@ D-064, D-080, D-086, D-104. Les examens nationaux restent hors du système : on 
     restant celui de la session. Une longue liste passe d'une page à l'autre sans couper une ligne, l'en-tête répété.
 13. **Pas fait** : l'anonymat des copies (écarté par la référence, § 19) ; imprimer le calendrier des épreuves ; les feuilles du
     correcteur sur les téléphones ; une feuille pour une classe ouverte après le lancement (l'écran le signale).
+
+## D-106 · 2026-12-29 · PROPOSÉE — l'écran « Résultats des examens nationaux » (B46)
+Règles préalables (fiche écrite avant le code) : D34, D107, D108, D111, D147, D-008, D-023, D-048, D-061, D-064, D-088, D-089,
+D-104. L'examen n'est pas de l'école (D-048) : aucun mot de candidature, de centre à choisir ni d'épreuve à organiser. On
+attend la liste officielle, on la recopie.
+1. **Cocher les noms de la liste, donner la date, confirmer.** Rien d'autre n'est exigé. L'élève passe au niveau suivant, même
+   si l'année est clôturée. Ce que fait le geste est dit avant.
+2. **Le relevé se recopie ensuite, si on veut** : moyenne, mention, numéro, centre, référence, notes. Les épreuves sont déjà
+   écrites : celles du relevé recopié avant, sinon les matières du programme **[AMÉLIORATION]**. Une ligne sans note n'est pas
+   gardée. Corriger garde la trace (D-048, point 5).
+3. **« Non admis » en un geste [AMÉLIORATION]**, pour les seuls élèves cochés : ils redoublent. Il faut le droit de décider
+   (`decision.gerer`) ; la personne qui recopie la liste ne l'a pas forcément. Retrouvé plus tard sur une liste, un élève peut
+   encore devenir admis.
+4. **Chaque geste a son retour** : retirer un relevé, « Remettre en attente ». Refusé seulement si l'élève est déjà réinscrit.
+   Cela ajoute au point 7 de D-048 un troisième passage permis dans une année clôturée : redouble → en attente d'examen.
+5. **La série après le BEPC [AMÉLIORATION]** : donnée pour tous les cochés, ou plus tard, sans rouvrir le relevé. Une carte
+   « À compléter » garde ces élèves tant qu'elle manque.
+6. **Résultat reçu avant les décisions** : il est gardé, et « Décisions de fin d'année » propose alors « admis ». Rien n'est
+   décidé d'office (D-023).
+7. **Admis par l'école avant l'examen** : l'élève reste admis, avec la phrase « pas encore sur la liste officielle ». Le cocher
+   ajoute son résultat sans toucher à la décision.
+8. **L'année où des élèves attendent s'ouvre d'elle-même** ; l'année en cours, à partir de deux mois avant sa fin
+   **[HYPOTHÈSE]**. « Aujourd'hui » compte ces élèves une fois l'année finie, et tombe à zéro **[AMÉLIORATION]**.
+9. **La fiche de l'élève montre son résultat** (D108) : « Admise au CEE · Bien », jamais la moyenne.
+10. **La liste des admis à afficher [AMÉLIORATION]** : nom, classe, mention. Seuls y sont ceux de la liste officielle ; la
+    moyenne n'y est pas.
+11. **Une date à venir est refusée** par cet écran ; une date avant le début de l'année aussi.
+12. **Pas fait** : importer la liste depuis un fichier ; message aux familles (D-048, point 8) ; relevé d'un élève venu d'une
+    école hors de la plateforme (D-048, point 6).

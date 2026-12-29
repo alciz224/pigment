@@ -9,6 +9,7 @@
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import Phone from "@lucide/svelte/icons/phone";
   import Users from "@lucide/svelte/icons/users";
+  import Award from "@lucide/svelte/icons/award";
   import History from "@lucide/svelte/icons/history";
   import IdCard from "@lucide/svelte/icons/id-card";
   import Wallet from "@lucide/svelte/icons/wallet";
@@ -201,6 +202,7 @@
               <span class="parcours-annee">{a.annee}</span>
               <span>{a.classe ?? "Sans classe"}</span>
               <span class="doux">{a.situation}</span>
+              {#if a.examen}<span class="parcours-examen"><Award size={15} /> {a.examen}</span>{/if}
             </li>
           {/each}
         </ol>

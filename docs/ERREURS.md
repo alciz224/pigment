@@ -266,6 +266,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
      des mêmes sources.
 145. Une ligne en grille compte ses colonnes : une carte à laquelle on ajoute une donnée se regarde aussi dans la liste. Une
      classe sans élève n'est ni « finie » ni « à faire ».
+146. Un fait qui peut arriver avant ou après une décision s'essaie dans les deux ordres ; l'écran de la décision doit le lire.
+147. Ce qui est gardé « à compléter » a un écran où le terminer, ouvert à la personne qui l'a saisi.
+148. Une écriture en lot se fait à deux en même temps dans l'essai : verrouiller les lignes, dans le même ordre, avant de
+     regarder ce qui existe déjà.
+149. Une liste « officielle » ne contient que ce qui vient de la source officielle, pas ce que l'école a décidé elle-même.
 
 ## Journal
 
@@ -1583,3 +1588,32 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   sans élève était dite « finie » et proposée au correcteur.
 - Correction : carte en ligne souple ; « aucun élève », sans feuille à ouvrir ; dans la liste d'un cours, une épreuve publiée
   porte le cadenas et « résultats publiés ». Parade : règle 145.
+
+### E-196 · 2026-12-29 · Métier · Résultat reçu avant les décisions : l'écran proposait encore « attend l'examen »
+- Cause : la proposition ne lisait que la classe et la moyenne, jamais le relevé.
+- Correction : `EleveADecider::proposer`, « admis » si un relevé existe. Parade : règle 146.
+
+### E-197 · 2026-12-29 · Métier · La fiche de l'élève ne montrait pas son examen national
+- Cause : D108 (le résultat entre dans le parcours) reprise dans le portail et le dossier, oubliée dans la fiche.
+- Correction : `AnneeDeParcours.examen`. Parade : règle 141, dans l'autre sens : une donnée se montre partout où on la cherche.
+
+### E-198 · 2026-12-29 · Métier · Un relevé « à compléter » ne se terminait nulle part
+- Symptôme : la série donnée avec un relevé, la décision pas encore prise, était perdue sans le dire ; ajoutée plus tard, le
+  relevé étant déjà là, elle était refusée.
+- Correction : `declarer_admis` complète le relevé existant ; carte « À compléter ». Parade : règle 147.
+
+### E-199 · 2026-12-29 · Concurrence · Deux personnes recopiaient la même liste : la seconde perdait tout son lot
+- Cause : l'unicité du relevé, découverte à l'écriture, annulait la transaction entière.
+- Correction : verrou des inscriptions, dans l'ordre, avant de lire les relevés. Parade : règle 148.
+
+### E-200 · 2026-12-29 · Métier · « Redouble » par erreur dans une année clôturée ne se défaisait pas
+- Correction : `remettre_en_attente` et un passage de plus dans `outil_annee_ouverte`. Parade : règle 140.
+
+### E-201 · 2026-12-29 · Métier · Un admis de l'école aurait figuré sur la liste officielle imprimée
+- Symptôme : trouvé en relisant, avant livraison : « Liste des admis » prenait toute décision « admis », même sans relevé.
+- Correction : seuls les relevés y sont ; l'écran dit « pas encore sur la liste officielle ». Parade : règle 149.
+
+### E-202 · 2026-12-29 · Écran · Une ligne cochée prenait deux teintes sous la souris
+- Symptôme : vu sur la capture en sombre ; le bouton du bout de ligne gardait la couleur de la ligne cochée, le reste non. Même
+  défaut dans « Réinscriptions ».
+- Correction : la ligne entière change de couleur, pas le bouton qui en occupe une partie ; cochée, elle reste bleue.

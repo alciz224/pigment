@@ -195,6 +195,36 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
         );
     }
 
+    // L'année est finie : les résultats des examens nationaux arrivent, même après la clôture
+    // (D34, D-106).
+    if a(crate::examens::nationaux::SAISIR) {
+        let n = sqlx::query_scalar!(
+            r#"SELECT count(*) AS "n!" FROM decision_fin_annee d
+                 JOIN annee_scolaire s ON s.id = d.annee_scolaire_id AND s.date_fin < $2
+                                      AND s.deleted_at IS NULL
+                 JOIN inscription i ON i.id = d.inscription_id AND i.statut = 'inscrit'
+                                   AND i.deleted_at IS NULL
+                WHERE d.ecole_id = $1 AND d.decision = 'en_attente_examen'
+                  AND d.deleted_at IS NULL"#,
+            ctx.ecole_id.0,
+            le
+        )
+        .fetch_one(&mut *cx)
+        .await?;
+        carte(
+            "resultats_examens",
+            "Résultats d'examens",
+            n,
+            format!(
+                "{} un résultat d'examen national.",
+                accorder(n, "élève attend", "élèves attendent")
+            ),
+            "notes.examens_nationaux",
+            Normale,
+            None,
+        );
+    }
+
     if let Some((annee, _, _)) = &annee {
         let annee = *annee;
         // L'appel : ses classes pour l'enseignant (D-030 : à faire) ; une information pour

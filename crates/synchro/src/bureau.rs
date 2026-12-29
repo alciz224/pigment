@@ -25,6 +25,7 @@ use coeur::examens::blancs as ex;
 use coeur::examens::nationaux as en;
 use coeur::vues::demandes_parents as dp;
 use coeur::vues::examens_blancs as xb;
+use coeur::vues::examens_nationaux as xn;
 use coeur::vues::frais_tarifs as ft;
 use coeur::vues::ma_boite as mb;
 use coeur::vues::messages_automatiques as ma;
@@ -642,6 +643,31 @@ bureau! {
     "/bureau/examens_blancs/liste" => examens_blancs_liste {
         session: SessionExamenBlancId, classe: Option<ClasseId>,
     } |p, c, d| xb::liste_a_afficher(&p, &c, d.session, d.classe);
+    "/bureau/examens_nationaux" => examens_nationaux_ecran {
+        vue: Option<xn::VueNationaux>, le: Option<Date>,
+    } |p, c, d| xn::ecran(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/examens_nationaux/apercu" => examens_nationaux_apercu {
+        geste: xn::GesteCoches, le: Option<Date>,
+    } |p, c, d| xn::apercu(&p, &c, &d.geste, aujourd_hui(d.le));
+    "/bureau/examens_nationaux/confirmer" => examens_nationaux_confirmer {
+        vue: Option<xn::VueNationaux>, geste: xn::GesteCoches, date: Date, serie: Option<String>,
+        le: Option<Date>,
+    } |p, c, d| xn::confirmer(
+        &p, &c, &d.vue.unwrap_or_default(), &d.geste, d.date, d.serie, aujourd_hui(d.le));
+    "/bureau/examens_nationaux/releve" => examens_nationaux_releve {
+        inscription: InscriptionId, le: Option<Date>,
+    } |p, c, d| xn::fiche(&p, &c, d.inscription, aujourd_hui(d.le));
+    "/bureau/examens_nationaux/enregistrer" => examens_nationaux_enregistrer {
+        vue: Option<xn::VueNationaux>, envoi: xn::EnvoiReleve, le: Option<Date>,
+    } |p, c, d| xn::enregistrer(
+        &p, &c, &d.vue.unwrap_or_default(), d.envoi, aujourd_hui(d.le));
+    "/bureau/examens_nationaux/defaire" => examens_nationaux_defaire {
+        vue: Option<xn::VueNationaux>, inscription: InscriptionId, le: Option<Date>,
+    } |p, c, d| xn::defaire(
+        &p, &c, &d.vue.unwrap_or_default(), d.inscription, aujourd_hui(d.le));
+    "/bureau/examens_nationaux/liste" => examens_nationaux_liste {
+        annee: AnneeScolaireId, examen: String, classe: Option<ClasseId>, le: Option<Date>,
+    } |p, c, d| xn::liste_des_admis(&p, &c, d.annee, &d.examen, d.classe, aujourd_hui(d.le));
     "/bureau/fin_annee" => fin_annee_ecran { vue: Option<coeur::vues::fin_annee::VueDecisions> }
         |p, c, d| coeur::vues::fin_annee::ecran_fin_annee(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/fin_annee/confirmer" => fin_annee_confirmer {

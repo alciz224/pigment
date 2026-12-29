@@ -1,0 +1,49 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.code, m.libelle, (p.coefficient * 100)::int8 AS \"coefficient!\"\n             FROM inscription i\n             JOIN programme p ON p.ecole_id = i.ecole_id AND p.annee_scolaire_id = i.annee_scolaire_id\n                             AND p.niveau_id = i.niveau_id AND p.deleted_at IS NULL\n                             AND (p.serie_id IS NULL OR p.serie_id = i.serie_id)\n             JOIN matiere m ON m.id = p.matiere_id\n            WHERE i.id = $1 AND i.ecole_id = $2 AND i.annee_scolaire_id = $3\n            ORDER BY p.coefficient DESC, m.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "coefficient!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "133ef45240c993d996cea877b7c5ee2f7d264c9f6f0b1c64bfc97dd6d13ed266"
+}

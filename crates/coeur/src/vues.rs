@@ -22,6 +22,7 @@ pub mod ecole;
 pub mod ecrire_parents;
 pub mod edt;
 pub mod examens_blancs;
+pub mod examens_nationaux;
 pub mod fin_annee;
 pub mod frais_eleve;
 pub mod frais_tarifs;
@@ -363,6 +364,8 @@ pub struct AnneeDeParcours {
     pub classe: Option<String>,
     /// « Inscrit », « Transféré le 03/02/2027 », « Redouble ».
     pub situation: String,
+    /// Le résultat de son examen national, cette année-là : « Admise au CEE · Bien » (D108).
+    pub examen: Option<String>,
 }
 
 /// « mère », « oncle » : le lien d'un tuteur, en toutes lettres.
@@ -675,11 +678,14 @@ pub async fn fiche_eleve(
     .collect::<Result<Vec<_>, _>>()?;
     let parcours = sqlx::query!(
         r#"SELECT an.libelle AS annee, c.nom AS "classe?", i.statut, i.date_sortie,
-                  i.redoublant
+                  i.redoublant, x.code AS "examen?", r.mention AS "mention?"
              FROM inscription i
              JOIN annee_scolaire s ON s.id = i.annee_scolaire_id
              JOIN annee an ON an.id = s.annee_id
              LEFT JOIN classe c ON c.id = i.classe_id
+             LEFT JOIN releve_examen_national r ON r.inscription_id = i.id
+                                               AND r.deleted_at IS NULL
+             LEFT JOIN examen_national x ON x.id = r.examen_national_id
             WHERE i.eleve_id = $1 AND i.ecole_id = $2 AND i.deleted_at IS NULL
             ORDER BY s.date_debut DESC, i.date_entree DESC, i.id DESC"#,
         eleve.0,
@@ -705,6 +711,11 @@ pub async fn fiche_eleve(
             annee: l.annee,
             classe: l.classe,
             situation,
+            // Ce que la liste officielle affiche ; la moyenne et les notes restent au relevé.
+            examen: l.examen.map(|x| {
+                let mention = l.mention.map(|m| format!(" · {m}")).unwrap_or_default();
+                format!("Admis{e} au {x}{mention}")
+            }),
         })
     })
     .collect::<Result<Vec<_>, _>>()?;

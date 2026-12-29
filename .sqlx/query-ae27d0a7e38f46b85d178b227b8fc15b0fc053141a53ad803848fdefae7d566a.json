@@ -1,0 +1,98 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.code, v.id AS niveau, v.libelle, y.libelle AS cycle,\n                  n.libelle AS \"suivant?\", s.code AS \"serie?\", s.libelle AS \"serie_libelle?\"\n             FROM examen_national x\n             JOIN niveau v ON v.id = x.niveau_id\n             JOIN cycle y ON y.id = v.cycle_id\n             LEFT JOIN niveau n ON n.id = outil_niveau_suivant(v.id)\n             LEFT JOIN niveau_serie ns ON ns.niveau_id = n.id AND ns.deleted_at IS NULL\n             LEFT JOIN serie s ON s.id = ns.serie_id AND s.deleted_at IS NULL\n            WHERE x.actif AND x.deleted_at IS NULL\n            ORDER BY y.ordre, v.ordre, x.code, s.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "examen_national",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "niveau",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "cycle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "suivant?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "serie?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "serie_libelle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ae27d0a7e38f46b85d178b227b8fc15b0fc053141a53ad803848fdefae7d566a"
+}

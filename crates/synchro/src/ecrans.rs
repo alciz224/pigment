@@ -423,6 +423,13 @@ pub const ESPACES: &[Espace] = &[
                 "Recopier les résultats officiels reçus (l'examen lui-même n'est pas de l'école).",
                 &["examen_national.saisir"],
                 &[
+                    "/bureau/examens_nationaux",
+                    "/bureau/examens_nationaux/apercu",
+                    "/bureau/examens_nationaux/confirmer",
+                    "/bureau/examens_nationaux/releve",
+                    "/bureau/examens_nationaux/enregistrer",
+                    "/bureau/examens_nationaux/defaire",
+                    "/bureau/examens_nationaux/liste",
                     "/bureau/examens/candidats",
                     "/bureau/examens/releves",
                     "/bureau/examens/enregistrer_releves",

@@ -9,6 +9,7 @@ import Wallet from "@lucide/svelte/icons/wallet";
 import ShieldAlert from "@lucide/svelte/icons/shield-alert";
 import UserRoundX from "@lucide/svelte/icons/user-round-x";
 import CalendarOff from "@lucide/svelte/icons/calendar-off";
+import Award from "@lucide/svelte/icons/award";
 import CalendarDays from "@lucide/svelte/icons/calendar-days";
 import MessageSquare from "@lucide/svelte/icons/message-square";
 import Settings from "@lucide/svelte/icons/settings";
@@ -60,6 +61,7 @@ const CARTES: Record<string, Icone> = {
   messages: MessageSquare,
   decisions: GraduationCap,
   reinscriptions: UserCheck,
+  resultats_examens: Award,
 };
 
 export const iconeEspace = (code: string): Icone => ESPACES[code] ?? LayoutGrid;

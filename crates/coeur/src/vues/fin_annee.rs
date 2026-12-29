@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use domaine::annee::Centiemes;
 use domaine::enums::{DecisionFinAnnee, Sexe, StatutAnnee};
-use domaine::evaluation::{proposer_decision, tout_pres_de_la_moyenne};
+use domaine::evaluation::tout_pres_de_la_moyenne;
 use domaine::id::{AnneeScolaireId, ClasseId, EleveId, InscriptionId};
 use domaine::texte::cle_de_comparaison;
 use sqlx::{PgConnection, PgPool};
@@ -25,6 +25,7 @@ use crate::contexte::Contexte;
 use crate::evaluation::decisions::{
     DecisionsDeClasse, DemandeDecisions, EleveADecider, LigneDecision, decider, preparer_decisions,
 };
+use crate::examens::nationaux::SAISIR;
 
 use DecisionFinAnnee::{Admis, EnAttenteExamen, Redouble};
 
@@ -353,11 +354,9 @@ impl Lecture {
         let Some(d) = e.decision.as_ref().filter(|_| self.perimee(e)) else {
             return false;
         };
-        let avant = proposer_decision(
-            self.prep.niveau_a_examen,
-            false,
+        let avant = e.proposer(
+            &self.prep,
             d.moyenne_annuelle.map(|m| m.en_centiemes() as f64 / 100.0),
-            self.prep.base_notation,
         );
         e.proposition != avant && e.proposition != Some(d.decision)
     }
@@ -483,7 +482,13 @@ fn ligne(l: &Lecture, e: &EleveADecider, f: &Fiche) -> LigneFinAnnee {
         } else if e.proposition.is_none() {
             signaux.push("Aucune moyenne cette année : à décider en conseil".into());
         } else if e.proposition == Some(Admis) && l.serie_a_choisir(e) {
-            signaux.push("Série à choisir pour la suite".into());
+            signaux.push(if e.releve {
+                "Sur la liste des admis à l'examen : série à choisir pour la suite".into()
+            } else {
+                "Série à choisir pour la suite".into()
+            });
+        } else if e.releve {
+            signaux.push("Sur la liste des admis à l'examen".into());
         }
     }
     let mut infos = Vec::new();
@@ -836,7 +841,17 @@ pub async fn ecran_fin_annee(
         e.nature = "Toute la classe est décidée. Ouvrez un élève pour changer sa décision.".into();
     }
     if cloturee && attente > 0 {
-        e.definitif = Some("L'année est clôturée : ce choix ne se changera plus.");
+        e.definitif = Some(
+            "L'année est clôturée : pour revenir sur ce choix, passer par « Résultats des examens \
+             nationaux ».",
+        );
+    }
+    // La liste officielle se recopie en une fois, toutes classes ensemble.
+    if attente > 0 && e.suite.is_none() && droits.exiger(SAISIR).is_ok() {
+        e.suite = Some(Suite {
+            ecran: "notes.examens_nationaux",
+            bouton: "Résultats d'examens",
+        });
     }
     if l.decidable() && reste == 0 && total > 0 {
         let ailleurs: Vec<&Classe> = classes

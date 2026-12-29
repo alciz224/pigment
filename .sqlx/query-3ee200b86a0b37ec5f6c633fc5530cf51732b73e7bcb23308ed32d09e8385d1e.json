@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.niveau_id, i.serie_id, i.statut,\n                          EXISTS (SELECT 1 FROM releve_examen_national r\n                                   WHERE r.eleve_id = i.eleve_id AND r.examen_national_id = $4\n                                     AND r.deleted_at IS NULL) AS \"admis!\"\n                     FROM inscription i\n                    WHERE i.id = $1 AND i.ecole_id = $2 AND i.annee_scolaire_id = $3\n                      AND i.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "niveau_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "niveau_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "serie_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "serie_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "admis!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "3ee200b86a0b37ec5f6c633fc5530cf51732b73e7bcb23308ed32d09e8385d1e"
+}

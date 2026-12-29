@@ -308,6 +308,7 @@ export interface AnneeDeParcours {
   annee: string;
   classe: string | null;
   situation: string;
+  examen: string | null;
 }
 export interface FicheEleve {
   eleve: string;
@@ -2356,5 +2357,108 @@ export interface ListeAAfficher {
   sous_titre: string;
   bareme: string;
   lignes: LigneResultat[];
+  bilan: string;
+}
+
+// « Résultats des examens nationaux » (B46, D-106). Identifiants et codes : jamais montrés.
+export type GroupeNationaux = "tous" | "sans_resultat" | "a_completer" | "admis" | "non_admis";
+export interface GesteNational {
+  bouton: string;
+  question: string;
+  detail: string;
+}
+export interface LigneNational {
+  inscription: string;
+  eleve: string;
+  nom_affiche: string;
+  detail: string;
+  etat: string;
+  ton: string;
+  resultat: string | null;
+  signal: string | null;
+  cochable: boolean;
+  releve: string;
+  retirer: GesteNational | null;
+  remettre: GesteNational | null;
+  renvoi: Renvoi | null;
+}
+export interface EcranNationaux {
+  titre: string;
+  resume: string;
+  annees: { annee: string; libelle: string; choisie: boolean }[];
+  annee: string | null;
+  onglets: { onglet: string; libelle: string; detail: string; ton: string; actif: boolean }[];
+  examen: string | null;
+  classes: ClasseChoix[];
+  classe: string | null;
+  toutes: string;
+  nature: string;
+  suite: Renvoi | null;
+  ailleurs: { annee: string; phrase: string; bouton: string }[];
+  cartes: { groupe: GroupeNationaux; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  lignes: LigneNational[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  bloque: string | null;
+  admettre: string;
+  refuser: string | null;
+  peut_imprimer: boolean;
+  fait: string | null;
+  a_regarder: string[];
+}
+export interface DateDesResultats {
+  proposee: string;
+  min: string;
+  max: string;
+}
+export interface SerieDemandee {
+  etiquette: string;
+  aide: string;
+  obligatoire: boolean;
+  choix: { code: string; libelle: string }[];
+}
+export interface ApercuNationaux {
+  titre: string;
+  a_savoir: string[];
+  date: DateDesResultats;
+  serie: SerieDemandee | null;
+  bouton: string;
+}
+export interface EpreuveDuReleve {
+  epreuve: string;
+  matiere: string | null;
+  note: string;
+  note_sur: string;
+  coefficient: string;
+}
+export interface FicheReleve {
+  inscription: string;
+  titre: string;
+  sous_titre: string;
+  releve: string | null;
+  version: number | null;
+  effet: string | null;
+  date: DateDesResultats | null;
+  serie: SerieDemandee | null;
+  moyenne: string;
+  moyenne_sur: string;
+  mention: string;
+  numero_candidat: string;
+  centre: string;
+  reference_releve: string;
+  notes: EpreuveDuReleve[];
+  mentions: string[];
+  centres: string[];
+}
+export interface ListeAdmis {
+  ecole: string;
+  annee: string;
+  titre: string;
+  sous_titre: string;
+  mentions: boolean;
+  lignes: { inscription: string; nom_affiche: string; classe: string; mention: string | null }[];
   bilan: string;
 }

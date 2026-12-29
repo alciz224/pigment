@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT centre AS \"centre!\" FROM releve_examen_national\n                WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND centre IS NOT NULL\n                  AND deleted_at IS NULL ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "centre!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "centre"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "154072e6fd3832d6f650fe0dba54cc60a197c465679ac2154d1619eef3f60c37"
+}

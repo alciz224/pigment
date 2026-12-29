@@ -1677,6 +1677,13 @@ portail : `GET /portail/inscriptions/{id}/examens`.
 | `dossier_de_fin_d_annee` (TR2b) | emporte `examens_nationaux` |
 | passe des messages | `ResultatExamenBlanc` : un message par résultat publié, retiré à la réouverture |
 
+| `declarer_admis(demande)` → `BilanReleves` (D-106) | comme `enregistrer_releves`, mais complète le relevé déjà là de la même inscription (série donnée plus tard, liste recopiée à deux) |
+| `declarer_non_admis(annee, examen, inscriptions, date)` → `{redoublent, refus}` (D-106) | `decision.gerer` ; en attente → redouble, même l'année close ; par élève : `INTROUVABLE`, `RELEVE_AUTRE_NIVEAU`, `RELEVE_EXISTANT`, `DECISION_A_PRENDRE`, `DEJA_DECIDE` |
+| `remettre_en_attente(inscription)` (D-106) | `decision.gerer` ; décision d'une classe d'examen, sans relevé ; `DEJA_REINSCRIT`, `MODIFIEE_ENTRE_TEMPS` |
+
+Les écritures verrouillent les inscriptions dans le même ordre : deux personnes qui recopient la même liste s'attendent, aucune
+ne perd son lot.
+
 Routes du bureau : `/bureau/examens/{enregistrer_releves, corriger_releve, retirer_releve,
 candidats, releves}`.
 
@@ -2362,3 +2369,20 @@ Aucune permission : chacun lit le sien.
 - Notes manquantes de « Moyennes de la classe », de la clôture et des bulletins : une session publiée n'en réclame plus. « Sans
   évaluation », à ces mêmes endroits : aucune évaluation **qui compte dans la moyenne**.
 - `portail::notes` : la note d'une épreuve ne paraît qu'une fois sa session publiée.
+
+## Phase 10, B46 — résultats des examens nationaux (`vues::examens_nationaux`, D-106)
+`examen_national.saisir` ; « Non admis » et « Remettre en attente » demandent aussi `decision.gerer`.
+| Route `/bureau/examens_nationaux…` | Ce qu'elle fait |
+|---|---|
+| (rien) `{vue}` | L'écran : un onglet par examen, les cartes, les élèves, avec les seuls gestes permis. |
+| `/apercu` `{geste}` | Ce que fera « Admis » ou « Non admis » pour les cochés ; la date, la série s'il en faut une. |
+| `/confirmer` `{vue, geste, date, serie?}` | Le geste ; chaque élève est jugé seul, ceux qui restent sont nommés. |
+| `/releve` `{inscription}`, `/enregistrer` | Le relevé d'un élève, prêt à remplir ; le recopier ou le corriger (version). |
+| `/defaire` `{vue, inscription}` | Retire le relevé, ou remet la décision en attente. |
+| `/liste` `{annee, examen, classe?}` | La liste des admis à imprimer (`AUCUN_ADMIS`). |
+- `EleveADecider::proposer` (`evaluation::decisions`) : un relevé reçu fait proposer « admis ». Une seule règle pour l'écran des
+  décisions et pour le service.
+- `AnneeDeParcours.examen` : le résultat dans la fiche de l'élève, sans la moyenne.
+- « Aujourd'hui », carte `resultats_examens` : élèves en attente d'une année finie.
+- « Décisions de fin d'année » et « Réinscriptions » mènent à cet écran quand seul l'examen manque.
+- Une date à venir est refusée ici (`DATE_INVALIDE`) ; la route `/bureau/examens/enregistrer_releves` ne le vérifie pas.

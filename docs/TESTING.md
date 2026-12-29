@@ -1246,3 +1246,18 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Ensemble : 709 tests ; un essai mal écrit (il prenait une autre matière) a échoué dans la passe complète, puis réussi une
   fois corrigé, sans autre changement. Format, clippy, parcours du bureau (clair, sombre, 1 024 pixels), essais Windows et Linux
   réussis. La coquille Tauri n'a pas changé.
+
+### Phase 10, B46 (2026-12-29, D-106) — résultats des examens nationaux
+- `coeur/tests/examens_nationaux_ecran.rs` (8 tests) : cocher la liste officielle, l'année close, et le retour de chaque geste ;
+  droits (recopier, décider, aucun) ; relevé reçu avant la décision ; série après le BEPC, pour tous ou plus tard ; deux
+  personnes recopient la même liste ; relevé recopié, corrigé, lignes sans note ; déjà réinscrit ; admis par l'école seule.
+- Parcours étape 32 bis : la carte d'« Aujourd'hui », deux admis cochés, un relevé refusé (note trop haute) puis enregistré, un
+  non admis remis en attente puis redoublant, la liste imprimée, la fiche de l'élève. Le navigateur envoie la date du
+  25 juillet 2027, l'examen tombant après la fin de l'année d'essai.
+- Contre-épreuves : 16, toutes vues. Deux ne l'étaient pas d'abord (un élève déjà sur la liste déclaré non admis ; l'année où
+  l'on attend qui s'ouvre d'elle-même) : deux essais ajoutés, puis vues.
+- École de 3 000 élèves, 500 en CM2, par la route, serveur non optimisé : lectures 24 à 61 ms ; 375 admis d'un coup 0,7 s ;
+  125 non admis 0,2 s. « Aujourd'hui » en juillet : 3 à 3,8 s, dont presque tout pour les impayés calculés élève par élève (les
+  3 000 élèves y sont en retard) ; le comptage des examens prend 1 ms. En décembre : 0,3 à 0,4 s.
+- Ensemble : 717 tests, 0 échec ; format, clippy, parcours du bureau (clair, sombre, 1 024 pixels), essais Windows et Linux
+  réussis. Une couleur au survol (E-202), changée après, a été revue sur le parcours court. La coquille Tauri n'a pas changé.

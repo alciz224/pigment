@@ -71,6 +71,32 @@ pub struct EleveADecider {
     /// Série proposée pour le niveau suivant : la sienne si ce niveau la propose.
     pub serie_proposee: Option<String>,
     pub decision: Option<DecisionLue>,
+    /// Son relevé d'examen national est enregistré : il est admis (D111).
+    pub releve: bool,
+}
+
+impl EleveADecider {
+    /// Ce que le moteur propose : le relevé prouve l'admission, sinon la règle de D-023.
+    pub(crate) fn proposer(
+        &self,
+        c: &DecisionsDeClasse,
+        m: Option<f64>,
+    ) -> Option<DecisionFinAnnee> {
+        proposition(self.releve, c.niveau_a_examen, false, m, c.base_notation)
+    }
+}
+
+fn proposition(
+    releve: bool,
+    niveau_a_examen: bool,
+    maternelle: bool,
+    moyenne: Option<f64>,
+    base: Centiemes,
+) -> Option<DecisionFinAnnee> {
+    if releve {
+        return Some(DecisionFinAnnee::Admis);
+    }
+    proposer_decision(niveau_a_examen, maternelle, moyenne, base)
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -205,7 +231,9 @@ async fn calculer(
     niveaux: &Niveaux,
 ) -> Result<Vec<EleveADecider>, Erreur> {
     let inscrits = sqlx::query!(
-        r#"SELECT i.id, el.nom, el.prenom, i.suffixe_homonyme, s.code AS "serie?"
+        r#"SELECT i.id, el.nom, el.prenom, i.suffixe_homonyme, s.code AS "serie?",
+                  EXISTS (SELECT 1 FROM releve_examen_national r
+                           WHERE r.inscription_id = i.id AND r.deleted_at IS NULL) AS "releve!"
              FROM inscription i JOIN eleve el ON el.id = i.eleve_id
              LEFT JOIN serie s ON s.id = i.serie_id
             WHERE i.classe_id = $1 AND i.statut = 'inscrit' AND i.deleted_at IS NULL
@@ -316,9 +344,10 @@ async fn calculer(
                 p.sort_by_key(|(debut, _)| *debut);
                 p.into_iter().map(|(_, m)| m).collect()
             },
-            proposition: proposer_decision(niveaux.examen, niveaux.maternelle, m, c.base),
+            proposition: proposition(i.releve, niveaux.examen, niveaux.maternelle, m, c.base),
             serie_proposee: i.serie.filter(|s| series_suivantes.contains(s)),
             decision: decisions.remove(&i.id),
+            releve: i.releve,
         })
         .collect())
 }

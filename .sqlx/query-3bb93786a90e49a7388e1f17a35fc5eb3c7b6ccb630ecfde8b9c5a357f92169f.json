@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, (r.moyenne_sur * 100)::int8 AS sur FROM releve_examen_national r\n                 JOIN examen_national x ON x.id = r.examen_national_id AND x.code = $3\n                WHERE r.ecole_id = $1 AND r.annee_scolaire_id = $2 AND r.deleted_at IS NULL\n                  AND EXISTS (SELECT 1 FROM note_examen_national n\n                               WHERE n.releve_id = r.id AND n.deleted_at IS NULL)\n                ORDER BY r.updated_at DESC, r.id DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "sur",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "3bb93786a90e49a7388e1f17a35fc5eb3c7b6ccb630ecfde8b9c5a357f92169f"
+}

@@ -23,6 +23,7 @@ use crate::acces::droits;
 use crate::accueil::{annee_de_travail, gnf, nombre};
 use crate::assiduite::date_fr;
 use crate::contexte::Contexte;
+use crate::examens::nationaux::SAISIR;
 use crate::finances::impayes::{Blocage, reinscriptions_bloquees};
 use crate::scolarite::reinscription::{
     AnneeOuverte, ChoixReinscription, annees_ouvertes, annuler_reinscription, precedente,
@@ -688,9 +689,17 @@ pub async fn ecran_reinscription(
         }
         e.decisions = Some(Conseil {
             phrase: phrases.join(" "),
-            suite: Suite {
-                ecran: "notes.fin_d_annee",
-                bouton: "Décider",
+            // Seul l'examen manque : son résultat se recopie, il ne se décide pas (D-106).
+            suite: if sans == 0 && droits.exiger(SAISIR).is_ok() {
+                Suite {
+                    ecran: "notes.examens_nationaux",
+                    bouton: "Résultats d'examens",
+                }
+            } else {
+                Suite {
+                    ecran: "notes.fin_d_annee",
+                    bouton: "Décider",
+                }
             },
         });
     }

@@ -21,6 +21,8 @@ use crate::contexte::Contexte;
 use crate::rejouer;
 
 pub const SAISIR: &str = "examen_national.saisir";
+/// Dire qu'un élève n'est pas admis est une décision de fin d'année (D34).
+pub const DECIDER: &str = "decision.gerer";
 
 // --- Demandes --------------------------------------------------------------------------------
 
@@ -275,6 +277,148 @@ async fn reinscrit_ensuite(
 
 // --- Enregistrer -----------------------------------------------------------------------------
 
+/// L'examen d'une demande : son niveau, celui d'après et les séries de ce dernier.
+struct ExamenLu {
+    id: Uuid,
+    niveau: Uuid,
+    suivant: Option<Uuid>,
+    series: BTreeMap<String, Uuid>,
+}
+
+async fn lire_examen(cx: &mut PgConnection, code: &str) -> Result<ExamenLu, Erreur> {
+    let x = sqlx::query!(
+        r#"SELECT id, niveau_id, outil_niveau_suivant(niveau_id) AS suivant
+             FROM examen_national WHERE code = $1 AND actif AND deleted_at IS NULL"#,
+        code.trim()
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or_else(|| inconnu("EXAMEN_INCONNU", "Examen", code))?;
+    let series = match x.suivant {
+        None => BTreeMap::new(),
+        Some(n) => sqlx::query!(
+            "SELECT s.code, s.id FROM niveau_serie ns JOIN serie s ON s.id = ns.serie_id
+              WHERE ns.niveau_id = $1 AND ns.deleted_at IS NULL",
+            n
+        )
+        .fetch_all(&mut *cx)
+        .await?
+        .into_iter()
+        .map(|s| (s.code, s.id))
+        .collect(),
+    };
+    Ok(ExamenLu {
+        id: x.id,
+        niveau: x.niveau_id,
+        suivant: x.suivant,
+        series,
+    })
+}
+
+/// L'année de l'examen, en partage : une clôture attend. Les résultats tombent après son début.
+async fn lire_annee(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    date: Date,
+) -> Result<(), Erreur> {
+    let debut = sqlx::query_scalar!(
+        "SELECT y.date_debut FROM annee_scolaire y WHERE y.id = $1 AND y.ecole_id = $2 FOR SHARE",
+        annee.0,
+        ctx.ecole_id.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    .ok_or(Erreur::Introuvable {
+        entite: "année scolaire",
+    })?;
+    if date < debut {
+        return Err(Erreur::validation(
+            "DATE_INVALIDE",
+            "Les résultats tombent après le début de l'année de l'examen.",
+        ));
+    }
+    Ok(())
+}
+
+/// Les inscriptions d'une demande, une seule liste officielle à la fois : deux personnes qui
+/// recopient les mêmes noms passent l'une après l'autre, et la seconde lit ce que la première a
+/// écrit au lieu de perdre toute sa saisie. L'ordre évite qu'elles s'attendent l'une l'autre.
+async fn verrouiller_inscriptions(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    inscriptions: &[Uuid],
+) -> Result<(), Erreur> {
+    sqlx::query_scalar!(
+        "SELECT id FROM inscription WHERE id = ANY($1) AND ecole_id = $2 ORDER BY id
+            FOR NO KEY UPDATE",
+        inscriptions,
+        ctx.ecole_id.0
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    Ok(())
+}
+
+/// Le relevé fait passer la décision à « admis » : en attente, ou « redouble » (il prouve
+/// l'admission). Rend ce qu'il reste à faire quand la décision ne peut pas suivre.
+async fn admettre(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    examen: &ExamenLu,
+    qui: InscriptionId,
+    serie: Option<Uuid>,
+    date: Date,
+) -> Result<Result<bool, Signalement>, Erreur> {
+    let decision = sqlx::query!(
+        "SELECT id, decision FROM decision_fin_annee
+          WHERE inscription_id = $1 AND deleted_at IS NULL FOR UPDATE",
+        qui.0
+    )
+    .fetch_optional(&mut *cx)
+    .await?;
+    let Some(decision) = decision else {
+        return Ok(Err(signal(
+            qui,
+            "DECISION_A_PRENDRE",
+            "Relevé enregistré ; la décision de fin d'année de cet élève n'est pas encore prise : le déclarer admis.",
+        )));
+    };
+    match decision.decision.parse::<DecisionFinAnnee>()? {
+        DecisionFinAnnee::Admis => return Ok(Ok(false)),
+        DecisionFinAnnee::Redouble if reinscrit_ensuite(&mut *cx, ctx, qui.0).await? => {
+            return Ok(Err(signal(
+                qui,
+                "DEJA_REINSCRIT",
+                "Relevé enregistré ; l'élève est déjà réinscrit comme redoublant : revoir sa réinscription.",
+            )));
+        }
+        DecisionFinAnnee::Redouble | DecisionFinAnnee::EnAttenteExamen => {}
+    }
+    if examen.suivant.is_some() && serie.is_none() && !examen.series.is_empty() {
+        return Ok(Err(signal(
+            qui,
+            "SERIE_A_CHOISIR",
+            "Relevé enregistré ; le niveau suivant a des séries : choisir la série d'orientation pour passer la décision à admis.",
+        )));
+    }
+    sqlx::query!(
+        "UPDATE decision_fin_annee
+            SET decision = 'admis', niveau_suivant_id = $2, serie_suivante_id = $3,
+                date_decision = $4, modifie_par = $5, appareil_id = $6
+          WHERE id = $1",
+        decision.id,
+        examen.suivant,
+        serie,
+        date,
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .execute(&mut *cx)
+    .await?;
+    Ok(Ok(true))
+}
+
 /// Enregistre les relevés des admis d'un examen, en lot (la liste officielle à la main). Chaque
 /// ligne est jugée seule : une ligne refusée n'empêche pas les autres.
 pub async fn enregistrer_releves(
@@ -282,47 +426,34 @@ pub async fn enregistrer_releves(
     ctx: &Contexte,
     d: &DemandeReleves,
 ) -> Result<BilanReleves, Erreur> {
+    enregistrer(pool, ctx, d, false).await
+}
+
+/// Comme [`enregistrer_releves`], pour des noms cochés sur la liste officielle (D-106). Un élève
+/// dont le relevé attendait seulement sa série, ou sa réinscription revue, n'est pas refusé : sa
+/// décision suit maintenant, son relevé ne change pas.
+pub async fn declarer_admis(
+    pool: &PgPool,
+    ctx: &Contexte,
+    d: &DemandeReleves,
+) -> Result<BilanReleves, Erreur> {
+    enregistrer(pool, ctx, d, true).await
+}
+
+async fn enregistrer(
+    pool: &PgPool,
+    ctx: &Contexte,
+    d: &DemandeReleves,
+    completer: bool,
+) -> Result<BilanReleves, Erreur> {
     rejouer!(async {
         let mut tx = pool.begin().await?;
         droits::de(&mut tx, ctx).await?.exiger(SAISIR)?;
-        let annee = sqlx::query!(
-            "SELECT y.date_debut FROM annee_scolaire y WHERE y.id = $1 AND y.ecole_id = $2 FOR SHARE",
-            d.annee.0,
-            ctx.ecole_id.0
-        )
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or(Erreur::Introuvable {
-            entite: "année scolaire",
-        })?;
-        if d.date < annee.date_debut {
-            return Err(Erreur::validation(
-                "DATE_INVALIDE",
-                "Les résultats tombent après le début de l'année de l'examen.",
-            ));
-        }
-        let examen = sqlx::query!(
-            r#"SELECT id, niveau_id, outil_niveau_suivant(niveau_id) AS suivant
-                 FROM examen_national WHERE code = $1 AND actif AND deleted_at IS NULL"#,
-            d.examen.trim()
-        )
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or_else(|| inconnu("EXAMEN_INCONNU", "Examen", &d.examen))?;
-        let series: BTreeMap<String, Uuid> = match examen.suivant {
-            None => BTreeMap::new(),
-            Some(n) => sqlx::query!(
-                "SELECT s.code, s.id FROM niveau_serie ns JOIN serie s ON s.id = ns.serie_id
-                  WHERE ns.niveau_id = $1 AND ns.deleted_at IS NULL",
-                n
-            )
-            .fetch_all(&mut *tx)
-            .await?
-            .into_iter()
-            .map(|s| (s.code, s.id))
-            .collect(),
-        };
+        lire_annee(&mut tx, ctx, d.annee, d.date).await?;
+        let examen = lire_examen(&mut tx, &d.examen).await?;
         autoriser_decisions(&mut tx).await?;
+        let ids: Vec<Uuid> = d.lignes.iter().map(|l| l.inscription.0).collect();
+        verrouiller_inscriptions(&mut tx, ctx, &ids).await?;
 
         let mut bilan = BilanReleves::default();
         let mut vues = BTreeSet::new();
@@ -334,8 +465,7 @@ pub async fn enregistrer_releves(
             }
             let Some(i) = sqlx::query!(
                 "SELECT eleve_id, niveau_id, statut FROM inscription
-                  WHERE id = $1 AND ecole_id = $2 AND annee_scolaire_id = $3 AND deleted_at IS NULL
-                  FOR SHARE",
+                  WHERE id = $1 AND ecole_id = $2 AND annee_scolaire_id = $3 AND deleted_at IS NULL",
                 qui.0,
                 ctx.ecole_id.0,
                 d.annee.0
@@ -350,26 +480,13 @@ pub async fn enregistrer_releves(
                 bilan.refus.push(signal(qui, "ELEVE_PARTI", "Cet élève a quitté l'école en cours d'année : son relevé revient à l'école qu'il a rejointe."));
                 continue;
             }
-            if i.niveau_id != examen.niveau_id {
+            if i.niveau_id != examen.niveau {
                 bilan.refus.push(signal(qui, "RELEVE_AUTRE_NIVEAU", "Cet élève n'est pas dans la classe de cet examen."));
-                continue;
-            }
-            let deja = sqlx::query_scalar!(
-                r#"SELECT EXISTS (SELECT 1 FROM releve_examen_national
-                                   WHERE eleve_id = $1 AND examen_national_id = $2
-                                     AND deleted_at IS NULL) AS "oui!""#,
-                i.eleve_id,
-                examen.id
-            )
-            .fetch_one(&mut *tx)
-            .await?;
-            if deja {
-                bilan.refus.push(signal(qui, "RELEVE_EXISTANT", "Le relevé de cet élève est déjà enregistré : le corriger plutôt."));
                 continue;
             }
             let serie = match texte(&l.serie_suivante) {
                 None => None,
-                Some(code) => match series.get(&code) {
+                Some(code) => match examen.series.get(&code) {
                     Some(s) => Some(*s),
                     None => {
                         bilan.refus.push(signal(qui, "SERIE_INCONNUE", "Cette série n'existe pas pour le niveau suivant."));
@@ -377,85 +494,260 @@ pub async fn enregistrer_releves(
                     }
                 },
             };
-            let contenu = match lire_contenu(&mut tx, &l.contenu).await {
-                Ok(c) => c,
-                Err(e @ Erreur::Technique { .. }) => return Err(e),
-                Err(e) => {
-                    bilan.refus.push(signal(qui, e.code(), e.message_utilisateur()));
+            let deja = sqlx::query_scalar!(
+                "SELECT inscription_id FROM releve_examen_national
+                  WHERE eleve_id = $1 AND examen_national_id = $2 AND deleted_at IS NULL",
+                i.eleve_id,
+                examen.id
+            )
+            .fetch_optional(&mut *tx)
+            .await?;
+            match deja {
+                None => {
+                    let contenu = match lire_contenu(&mut tx, &l.contenu).await {
+                        Ok(c) => c,
+                        Err(e @ Erreur::Technique { .. }) => return Err(e),
+                        Err(e) => {
+                            bilan.refus.push(signal(qui, e.code(), e.message_utilisateur()));
+                            continue;
+                        }
+                    };
+                    let id = ecrire_releve(&mut tx, ctx, d.annee, qui, i.eleve_id, &examen, &contenu).await?;
+                    bilan.enregistres.push((qui, id));
+                }
+                Some(meme) if completer && meme == qui.0 => {}
+                Some(autre) => {
+                    bilan.refus.push(signal(
+                        qui,
+                        "RELEVE_EXISTANT",
+                        if autre == qui.0 {
+                            "Le relevé de cet élève est déjà enregistré : le corriger plutôt."
+                        } else {
+                            "Cet élève a déjà été admis à cet examen une autre année."
+                        },
+                    ));
                     continue;
                 }
-            };
+            }
+            match admettre(&mut tx, ctx, &examen, qui, serie, d.date).await? {
+                Ok(true) => bilan.admis.push(qui),
+                Ok(false) => {}
+                Err(s) => bilan.a_completer.push(s),
+            }
+        }
+        tx.commit().await?;
+        Ok(bilan)
+    })
+    .await
+}
 
-            let id = ReleveExamenNationalId::nouveau();
-            sqlx::query!(
-                "INSERT INTO releve_examen_national (id, ecole_id, annee_scolaire_id, inscription_id,
-                                                     eleve_id, examen_national_id, moyenne,
-                                                     moyenne_sur, mention, numero_candidat, centre,
-                                                     reference_releve, modifie_par, appareil_id)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7::int8 / 100.0, $8::int8 / 100.0, $9, $10, $11,
-                         $12, $13, $14)",
-                id.0,
-                ctx.ecole_id.0,
-                d.annee.0,
+async fn ecrire_releve(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    qui: InscriptionId,
+    eleve: Uuid,
+    examen: &ExamenLu,
+    contenu: &ContenuLu,
+) -> Result<ReleveExamenNationalId, Erreur> {
+    let id = ReleveExamenNationalId::nouveau();
+    sqlx::query!(
+        "INSERT INTO releve_examen_national (id, ecole_id, annee_scolaire_id, inscription_id,
+                                             eleve_id, examen_national_id, moyenne,
+                                             moyenne_sur, mention, numero_candidat, centre,
+                                             reference_releve, modifie_par, appareil_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::int8 / 100.0, $8::int8 / 100.0, $9, $10, $11,
+                 $12, $13, $14)",
+        id.0,
+        ctx.ecole_id.0,
+        annee.0,
+        qui.0,
+        eleve,
+        examen.id,
+        contenu.moyenne.map(Centiemes::en_centiemes),
+        contenu.moyenne_sur.map(Centiemes::en_centiemes),
+        contenu.mention,
+        contenu.numero_candidat,
+        contenu.centre,
+        contenu.reference_releve,
+        ctx.utilisateur_id.0,
+        ctx.appareil_id.0
+    )
+    .execute(&mut *cx)
+    .await?;
+    ecrire_notes(&mut *cx, ctx, id.0, annee.0, &contenu.notes).await?;
+    Ok(id)
+}
+
+// --- Pas sur la liste ------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct BilanNonAdmis {
+    pub redoublent: Vec<InscriptionId>,
+    /// Rien d'écrit pour eux.
+    pub refus: Vec<Signalement>,
+}
+
+/// L'école constate que ces élèves ne sont pas sur la liste officielle (D111) : leur décision
+/// « en attente d'examen » passe à « redouble », même l'année close (D34). `decision.gerer`.
+pub async fn declarer_non_admis(
+    pool: &PgPool,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    examen: &str,
+    inscriptions: &[InscriptionId],
+    date: Date,
+) -> Result<BilanNonAdmis, Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(DECIDER)?;
+        lire_annee(&mut tx, ctx, annee, date).await?;
+        let examen = lire_examen(&mut tx, examen).await?;
+        let ids: Vec<Uuid> = inscriptions.iter().map(|i| i.0).collect();
+        verrouiller_inscriptions(&mut tx, ctx, &ids).await?;
+        let mut bilan = BilanNonAdmis::default();
+        let mut vues = BTreeSet::new();
+        for qui in inscriptions.iter().copied() {
+            if !vues.insert(qui.0) {
+                continue;
+            }
+            let Some(i) = sqlx::query!(
+                r#"SELECT i.niveau_id, i.serie_id, i.statut,
+                          EXISTS (SELECT 1 FROM releve_examen_national r
+                                   WHERE r.eleve_id = i.eleve_id AND r.examen_national_id = $4
+                                     AND r.deleted_at IS NULL) AS "admis!"
+                     FROM inscription i
+                    WHERE i.id = $1 AND i.ecole_id = $2 AND i.annee_scolaire_id = $3
+                      AND i.deleted_at IS NULL"#,
                 qui.0,
-                i.eleve_id,
-                examen.id,
-                contenu.moyenne.map(Centiemes::en_centiemes),
-                contenu.moyenne_sur.map(Centiemes::en_centiemes),
-                contenu.mention,
-                contenu.numero_candidat,
-                contenu.centre,
-                contenu.reference_releve,
-                ctx.utilisateur_id.0,
-                ctx.appareil_id.0
+                ctx.ecole_id.0,
+                annee.0,
+                examen.id
             )
-            .execute(&mut *tx)
-            .await?;
-            ecrire_notes(&mut tx, ctx, id.0, d.annee.0, &contenu.notes).await?;
-            bilan.enregistres.push((qui, id));
-
-            // La décision : en attente (ou redouble, le relevé prouve l'admission) → admis.
-            let decision = sqlx::query!(
+            .fetch_optional(&mut *tx)
+            .await?
+            else {
+                bilan.refus.push(signal(
+                    qui,
+                    "INTROUVABLE",
+                    "Cet élève n'était pas inscrit dans l'école cette année-là.",
+                ));
+                continue;
+            };
+            if i.statut != "inscrit" || i.niveau_id != examen.niveau {
+                bilan.refus.push(signal(
+                    qui,
+                    "RELEVE_AUTRE_NIVEAU",
+                    "Cet élève n'est pas dans la classe de cet examen.",
+                ));
+                continue;
+            }
+            if i.admis {
+                bilan.refus.push(signal(
+                    qui,
+                    "RELEVE_EXISTANT",
+                    "Cet élève est sur la liste des admis.",
+                ));
+                continue;
+            }
+            let Some(decision) = sqlx::query!(
                 "SELECT id, decision FROM decision_fin_annee
                   WHERE inscription_id = $1 AND deleted_at IS NULL FOR UPDATE",
                 qui.0
             )
             .fetch_optional(&mut *tx)
-            .await?;
-            let Some(decision) = decision else {
-                bilan.a_completer.push(signal(qui, "DECISION_A_PRENDRE", "Relevé enregistré ; la décision de fin d'année de cet élève n'est pas encore prise : le déclarer admis."));
+            .await?
+            else {
+                bilan.refus.push(signal(
+                    qui,
+                    "DECISION_A_PRENDRE",
+                    "La décision de fin d'année de cet élève n'est pas encore prise.",
+                ));
                 continue;
             };
-            match decision.decision.parse::<DecisionFinAnnee>()? {
-                DecisionFinAnnee::Admis => continue,
-                DecisionFinAnnee::Redouble if reinscrit_ensuite(&mut tx, ctx, qui.0).await? => {
-                    bilan.a_completer.push(signal(qui, "DEJA_REINSCRIT", "Relevé enregistré ; l'élève est déjà réinscrit comme redoublant : revoir sa réinscription."));
-                    continue;
-                }
-                DecisionFinAnnee::Redouble | DecisionFinAnnee::EnAttenteExamen => {}
-            }
-            if examen.suivant.is_some() && serie.is_none() && !series.is_empty() {
-                bilan.a_completer.push(signal(qui, "SERIE_A_CHOISIR", "Relevé enregistré ; le niveau suivant a des séries : choisir la série d'orientation pour passer la décision à admis."));
+            if decision.decision != DecisionFinAnnee::EnAttenteExamen.as_str() {
+                bilan.refus.push(signal(
+                    qui,
+                    "DEJA_DECIDE",
+                    "La décision de cet élève est déjà prise.",
+                ));
                 continue;
             }
             sqlx::query!(
                 "UPDATE decision_fin_annee
-                    SET decision = 'admis', niveau_suivant_id = $2, serie_suivante_id = $3,
+                    SET decision = 'redouble', niveau_suivant_id = $2, serie_suivante_id = $3,
                         date_decision = $4, modifie_par = $5, appareil_id = $6
                   WHERE id = $1",
                 decision.id,
-                examen.suivant,
-                serie,
-                d.date,
+                i.niveau_id,
+                i.serie_id,
+                date,
                 ctx.utilisateur_id.0,
                 ctx.appareil_id.0
             )
             .execute(&mut *tx)
             .await?;
-            bilan.admis.push(qui);
+            bilan.redoublent.push(qui);
         }
         tx.commit().await?;
         Ok(bilan)
+    })
+    .await
+}
+
+/// Le retour de [`declarer_non_admis`] et d'une décision prise à la main : l'élève attend de
+/// nouveau son résultat, même l'année close. Refusé s'il est déjà réinscrit, ou si son relevé est
+/// enregistré : c'est lui qu'on retire. `decision.gerer`.
+pub async fn remettre_en_attente(
+    pool: &PgPool,
+    ctx: &Contexte,
+    qui: InscriptionId,
+) -> Result<(), Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(DECIDER)?;
+        verrouiller_inscriptions(&mut tx, ctx, &[qui.0]).await?;
+        let d = sqlx::query!(
+            r#"SELECT d.id, d.decision,
+                      EXISTS (SELECT 1 FROM releve_examen_national r
+                               WHERE r.inscription_id = i.id AND r.deleted_at IS NULL) AS "releve!"
+                 FROM decision_fin_annee d
+                 JOIN inscription i ON i.id = d.inscription_id AND i.deleted_at IS NULL
+                 JOIN examen_national x ON x.niveau_id = i.niveau_id AND x.actif
+                                       AND x.deleted_at IS NULL
+                WHERE d.inscription_id = $1 AND d.ecole_id = $2 AND d.deleted_at IS NULL
+                  FOR UPDATE OF d"#,
+            qui.0,
+            ctx.ecole_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(Erreur::Introuvable {
+            entite: "décision"
+        })?;
+        if d.releve || d.decision == DecisionFinAnnee::EnAttenteExamen.as_str() {
+            return Err(Erreur::modifiee_entre_temps());
+        }
+        if reinscrit_ensuite(&mut tx, ctx, qui.0).await? {
+            return Err(Erreur::metier(
+                "DEJA_REINSCRIT",
+                "L'élève est déjà réinscrit : annuler d'abord sa réinscription.",
+            ));
+        }
+        autoriser_decisions(&mut tx).await?;
+        sqlx::query!(
+            "UPDATE decision_fin_annee
+                SET decision = 'en_attente_examen', niveau_suivant_id = NULL,
+                    serie_suivante_id = NULL, modifie_par = $2, appareil_id = $3
+              WHERE id = $1",
+            d.id,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(())
     })
     .await
 }

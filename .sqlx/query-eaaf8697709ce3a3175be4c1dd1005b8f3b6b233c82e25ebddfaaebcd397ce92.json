@@ -1,0 +1,236 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.eleve_id, e.nom, e.prenom, e.sexe, i.suffixe_homonyme, i.niveau_id,\n                  m.matricule AS \"matricule?\", c.id AS \"classe?\", c.nom AS \"classe_nom?\",\n                  d.decision AS \"decision?\", d.date_decision AS \"date_decision?\",\n                  r.id AS \"releve?\", r.version AS \"version?\", (r.moyenne * 100)::int8 AS moyenne,\n                  (r.moyenne_sur * 100)::int8 AS moyenne_sur, r.mention, r.numero_candidat,\n                  s.libelle AS \"reinscrit?\"\n             FROM inscription i\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN annee_scolaire a ON a.id = i.annee_scolaire_id\n             JOIN examen_national x ON x.niveau_id = i.niveau_id AND x.actif AND x.deleted_at IS NULL\n             LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN decision_fin_annee d ON d.inscription_id = i.id AND d.deleted_at IS NULL\n             LEFT JOIN releve_examen_national r ON r.inscription_id = i.id\n                                               AND r.examen_national_id = x.id\n                                               AND r.deleted_at IS NULL\n             LEFT JOIN LATERAL (\n                 SELECT n.libelle FROM inscription j\n                   JOIN annee_scolaire b ON b.id = j.annee_scolaire_id\n                   JOIN niveau n ON n.id = j.niveau_id\n                  WHERE j.eleve_id = i.eleve_id AND j.ecole_id = i.ecole_id\n                    AND j.deleted_at IS NULL AND b.date_debut > a.date_debut\n                  ORDER BY b.date_debut, j.date_entree LIMIT 1) s ON true\n            WHERE i.annee_scolaire_id = $1 AND i.ecole_id = $2 AND i.niveau_id = ANY($3)\n              AND i.statut = 'inscrit' AND i.deleted_at IS NULL\n            ORDER BY e.nom_recherche, e.prenom, i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "niveau_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "niveau_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "matricule?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matricule_ecole",
+            "name": "matricule"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "classe?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "classe_nom?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "decision?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "decision"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "date_decision?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "date_decision"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "releve?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "version?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "moyenne",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "moyenne_sur",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 16,
+        "name": "mention",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "mention"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "numero_candidat",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "numero_candidat"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "reinscrit?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "eaaf8697709ce3a3175be4c1dd1005b8f3b6b233c82e25ebddfaaebcd397ce92"
+}

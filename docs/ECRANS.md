@@ -112,7 +112,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `notes.bulletins` Bulletins | Lire, apprécier et imprimer les bulletins d'une classe. | bulletin.apprecier_siennes, bulletin.apprecier_toutes, distinction.accorder, periode.cloturer | bulletins, bulletins/feuille, bulletins/feuilles, bulletins/apprecier, bulletins/phrases, bulletins/distinguer, evaluation/bulletins, evaluation/bulletin, evaluation/apprecier_bulletin, evaluation/apprecier_matiere, evaluation/accorder_distinction, evaluation/retirer_distinction |
 | `notes.fin_d_annee` Décisions de fin d'année | Admis, redouble : la décision est proposée, on confirme ou on corrige. | decision.gerer | evaluation/preparer_decisions, evaluation/decider, fin_annee, fin_annee/confirmer, fin_annee/choisir |
 | `notes.examens_blancs` Examens blancs | Organiser une session, ses épreuves, publier les résultats. | examen_blanc.gerer, examen_blanc.noter_siennes | examens_blancs, examens_blancs/creer, examens_blancs/modifier, examens_blancs/retirer, examens_blancs/epreuve, examens_blancs/completer, examens_blancs/retirer_epreuve, examens_blancs/avancer, examens_blancs/liste, examens/sessions, examens/creer_session, examens/retirer_session, examens/ajouter_epreuve, examens/retirer_epreuve, examens/lancer_session, examens/annuler_lancement, examens/publier_session, examens/rouvrir_session, examens/resultats |
-| `notes.examens_nationaux` Résultats des examens nationaux | Recopier les résultats officiels reçus (l'examen lui-même n'est pas de l'école). | examen_national.saisir | examens/candidats, examens/releves, examens/enregistrer_releves, examens/corriger_releve, examens/retirer_releve |
+| `notes.examens_nationaux` Résultats des examens nationaux | Recopier les résultats officiels reçus (l'examen lui-même n'est pas de l'école). | examen_national.saisir | examens_nationaux, examens_nationaux/apercu, examens_nationaux/confirmer, examens_nationaux/releve, examens_nationaux/enregistrer, examens_nationaux/defaire, examens_nationaux/liste, examens/candidats, examens/releves, examens/enregistrer_releves, examens/corriger_releve, examens/retirer_releve |
 
 ### Argent (`argent`)
 
@@ -631,6 +631,17 @@ saisies. Ouvert, un examen a sa rangée de pastilles et ses rubriques :
 | Publié | Moyenne générale, combien ont la moyenne, par classe, puis les élèves par rang | Chercher, choisir une classe, imprimer la liste, rouvrir |
 Créer et modifier se font dans une fenêtre ; lancer, revenir, publier et rouvrir se confirment dans la page, avec ce que cela
 fait. L'enseignant voit les mêmes rubriques, sans les gestes. La feuille est celle de « Saisir des notes » (`FeuilleNotes`).
+
+### 5.46 Résultats des examens nationaux (`notes.examens_nationaux`, B46, D-106)
+Un onglet par examen (CEE, BEPC, BAC) si l'école en a plusieurs. Des cartes : tous, sans résultat, à compléter, admis, non
+admis. Une ligne par élève : nom, classe, moyenne et mention si on les a recopiées, une pastille d'état.
+| Geste | Où | Ce qu'il fait |
+|---|---|---|
+| Cocher, puis « Admis au CEE… » | La barre du bas | Une fenêtre dit ce qui va se passer et demande la date (et la série après le BEPC). |
+| Cocher, puis « Non admis… » | La même barre, avec le droit de décider | Les élèves cochés redoublent. |
+| « Recopier son relevé », « Compléter », « Corriger » | Sur la ligne | Une fenêtre : moyenne, mention, puis « Plus de détails » et les épreuves déjà écrites. |
+| Retirer, remettre en attente | En dépliant la ligne ou dans le relevé | Se confirme ; refusé si l'élève est déjà réinscrit. |
+| « Liste des admis » | En haut à droite de la liste | Une feuille à imprimer : nom, classe, mention. |
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

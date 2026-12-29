@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.code, s.id FROM niveau_serie ns JOIN serie s ON s.id = ns.serie_id\n                  WHERE ns.niveau_id = $1 AND ns.deleted_at IS NULL",
+  "query": "SELECT s.code, s.id FROM niveau_serie ns JOIN serie s ON s.id = ns.serie_id\n              WHERE ns.niveau_id = $1 AND ns.deleted_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "646847457df605b0d2b25897295c629b38564e1495a21bf95ca74860d68d15f9"
+  "hash": "5b63cb3b064cc6d2e53b547dd98b7a1b257f5e3a3bcbdd23d17c3411a5828167"
 }

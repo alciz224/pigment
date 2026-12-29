@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, niveau_id, outil_niveau_suivant(niveau_id) AS suivant\n                 FROM examen_national WHERE code = $1 AND actif AND deleted_at IS NULL",
+  "query": "SELECT id, niveau_id, outil_niveau_suivant(niveau_id) AS suivant\n             FROM examen_national WHERE code = $1 AND actif AND deleted_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -43,5 +43,5 @@
       null
     ]
   },
-  "hash": "5567be613e3fa609477557baba89a9519dd7e5cc49f37097c99ab9aba28d681e"
+  "hash": "5d244a953ae6167af0f5326bf0743905e6f296b2e407734ac3a24380f934d677"
 }

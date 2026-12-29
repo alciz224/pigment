@@ -2170,6 +2170,105 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("réinscriptions : année suivante, un redoublement coché puis réinscrit, payé avant la rentrée, plus annulable");
 
+  // 32 bis. « Résultats des examens nationaux » (D-106) : la liste officielle du CEE arrive en
+  //     juillet (seule la date envoyée change). Cocher deux admis, recopier un relevé, dire qui
+  //     n'est pas sur la liste, revenir sur chaque geste, imprimer la liste.
+  const enJuillet = (r) => r.continue({ postData: JSON.stringify({ ...r.request().postDataJSON(), le: "2027-07-25" }) });
+  await page.route("**/bureau/examens_nationaux**", enJuillet);
+  await page.route("**/bureau/aujourdhui", enJuillet);
+  await menu.getByRole("button", { name: "Aujourd'hui" }).click();
+  await page.locator(".carte", { hasText: "3 élèves attendent un résultat d'examen national." }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("178-aujourdhui-examens");
+  // « Réinscriptions » y mène aussi : seul l'examen manque.
+  await menu.getByRole("button", { name: "Élèves", exact: true }).click();
+  await menu.getByRole("button", { name: "Réinscriptions" }).click();
+  await page.locator(".absent-savoir", { hasText: "attendent le résultat de l'examen" }).getByRole("button", { name: "Résultats d'examens" }).click();
+  await page.getByRole("heading", { name: "Résultats des examens nationaux" }).waitFor();
+  await page.locator(".carte-filtre", { hasText: "Sans résultat" }).locator(".carte-filtre-nombre", { hasText: "3" }).waitFor();
+  const ligneNat = (nom) => page.locator(".reins-eleve", { hasText: nom });
+  const fenetreNat = page.locator("dialog.fenetre");
+  await page.locator(".carte-filtre", { hasText: "Sans résultat" }).click();
+  await page.locator(".pied-liste", { hasText: "3 sur 4 élèves" }).waitFor();
+  const [admisUn, admisDeux, pasSurLaListe] = await page.locator(".reins-eleve").evaluateAll((v) => v.map((x) => x.dataset.eleve));
+  await page.locator(".carte-filtre", { hasText: "en classe d'examen" }).click();
+  await ligneNat(admisUn).getByRole("checkbox").click();
+  await ligneNat(admisDeux).getByRole("checkbox").click();
+  await page.locator(".reins-barre", { hasText: "2 élèves cochés" }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("179-examens-nationaux");
+  await page.getByRole("button", { name: "Admis au CEE…" }).click();
+  await fenetreNat.getByRole("heading", { name: "2 élèves admis au CEE ?" }).waitFor();
+  await fenetreNat.getByText("2 élèves passent en 7ème Année.").waitFor();
+  assert.equal(await page.locator("#nationaux-date").getAttribute("max"), "2027-07-25", "pas de résultat à venir");
+  await page.locator("#nationaux-date").fill("2027-07-20");
+  await capture("180-examens-nationaux-admis");
+  await fenetreNat.getByRole("button", { name: "Enregistrer 2 admis" }).click();
+  await page.locator(".bandeau-fait", { hasText: "2 élèves admis au CEE." }).waitFor();
+  assert.equal(await page.locator(".reins-barre").count(), 0, "plus rien de coché");
+  // Le relevé : les épreuves sont prêtes, une note suffit.
+  await ligneNat(admisUn).locator(".moyennes-ligne").click();
+  await ligneNat(admisUn).getByRole("button", { name: "Compléter son relevé" }).click();
+  await fenetreNat.getByLabel("Moyenne", { exact: true }).fill("27");
+  await fenetreNat.getByLabel("Mention").fill("Bien");
+  await fenetreNat.getByLabel("N° de candidat").fill("0412");
+  await fenetreNat.getByLabel("Centre d'examen").fill("Kaloum 2");
+  await fenetreNat.getByRole("button", { name: "Ajouter les notes par épreuve" }).click();
+  await fenetreNat.getByLabel(/^Note de /).first().fill("16");
+  // Une moyenne au-dessus du barème : le moteur le dit, rien n'est perdu.
+  await fenetreNat.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await fenetreNat.getByRole("alert").waitFor();
+  await fenetreNat.getByLabel("Moyenne", { exact: true }).fill("14,5");
+  await fenetreNat.locator(".corps").evaluate((x) => x.parentElement.scrollTo(0, 0));
+  await capture("181-examens-nationaux-releve");
+  await fenetreNat.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.locator(".bandeau-fait", { hasText: "relevé enregistré." }).waitFor();
+  await ligneNat(admisUn).locator(".nationaux-resultat", { hasText: "14,50 sur 20 · Bien" }).waitFor();
+  // Le dernier n'est pas sur la liste ; puis une erreur, et son retour.
+  await ligneNat(pasSurLaListe).getByRole("checkbox").click();
+  await page.getByRole("button", { name: "Non admis…" }).click();
+  await fenetreNat.getByText("1 élève redouble en CM2.").waitFor();
+  await capture("182-examens-nationaux-non-admis");
+  await fenetreNat.getByRole("button", { name: "Enregistrer 1 élève" }).click();
+  await page.locator(".bandeau-fait", { hasText: `${pasSurLaListe} redouble en CM2.` }).waitFor();
+  await page.locator(".absent-savoir", { hasText: "La suite : réinscrire en 2027-2028." }).waitFor();
+  await ligneNat(pasSurLaListe).locator(".moyennes-ligne").click();
+  await ligneNat(pasSurLaListe).getByRole("button", { name: "Remettre en attente…" }).click();
+  await fenetreNat.getByRole("button", { name: "Remettre en attente" }).click();
+  await page.locator(".bandeau-fait", { hasText: "attend de nouveau son résultat." }).waitFor();
+  await ligneNat(pasSurLaListe).getByRole("checkbox").click();
+  await page.getByRole("button", { name: "Non admis…" }).click();
+  await fenetreNat.getByRole("button", { name: "Enregistrer 1 élève" }).click();
+  await page.locator(".bandeau-fait", { hasText: "redouble en CM2." }).waitFor();
+  await ligneNat(admisDeux).locator(".moyennes-ligne").click();
+  await ligneNat(admisDeux).getByRole("button", { name: "Retirer le résultat…" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await capture("183-examens-nationaux-finis");
+  // Chercher par le numéro de candidat, puis la liste à afficher dans l'école.
+  await page.getByLabel("Chercher un élève").fill("0412");
+  await page.locator(".pied-liste", { hasText: "1 sur 4 élèves" }).waitFor();
+  assert.equal(await ligneNat(admisUn).count(), 1);
+  await page.evaluate(() => (window.print = () => (window.imprime = (window.imprime ?? 0) + 1)));
+  await page.getByRole("button", { name: "Liste des admis" }).click();
+  await page.waitForFunction(() => window.imprime > 0);
+  await page.emulateMedia({ media: "print" });
+  await page.locator(".papier", { hasText: "Élèves admis au CEE" }).waitFor();
+  assert.equal(await page.locator(".papier-notes tbody tr").count(), 2);
+  await capture("184-examens-nationaux-liste");
+  await page.emulateMedia({ media: null });
+  // La fiche de l'élève garde son résultat.
+  await ligneNat(admisUn).locator(".moyennes-ligne").click();
+  await ligneNat(admisUn).getByRole("button", { name: "Fiche" }).click();
+  await page.locator(".parcours-examen", { hasText: "au CEE · Bien" }).waitFor();
+  await capture("185-fiche-examen");
+  await menu.getByRole("button", { name: "Aujourd'hui" }).click();
+  await page.locator(".carte", { hasText: "à réinscrire" }).waitFor();
+  assert.equal(await page.locator(".carte", { hasText: "résultat d'examen national" }).count(), 0, "la carte est tombée à zéro");
+  await page.unroute("**/bureau/examens_nationaux**");
+  await page.unroute("**/bureau/aujourdhui");
+  etape("examens nationaux : deux admis cochés, un relevé recopié, un non admis (et son retour), la liste imprimée");
+
   // 33. « Classes et programme » (D-091) : les classes reprises, deux ouvertes, une retirée ; la
   // feuille d'un niveau.
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();

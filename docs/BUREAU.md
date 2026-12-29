@@ -65,6 +65,7 @@
 | Ma caisse | Reçus du jour, annulation motivée, arrêté du soir avec son écart (D-067). |
 | Fiche de l'élève | Depuis la liste : ce qui demande attention, tuteurs, état civil, années dans l'école, « Encaisser pour cet élève » (D-063). |
 | Examens blancs | Un examen par niveau : épreuves, lancement, feuilles, résultats, liste à afficher (D-105). |
+| Résultats des examens nationaux | Cocher les noms de la liste officielle, non admis, relevé recopié, liste des admis (D-106). |
 | (les autres) | Leur titre, leur but, « Cet écran arrive bientôt ». |
 
 ## Lancer

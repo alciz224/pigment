@@ -9,6 +9,7 @@
   import AppelFaire from "./AppelFaire.svelte";
   import NotesSaisir from "./NotesSaisir.svelte";
   import ExamensBlancs from "./ExamensBlancs.svelte";
+  import ExamensNationaux from "./ExamensNationaux.svelte";
   import FinAnnee from "./FinAnnee.svelte";
   import Reinscrire from "./Reinscrire.svelte";
   import Annees from "./Annees.svelte";
@@ -194,6 +195,8 @@
       <NotesSaisir {lire} {sessionFinie} depart={cours} />
     {:else if courant === "notes.examens_blancs"}
       <ExamensBlancs {lire} {sessionFinie} {ouvrir} {visibles} />
+    {:else if courant === "notes.examens_nationaux"}
+      <ExamensNationaux {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if courant === "notes.moyennes"}
       <Moyennes {lire} {ouvrir} {visibles} />
     {:else if courant === "notes.bulletins"}

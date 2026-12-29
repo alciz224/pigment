@@ -1,0 +1,78 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (moyenne * 100)::int8 AS moyenne, (moyenne_sur * 100)::int8 AS sur, mention,\n                      numero_candidat, centre, reference_releve\n                 FROM releve_examen_national WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "moyenne",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "sur",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "mention",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "mention"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "numero_candidat",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "numero_candidat"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "centre",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "centre"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "reference_releve",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "reference_releve"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "68952fe0a0f03263c7d2cad779d14535cf26bc060da0d1beef5c7f1f721538f9"
+}

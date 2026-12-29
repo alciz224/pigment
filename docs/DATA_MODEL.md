@@ -1359,6 +1359,9 @@ Migration `commun/20270103090000_examens_nationaux.sql` :
 - `outil_annee_ouverte` remplacée : deux passages de décision de plus, l'année close, depuis
   le service des relevés seulement (`pigment.releve`).
 
+Migration `commun/20270126090000_examens_nationaux_suite.sql` (2026-12-29, D-106) : `outil_annee_ouverte` récrite avec un
+troisième passage, l'année close, depuis le même service : redouble → en attente d'examen (« non admis » par erreur).
+
 ### Mise en œuvre de M9a (2026-12-23, D-049)
 Migration `commun/20270104090000_emploi_du_temps.sql` (portée école-année, tirée par tous) :
 - `grille_horaire` (année, libellé, `toute_l_ecole` ; une seule pour l'école par année).

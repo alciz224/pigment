@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE decision_fin_annee\n            SET decision = 'admis', niveau_suivant_id = $2, serie_suivante_id = $3,\n                date_decision = $4, modifie_par = $5, appareil_id = $6\n          WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6e6dfa78e964382556b75ff321b8d7c46794afc8f9757d859e8ca8734e0652e4"
+}
