@@ -1161,7 +1161,7 @@ fn lire_ligne(
         if !n.propose {
             l.erreur(
                 "NIVEAU_NON_PROPOSE",
-                format!("le niveau {} n'est pas d'un cycle de l'école", n.code),
+                format!("l'école n'a pas le niveau « {} »", n.libelle),
             );
         } else {
             if t.serie.is_none() && !n.series.is_empty() && !l.dit("SERIE_INCONNUE") {

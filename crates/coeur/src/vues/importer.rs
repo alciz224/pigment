@@ -958,12 +958,7 @@ pub async fn controler(
     }
     let cartes = [
         (GroupeImport::Tous, "Lus", "dans le fichier", "neutre"),
-        (
-            GroupeImport::ACorriger,
-            "À corriger",
-            "sur place, ou plus tard",
-            "alerte",
-        ),
+        (GroupeImport::ACorriger, "À corriger", "sur place", "alerte"),
         (
             GroupeImport::AVerifier,
             "À vérifier",
@@ -971,12 +966,7 @@ pub async fn controler(
             "attention",
         ),
         (GroupeImport::Prets, "Prêts", "rien à faire", "bon"),
-        (
-            GroupeImport::DeCote,
-            "De côté",
-            "déjà inscrits, laissés",
-            "neutre",
-        ),
+        (GroupeImport::DeCote, "De côté", "pas inscrits", "neutre"),
     ]
     .into_iter()
     .filter_map(|(g, titre, detail, ton)| {

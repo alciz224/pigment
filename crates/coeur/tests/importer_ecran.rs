@@ -839,6 +839,135 @@ async fn annuler_ne_touche_pas_la_fiche_d_un_ancien(pool: PgPool) {
     );
 }
 
+/// Le même élève connu, écrit deux fois sans date, ne s'inscrit qu'une fois ; celui dont on a dit
+/// « un autre enfant » ne se signale plus ; et le contact principal ne change pas de main parce
+/// qu'une liste donne un autre nom.
+#[sqlx::test(migrations = false)]
+async fn deux_lignes_pour_un_eleve_et_un_seul_contact_principal(pool: PgPool) {
+    let m = l_annee_d_apres(&pool).await;
+    executer(
+        &pool,
+        "UPDATE eleve SET date_naissance = NULL,
+                nom_pere = CASE nom WHEN 'Camara' THEN 'Alpha Camara' ELSE nom_pere END
+          WHERE nom IN ('Diallo', 'Camara')",
+    )
+    .await;
+    let (bah, diallo) = (eleve(&pool, "Bah").await, eleve(&pool, "Diallo").await);
+    let mut d = csv("Nom;Prénom;Sexe;Date de naissance;Classe;Tuteur;Tél;Père\n\
+         Diallo;Aïssatou;F;;7ème;;;\nDiallo;Aïssatou;F;;7ème;;;\n\
+         Bah;Aïssatou;F;02/03/2015;7ème;Lamine Camara;622000109;\n\
+         Camara;Aïssatou;F;;7ème;;;Alpha Camara\n");
+    let memes = voir(&pool, &m.ctx, &d)
+        .await
+        .memes
+        .expect("trois questions");
+    d.memes = memes.reponses;
+    assert_eq!(d.memes.len(), 3);
+    let e = voir(&pool, &m.ctx, &d).await;
+    assert_eq!(de(&e, 2).etat, "Déjà connu");
+    assert!(
+        de(&e, 3)
+            .signaux
+            .contains(&"Même élève que la ligne 2 : inscrit une seule fois.".into()),
+        "{:?}",
+        de(&e, 3).signaux
+    );
+
+    // La seconde ligne, et la dernière, sont d'autres enfants du même nom.
+    d.memes[1].eleve = None;
+    d.memes[2].eleve = None;
+    let r = importer_eleves(&pool, &m.ctx, &d, None)
+        .await
+        .expect("import");
+    assert_eq!((r.inscrits.len(), r.ignorees), (4, 0));
+    assert!(
+        r.messages.iter().all(|x| x.code != "DOUBLON_POSSIBLE"),
+        "{:?}",
+        r.messages
+    );
+    assert_eq!(
+        compter(
+            &pool,
+            &format!(
+                "SELECT count(*) FROM inscription WHERE eleve_id = '{}'",
+                diallo.0
+            )
+        )
+        .await,
+        2
+    );
+    assert_eq!(
+        compter(
+            &pool,
+            &format!(
+                "SELECT count(*) FROM tutelle t JOIN tuteur u ON u.id = t.tuteur_id
+                   JOIN inscription i ON i.id = t.inscription_id
+                  WHERE i.eleve_id = '{}' AND i.annee_scolaire_id <> '{}'
+                    AND t.contact_principal = (u.prenom = 'Mariama')",
+                bah.0, m.annee.0
+            )
+        )
+        .await,
+        2,
+        "sa mère reste le contact principal, l'autre s'ajoute"
+    );
+}
+
+/// La caisse passe juste avant : l'annulation attend, garde l'élève qui vient de payer, et
+/// retire les autres.
+#[sqlx::test(migrations = false)]
+async fn annuler_attend_la_caisse_et_garde_qui_a_paye(pool: PgPool) {
+    let m = preparer(&pool).await;
+    ouvrir_la_caisse(&pool, &m).await;
+    let d = csv("Nom;Prénom;Sexe;Date de naissance;Classe;Tuteur\n\
+         Sow;Ali;M;02/03/2015;CM2 A;Nana Sow\nKeita;Awa;F;04/03/2015;CM2 A;Nana Keita\n");
+    let r = importer_eleves(&pool, &m.ctx, &d, None)
+        .await
+        .expect("import");
+    let frais: uuid::Uuid = sqlx::query_scalar("SELECT id FROM frais_du WHERE inscription_id = $1")
+        .bind(r.inscrits[0].inscription.0)
+        .fetch_one(&pool)
+        .await
+        .expect("frais");
+    // Une main posée sur ses frais retient les deux, dans l'ordre où ils arrivent.
+    let mut main = pool.begin().await.expect("transaction");
+    sqlx::query("SELECT 1 FROM frais_du WHERE id = $1 FOR UPDATE")
+        .bind(frais)
+        .execute(&mut *main)
+        .await
+        .expect("verrou");
+    let en_attente = async |combien: i64| {
+        for _ in 0..200 {
+            let n = compter(
+                &pool,
+                "SELECT count(*) FROM pg_stat_activity
+                  WHERE datname = current_database() AND wait_event_type = 'Lock'",
+            )
+            .await;
+            if n >= combien {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        panic!("personne n'attend");
+    };
+    let demande = paiement(&m, frais);
+    let (paye, annule, ()) = tokio::join!(
+        encaisser(&pool, &m.ctx, &demande),
+        async {
+            en_attente(1).await;
+            annuler_import(&pool, &m.ctx, r.import.expect("import")).await
+        },
+        async {
+            en_attente(2).await;
+            main.rollback().await.expect("lâcher");
+        }
+    );
+    paye.expect("le paiement passe");
+    let a = annule.expect("l'annulation aussi");
+    assert_eq!((a.retires, a.gardes), (1, vec!["SOW Ali".to_owned()]));
+}
+
 /// Un paiement et l'annulation en même temps : l'un des deux passe, jamais les deux.
 #[sqlx::test(migrations = false)]
 async fn payer_pendant_qu_on_annule(pool: PgPool) {
