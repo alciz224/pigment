@@ -2617,3 +2617,17 @@ Règles préalables (fiche écrite avant le code) : D17, D25, D26, D33, D34, D96
 12. **Pas fait** : rattacher un dossier tout seul au retour d'Internet (la personne redemande le code) ; noter l'ancienne école d'un
     élève venu avec un papier seulement ; corriger ou retirer un contact ; réunir deux fiches du même enfant dans le cloud ; un même
     exeat reçu par deux écoles hors ligne.
+
+## D-111 · 2026-12-30 · VALIDÉE (porteur du projet : « Je veux rester avec ton idée ») — Svelte 5 pour le portail web des parents et des élèves
+Rien n'est encore construit : les routes `/portail/…` du cloud existent (D-037), pas les écrans.
+1. **Svelte 5 et TypeScript**, comme le bureau (D-059) : une seule technologie d'écran, le thème et une partie des composants repris, peu de
+   code à télécharger pour un téléphone modeste (repère mesuré : l'interface du bureau, 48 écrans, 0,23 Mo compressée).
+2. **Aucune règle métier dans le portail** : le moteur décide et écrit les textes (D-008).
+3. **Écartés.** TanStack Start : son serveur ferait double emploi avec le cloud en Rust. React seul : plus répandu, bon choix si une équipe
+   qui le connaît reprend le portail ; il ferait deux technologies d'écran à entretenir. Flutter web : plus lourd à ouvrir.
+4. **Écart avec la référence, signalé** : scolaire-guinee (T3) avait retenu Flutter aussi pour le portail des familles. D-035 ne change pas :
+   Flutter reste pour les téléphones des enseignants.
+5. **À régler avant de coder** : le portail servi par le cloud lui-même (proposé) ; ce que le navigateur garde de la session sur un poste
+   partagé (T20 de la référence) ; l'ajout à l'écran d'accueil du téléphone. Les écrans parents et élèves de `my-tanstack-app` servent
+   d'idées de présentation, pas de code (D-104).
+6. **Ordre proposé** : d'abord les deux derniers écrans du bureau ; « Comptes des parents » relie un parent à son enfant.

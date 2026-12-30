@@ -696,6 +696,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
+D-111 validée : le portail web des parents et des élèves sera fait avec Svelte 5 (pas commencé ; après les deux derniers écrans du bureau).
 Fait : « Recevoir un élève transféré » (`eleves.arrivee`, B50) ; D-110 **à valider**. Le fichier, le code ou un papier ; aperçu avant
 d'enregistrer ; le dossier rejoint l'élève déjà là ; contrôle lisible ; retrait ; « Ajouter un contact » (`vues/arrivees.rs`,
 `recevoir_exeat`, `recevoir_admission`, `retirer_reception`, `remplacer_dossier`, `ajouter_contact` ; E-228 à E-238). 779 tests.
