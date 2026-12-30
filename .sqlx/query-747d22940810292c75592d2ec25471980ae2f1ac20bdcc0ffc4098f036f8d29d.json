@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE inscription SET statut = 'transfere', motif_sortie = NULL, modifie_par = $2,\n                                        appareil_id = $3\n                  WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "747d22940810292c75592d2ec25471980ae2f1ac20bdcc0ffc4098f036f8d29d"
+}

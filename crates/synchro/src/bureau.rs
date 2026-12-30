@@ -285,6 +285,25 @@ bureau! {
         vue: Option<coeur::vues::construire::DemandeConstruire>, action: coeur::vues::construire::ActionConstruire, le: Option<Date>,
     } |p, c, d| coeur::vues::construire::agir(&p, &c, &d.vue.unwrap_or_default(), &d.action, aujourd_hui(d.le));
     // B24 (D-083) : « Absences des enseignants ».
+    "/bureau/departs" => departs_ecran {
+        vue: Option<coeur::vues::departs::DemandeDeparts>, le: Option<Date>,
+    } |p, c, d| coeur::vues::departs::ecran_departs(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
+    "/bureau/departs/chercher" => departs_chercher { texte: String }
+        |p, c, d| coeur::vues::departs::chercher(&p, &c, &d.texte);
+    "/bureau/departs/preparer" => departs_preparer { inscription: InscriptionId, le: Option<Date> }
+        |p, c, d| coeur::vues::departs::preparer(&p, &c, d.inscription, aujourd_hui(d.le));
+    "/bureau/departs/partir" => departs_partir {
+        vue: Option<coeur::vues::departs::DemandeDeparts>, demande: coeur::vues::departs::DemandePartir, le: Option<Date>,
+    } |p, c, d| coeur::vues::departs::partir(&p, &c, &d.vue.unwrap_or_default(), &d.demande, aujourd_hui(d.le));
+    "/bureau/departs/voir" => departs_voir { inscription: InscriptionId, transfert: Option<TransfertId> }
+        |p, c, d| coeur::vues::departs::voir(&p, &c, d.inscription, d.transfert);
+    "/bureau/departs/annuler" => departs_annuler {
+        vue: Option<coeur::vues::departs::DemandeDeparts>, demande: coeur::vues::departs::DemandeAnnulerDepart, le: Option<Date>,
+    } |p, c, d| coeur::vues::departs::annuler(&p, &c, &d.vue.unwrap_or_default(), &d.demande, aujourd_hui(d.le));
+    "/bureau/departs/exeat" => departs_exeat { transfert: TransfertId, le: Option<Date> }
+        |p, c, d| coeur::vues::departs::papier(&p, &c, d.transfert, aujourd_hui(d.le));
+    "/bureau/departs/dossier" => departs_dossier { dossier: coeur::vues::departs::DossierVoulu }
+        |p, c, d| coeur::vues::departs::dossier(&p, &c, &d.dossier);
     "/bureau/dispenses" => dispenses_ecran {
         vue: Option<coeur::vues::dispenses::DemandeDispenses>, le: Option<Date>,
     } |p, c, d| coeur::vues::dispenses::ecran_dispenses(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));

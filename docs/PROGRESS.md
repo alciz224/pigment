@@ -696,6 +696,11 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
+Fait : « Départs et exeats » (`eleves.depart`, B49) ; **D-109 à valider**. Ceux qui ne viennent plus, noter un départ, exeat imprimé,
+dossier enregistré sur une clé, arrêt repris (`vues/departs.rs`, `noter_arret`, `annuler_arret`, `exeat_apres_depart`, commande
+`enregistrer_fichier` ; E-220 à E-227). 761 tests. 47 écrans du catalogue sur 50 (94 %). Restent : `eleves.arrivee`, `doublons`,
+`portail`. À faire aussi : essayer l'application sur un vrai poste Windows (fenêtre « Enregistrer sous », impression).
+Vu sous Linux dans la vraie application : les listes déroulantes y gardent l'aspect du système (gris) ; à habiller un jour.
 Fait : « Importer une liste » (`eleves.importer`, B48) ; D-108 validée (la 13ème est toujours la Terminale, E-219). Le fichier tel que l'école l'a, corrigé sur place, élèves
 connus repris, liste annulable (`vues/importer.rs`, `scolarite/import.rs`, `domaine/import.rs`, `domaine/niveau.rs` ; E-211 à E-218).
 747 tests. 46 écrans du catalogue sur 50 (92 %). Restent : `eleves.depart`, `arrivee`, `doublons`, `portail`.

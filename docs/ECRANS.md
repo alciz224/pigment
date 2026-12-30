@@ -88,7 +88,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `eleves.importer` Importer une liste | Un fichier de la classe, contrôlé ligne par ligne avant d'être enregistré. | eleve.gerer | scolarite/controler_import, scolarite/importer_eleves |
 | `eleves.classes` Répartir dans les classes | Placer les inscrits (une proposition est faite), changer un élève de classe. | repartition.gerer | scolarite/proposer_repartition, scolarite/placer, scolarite/placer_plusieurs, scolarite/retirer_de_la_classe, scolarite/changer_de_classe |
 | `eleves.reinscrire` Réinscriptions | Les élèves de l'an passé, au niveau décidé, à cocher. | eleve.gerer | scolarite/proposer_reinscriptions, scolarite/reinscrire, reinscrire, reinscrire/apercu, reinscrire/confirmer, reinscrire/annuler |
-| `eleves.depart` Départs et exeats | Émettre un exeat, constater un départ, voir les absents de longue durée. | transfert.gerer | scolarite/emettre_transfert, scolarite/annuler_transfert, scolarite/transferts, scolarite/dossier_de_transfert, scolarite/dossier_de_fin_d_annee, scolarite/quitter, scolarite/partis_sans_exeat |
+| `eleves.depart` Départs et exeats | Émettre un exeat, constater un départ, voir les absents de longue durée (§ 5.49). | transfert.gerer, eleve.gerer | departs, departs/chercher, departs/preparer, departs/partir, departs/voir, departs/annuler, departs/exeat, departs/dossier, scolarite/emettre_transfert, scolarite/annuler_transfert, scolarite/transferts, scolarite/dossier_de_transfert, scolarite/dossier_de_fin_d_annee, scolarite/quitter, scolarite/partis_sans_exeat |
 | `eleves.arrivee` Recevoir un élève transféré | Saisir le code de l'exeat : le dossier arrive, il reste à choisir la classe. | transfert.gerer | scolarite/recevoir_par_code, scolarite/recevoir_transfert, scolarite/recevoir_fin_d_annee, scolarite/transfert_recu |
 | `eleves.doublons` Fiches en double | Deux fiches pour le même enfant : les fusionner, ou dire qu'elles sont différentes. | eleve.fusionner_local | scolarite/ecarter_doublon, scolarite/fusionner_eleves |
 | `eleves.portail` Comptes des parents | Rattacher le compte d'un parent à son enfant, ou en créer un en secours. | compte_portail.gerer | portail/rattachements, portail/rattacher_compte, portail/detacher_compte, portail/creer_compte |
@@ -669,6 +669,19 @@ Trois temps, dans le même écran :
 
 Une correction refusée remet la case comme elle était. Aller voir un autre écran (créer la
 classe qui manque) ne perd rien : la liste est là au retour, jusqu'à la déconnexion. « Fermer » prévient s'il y a des corrections.
+
+### 5.49 Départs et exeats (`eleves.depart`, B49, D-109)
+| Geste | Où | Ce qu'il fait |
+|---|---|---|
+| « Noter un départ » | En haut ; ou « Noter son départ » sur la fiche de l'élève | On cherche l'élève, puis « Que se passe-t-il ? » : une autre école, il arrête, ou l'an prochain. |
+| Ouvrir une ligne « À décider » | La première carte | La même fenêtre, avec le dernier jour de présence proposé et le numéro à appeler. |
+| Ouvrir un départ | Les autres cartes | Dernier jour, nouvelle école, motif, code, ce que contient le dossier. |
+| « Imprimer l'exeat », « Enregistrer le dossier » | Dans le départ | Une page à signer ; un fichier, là où la personne le choisit. |
+| « Faire son exeat » | Le départ d'un élève qui a arrêté, ou exclu | L'exeat, à la date où il est parti. |
+| « Annuler l'exeat », « Annuler ce départ » | En bas à gauche du départ | Se confirme ; l'exeat demande pourquoi. Absent si l'élève est reçu ailleurs ou si l'année est close. |
+
+Rien n'est choisi d'avance quand il y a deux réponses. Après une décision, on reste sur la liste de ceux qui attendent. Entre deux
+années, l'écran montre la dernière année close.
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

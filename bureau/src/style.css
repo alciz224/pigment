@@ -1925,3 +1925,39 @@ button.rentree-etape:hover > svg { color: var(--lien); }
 .imp-cases .faux :is(input, select) { border-color: var(--alerte); }
 .imp-cases .faux label { color: var(--alerte); }
 .imp-rien { margin-right: auto; }
+
+/* --- Départs et exeats (B49, D-109) --- */
+.absent-lignes li + li > .depart-ligne { border-top: 1px solid var(--trait); }
+.depart-ligne { display: flex; align-items: center; gap: 1rem; width: 100%; margin: 0; padding: 0.95rem 1.25rem; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; font: inherit; }
+.depart-ligne:hover { background: var(--creux-pale); }
+.depart-ligne .ev-texte { flex: 1; min-width: 0; display: grid; gap: 0.3rem; }
+.depart-ligne strong { font-size: 1.05rem; color: var(--texte); }
+.depart-ligne .pastille { flex: none; margin: 0; }
+.depart-ligne > svg { flex: none; color: var(--doux); }
+.depart-ligne .absent-quand { overflow-wrap: anywhere; }
+.depart-contact { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--doux); }
+.depart-signal { margin: 0; }
+.depart-champ { display: flex; flex-direction: column; gap: 0.4rem; }
+.fenetre .depart-raisons { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.depart-raisons strong { display: flex; align-items: center; gap: 0.45rem; }
+.depart-raisons strong > svg { flex: none; }
+/* La liste des noms trouvés tient dans la fenêtre. */
+.depart-recherche { min-height: 15rem; }
+.depart-recherche .ecrire-trouves { position: static; }
+.depart-fait { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0; color: var(--succes); font-weight: 600; }
+.depart-fait > svg { flex: none; margin-top: 0.1rem; }
+.depart-lignes { align-items: baseline; padding: 0.2rem 0; }
+.depart-lignes dd { overflow-wrap: anywhere; }
+.depart-dossier { display: flex; gap: 0.7rem; padding: 0.85rem 1rem; border-radius: var(--rayon); background: var(--creux); }
+.depart-dossier > svg { flex: none; margin-top: 0.1rem; color: var(--lien); }
+.depart-dossier p { margin: 0; }
+.depart-dossier p + p { margin-top: 0.4rem; color: var(--doux); }
+.fenetre .panneau-actions .depart-annuler { margin-right: auto; padding-left: 0; }
+.exeat-texte { margin: 1.4rem 0 1.2rem; font-size: 1.05rem; line-height: 1.6; }
+.exeat-lignes { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem 2rem; margin: 0 0 1.4rem; }
+.exeat-lignes dt { color: var(--doux); }
+.exeat-lignes dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.exeat-code { padding: 0.9rem 1.1rem; border: 1px solid var(--texte); border-radius: var(--rayon); }
+.exeat-code strong { margin-left: 0.8rem; font-size: 1.3rem; letter-spacing: 0.06em; }
+.exeat-code p { margin: 0.5rem 0 0; font-size: 0.9rem; }
+.papier-exeat .papier-date { margin: 1.6rem 0 0; }

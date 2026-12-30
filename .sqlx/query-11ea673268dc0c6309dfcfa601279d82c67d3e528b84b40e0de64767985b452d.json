@@ -1,0 +1,108 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id AS \"id!\", i.classe_id, i.suffixe_homonyme, e.sexe AS \"sexe!\",\n                  e.nom_recherche AS \"nom_recherche!\",\n                  m.matricule AS \"matricule?\", c.nom AS \"classe?\",\n                  EXISTS (SELECT 1 FROM absence a\n                           WHERE a.inscription_id = i.id AND a.statut = 'justifiee'\n                             AND a.type = 'absence' AND a.deleted_at IS NULL\n                             AND a.date > $2::date - 30) AS \"justifiee!\"\n             FROM inscription i\n             JOIN eleve e ON e.id = i.eleve_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id\n            WHERE i.id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "classe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "sexe!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "nom_recherche!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_recherche"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "matricule?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matricule_ecole",
+            "name": "matricule"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "justifiee!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Date"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "11ea673268dc0c6309dfcfa601279d82c67d3e528b84b40e0de64767985b452d"
+}

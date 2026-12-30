@@ -725,6 +725,18 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "Clé composite.",
     ),
     exact(
+        "inscription_motif_sortie_court",
+        Validation,
+        "TEXTE_TROP_LONG",
+        "Le motif du départ tient en 500 caractères.",
+    ),
+    exact(
+        "inscription_motif_sortie_coherent",
+        Integrite,
+        "INTEGRITE",
+        "Le motif du départ ne se garde que pour un élève qui a arrêté l'école.",
+    ),
+    exact(
         "inscription_active_unique",
         Metier,
         "ELEVE_DEJA_INSCRIT",

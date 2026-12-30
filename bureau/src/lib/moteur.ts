@@ -18,6 +18,8 @@ interface Transport {
   configurerPoste(adresse: string, code: string): Promise<void>;
   connecter(identifiant: string, motDePasse: string): Promise<void>;
   appeler<T>(chemin: string, corps: object): Promise<T>;
+  /** Enregistre un fichier là où la personne le choisit ; son nom, ou rien si elle renonce. */
+  enregistrer(nom: string, contenu: string): Promise<string | null>;
   deconnecter(): Promise<void>;
 }
 
@@ -54,6 +56,7 @@ const tauri: Transport = {
   connecter: (identifiant, motDePasse) =>
     invoquer("connecter", { identifiant, motDePasse }),
   appeler: (chemin, corps) => invoquer("appeler", { chemin, corps }),
+  enregistrer: (nom, contenu) => invoquer("enregistrer_fichier", { nom, contenu }),
   deconnecter: () => invoquer("deconnecter"),
 };
 
@@ -121,6 +124,15 @@ const navigateur: Transport = {
     jeton = s.jeton;
   },
   appeler: (chemin, corps) => envoyer("POST", chemin, corps),
+  async enregistrer(nom, contenu) {
+    const lien = document.createElement("a");
+    lien.href = URL.createObjectURL(new Blob([contenu], { type: "application/json" }));
+    lien.download = nom;
+    lien.click();
+    // Le navigateur lit l'adresse après le clic : la retirer aussitôt perdrait le nom.
+    setTimeout(() => URL.revokeObjectURL(lien.href), 10_000);
+    return nom;
+  },
   async deconnecter() {
     if (jeton) await envoyer("DELETE", "/appareil/session").catch(() => undefined);
     jeton = null;

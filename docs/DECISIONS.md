@@ -2556,3 +2556,33 @@ D96, D97, D143, D146, D-008, D-018, D-064, D-065, D-104, D-107 point 9.
     SM ». **Elle s'écrit « Tle »** (précision du porteur du projet : « 13ème en Tle ») : les classes proposées s'appellent
     « Tle SM A », et une classe nommée « 13ème année SM A » s'enregistre « Tle SM A ». Une classe d'un autre niveau ne peut pas
     s'appeler « 13ème… » (`TREIZIEME_HORS_TERMINALE`). « 12ème et 13ème » dans une même case : la personne choisit.
+
+## D-109 · 2026-12-30 · PROPOSÉE — l'écran « Départs et exeats » (B49)
+Règles préalables (fiche écrite avant le code) : D21, D22, D25, D26, D33, D68, D156, D-008, D-032, D-041, D-044, D-045, D-046, D-064,
+D-104.
+1. **Une seule question : « Que se passe-t-il ? »** L'élève part dans une autre école (un exeat), il arrête l'école, ou il change
+   d'école l'an prochain (rien ne change ici : on remet sa fiche et sa décision, D-046 point 5). L'écran ne montre que ce qui est
+   possible pour lui.
+2. **À décider** (D156) : ceux qui manquent depuis plus de jours d'appel que l'école n'en a fixé. Rien ne se fait seul. L'écran
+   propose le dernier jour où l'élève était là, ou son jour d'entrée s'il n'est jamais venu, donne le contact à appeler, et dit
+   si ses absences sont justifiées. Une carte d'« Aujourd'hui » y mène **[AMÉLIORATION]**.
+3. **L'exeat s'imprime** : l'école, l'élève, sa naissance, ses parents, sa classe, son dernier jour, le code, les signatures **[HYPOTHÈSE :
+   la présentation du papier]**. Le dossier s'enregistre dans un fichier (clé USB) ; si l'école est reliée au cloud, le code
+   suffit. L'écran dit ce que le dossier contient ; jamais les tuteurs, l'argent ni la discipline (D-044, D25).
+4. **Ce qui a été marqué après le dernier jour ne part pas** **[AMÉLIORATION]** : un départ se note souvent des semaines après ; les
+   absences et les notes d'après cette date restent ici et ne suivent pas l'élève dans la nouvelle école.
+5. **Un arrêt noté se reprend** **[ADAPTATION de D22]** : D22 dit « pour un retour, réinscrire ». On peut maintenant annuler un arrêt,
+   par erreur ou parce que l'élève revient : il retrouve sa classe, ses notes, ses absences et ses frais. Réinscrire reste possible.
+6. **Un exeat après coup** **[AMÉLIORATION]** : un élève qui a arrêté, ou qui est exclu, peut demander son exeat plus tard ; il porte le
+   jour où il est parti. L'exclu reste « exclu » ici **[HYPOTHÈSE]**, et l'exclusion elle-même se prononce toujours en discipline.
+7. **Une dette ne retient pas un exeat** (D-032, D68) : l'écran dit ce qui reste à payer, il n'empêche rien **[HYPOTHÈSE]**.
+8. **Pourquoi il est parti** (`inscription.motif_sortie`, facultatif) reste au secrétariat et à la direction : le téléphone d'un
+   enseignant reçoit la date, pas le motif.
+9. **Entre deux années**, l'écran montre la dernière année close : c'est en août que les familles viennent chercher un dossier
+   **[AMÉLIORATION]**. On imprime et on enregistre ; on n'annule plus rien (D-045 point 4).
+10. **Qui** : l'exeat, `transfert.gerer` ; l'arrêt et « À décider », `eleve.gerer`. L'écran s'ouvre avec l'un des deux.
+11. **Dépendance** : `tauri-plugin-dialog` 2 (coquille seulement), pour la fenêtre « Enregistrer sous » de Windows et de Linux. Sans
+    elle, le fichier irait toujours au même dossier, sans choisir la clé USB. Le fichier est écrit jusqu'au disque avant que
+    l'écran dise « enregistré ».
+12. **Pas fait** : recevoir un élève transféré (écran suivant) ; un modèle d'exeat propre à chaque école ; prévenir la famille par
+    message.

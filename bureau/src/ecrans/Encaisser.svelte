@@ -182,8 +182,12 @@
     }
   }
 
+  // Pendant qu'on prépare le papier, on ne passe pas à l'élève suivant : ce reçu reviendrait.
+  let papier = $state(false);
   async function imprimer() {
+    papier = true;
     const r = await lire<RecuAEcran>("/bureau/caisse/recu", { paiement, imprimer: true });
+    papier = false;
     if (!r) return;
     recu = r;
     await tick();
@@ -266,8 +270,8 @@
     </dl>
   </article>
   <div class="actions-recu">
-    <button class="secondaire" onclick={imprimer}><Printer size={18} /><span>Imprimer</span></button>
-    <button class="principal" onclick={suivant}><User size={18} /><span>Élève suivant</span></button>
+    <button class="secondaire" disabled={papier} onclick={imprimer}><Printer size={18} /><span>Imprimer</span></button>
+    <button class="principal" disabled={papier} onclick={suivant}><User size={18} /><span>Élève suivant</span></button>
   </div>
 {:else if caisse}
   <header class="bandeau">

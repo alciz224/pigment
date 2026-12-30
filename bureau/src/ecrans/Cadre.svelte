@@ -46,6 +46,7 @@
   import Edt from "./Edt.svelte";
   import Construire from "./Construire.svelte";
   import AbsencesEnseignants from "./AbsencesEnseignants.svelte";
+  import Departs from "./Departs.svelte";
   import Dispenses from "./Dispenses.svelte";
   import Changements from "./Changements.svelte";
   import Indisponibilites from "./Indisponibilites.svelte";
@@ -295,6 +296,8 @@
       <MessagesAutomatiques {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "reglages.classes"}
       <Classes {lire} {ouvrir} {visibles} {sessionFinie} voulue={etape} />
+    {:else if courant === "eleves.depart"}
+      <Departs {lire} {ouvrir} {visibles} {sessionFinie} {pour} />
     {:else if courant === "eleves.reinscrire"}
       <Reinscrire {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.importer"}

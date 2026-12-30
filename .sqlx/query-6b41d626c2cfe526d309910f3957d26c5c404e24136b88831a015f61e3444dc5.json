@@ -1,0 +1,230 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH departs AS (\n               SELECT DISTINCT ON (i.eleve_id) i.id\n                 FROM inscription i\n                WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.deleted_at IS NULL\n                  AND i.statut <> 'inscrit'\n                  AND NOT EXISTS (SELECT 1 FROM inscription j\n                                   WHERE j.eleve_id = i.eleve_id AND j.ecole_id = i.ecole_id\n                                     AND j.annee_scolaire_id = i.annee_scolaire_id\n                                     AND j.statut = 'inscrit' AND j.deleted_at IS NULL)\n                ORDER BY i.eleve_id, i.date_sortie DESC, i.id DESC),\n           lignes AS (\n               SELECT d.id AS inscription, t.id AS transfert, true AS parti\n                 FROM departs d\n                 LEFT JOIN transfert t ON t.inscription_id = d.id AND t.statut = 'emis'\n                                      AND t.deleted_at IS NULL\n               UNION ALL\n               SELECT t.inscription_id, t.id, false\n                 FROM transfert t\n                WHERE t.ecole_id = $1 AND t.annee_scolaire_id = $2 AND t.deleted_at IS NULL\n                  AND NOT (t.statut = 'emis'\n                           AND EXISTS (SELECT 1 FROM departs d WHERE d.id = t.inscription_id)))\n           SELECT l.inscription AS \"inscription!\", l.transfert AS \"transfert?\", l.parti AS \"parti!\",\n                  i.statut, i.date_sortie, i.motif_sortie, i.suffixe_homonyme, i.classe_id,\n                  c.nom AS \"classe?\", e.nom, e.prenom, e.sexe, e.nom_recherche,\n                  m.matricule AS \"matricule?\", t.statut AS \"exeat?\", t.date_emission AS \"emis_le?\",\n                  t.destination AS \"destination?\", t.motif_annulation AS \"motif_annulation?\",\n                  a.recu_le AS \"recu_le?\"\n             FROM lignes l\n             JOIN inscription i ON i.id = l.inscription\n             JOIN eleve e ON e.id = i.eleve_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id\n             LEFT JOIN transfert t ON t.id = l.transfert\n             LEFT JOIN accuse_transfert a ON a.transfert_id = t.id AND a.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inscription!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "transfert?",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "parti!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "date_sortie",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "date_sortie"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "motif_sortie",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "motif_sortie"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "classe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "classe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "nom_recherche",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_recherche"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "matricule?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matricule_ecole",
+            "name": "matricule"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "exeat?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "emis_le?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "date_emission"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "destination?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "destination"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "motif_annulation?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "motif_annulation"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "recu_le?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "accuse_transfert",
+            "name": "recu_le"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "6b41d626c2cfe526d309910f3957d26c5c404e24136b88831a015f61e3444dc5"
+}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT delai_abandon_jours FROM annee_scolaire WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "delai_abandon_jours",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "delai_abandon_jours"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cb3b7a55af01550b36f02b030d820382093c469d400320c06c6ddac0a1e479ab"
+}

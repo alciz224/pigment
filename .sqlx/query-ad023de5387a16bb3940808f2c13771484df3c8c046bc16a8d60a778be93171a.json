@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE inscription SET statut = $2, date_sortie = $3, modifie_par = $4, appareil_id = $5\n          WHERE id = $1 RETURNING version",
+  "query": "UPDATE inscription SET statut = 'inscrit', date_sortie = NULL, motif_sortie = NULL,\n                                    modifie_par = $3, appareil_id = $4\n              WHERE id = $1 AND version = $2 RETURNING version",
   "describe": {
     "columns": [
       {
@@ -18,8 +18,7 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Text",
-        "Date",
+        "Int8",
         "Uuid",
         "Uuid"
       ]
@@ -28,5 +27,5 @@
       false
     ]
   },
-  "hash": "ff755215f7b340b0852e1f520356d2b106e1bc3e7fc37f48466e2d1240058349"
+  "hash": "ad023de5387a16bb3940808f2c13771484df3c8c046bc16a8d60a778be93171a"
 }

@@ -16,6 +16,7 @@ pub mod conduite;
 pub mod conseils;
 pub mod construire;
 pub mod demandes_parents;
+pub mod departs;
 pub mod dispenses;
 pub mod droits_particuliers;
 pub mod ecole;

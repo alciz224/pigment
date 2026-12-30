@@ -1290,3 +1290,23 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   3 000 élèves lus en 0,8 s, inscrits en 32 s, annulés en 2,3 s ; 5 001 élèves : refusé.
 - Ensemble : 745 tests, un échec dû à la suppression d'une base d'essai (E-218), corrigé, sa suite relancée et réussie ; format,
   clippy, parcours du bureau (clair, sombre, 1 024 pixels), essais Windows et Linux réussis. La coquille Tauri n'a pas changé.
+
+### Phase 10, B49 (2026-12-30, D-109) — départs et exeats
+- `coeur/tests/departs_ecran.rs` (12 tests) : un exeat de bout en bout ; un arrêt repris, puis devenu exeat ; un exclu ; ceux qui ne
+  viennent plus ; le dernier jour qui fait foi (rien d'après dans le dossier, un départ daté d'avance reste à l'appel) ; reçu ou
+  annulé ailleurs ; seulement les vrais départs ; entre deux années ; déjà réinscrit ; les rôles ; deux personnes à la fois ; année close.
+- `synchro/tests/appareils.rs` : le motif d'un départ n'arrive pas sur le téléphone d'un enseignant.
+- Coquille : `le_fichier_garde_son_nom_et_son_contenu`.
+- Parcours étape 38 quater : depuis la fiche de l'élève, l'exeat, le fichier relu, le papier, l'annulation avec son motif, une élève absente
+  depuis des jours (appels ajoutés par l'essai, délai ramené à 2 jours puis remis), un arrêt noté puis annulé. Clair, sombre, étroit.
+- **La vraie application**, sous Linux, dans un écran virtuel, à la main : connexion, exeat, fenêtre « Enregistrer sous » du système, fichier
+  écrit puis relu, emplacement interdit dit en clair. **Pas essayé sur un vrai poste Windows.**
+- Contre-épreuves : 28, une à une. 26 vues par un essai, dont une après avoir ajouté l'essai qui manquait (l'année en cours d'abord) ; une
+  protection doublée par la base (année close), donc sans effet visible ; une sur le tirage des téléphones, vue.
+- École de 3 000 élèves, par la route, serveur non optimisé : l'écran 0,07 à 0,09 s ; avec 300 élèves absents à tous les appels, 0,6 s ;
+  chercher, préparer, voir, dossier, papier : 12 à 75 ms. « Aujourd'hui » : 0,5 s avant, 1 s avec ces 300 absents.
+- Ensemble : 761 tests, 0 échec ; format, clippy (moteur et coquille), essais Windows et Linux du
+  serveur réussis. Le parcours complet du bureau a échoué trois fois avant de réussir (E-226, E-227) ; réussi ensuite, clair, sombre
+  et 1 024 pixels, avec les corrections d'écran faites entre-temps (le moteur n'a pas changé depuis les 761 tests).
+- Une photo sombre du parcours complet (`202-depart-exeat`) n'a ni croix ni boutons : 1 fenêtre sur 42. Reprise 91 fois sur les
+  fenêtres de cet écran, tout y est à chaque fois : raté de la prise de vue, non reproduit, à surveiller sur un vrai poste.

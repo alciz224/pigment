@@ -1,0 +1,247 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.eleve_id, i.annee_scolaire_id, y.statut AS annee_statut, i.statut, i.date_entree,\n                  i.date_sortie, i.motif_sortie, y.date_debut, y.date_fin, i.suffixe_homonyme,\n                  e.nom, e.prenom, e.sexe, m.matricule AS \"matricule?\", c.nom AS \"classe?\",\n                  t.id AS \"transfert?\", d.decision AS \"decision?\", ns.libelle AS \"suivant?\",\n                  (SELECT a2.libelle FROM inscription j\n                     JOIN annee_scolaire y2 ON y2.id = j.annee_scolaire_id\n                     JOIN annee a2 ON a2.id = y2.annee_id\n                    WHERE j.eleve_id = i.eleve_id AND j.ecole_id = i.ecole_id\n                      AND j.deleted_at IS NULL AND j.statut = 'inscrit'\n                      AND y2.date_debut > y.date_debut\n                    ORDER BY y2.date_debut LIMIT 1) AS \"ensuite?\",\n                  EXISTS (SELECT 1 FROM inscription j\n                            JOIN annee_scolaire y2 ON y2.id = j.annee_scolaire_id\n                           WHERE j.eleve_id = i.eleve_id AND j.ecole_id = i.ecole_id\n                             AND j.deleted_at IS NULL\n                             AND y2.date_debut > y.date_debut) AS \"passe_ensuite!\"\n             FROM inscription i\n             JOIN annee_scolaire y ON y.id = i.annee_scolaire_id\n             JOIN eleve e ON e.id = i.eleve_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id\n             LEFT JOIN transfert t ON t.inscription_id = i.id AND t.statut = 'emis'\n                                  AND t.deleted_at IS NULL\n             LEFT JOIN decision_fin_annee d ON d.inscription_id = i.id AND d.deleted_at IS NULL\n             LEFT JOIN niveau ns ON ns.id = d.niveau_suivant_id\n            WHERE i.id = $1 AND i.ecole_id = $2 AND i.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "annee_statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "date_entree",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "date_entree"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "date_sortie",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "date_sortie"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "motif_sortie",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "motif_sortie"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "matricule?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matricule_ecole",
+            "name": "matricule"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "transfert?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "decision?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "decision_fin_annee",
+            "name": "decision"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "suivant?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "ensuite?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 19,
+        "name": "passe_ensuite!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "3de6dd979853d03838d5fed21becfb12b3b759f6985ffe99191cb7a512c0ca1c"
+}

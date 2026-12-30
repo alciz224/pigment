@@ -1411,3 +1411,9 @@ de toutes celles de la transaction ; l'index `journal_modification_a_numeroter` 
 Migration `ecole/20270127090000_import_listes.sql`, tables du serveur d'école seulement, jamais envoyées au cloud :
 - `import_liste` (année, nom du fichier, feuille) : une liste importée ; le fichier lui-même n'est pas gardé.
 - `import_liste_eleve` (inscription, liste, `nouvel_eleve`) : qui est venu avec, et si sa fiche est née avec la liste.
+
+### Phase 10, B49 (2026-12-30, D-109)
+Migration `commun/20270128090000_departs.sql` :
+- `inscription.motif_sortie` (texte, 500 signes au plus, seulement sur un `abandon`) : pourquoi l'élève a arrêté, si on le sait. Le motif
+  d'un exeat reste sur `transfert`, celui d'une exclusion sur la sanction. Ne part que vers les appareils qui voient toute la scolarité.
+- `transfert_controler()` : un exeat accompagne une inscription `transfere` **ou** `exclu`, toujours à sa date de sortie.

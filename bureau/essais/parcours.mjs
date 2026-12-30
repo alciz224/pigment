@@ -13,6 +13,7 @@
 
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 
@@ -29,8 +30,9 @@ const enSombre = captures && process.env.PIGMENT_SOMBRE === "oui";
 if (captures) mkdirSync(captures, { recursive: true });
 if (enSombre) for (const d of ["sombre", "etroit"]) mkdirSync(`${captures}/${d}`, { recursive: true });
 
-// Le champ de date suit la langue du navigateur : celle d'un poste guinéen, le français.
-const navigateur = await chromium.launch({ args: ["--lang=fr-FR"], env: { ...process.env, LANG: "fr_FR.UTF-8" } });
+// Le champ de date suit la langue du navigateur : celle d'un poste guinéen, le français ;
+// et un nom de fichier garde ses accents.
+const navigateur = await chromium.launch({ args: ["--lang=fr-FR"], env: { ...process.env, LC_ALL: "C.UTF-8", LANGUAGE: "fr" } });
 const page = await navigateur.newPage({
   viewport: { width: 1280, height: 800 },
   deviceScaleFactor: captures ? 2 : 1,
@@ -237,7 +239,7 @@ try {
   etape("une carte ouvre son écran");
   //    Un écran pas encore construit le dit, et ramène à « Aujourd'hui ».
   await page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "Élèves" }).click();
-  await page.getByRole("button", { name: "Départs et exeats" }).click();
+  await page.getByRole("button", { name: "Recevoir un élève transféré" }).click();
   await page.getByText("Cet écran arrive bientôt").waitFor();
   await capture("4-ecran-a-venir");
   await page.getByRole("button", { name: "Revenir à Aujourd'hui" }).click();
@@ -379,8 +381,15 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape(`encaissé : ${(await page.locator(".bandeau p").innerText()).trim()}, « ${total} »`);
   await capture("14-recu");
+  //    Un serveur lent : le reçu demandé ne revient pas par-dessus l'élève suivant.
+  await page.route("**/bureau/caisse/recu", async (r) => {
+    await new Promise((fin) => setTimeout(fin, 600));
+    await r.continue();
+  });
   await page.getByRole("button", { name: "Imprimer" }).click();
+  assert.ok(await page.getByRole("button", { name: "Élève suivant" }).isDisabled(), "attendre le reçu à imprimer");
   await page.getByRole("button", { name: "Élève suivant" }).click();
+  await page.unroute("**/bureau/caisse/recu");
   await page.locator("#chercher").waitFor();
 
   // 8. « Liste des élèves » (D-064) puis « Fiche de l'élève » (D-063) : les cartes de filtre,
@@ -2775,6 +2784,122 @@ try {
   await capture("199-importer-annulee");
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("importer une liste : lue, corrigée sur place, 9 puis 2 élèves inscrits, relue sans doubler, annulée");
+
+  // 38 quater. « Départs et exeats » (D-109) : depuis la fiche, un exeat fait, imprimé, son dossier
+  //     enregistré, puis annulé ; une élève qui ne vient plus, notée partie, puis de retour.
+  const departs = page.waitForRequest("**/bureau/departs");
+  await menu.getByRole("button", { name: "Élèves", exact: true }).click();
+  await menu.getByRole("button", { name: "Départs et exeats" }).click();
+  const jetonDeparts = (await departs).headers().authorization;
+  await page.locator(".bandeau", { hasText: "Aucun départ en 2026-2027." }).waitFor();
+  await capture("200-departs");
+  const moteurDit = async (chemin, corps) => {
+    const r = await page.request.post(url + chemin, { headers: { authorization: jetonDeparts, "x-heure-appareil": new Date().toISOString() }, data: corps });
+    assert.ok(r.ok(), await r.text());
+    return r.json();
+  };
+  //     Depuis sa fiche : « Noter son départ », dans une autre école.
+  await menu.getByRole("button", { name: "Liste des élèves" }).click();
+  await page.locator('.ligne-eleve[data-eleve^="DIALLO"]').first().click();
+  await page.getByRole("button", { name: "Noter son départ" }).click();
+  const autreEcole = page.getByRole("radio", { name: /part dans une autre école/ });
+  await autreEcole.waitFor();
+  assert.equal(await page.locator(".fenetre .principal").isDisabled(), true, "rien n'est choisi d'avance");
+  await capture("201-depart-noter");
+  await autreEcole.click();
+  await page.locator("#depart-ecole").fill("École primaire de Kankan");
+  await page.locator("#depart-motif").fill("Mutation du père");
+  await capture("202-depart-exeat");
+  await page.getByRole("button", { name: "Faire l'exeat" }).click();
+  await page.getByRole("button", { name: "Imprimer l'exeat" }).waitFor();
+  await page.locator(".depart-dossier", { hasText: "Jamais ses tuteurs" }).waitFor();
+  await capture("203-depart-fiche");
+  const code = await page.locator(".depart-lignes dt", { hasText: "Code" }).locator("+ dd").innerText();
+  const recu = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Enregistrer le dossier" }).click();
+  const fichier = await recu;
+  assert.match(fichier.suggestedFilename(), /^Dossier DIALLO .* 2026-2027\.json$/);
+  await page.locator(".depart-fait", { hasText: "Dossier enregistré" }).waitFor();
+  const dossier = JSON.parse(await readFile(await fichier.path(), "utf8"));
+  assert.equal(dossier.code, code);
+  await page.evaluate(() => (window.print = () => {}));
+  await page.getByRole("button", { name: "Imprimer l'exeat" }).click();
+  await page.locator(".papier-exeat", { hasText: code }).waitFor({ state: "attached" });
+  await page.emulateMedia({ media: "print" });
+  await capture("204-exeat-imprime");
+  await page.emulateMedia({ media: null });
+  await faitVisible("Dossier enregistré");
+  await capture("205-departs-liste");
+  //     La recherche mène à son départ ; annuler demande pourquoi.
+  await page.getByRole("button", { name: "Noter un départ" }).click();
+  await page.locator("#eleve-depart").fill("diallo");
+  const trouvee = page.locator(".ecrire-trouves button", { hasText: "partie le" });
+  await trouvee.waitFor();
+  const [champDepart, ligneDepart] = [await page.locator("#eleve-depart").boundingBox(), await trouvee.boundingBox()];
+  assert.ok(ligneDepart.y - champDepart.y - champDepart.height < 60, "les élèves trouvés sont sous la recherche");
+  await capture("210-depart-chercher");
+  await trouvee.click();
+  await page.getByRole("button", { name: "Annuler l'exeat" }).click();
+  assert.equal(await page.locator(".fenetre .principal").isDisabled(), true, "un motif");
+  await page.locator("#depart-annulation").fill("La famille reste");
+  await capture("206-exeat-annuler");
+  await page.getByRole("button", { name: "Annuler l'exeat" }).click();
+  await page.locator(".bandeau-fait", { hasText: "est annulé." }).waitFor();
+  await page.locator(".carte-filtre", { hasText: "Exeats" }).click();
+  await page.locator(".depart-ligne", { hasText: "Exeat annulé" }).waitFor();
+  //     Une élève absente à tous les appels depuis des jours (l'école décide après 2 jours).
+  const delaiAbandon = async (jours) => {
+    const { choisie: a } = await moteurDit("/bureau/annees", {});
+    const { date_debut, date_fin, jours_de_repos } = a.regles;
+    await moteurDit("/bureau/annees/dates", { annee: a.annee, version: a.version, parametres: { date_debut, date_fin, jours_de_repos, delai_abandon_jours: jours } });
+  };
+  await delaiAbandon(2);
+  const deCM2A = (await moteurDit("/bureau/departs/chercher", { texte: "camara" }))[0];
+  const classeCM2A = (await moteurDit("/bureau/classes_a_appeler", { le: "2026-11-03" })).lignes.find((l) => l.classe_nom === "CM2 A").classe;
+  const absenteAussi = (jour, demi_journee, autres) =>
+    moteurDit("/bureau/assiduite/faire_l_appel", {
+      rattrapage: jour,
+      demande: { classe: classeCM2A, demi_journee, manquants: [...autres, { inscription: deCM2A.inscription, type: "absence" }] },
+    });
+  for (const jour of ["2026-11-03", "2026-11-04", "2026-11-05"]) await absenteAussi(jour, "matin", []);
+  //     D'autres étapes ont fait des appels récents où elle était là : absente à ceux-là aussi.
+  const genres = { absent: "absence", retard: "retard", depart: "depart_anticipe" };
+  for (let k = 0; k < 45; k++) {
+    const jour = new Date(Date.now() - k * 86_400_000).toISOString().slice(0, 10);
+    if (jour <= "2026-11-05") break;
+    for (const demi_journee of ["matin", "apres_midi"]) {
+      const f = await moteurDit("/bureau/feuille_d_appel", { classe: classeCM2A, date: jour, demi_journee });
+      const elle = f.lignes.find((l) => l.inscription === deCM2A.inscription);
+      if (!f.moments.find((m) => m.demi_journee === demi_journee)?.fait || !elle || elle.etat === "absent") continue;
+      const autres = f.lignes
+        .filter((l) => l.etat in genres && l.inscription !== deCM2A.inscription)
+        .map(({ inscription, etat, minutes_retard, heure_depart }) => ({ inscription, type: genres[etat], minutes_retard, heure_depart }));
+      await absenteAussi(jour, demi_journee, autres);
+    }
+  }
+  await menu.getByRole("button", { name: "Aujourd'hui" }).click();
+  await page.locator('.carte[data-carte="partis_sans_exeat"]').click();
+  await page.locator(".carte-filtre.actif", { hasText: "À décider" }).waitFor();
+  await capture("207-departs-a-decider");
+  await page.locator(".depart-ligne", { hasText: "CAMARA" }).click();
+  await page.locator(".depart-signal", { hasText: "d'absence de suite" }).waitFor();
+  await page.getByRole("radio", { name: /arrête l'école/ }).click();
+  await page.locator("#depart-motif").fill("Partie au village, d'après la voisine");
+  await capture("208-depart-arret");
+  await page.getByRole("button", { name: "Noter le départ" }).click();
+  await page.locator(".bandeau-fait", { hasText: "est noté." }).waitFor();
+  await page.locator(".carte-filtre", { hasText: "Ont arrêté" }).click();
+  await page.locator(".depart-ligne", { hasText: "CAMARA" }).click();
+  await page.getByRole("button", { name: "Faire son exeat" }).waitFor();
+  await capture("209-arret-fiche");
+  await page.getByRole("button", { name: "Annuler ce départ" }).click();
+  await page.locator(".fenetre", { hasText: "retrouve son inscription" }).waitFor();
+  await page.getByRole("button", { name: "Annuler ce départ" }).click();
+  await page.locator(".bandeau-fait", { hasText: "est de nouveau inscrite." }).waitFor();
+  await page.locator(".vide-liste", { hasText: "Aucun élève n'a arrêté l'école en 2026-2027." }).waitFor();
+  await delaiAbandon(30);
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("départs : exeat fait, imprimé, dossier enregistré, annulé ; un arrêt décidé, puis de retour");
 
   // 39. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();

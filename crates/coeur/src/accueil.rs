@@ -247,6 +247,23 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
             );
         }
 
+        // Ceux qui ne viennent plus : la direction décide (D156, D-046 point 7).
+        if a("eleve.gerer") {
+            let n = crate::vues::departs::a_decider(&mut cx, ctx, annee, le).await?;
+            carte(
+                "partis_sans_exeat",
+                "Élèves qui ne viennent plus",
+                n,
+                format!(
+                    "{} depuis longtemps : décider pour chacun.",
+                    accorder(n, "élève est absent", "élèves sont absents")
+                ),
+                "eleves.depart",
+                Normale,
+                None,
+            );
+        }
+
         if a("evaluation.gerer_siennes") {
             let n = sqlx::query_scalar!(
                 // Celui qui doit la noter aujourd'hui : le correcteur désigné d'un examen

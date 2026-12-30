@@ -1,0 +1,293 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.code, t.date_emission, t.motif, t.destination, t.statut, i.date_entree,\n                  i.redoublant, e.nom, e.prenom, e.sexe, e.date_naissance, e.lieu_naissance,\n                  e.nom_pere, e.nom_mere, e.matricule_national, m.matricule AS \"matricule?\",\n                  c.nom AS \"classe?\", n.libelle AS niveau, s.libelle AS \"serie?\",\n                  a.libelle AS annee, o.nom AS ecole, q.libelle AS \"quartier?\",\n                  k.libelle AS \"commune?\"\n             FROM transfert t\n             JOIN inscription i ON i.id = t.inscription_id\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN niveau n ON n.id = i.niveau_id\n             LEFT JOIN serie s ON s.id = i.serie_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             JOIN annee a ON a.id = i.annee_id\n             JOIN ecole o ON o.id = t.ecole_id\n             LEFT JOIN localite q ON q.id = o.localite_id\n             LEFT JOIN commune k ON k.id = q.commune_id\n             LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id\n            WHERE t.id = $1 AND t.ecole_id = $2 AND t.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_emission",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "date_emission"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "motif",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "motif"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "destination",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "destination"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "date_entree",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "date_entree"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "redoublant",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "redoublant"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "date_naissance",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "date_naissance"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "lieu_naissance",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "lieu_naissance"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "nom_pere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_pere"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "nom_mere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_mere"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "matricule_national",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "matricule_national"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "matricule?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matricule_ecole",
+            "name": "matricule"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "niveau",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "serie?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "ecole",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "quartier?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "localite",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "commune?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "commune",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "cf68d84819b67da0d0d6b09f7cf37bf64b59e07ac29b064d624b880417d9d813"
+}

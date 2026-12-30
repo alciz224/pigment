@@ -2424,3 +2424,25 @@ vide : un autre enfant).
 - **Annuler** (`annuler_import`) : verrous dans l'ordre classes, inscriptions, année, frais ; `scolarite::annulation` dit qui ne se
   défait plus (la même règle que pour une réinscription, D-089). `IMPORT_COMMENCE` si personne ne peut être retiré.
 - `vues::rentree` : l'étape « Inscrire les élèves » ouvre cet écran quand l'école n'a pas d'année d'avant.
+
+## Phase 10, B49 — départs et exeats (`vues::departs`, D-109)
+`transfert.gerer` ou `eleve.gerer` ; sinon `INTERDIT`.
+| Route `/bureau/departs…` | Ce qu'elle fait |
+|---|---|
+| (rien) `{vue?, le?}` ; `vue` : `{groupe?, classe?, texte?, page?}` | Les cartes (`a_decider`, `exeats`, `arrets`, `tous`), les lignes, 25 par page. Sans groupe : ceux à décider s'il y en a. |
+| `/chercher` `{texte}` | Huit élèves au plus : l'année de travail, puis la dernière close pour qui peut faire un dossier. |
+| `/preparer` `{inscription, le?}` | Ce qu'on peut noter, la date proposée et ses bornes, le contact, ce qu'il faut savoir ; `empeche` si rien n'est possible. |
+| `/partir` `{demande, vue?, le?}` | Exeat ou arrêt ; rend la liste, et `ouvrir` pour montrer l'exeat. |
+| `/voir` `{inscription, transfert?}` | La fiche du départ : lignes, contenu du dossier, `annulable`, `peut_imprimer`, `peut_exeat`. |
+| `/annuler` `{demande, vue?, le?}` | L'exeat (motif exigé) ou l'arrêt, avec la version lue. |
+| `/exeat` `{transfert, le?}` | Le papier à imprimer ; `TRANSFERT_ANNULE` sinon. |
+| `/dossier` `{dossier}` : `{transfert}` ou `{fin_annee}` | `{nom, contenu}`, un fichier que le poste enregistre. |
+
+- `scolarite::eleves::noter_arret`, `annuler_arret` (`eleve.gerer`, année ouverte, version exigée pour annuler) : `EXEAT_EMIS`,
+  `ELEVE_EXCLU`, `ELEVE_DEJA_INSCRIT` si ce n'est pas un arrêt.
+- `scolarite::transferts::exeat_apres_depart` (`transfert.gerer`) : l'arrêt devient un transfert, l'exclusion reste. Refusé si l'élève est
+  de nouveau inscrit (`ELEVE_DEJA_INSCRIT`) ou déjà transféré (`EXEAT_DEJA_EMIS`).
+- `dossier_de_transfert` (et l'envoi par le cloud) s'arrête à la date de l'exeat : ni note ni absence d'après.
+- Changement de classe (D21) : jamais dans la liste. Un élève revenu ne compte plus comme parti ; son ancien exeat reste visible.
+- `accueil` : la carte `partis_sans_exeat` compte les mêmes élèves que « À décider ».
+- `synchro::tirage` : `inscription.motif_sortie` retiré pour qui n'a pas la scolarité.

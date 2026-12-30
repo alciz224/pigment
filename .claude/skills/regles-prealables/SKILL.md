@@ -63,5 +63,6 @@ Avant le code, écrire dans le scratchpad une fiche courte :
   peut avoir les siens, et les partager. Ne jamais supposer une seule grille.
 - **Primaire : un maître pour une classe toute l'année, plus des spécialistes** (EPS, anglais) ;
   ailleurs, un enseignant par matière (D-080). Prévoir les deux.
+- **Une donnée sensible ajoutée à une table** (motif, commentaire) : vérifier qui la reçoit, surtout les téléphones (E-221).
 - **La 13ème année est toujours la Terminale, et s'écrit « Tle »** (D-108, point 11) ; « 1ère » à « 6ème année » = CP1 à CM2.
 - **Deux systèmes d'exploitation** pour le serveur d'école (Windows et Linux).

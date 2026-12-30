@@ -14,6 +14,7 @@
   import IdCard from "@lucide/svelte/icons/id-card";
   import Wallet from "@lucide/svelte/icons/wallet";
   import Receipt from "@lucide/svelte/icons/receipt";
+  import DoorOpen from "@lucide/svelte/icons/door-open";
   import CalendarX from "@lucide/svelte/icons/calendar-x";
   import ShieldAlert from "@lucide/svelte/icons/shield-alert";
   import Star from "@lucide/svelte/icons/star";
@@ -210,7 +211,7 @@
     </div>
 
     <div class="fiche-colonne">
-      {#if visibles.includes("argent.encaisser") || visibles.includes("argent.frais_eleve")}
+      {#if ["argent.encaisser", "argent.frais_eleve", "eleves.depart"].some((e) => visibles.includes(e))}
         <section class="feuille" aria-label="Actions rapides">
           <div class="feuille-tete"><Zap size={18} /> Actions rapides</div>
           <ul class="gestes">
@@ -219,6 +220,9 @@
             {/if}
             {#if visibles.includes("argent.frais_eleve")}
               <li><button onclick={() => ouvrir("argent.frais_eleve", fiche?.inscription)}><span class="geste-icone"><Receipt size={18} /></span> Frais de l'élève <ChevronRight size={17} /></button></li>
+            {/if}
+            {#if visibles.includes("eleves.depart")}
+              <li><button onclick={() => ouvrir("eleves.depart", fiche?.inscription)}><span class="geste-icone"><DoorOpen size={18} /></span> {fiche.situation ? "Voir son départ" : "Noter son départ"} <ChevronRight size={17} /></button></li>
             {/if}
           </ul>
         </section>

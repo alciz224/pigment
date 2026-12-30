@@ -1189,6 +1189,81 @@ export interface EleveADispenser {
   empeche: string | null;
 }
 
+// « Départs et exeats » (B49, D-109). Identifiants : jamais montrés.
+export type GroupeDepart = "a_decider" | "exeats" | "arrets" | "tous";
+export type RaisonDepart = "autre_ecole" | "arret" | "annee_prochaine";
+export interface EcranDeparts {
+  titre: string;
+  resume: string;
+  cartes: { groupe: GroupeDepart; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  classes: { classe: string; libelle: string }[];
+  lignes: {
+    inscription: string;
+    transfert: string | null;
+    nom_affiche: string;
+    detail: string;
+    quand: string;
+    etat: string;
+    ton: string;
+    a_noter: boolean;
+  }[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  fait: string | null;
+  ouvrir: { inscription: string; transfert: string | null } | null;
+  bloque: string | null;
+}
+export interface EleveDepart {
+  inscription: string;
+  transfert: string | null;
+  parti: boolean;
+  libelle: string;
+}
+export interface FeuilleDepart {
+  inscription: string;
+  transfert: string | null;
+  nom_affiche: string;
+  detail: string;
+  raisons: { raison: RaisonDepart; titre: string; detail: string }[];
+  date: string;
+  date_min: string;
+  date_max: string;
+  date_fixe: boolean;
+  aide_date: string | null;
+  motif: string;
+  contact: string | null;
+  signaux: string[];
+  empeche: string | null;
+}
+export interface FicheDepart {
+  inscription: string;
+  transfert: string | null;
+  eleve: string;
+  nom_affiche: string;
+  detail: string;
+  etat: string;
+  ton: string;
+  lignes: { titre: string; texte: string }[];
+  dossier: string[];
+  alerte: string | null;
+  peut_imprimer: boolean;
+  peut_exeat: boolean;
+  annulable: { bouton: string; phrase: string; motif: boolean; version: number } | null;
+}
+export interface PapierExeat {
+  ecole: string;
+  lieu: string | null;
+  annee: string;
+  code: string;
+  texte: string;
+  lignes: { titre: string; texte: string }[];
+  dossier: string;
+  fait_le: string;
+}
+
 // « Moyennes de la classe » (B26, D-085). Identifiants : jamais montrés.
 export type GroupeMoyennes = "tous" | "atteinte" | "en_dessous" | "a_completer";
 export type OrdreMoyennes = "rang" | "nom";

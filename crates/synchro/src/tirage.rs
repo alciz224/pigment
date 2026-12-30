@@ -396,11 +396,15 @@ impl Perimetre {
     }
 }
 
-/// Retire les colonnes secrètes d'une ligne.
-fn sans_secrets(mut l: Ligne) -> Ligne {
+/// Retire d'une ligne les colonnes secrètes, et celles qui ne sont pas pour cette personne :
+/// pourquoi un élève a quitté l'école reste au secrétariat, comme le motif d'un exeat (D-109).
+fn sans_secrets(mut l: Ligne, p: &Perimetre) -> Ligne {
     if let Value::Object(colonnes) = &mut l.colonnes {
         for s in SECRETS {
             colonnes.remove(*s);
+        }
+        if l.table == "inscription" && !p.scolarite {
+            colonnes.remove("motif_sortie");
         }
     }
     l
@@ -436,7 +440,7 @@ pub async fn tirer(
         .lignes
         .into_iter()
         .filter(|l| perimetre.garde(l))
-        .map(sans_secrets)
+        .map(|l| sans_secrets(l, &perimetre))
         .collect();
     Ok(Tirage {
         paquet,

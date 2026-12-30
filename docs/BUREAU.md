@@ -5,8 +5,9 @@
 ## Ce qu'il y a dedans
 - `src-tauri/` : la coquille en Rust (Tauri 2). Elle garde la clé du poste (fichier
   `poste.json` dans le dossier de configuration de l'application) et le jeton de session (en
-  mémoire), et transmet les appels `POST /bureau/...` au serveur de l'école. Cinq commandes :
-  `poste`, `configurer_poste`, `connecter`, `appeler`, `deconnecter`.
+  mémoire), et transmet les appels `POST /bureau/...` au serveur de l'école. Six commandes :
+  `poste`, `configurer_poste`, `connecter`, `appeler`, `deconnecter`, et `enregistrer_fichier`, qui ouvre la fenêtre
+  « Enregistrer sous » du système (D-109).
 - `src/` : les écrans (Svelte 5, TypeScript). `lib/moteur.ts` est le seul chemin vers le
   moteur : dans Tauri il passe par la coquille, dans un navigateur par le relais de Vite.
 - `src/style.css` : tout le style et toutes les couleurs, en clair et en sombre (D-104) ; `lib/theme.ts` : le choix clair ou
@@ -68,6 +69,7 @@
 | Résultats des examens nationaux | Cocher les noms de la liste officielle, non admis, relevé recopié, liste des admis (D-106). |
 | Préparer l'année | Les étapes de la rentrée par chapitres, « Continuer », le retour à la liste depuis chaque écran (D-107). |
 | Importer une liste | Un fichier Excel ou CSV lu, corrigé sur place, puis inscrit ; annuler une liste (D-108). |
+| Départs et exeats | Ceux qui ne viennent plus, noter un départ, exeat à imprimer, dossier à enregistrer, annuler (D-109). |
 | (les autres) | Leur titre, leur but, « Cet écran arrive bientôt ». |
 
 ## Lancer

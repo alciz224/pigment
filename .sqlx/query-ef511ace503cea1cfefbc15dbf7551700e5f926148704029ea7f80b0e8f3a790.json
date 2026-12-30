@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.id AS periode, p.libelle AS periode_libelle, m.id AS matiere,\n                  m.libelle AS matiere_libelle, x.type_evaluation_id AS \"type_evaluation_id!\",\n                  x.date AS \"date!\", x.libelle AS \"libelle?\",\n                  (x.note_sur * 100)::int8 AS \"note_sur!\", x.statut AS \"statut!\",\n                  (x.valeur * 100)::int8 AS \"valeur?\", x.compte_dans_moyenne AS \"compte_dans_moyenne!\"\n             FROM (SELECT cp.periode_id, pr.matiere_id, e.type_evaluation_id, e.date, e.libelle,\n                          e.note_sur, n.statut, n.valeur, e.compte_dans_moyenne\n                     FROM note n\n                     JOIN evaluation e ON e.id = n.evaluation_id AND e.deleted_at IS NULL\n                     JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id\n                     JOIN attribution at ON at.id = e.attribution_id\n                     JOIN programme pr ON pr.id = at.programme_id\n                    WHERE n.inscription_id IN (SELECT inscriptions_de_la_chaine($1))\n                      AND n.deleted_at IS NULL AND n.statut <> 'non_saisie'\n                   UNION ALL\n                   SELECT r.periode_id, r.matiere_id, r.type_evaluation_id, r.date, r.libelle,\n                          r.note_sur, r.statut, r.valeur, r.compte_dans_moyenne\n                     FROM note_recue r\n                    WHERE r.inscription_id IN (SELECT inscriptions_de_la_chaine($1))\n                      AND r.deleted_at IS NULL) x\n             JOIN periode p ON p.id = x.periode_id\n             JOIN matiere m ON m.id = x.matiere_id\n            ORDER BY x.date, m.code, x.libelle",
+  "query": "SELECT p.id AS periode, p.libelle AS periode_libelle, m.id AS matiere,\n                  m.libelle AS matiere_libelle, x.type_evaluation_id AS \"type_evaluation_id!\",\n                  x.date AS \"date!\", x.libelle AS \"libelle?\",\n                  (x.note_sur * 100)::int8 AS \"note_sur!\", x.statut AS \"statut!\",\n                  (x.valeur * 100)::int8 AS \"valeur?\", x.compte_dans_moyenne AS \"compte_dans_moyenne!\"\n             FROM (SELECT cp.periode_id, pr.matiere_id, e.type_evaluation_id, e.date, e.libelle,\n                          e.note_sur, n.statut, n.valeur, e.compte_dans_moyenne\n                     FROM note n\n                     JOIN evaluation e ON e.id = n.evaluation_id AND e.deleted_at IS NULL\n                     JOIN calendrier_periode cp ON cp.id = e.calendrier_periode_id\n                     JOIN attribution at ON at.id = e.attribution_id\n                     JOIN programme pr ON pr.id = at.programme_id\n                    WHERE n.inscription_id IN (SELECT inscriptions_de_la_chaine($1))\n                      AND n.deleted_at IS NULL AND n.statut <> 'non_saisie'\n                   UNION ALL\n                   SELECT r.periode_id, r.matiere_id, r.type_evaluation_id, r.date, r.libelle,\n                          r.note_sur, r.statut, r.valeur, r.compte_dans_moyenne\n                     FROM note_recue r\n                    WHERE r.inscription_id IN (SELECT inscriptions_de_la_chaine($1))\n                      AND r.deleted_at IS NULL) x\n             JOIN periode p ON p.id = x.periode_id\n             JOIN matiere m ON m.id = x.matiere_id\n            WHERE x.date <= $2\n            ORDER BY x.date, m.code, x.libelle",
   "describe": {
     "columns": [
       {
@@ -92,7 +92,8 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Date"
       ]
     },
     "nullable": [
@@ -109,5 +110,5 @@
       null
     ]
   },
-  "hash": "55630a3e878cd3f67c1d338afe7edc55b378ce5b0bebd4f14f8750f867d57e04"
+  "hash": "ef511ace503cea1cfefbc15dbf7551700e5f926148704029ea7f80b0e8f3a790"
 }

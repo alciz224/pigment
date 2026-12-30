@@ -3,11 +3,13 @@
 //! session (en mémoire), et transmet chaque appel au serveur de l'école sur le réseau local.
 //! Le moteur décide de tout ; ses refus reviennent tels quels, en français.
 
-use std::path::PathBuf;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::{Manager, State};
+use tauri_plugin_dialog::DialogExt;
 use tokio::sync::Mutex;
 
 /// Ce que le poste sait de son école : l'adresse du serveur et sa clé d'appareil.
@@ -259,8 +261,54 @@ async fn deconnecter(etat: State<'_, Partage>) -> Result<(), Refus> {
     Ok(())
 }
 
+/// Le nom proposé, réduit à un nom : jamais un chemin.
+fn nom_seul(nom: &str) -> &str {
+    nom.rsplit(['/', '\\']).next().unwrap_or_default().trim()
+}
+
+/// Tout est sur le disque avant de répondre : la clé USB peut être retirée aussitôt.
+fn ecrire(chemin: &Path, contenu: &str) -> std::io::Result<()> {
+    let mut f = std::fs::File::create(chemin)?;
+    f.write_all(contenu.as_bytes())?;
+    f.sync_all()
+}
+
+/// Un fichier préparé par le moteur, enregistré là où la personne le choisit (une clé USB) ;
+/// le nom donné, ou rien si elle a fermé la fenêtre (D-109).
+#[tauri::command]
+async fn enregistrer_fichier(
+    fenetre: tauri::WebviewWindow,
+    nom: String,
+    contenu: String,
+) -> Result<Option<String>, Refus> {
+    let (envoi, choix) = tokio::sync::oneshot::channel();
+    fenetre
+        .dialog()
+        .file()
+        .set_parent(&fenetre)
+        .set_title("Enregistrer le dossier")
+        .set_file_name(nom_seul(&nom))
+        .add_filter("Dossier d'élève", &["json"])
+        .save_file(move |c| {
+            let _ = envoi.send(c);
+        });
+    let Some(chemin) = choix.await.ok().flatten() else {
+        return Ok(None);
+    };
+    let rate = || {
+        Refus::local(
+            "FICHIER_NON_ENREGISTRE",
+            "Le fichier n'a pas pu être enregistré à cet endroit. Vérifier la clé USB, ou en choisir un autre.",
+        )
+    };
+    let chemin = chemin.into_path().map_err(|_| rate())?;
+    ecrire(&chemin, &contenu).map_err(|_| rate())?;
+    Ok(chemin.file_name().map(|n| n.to_string_lossy().into_owned()))
+}
+
 pub fn lancer() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let dossier = app
                 .path()
@@ -289,6 +337,7 @@ pub fn lancer() {
             configurer_poste,
             connecter,
             appeler,
+            enregistrer_fichier,
             deconnecter
         ])
         .run(tauri::generate_context!())
@@ -318,5 +367,22 @@ mod tests {
         assert!(est_une_cle(&"0a".repeat(32)));
         assert!(!est_une_cle("abcd efgh"));
         assert!(!est_une_cle(&"zz".repeat(32)));
+    }
+
+    #[test]
+    fn le_fichier_garde_son_nom_et_son_contenu() {
+        assert_eq!(
+            nom_seul("Dossier BAH 2026-2027.json"),
+            "Dossier BAH 2026-2027.json"
+        );
+        assert_eq!(nom_seul("..\\..\\C:/x/BAH.json"), "BAH.json");
+        let dossier = std::env::temp_dir().join(format!("pigment-{}", std::process::id()));
+        std::fs::create_dir_all(&dossier).unwrap();
+        let chemin = dossier.join("Dossier Aïssatou.json");
+        ecrire(&chemin, "ancien, plus long").unwrap();
+        ecrire(&chemin, "{\"é\":1}").unwrap();
+        assert_eq!(std::fs::read_to_string(&chemin).unwrap(), "{\"é\":1}");
+        assert!(ecrire(&dossier.join("absent/x.json"), "x").is_err());
+        std::fs::remove_dir_all(&dossier).unwrap();
     }
 }

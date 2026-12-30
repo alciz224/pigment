@@ -483,6 +483,89 @@ pub async fn quitter(
     .await
 }
 
+/// L'élève a arrêté l'école, avec le motif si on le connaît **[AMÉLIORATION]** (D-109).
+pub async fn noter_arret(
+    pool: &PgPool,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+    date_sortie: Option<Date>,
+    motif: Option<&str>,
+) -> Result<i64, Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
+        let (nouvelle, _) = partir_dans(
+            &mut tx,
+            ctx,
+            inscription,
+            StatutInscription::Abandon,
+            date_sortie,
+            motif,
+            None,
+        )
+        .await?;
+        tx.commit().await?;
+        Ok(nouvelle)
+    })
+    .await
+}
+
+/// « A arrêté l'école » noté par erreur, ou élève revenu : il retrouve son inscription, donc sa
+/// classe, ses notes et ses frais **[ADAPTATION]** de D22, qui le réinscrivait (D-109). Un exeat
+/// s'annule par `annuler_transfert`, une exclusion par sa sanction. `eleve.gerer`.
+pub async fn annuler_arret(
+    pool: &PgPool,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+    version: i64,
+) -> Result<i64, Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
+        let i = inscription_et_classe_verrouillees(&mut tx, ctx, inscription).await?;
+        annee_ouverte(&mut tx, ctx, i.annee_scolaire_id).await?;
+        match i.statut {
+            StatutInscription::Abandon => {}
+            StatutInscription::Inscrit => {
+                return Err(Erreur::metier(
+                    "ELEVE_DEJA_INSCRIT",
+                    "Cet élève est déjà inscrit cette année dans l'école.",
+                ));
+            }
+            StatutInscription::Transfere => {
+                return Err(Erreur::metier(
+                    "EXEAT_EMIS",
+                    "Cet élève a un exeat : c'est l'exeat qu'il faut annuler.",
+                ));
+            }
+            StatutInscription::Exclu => {
+                return Err(Erreur::metier(
+                    "ELEVE_EXCLU",
+                    "Cet élève est exclu : c'est la sanction qu'il faut annuler.",
+                ));
+            }
+        }
+        let nouvelle = sqlx::query_scalar!(
+            "UPDATE inscription SET statut = 'inscrit', date_sortie = NULL, motif_sortie = NULL,
+                                    modifie_par = $3, appareil_id = $4
+              WHERE id = $1 AND version = $2 RETURNING version",
+            inscription.0,
+            version,
+            ctx.utilisateur_id.0,
+            ctx.appareil_id.0
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(Erreur::modifiee_entre_temps)?;
+        if let Some(c) = i.classe_id {
+            recalculer_suffixes(&mut tx, ctx, c).await?;
+        }
+        tx.commit().await?;
+        Ok(nouvelle)
+    })
+    .await
+}
+
 /// Le départ, dans la transaction de l'appelant, droits déjà vérifiés (exclusion
 /// définitive prononcée en discipline, T7).
 pub(crate) async fn quitter_dans(
@@ -498,14 +581,15 @@ pub(crate) async fn quitter_dans(
 }
 
 /// Le départ ; un transfert vers une autre école emporte son exeat (D26, D-044 point 1),
-/// avec son motif et l'école d'accueil si on les connaît.
+/// avec son motif et l'école d'accueil si on les connaît. Le motif d'un arrêt reste sur
+/// l'inscription.
 pub(crate) async fn partir_dans(
     tx: &mut PgConnection,
     ctx: &Contexte,
     inscription: InscriptionId,
     motif: StatutInscription,
     date_sortie: Option<Date>,
-    motif_exeat: Option<&str>,
+    pourquoi: Option<&str>,
     destination: Option<&str>,
 ) -> Result<(i64, Option<super::transferts::Exeat>), Erreur> {
     let i = inscription_et_classe_verrouillees(&mut *tx, ctx, inscription).await?;
@@ -519,13 +603,17 @@ pub(crate) async fn partir_dans(
         fin_annee: annee.fin,
     })?;
     let nouvelle = sqlx::query_scalar!(
-        "UPDATE inscription SET statut = $2, date_sortie = $3, modifie_par = $4, appareil_id = $5
+        "UPDATE inscription SET statut = $2, date_sortie = $3, modifie_par = $4, appareil_id = $5,
+                                motif_sortie = $6
           WHERE id = $1 RETURNING version",
         inscription.0,
         motif.as_str(),
         sortie,
         ctx.utilisateur_id.0,
-        ctx.appareil_id.0
+        ctx.appareil_id.0,
+        pourquoi
+            .map(str::trim)
+            .filter(|t| !t.is_empty() && motif == StatutInscription::Abandon)
     )
     .fetch_one(&mut *tx)
     .await?;
@@ -540,7 +628,7 @@ pub(crate) async fn partir_dans(
                 inscription,
                 i.annee_scolaire_id,
                 sortie,
-                motif_exeat,
+                pourquoi,
                 destination,
             )
             .await?,

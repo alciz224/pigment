@@ -284,6 +284,16 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 157. Une erreur corrigée se cherche aussi dans les copies du même code (`grep`) avant de la dire réglée.
 158. Un même niveau a deux noms (« 13ème » et « Terminale », « 6ème année » et « CM2 ») : essayer chacun, seul, ensemble, avec la série
      et la lettre.
+159. Un document qui part ailleurs a une date de fin : ce qui est marqué après le départ n'en fait pas partie.
+160. Une colonne ajoutée se suit jusqu'aux appareils : `tirage.rs` envoie toute la ligne ; retirer ce qui n'est pas pour tous.
+161. Un essai de navigateur règle sa langue par `LANGUAGE`, son alphabet par `LC_ALL=C.UTF-8` : une langue non installée fait perdre
+     les accents d'un nom de fichier.
+162. Une mesure « sans effet » se vérifie : regarder que les données ajoutées sont bien là avant de lire les durées.
+163. Un nouvel écran s'essaie aussi dans la vraie application (écran virtuel), avec chaque état de passage : liste ouverte, second
+     geste, refus après une réussite.
+164. Un échec qu'on ne comprend pas : garder la base au moment de l'échec et lire les données, avant toute explication.
+165. Une réponse qui arrive tard ne défait pas ce que la personne a fait entre-temps : bouton en attente, ou réponse ignorée. L'essai
+     ralentit le serveur pour le voir.
 
 ## Journal
 
@@ -1711,3 +1721,42 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   s'appeler « 13ème SM ».
 - Correction : `domaine::niveau` lit le niveau redit de l'autre façon ; le nom d'une classe est contrôlé (D-108, point 11).
 - Parade : règle 158.
+
+### E-220 · 2026-12-30 · Métier · Le dossier emportait ce qui a été marqué après le départ
+- Symptôme : trouvé en relisant B49 : un élève parti le 3, noté parti le 27, aurait eu dans son dossier les absences du 4 au 27.
+- Cause : jusque-là l'exeat se faisait le jour même ; l'écran permet de dater le départ de son dernier jour de présence.
+- Correction : le dossier s'arrête à la date de l'exeat (D-109, point 4). Parade : règle 159.
+
+### E-221 · 2026-12-30 · Confidentialité · Le motif d'un départ allait sur les téléphones des enseignants
+- Symptôme : trouvé en relisant B49, avant toute mise en service : la nouvelle colonne `inscription.motif_sortie` partait avec la ligne.
+- Correction : `synchro::tirage` la retire pour qui n'a pas la scolarité ; essai ajouté. Parade : règle 160.
+
+### E-222 · 2026-12-30 · Essais · Un nom de fichier à accents devenait « download »
+- Cause : le navigateur d'essai tournait en `fr_FR.UTF-8`, langue absente de la machine. Le mettre en `C.UTF-8` seul rendait les
+  dates à l'américaine.
+- Correction : `LC_ALL=C.UTF-8` et `LANGUAGE=fr`. Dans l'application, le nom passe par la fenêtre du système. Parade : règle 161.
+
+### E-223 · 2026-12-30 · Mesure · 300 absents qui n'étaient pas là
+- Symptôme : l'écran aussi rapide avec 300 élèves toujours absents que sans : l'ajout avait échoué (une colonne obligatoire oubliée).
+- Correction : refait, 165 élèves à décider, 0,6 s. Parade : règle 162.
+
+### E-224 · 2026-12-30 · Écran · Les élèves trouvés s'affichaient sur les boutons
+- Symptôme : trouvé en essayant la vraie application : la liste sortait tout en bas de « Noter un départ », loin de la recherche.
+- Cause : une hauteur réservée ajoutée autour du champ ; la liste se plaçait sous cette hauteur. Aucune capture ne montrait ce moment.
+- Correction : la liste suit le champ ; l'essai mesure la distance et prend une capture. Parade : règle 163.
+
+### E-225 · 2026-12-30 · Écran · « Enregistré » restait affiché à côté d'un refus
+- Symptôme : trouvé dans la vraie application : un second enregistrement refusé (emplacement interdit) sous le message vert du premier.
+- Correction : le message s'efface au geste suivant, et un refus prend sa place. Parade : règle 163.
+
+### E-226 · 2026-12-30 · Essais · Un essai qui dépend de ce que d'autres ont fait, et une cause affirmée trop vite
+- Symptôme : le parcours court passe, le parcours complet attend une carte qui ne vient pas.
+- Cause : une autre étape avait fait un appel récent où l'élève était là ; l'écran avait raison. Deux explications données d'abord sans
+  regarder les données (dont une fausse : « la mauvaise année ») ont coûté un passage complet.
+- Correction : la base gardée au moment de l'échec, puis l'élève absente aussi aux appels récents. Parade : règle 164.
+
+### E-227 · 2026-12-30 · Écran · Le reçu imprimé revenait par-dessus l'élève suivant
+- Symptôme : une fois, le parcours complet attend l'élève suivant à la caisse et voit encore l'ancien reçu.
+- Cause : ancienne (B4) : « Imprimer » redemande le reçu ; touché juste après, « Élève suivant » était défait par la réponse.
+- Correction : les deux boutons attendent le reçu ; l'essai ralentit le serveur exprès. Les autres écrans qui impriment n'ont pas
+  ce cas (regardés un à un). Parade : règle 165.

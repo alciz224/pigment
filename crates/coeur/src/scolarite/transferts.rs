@@ -143,6 +143,78 @@ pub async fn emettre_transfert(
     .await
 }
 
+/// L'exeat d'un élève déjà parti : sa famille le demande plus tard (référence section 8,
+/// « transfert a posteriori »). Daté de son départ. Un élève qui avait arrêté l'école devient
+/// « transféré » ; un élève exclu reste exclu ici **[AMÉLIORATION]** (D-109).
+pub async fn exeat_apres_depart(
+    pool: &PgPool,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+    motif: Option<&str>,
+    destination: Option<&str>,
+) -> Result<Exeat, Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger(TRANSFERT)?;
+        let i = inscription_et_classe_verrouillees(&mut tx, ctx, inscription).await?;
+        annee_ouverte(&mut tx, ctx, i.annee_scolaire_id).await?;
+        let r = sqlx::query!(
+            r#"SELECT i.statut, i.date_sortie,
+                      EXISTS (SELECT 1 FROM inscription j
+                               WHERE j.eleve_id = i.eleve_id AND j.ecole_id = i.ecole_id
+                                 AND j.annee_scolaire_id = i.annee_scolaire_id
+                                 AND j.statut = 'inscrit' AND j.deleted_at IS NULL) AS "ici!"
+                 FROM inscription i WHERE i.id = $1"#,
+            inscription.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if r.ici {
+            return Err(Erreur::metier(
+                "ELEVE_DEJA_INSCRIT",
+                "Cet élève est de nouveau inscrit : noter son nouveau départ.",
+            ));
+        }
+        let (Some(sortie), true) = (
+            r.date_sortie,
+            matches!(
+                i.statut,
+                StatutInscription::Abandon | StatutInscription::Exclu
+            ),
+        ) else {
+            return Err(Erreur::metier(
+                "EXEAT_DEJA_EMIS",
+                "Cet élève est déjà parti vers une autre école.",
+            ));
+        };
+        if i.statut == StatutInscription::Abandon {
+            sqlx::query!(
+                "UPDATE inscription SET statut = 'transfere', motif_sortie = NULL, modifie_par = $2,
+                                        appareil_id = $3
+                  WHERE id = $1",
+                inscription.0,
+                ctx.utilisateur_id.0,
+                ctx.appareil_id.0
+            )
+            .execute(&mut *tx)
+            .await?;
+        }
+        let exeat = creer_exeat(
+            &mut tx,
+            ctx,
+            inscription,
+            i.annee_scolaire_id,
+            sortie,
+            motif,
+            destination,
+        )
+        .await?;
+        tx.commit().await?;
+        Ok(exeat)
+    })
+    .await
+}
+
 /// D26 : tant que l'élève n'est pas reçu ailleurs, l'école d'origine annule l'exeat ;
 /// l'élève revient (inscription en cours, sans date de sortie). Renvoie la nouvelle version
 /// de l'exeat.
@@ -440,7 +512,8 @@ pub(crate) async fn dossier_dans(
         ));
     }
     // Les notes de toute la chaîne d'inscriptions de l'année (D33), et celles qu'elle avait
-    // elle-même reçues d'une école précédente. Une note jamais saisie ne part pas.
+    // elle-même reçues d'une école précédente. Une note jamais saisie ne part pas, ni ce qui a
+    // été marqué après son dernier jour, avant qu'on sache qu'il était parti (D-109).
     let notes = sqlx::query!(
         r#"SELECT p.id AS periode, p.libelle AS periode_libelle, m.id AS matiere,
                   m.libelle AS matiere_libelle, x.type_evaluation_id AS "type_evaluation_id!",
@@ -464,8 +537,10 @@ pub(crate) async fn dossier_dans(
                       AND r.deleted_at IS NULL) x
              JOIN periode p ON p.id = x.periode_id
              JOIN matiere m ON m.id = x.matiere_id
+            WHERE x.date <= $2
             ORDER BY x.date, m.code, x.libelle"#,
-        t.inscription_id
+        t.inscription_id,
+        t.date_emission
     )
     .fetch_all(&mut *cx)
     .await?
@@ -501,8 +576,10 @@ pub(crate) async fn dossier_dans(
                              FROM absence_recue r
                             WHERE r.inscription_id IN (SELECT inscriptions_de_la_chaine($1))
                               AND r.deleted_at IS NULL) x
+                    WHERE x.date <= $2
                     ORDER BY 1, 2, 3"#,
-                t.inscription_id
+                t.inscription_id,
+                t.date_emission
             )
             .fetch_all(&mut *cx)
             .await?
@@ -1424,6 +1501,17 @@ pub async fn partis_sans_exeat(
 ) -> Result<Vec<PartiSansExeat>, Erreur> {
     let mut cx = pool.acquire().await?;
     droits::de(&mut cx, ctx).await?.exiger("eleve.gerer")?;
+    absents_de_longue_duree(&mut cx, ctx, annee, au, None).await
+}
+
+/// La même liste, ou le seul élève `inscription` ; droits déjà vérifiés.
+pub(crate) async fn absents_de_longue_duree(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+    au: Date,
+    inscription: Option<InscriptionId>,
+) -> Result<Vec<PartiSansExeat>, Erreur> {
     let lignes = sqlx::query!(
         r#"WITH eleves AS (
                SELECT i.id, i.classe_id, i.date_entree, e.nom, e.prenom, c.nom AS classe,
@@ -1433,7 +1521,14 @@ pub async fn partis_sans_exeat(
                  JOIN eleve e ON e.id = i.eleve_id
                  JOIN classe c ON c.id = i.classe_id
                 WHERE i.annee_scolaire_id = $1 AND i.ecole_id = $2 AND i.statut = 'inscrit'
-                  AND i.deleted_at IS NULL),
+                  AND ($4::uuid IS NULL OR i.id = $4) AND i.deleted_at IS NULL
+                  -- Présent au dernier jour d'appel de sa classe : rien à compter.
+                  AND EXISTS (SELECT 1 FROM absence x
+                               WHERE x.inscription_id = i.id AND x.type = 'absence'
+                                 AND x.deleted_at IS NULL
+                                 AND x.date = (SELECT max(z.date) FROM appel z
+                                                WHERE z.classe_id = i.classe_id AND z.date <= $3
+                                                  AND z.deleted_at IS NULL))),
            appels AS (
                SELECT el.id AS inscription, ap.date,
                       bool_or(NOT EXISTS (
@@ -1462,7 +1557,8 @@ pub async fn partis_sans_exeat(
             ORDER BY 6 DESC, el.nom, el.prenom"#,
         annee.0,
         ctx.ecole_id.0,
-        au
+        au,
+        inscription.map(|i| i.0)
     )
     .fetch_all(&mut *cx)
     .await?;

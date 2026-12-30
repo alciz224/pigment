@@ -1,0 +1,159 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH close AS (\n               SELECT id FROM annee_scolaire\n                WHERE ecole_id = $1 AND statut = 'cloturee' AND deleted_at IS NULL\n                ORDER BY date_debut DESC LIMIT 1),\n           derniere AS (\n               SELECT DISTINCT ON (i.eleve_id) i.*\n                 FROM inscription i JOIN eleve e ON e.id = i.eleve_id\n                 LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id\n                WHERE i.ecole_id = $1 AND i.deleted_at IS NULL\n                  AND (i.annee_scolaire_id = $2 OR i.annee_scolaire_id = (SELECT id FROM close))\n                  AND (e.nom_recherche LIKE '%' || $3 || '%' OR lower(m.matricule) = lower($4))\n                ORDER BY i.eleve_id, (i.annee_scolaire_id IS NOT DISTINCT FROM $2) DESC,\n                         (i.statut = 'inscrit') DESC, i.date_sortie DESC, i.id DESC)\n           SELECT i.id, i.statut, i.date_sortie, i.suffixe_homonyme, e.nom, e.prenom, e.sexe,\n                  c.nom AS \"classe?\", n.libelle AS niveau, a.libelle AS annee,\n                  i.annee_scolaire_id IS NOT DISTINCT FROM $2 AS \"travail!\",\n                  t.id AS \"transfert?\"\n             FROM derniere i\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN niveau n ON n.id = i.niveau_id\n             JOIN annee a ON a.id = i.annee_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN transfert t ON t.inscription_id = i.id AND t.statut = 'emis'\n                                  AND t.deleted_at IS NULL\n            WHERE i.annee_scolaire_id = $2 OR $5\n            ORDER BY (i.statut = 'inscrit') DESC, e.nom_recherche, i.id\n            LIMIT 8",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date_sortie",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "date_sortie"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "niveau",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "travail!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "transfert?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transfert",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "c71cce08f0904932afc38f2fcd06f19b817900e783dbd34f32b5ffbebae9f923"
+}

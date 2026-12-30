@@ -331,6 +331,17 @@ async fn chacun_recoit_selon_son_role(pool: PgPool) {
     let francais =
         notes::evaluation(&pool, &m.ctx, m.francais, "DEVOIR", date!(2026 - 10 - 13)).await;
     notes::noter(&pool, &m.ctx, francais, &[notes::notee(m.eleves[1], "9")]).await;
+    // Un élève parti : l'enseignant voit qu'il est parti, pas pourquoi (D-109).
+    let motif = "La famille ne peut plus payer";
+    coeur::scolarite::eleves::noter_arret(
+        &pool,
+        &m.ctx,
+        m.eleves[2],
+        Some(date!(2026 - 10 - 20)),
+        Some(motif),
+    )
+    .await
+    .expect("arrêt");
 
     let directeur = sur_appareil(&pool, &m, "T01", DIRECTEUR).await;
     let prof = sur_appareil(&pool, &m, "T02", PROF).await;
@@ -368,6 +379,10 @@ async fn chacun_recoit_selon_son_role(pool: PgPool) {
             assert!(!ids(lignes, table).is_empty(), "{table} manque");
         }
     }
+
+    let texte = |l: &Vec<Ligne>| serde_json::to_string(l).expect("json");
+    assert!(texte(&d).contains(motif));
+    assert!(!texte(&p).contains(motif) && texte(&p).contains("2026-10-20"));
 
     // La direction : toute la scolarité, tuteurs compris, toutes les notes, tous les comptes.
     let inscriptions_d = ids(&d, "inscription");

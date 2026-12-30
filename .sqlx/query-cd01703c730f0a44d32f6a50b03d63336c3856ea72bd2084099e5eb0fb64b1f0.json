@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.statut, i.date_sortie,\n                      EXISTS (SELECT 1 FROM inscription j\n                               WHERE j.eleve_id = i.eleve_id AND j.ecole_id = i.ecole_id\n                                 AND j.annee_scolaire_id = i.annee_scolaire_id\n                                 AND j.statut = 'inscrit' AND j.deleted_at IS NULL) AS \"ici!\"\n                 FROM inscription i WHERE i.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_sortie",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "date_sortie"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "ici!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "cd01703c730f0a44d32f6a50b03d63336c3856ea72bd2084099e5eb0fb64b1f0"
+}
