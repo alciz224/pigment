@@ -620,3 +620,29 @@ async fn des_fiches_en_double() {
         }
     }
 }
+
+/// Les enfants arrangés ci-dessus finissent l'année comme les autres : sans décision, l'école ne
+/// pourrait pas la clôturer (`DECISIONS_MANQUANTES`), et la suite de l'essai la clôture.
+#[tokio::test]
+#[ignore = "pour scripts/essai-bureau.sh"]
+async fn les_decisions_qui_manquent() {
+    let adresse = std::env::var("PIGMENT_BASE_ESSAI").expect("PIGMENT_BASE_ESSAI");
+    let pool = base::ouvrir(&adresse, Serveur::Ecole).await.expect("base");
+    let n = sqlx::query(
+        "INSERT INTO decision_fin_annee (id, ecole_id, annee_scolaire_id, inscription_id, decision,
+                                         base_notation, niveau_suivant_id, date_decision)
+         SELECT gen_random_uuid(), i.ecole_id, i.annee_scolaire_id, i.id, 'redouble', 20,
+                i.niveau_id, i.date_entree
+           FROM inscription i
+           JOIN annee_scolaire s ON s.id = i.annee_scolaire_id
+           JOIN annee a ON a.id = s.annee_id
+          WHERE a.code = '2026-2027' AND i.statut = 'inscrit' AND i.deleted_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM decision_fin_annee d
+                             WHERE d.inscription_id = i.id AND d.deleted_at IS NULL)",
+    )
+    .execute(&pool)
+    .await
+    .expect("décisions")
+    .rows_affected();
+    assert!(n >= 4, "Touré, Bah et les deux Soumah : {n}");
+}

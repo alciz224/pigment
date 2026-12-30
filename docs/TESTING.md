@@ -1342,3 +1342,5 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Contre-épreuves : 52 à l'école et 3 au cloud. Onze n'étaient pas vues d'abord (E-243) ; essais ajoutés, puis toutes vues.
 - École de 3 000 élèves, par la route, serveur non optimisé, 300 paires arrangées : première ouverture 105 ms, ensuite 117 à 122 ms, chercher
   115 à 123 ms, comparer 15 à 57 ms, réunir 142 à 210 ms (la liste relue comprise). « Aujourd'hui » : 0,38 à 0,40 s avant, 0,36 à 0,37 s avec les 300 paires.
+- Ensemble : 808 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur réussis. Le parcours complet du bureau a échoué
+  deux fois avant de réussir (E-246, E-247 : le parcours, pas l'application) ; réussi ensuite, en clair, en sombre et à 1 024 pixels.

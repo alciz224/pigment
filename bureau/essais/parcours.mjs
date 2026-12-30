@@ -128,7 +128,11 @@ const capture = async (nom) => {
   }
   const etait = await page.evaluate(() => document.documentElement.classList.contains("sombre"));
   for (const sombre of [false, true]) {
-    await page.evaluate((s) => document.documentElement.classList.toggle("sombre", s), sombre);
+    // Deux images dessinées après le changement : sinon une photo peut partir sans la croix ni les boutons (E-248).
+    await page.evaluate((s) => {
+      document.documentElement.classList.toggle("sombre", s);
+      return new Promise((fini) => requestAnimationFrame(() => requestAnimationFrame(fini)));
+    }, sombre);
     for (const t of await page.evaluate(textesIllisibles)) illisibles.add(`${sombre ? "sombre" : "clair"}, ${nom} : ${t}`);
     if (sombre ? enSombre : captures) await page.screenshot({ path: `${captures}/${sombre ? "sombre/" : ""}${nom}.png` });
   }
@@ -3103,6 +3107,8 @@ try {
   await double("TOURÉ Fatoumata").click();
   await page.locator("main", { hasText: garde }).getByText("TOURÉ").first().waitFor();
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  //     Ces quatre élèves restent : une décision chacun, sans quoi l'année ne se clôture pas (39).
+  execFileSync("cargo", ["test", "-q", "-p", "coeur", "--test", "ecole_d_essai", "--", "--ignored", "les_decisions_qui_manquent"], { cwd: "..", stdio: "pipe" });
   etape("fiches en double : deux fiches réunies, deux enfants dits différents, deux fiches choisies à la main");
 
   // 39. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.

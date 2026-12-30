@@ -699,7 +699,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 D-111 validée : le portail web des parents et des élèves sera fait avec Svelte 5 (pas commencé ; après les deux derniers écrans du bureau).
 Fait : « Fiches en double » (`eleves.doublons`, B51) ; D-112 proposée. Les deux fiches côte à côte, ce qui va se passer dit avant,
 réunir ou séparer, deux fiches choisies à la main, carte d'« Aujourd'hui » (`vues/doublons.rs`, `scolarite/fusion.rs` ; E-239 à E-244).
-808 tests du moteur réussis. 49 écrans du catalogue sur 50 (98 %). Reste : `eleves.portail` « Comptes des parents ». À faire un jour : corriger l'état
+808 tests du moteur réussis, essais Windows et Linux du serveur, parcours complet du bureau. 49 écrans du catalogue sur 50 (98 %). Reste : `eleves.portail` « Comptes des parents ». À faire un jour : corriger l'état
 civil d'un élève depuis sa fiche ; défaire une réunion et réunir deux fiches de deux écoles, au cloud.
 Fait : « Recevoir un élève transféré » (`eleves.arrivee`, B50) ; D-110 validée. Le fichier, le code ou un papier ; aperçu avant
 d'enregistrer ; le dossier rejoint l'élève déjà là ; contrôle lisible ; retrait ; « Ajouter un contact » (`vues/arrivees.rs`,

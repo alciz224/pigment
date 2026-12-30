@@ -304,6 +304,7 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 173. Un geste qui déplace ou retire des lignes à l'école se vérifie jusqu'au cloud, par petits lots : le cloud a ses propres refus.
 174. Une phrase avec un nombre se lit avec 0, 1 et 2, verbe compris. Dans Svelte, un texte qui commence juste après `{#if}` perd son espace.
 175. Un geste définitif sur une fiche commune à plusieurs écoles a son propre contrôle au cloud : le droit de la modifier ne suffit pas.
+176. Des données ajoutées au milieu du parcours suivent l'année jusqu'au bout : penser à la clôture qui vient après.
 
 ## Journal
 
@@ -1881,3 +1882,14 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : `getByRole("button", { name: "Élèves" })` trouve deux boutons : dans le parcours complet, le menu « Élèves » est déjà déplié
   et montre « Liste des élèves ». Dans le parcours court, il est replié.
 - Correction : `exact: true`. L'application n'était pas en cause. Parade : un nom court du menu se cherche toujours exactement.
+
+### E-247 · 2026-12-30 · Essais · Des élèves arrangés pour un écran bloquaient la clôture de l'année, plus loin
+- Symptôme : le parcours complet s'arrête à « Clôturer 2026-2027 » : « 4 élèves n'ont pas de décision de fin d'année. »
+- Cause : l'étape « Fiches en double » ajoute des élèves après « Fin d'année ». L'application avait raison.
+- Correction : une décision pour chacun avant la suite (`les_decisions_qui_manquent`). Parade : règle 176.
+
+### E-248 · 2026-12-30 · Essais · Une photo sombre sans croix ni boutons, pour la deuxième fois
+- Symptôme : 1 fenêtre sur 61 (`31-incident-signaler`) ; complète en clair. Déjà vu une fois sur « Départs » (B49), non reproduit en 91 essais.
+- Cause probable, non prouvée : la photo part avant que la page soit redessinée après le changement de thème fait par l'essai. Dans
+  l'application, le thème ne se change pas quand une fenêtre est ouverte.
+- Correction : l'essai attend deux images dessinées avant de photographier. À surveiller encore sur un vrai poste.
