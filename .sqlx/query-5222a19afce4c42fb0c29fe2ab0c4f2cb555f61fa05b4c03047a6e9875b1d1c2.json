@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ns.niveau_id, s.code, s.libelle\n           FROM niveau_serie ns JOIN serie s ON s.id = ns.serie_id\n          WHERE ns.deleted_at IS NULL AND s.actif AND s.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "niveau_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "niveau_serie",
+            "name": "niveau_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5222a19afce4c42fb0c29fe2ab0c4f2cb555f61fa05b4c03047a6e9875b1d1c2"
+}

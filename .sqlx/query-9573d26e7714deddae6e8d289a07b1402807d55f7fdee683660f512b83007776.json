@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tuteur SET telephone = $2, modifie_par = $3, appareil_id = $4\n                  WHERE id = $1 AND telephone IS NULL AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9573d26e7714deddae6e8d289a07b1402807d55f7fdee683660f512b83007776"
+}

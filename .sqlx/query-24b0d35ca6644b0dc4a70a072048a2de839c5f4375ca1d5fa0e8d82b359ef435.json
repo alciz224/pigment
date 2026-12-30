@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE inscription SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n          WHERE deleted_at IS NULL AND id = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "24b0d35ca6644b0dc4a70a072048a2de839c5f4375ca1d5fa0e8d82b359ef435"
+}

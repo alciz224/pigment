@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE eleve e SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n              WHERE e.id = ANY($1) AND e.deleted_at IS NULL AND e.fusionnee_dans_id IS NULL\n                AND NOT EXISTS (SELECT 1 FROM inscription i\n                                 WHERE i.eleve_id = e.id AND i.deleted_at IS NULL)\n                AND NOT EXISTS (SELECT 1 FROM eleve f WHERE f.fusionnee_dans_id = e.id)\n                AND NOT EXISTS (SELECT 1 FROM rattachement_compte r\n                                 WHERE r.eleve_id = e.id AND r.deleted_at IS NULL)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4e5a8e109c12ad4fb2caf5f9204a892ac2278e16f1e682d9a834b739057d8cc6"
+}

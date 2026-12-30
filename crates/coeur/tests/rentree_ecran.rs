@@ -134,6 +134,8 @@ async fn les_etapes_dans_l_ordre(pool: PgPool) {
     assert_eq!(e.avancement.part, 50);
     assert_eq!(etape(&e, "periodes").detail, "2 périodes.");
     assert_eq!(etape(&e, "eleves").detail, "3 élèves inscrits.");
+    // La première année de l'école : ses élèves sont dans des listes.
+    assert_eq!(etape(&e, "eleves").ecran, "eleves.importer");
     assert_eq!(etape(&e, "repartition").detail, "Chaque élève a sa classe.");
     assert_eq!(etape(&e, "annee").detail, "Du 01/10/2026 au 30/06/2027.");
     let a = etape(&e, "attributions");
@@ -358,6 +360,9 @@ async fn l_annee_suivante_se_prepare(pool: PgPool) {
     assert_eq!(etape(&e, "annee").rubrique, None);
     // L'élève qui attend l'examen ne retient plus rien : les nouveaux s'inscrivent.
     assert_eq!(etape(&e, "eleves").etat, AFaire);
+    // Les retours passés, les nouveaux viennent un à un, au guichet.
+    let e = voir(&pool, &m.ctx, None, date!(2027 - 11 - 02)).await;
+    assert_eq!(etape(&e, "eleves").ecran, "eleves.inscrire");
     assert_eq!(etape(&e, "attributions").detail, "Après les classes.");
     // Une année clôturée ne se prépare plus : on revient à celle qui vient.
     let e = voir(&pool, &m.ctx, Some(m.annee), juillet).await;

@@ -1506,6 +1506,23 @@ bureau! {
     "/bureau/scolarite/importer_eleves" => importer_eleves {
         demande: sc::import::DemandeImport, date_entree: Option<Date>,
     } |p, c, d| sc::import::importer_eleves(&p, &c, &d.demande, d.date_entree);
+    "/bureau/importer_eleves" => importer_ecran { toutes: Option<bool> }
+        |p, c, d| coeur::vues::importer::ecran_import(&p, &c, d.toutes.unwrap_or(false));
+    "/bureau/importer_eleves/controler" => importer_controler {
+        demande: sc::import::DemandeImport, vue: Option<coeur::vues::importer::VueImport>,
+        le: Option<Date>,
+    } |p, c, d| coeur::vues::importer::controler(
+        &p, &c, &d.demande, &d.vue.unwrap_or_default(), aujourd_hui(d.le)
+    );
+    "/bureau/importer_eleves/enregistrer" => importer_enregistrer {
+        demande: sc::import::DemandeImport, arrivee: Option<Date>,
+    } |p, c, d| coeur::vues::importer::enregistrer(&p, &c, &d.demande, d.arrivee);
+    "/bureau/importer_eleves/apercu_annulation" => importer_apercu_annulation {
+        import: ImportListeId,
+    } |p, c, d| coeur::vues::importer::apercu_annulation(&p, &c, d.import);
+    "/bureau/importer_eleves/annuler" => importer_annuler {
+        import: ImportListeId, toutes: Option<bool>,
+    } |p, c, d| coeur::vues::importer::annuler(&p, &c, d.import, d.toutes.unwrap_or(false));
     "/bureau/reinscrire" => reinscrire_ecran { vue: Option<coeur::vues::reinscrire::VueReinscription> }
         |p, c, d| coeur::vues::reinscrire::ecran_reinscription(&p, &c, &d.vue.unwrap_or_default());
     "/bureau/reinscrire/apercu" => reinscrire_apercu {

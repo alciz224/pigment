@@ -107,6 +107,12 @@ impl Telephone {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// « 622 11 22 33 », comme on l'écrit ici.
+    pub fn affiche(&self) -> String {
+        let n = &self.0[4..];
+        format!("{} {} {} {}", &n[..3], &n[3..5], &n[5..7], &n[7..])
+    }
 }
 
 /// Une adresse e-mail, en minuscules. Vérification de forme seulement : l'adresse n'est

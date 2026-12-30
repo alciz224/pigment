@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id FROM frais_du WHERE inscription_id = $1 AND deleted_at IS NULL\n              ORDER BY id FOR UPDATE",
+  "query": "SELECT id FROM frais_du WHERE inscription_id = ANY($1) AND deleted_at IS NULL\n          ORDER BY id FOR UPDATE",
   "describe": {
     "columns": [
       {
@@ -17,12 +17,12 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "UuidArray"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "b9df9db72e186a8b97ff37a40f8052f4b2f50428352d408738eba3891a7015eb"
+  "hash": "f0f54c66bee555e9319acd9309db8bea479f03342f307d03f8a06d61caae9aba"
 }

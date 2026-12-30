@@ -110,6 +110,8 @@ pub const TABLES: &[Table] = &[
     t("eleve", Globale, Partout),
     t("matricule_ecole", Ecole, Partout),
     t("compteur_matricule", Locale, EcoleSeulement),
+    t("import_liste", Locale, EcoleSeulement),
+    t("import_liste_eleve", Locale, EcoleSeulement),
     t("tuteur", Ecole, Partout),
     t("inscription", EcoleAnnee, Partout),
     t("tutelle", EcoleAnnee, Partout),

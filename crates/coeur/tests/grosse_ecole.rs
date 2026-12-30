@@ -444,10 +444,10 @@ async fn construire(pool: &PgPool) -> Ecole {
             pool,
             &ctx,
             &DemandeImport {
-                annee,
+                annee: Some(annee),
                 nom_fichier: format!("{nom}.csv"),
                 contenu: csv.into_bytes(),
-                niveau_par_defaut: None,
+                ..DemandeImport::default()
             },
             None,
         )

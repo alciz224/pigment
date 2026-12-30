@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO import_liste_eleve (inscription_id, import_liste_id, nouvel_eleve)\n         SELECT x.id, $2, x.nouveau FROM unnest($1::uuid[], $3::bool[]) AS x (id, nouveau)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "BoolArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "51cd467803bc832fdd4b26be5ee89d8f151fe5b6b824e4a7b6e59247e53c4c73"
+}

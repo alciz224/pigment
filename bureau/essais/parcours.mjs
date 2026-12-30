@@ -237,7 +237,7 @@ try {
   etape("une carte ouvre son écran");
   //    Un écran pas encore construit le dit, et ramène à « Aujourd'hui ».
   await page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "Élèves" }).click();
-  await page.getByRole("button", { name: "Importer une liste" }).click();
+  await page.getByRole("button", { name: "Départs et exeats" }).click();
   await page.getByText("Cet écran arrive bientôt").waitFor();
   await capture("4-ecran-a-venir");
   await page.getByRole("button", { name: "Revenir à Aujourd'hui" }).click();
@@ -2687,6 +2687,81 @@ try {
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();
   await page.locator(".rentree-retour").waitFor({ state: "detached" });
   etape(`préparer l'année : ensuite « ${ensuite} », chaque étape à sa rubrique, retour`);
+
+  // 38 ter. « Importer une liste » (D-108) : un vrai classeur (un titre, trois feuilles, des
+  //     trous), corrigé sur place, inscrit d'un geste ; la feuille suivante ; puis tout s'annule.
+  const lignes = page.locator('ul[aria-label="Élèves du fichier"] > li');
+  const ligneDuFichier = (n) => page.locator(`[data-ligne="${n}"]`);
+  const carteImport = (nom) => page.locator(".carte-filtre", { hasText: nom });
+  await menu.getByRole("button", { name: "Élèves", exact: true }).click();
+  await menu.getByRole("button", { name: "Importer une liste" }).click();
+  await page.getByRole("heading", { name: "Importer une liste · 2026-2027" }).waitFor();
+  await page.getByText("Date de naissance", { exact: true }).waitFor();
+  await capture("190-importer");
+  await page.locator('input[type="file"]').setInputFiles({ name: "vide.csv", mimeType: "text/csv", buffer: Buffer.from("Article;Prix\nCraie;500\n") });
+  await page.locator(".refus").waitFor();
+  await capture("191-importer-pas-une-liste");
+  await page.locator('input[type="file"]').setInputFiles(new URL("nouveaux-eleves.xlsx", import.meta.url).pathname);
+  await page.getByRole("heading", { name: "nouveaux-eleves.xlsx", exact: true }).waitFor();
+  await page.locator(".bandeau", { hasText: "12 élèves lus pour 2026-2027" }).waitFor();
+  assert.equal(await page.locator(".refus").count(), 0, "le refus d'avant s'efface");
+  await page.waitForTimeout(150);
+  await capture("192-importer-controle");
+  await page.locator(".imp-classe", { hasText: "CM2 C" }).locator("select").selectOption({ label: "CM2 B" });
+  await page.locator(".imp-classe", { hasText: "CM2 C" }).waitFor({ state: "detached" });
+  // Le sexe manque souvent : un appui, sans ouvrir la ligne.
+  await ligneDuFichier(7).getByRole("radio", { name: "Fille" }).click();
+  await ligneDuFichier(7).locator(".pastille.bon").waitFor();
+  await carteImport("À corriger").click();
+  await ligneDuFichier(15).getByRole("radio", { name: "Fille" }).click();
+  await carteImport("À corriger").waitFor({ state: "detached" });
+  await ligneDuFichier(10).locator(".moyennes-ligne").click();
+  await page.locator("#case-telephone").fill("622 12 13 14");
+  await capture("193-importer-corriger");
+  await page.getByRole("button", { name: "Corriger", exact: true }).click();
+  await ligneDuFichier(10).locator(".pastille.bon").waitFor();
+  await ligneDuFichier(16).locator(".moyennes-ligne").click();
+  await page.getByRole("button", { name: "Laisser de côté" }).click();
+  await ligneDuFichier(16).getByText("Laissé de côté").waitFor();
+  await page.locator(".reins-barre", { hasText: "9 élèves à inscrire sur 12" }).waitFor();
+  await carteImport("De côté").click();
+  await ligneDuFichier(14).getByText("En double").waitFor();
+  await ligneDuFichier(8).getByText("Déjà inscrit").waitFor();
+  await capture("194-importer-de-cote");
+  await page.getByRole("button", { name: "Inscrire…" }).click();
+  await page.getByRole("heading", { name: "Inscrire 9 élèves en 2026-2027 ?" }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await capture("195-importer-confirmer");
+  await page.getByRole("button", { name: "Inscrire 9 élèves" }).click();
+  await page.getByRole("heading", { name: "9 élèves inscrits en 2026-2027." }).waitFor();
+  await capture("196-importer-fait");
+  await page.getByRole("button", { name: "Feuille suivante : CM2 B" }).click();
+  await page.locator(".bandeau", { hasText: /(^|\D)2 élèves lus pour 2026-2027/ }).waitFor();
+  assert.equal(await lignes.count(), 2, "les réponses de l'autre feuille n'y viennent pas");
+  await page.getByRole("button", { name: "Inscrire…" }).click();
+  await page.getByRole("button", { name: "Inscrire 2 élèves" }).click();
+  await page.getByRole("heading", { name: "2 élèves inscrits en 2026-2027." }).waitFor();
+  await page.getByRole("button", { name: "Importer une autre liste" }).click();
+  //     Le même fichier relu : chacun est déjà inscrit, personne ne l'est deux fois.
+  await page.locator('input[type="file"]').setInputFiles(new URL("nouveaux-eleves.xlsx", import.meta.url).pathname);
+  await carteImport("De côté").waitFor();
+  await page.locator(".reins-barre", { hasText: "1 élève à inscrire sur 12" }).waitFor(); // celui qu'on avait laissé
+  await page.getByRole("button", { name: "Fermer", exact: true }).click();
+  const listes = page.locator(".imp-listes li");
+  await listes.nth(1).waitFor();
+  await page.locator(".imp-listes").scrollIntoViewIfNeeded();
+  await capture("197-importer-listes");
+  for (const [n, feuille] of [[2, "CM2 B"], [9, "CM2"]]) {
+    await page.getByRole("button", { name: `Annuler nouveaux-eleves.xlsx · feuille ${feuille}`, exact: true }).click();
+    await page.getByRole("heading", { name: `Annuler nouveaux-eleves.xlsx · feuille ${feuille} ?` }).waitFor();
+    if (n === 9) await capture("198-importer-annuler");
+    await page.getByRole("button", { name: `Retirer ${n} élèves` }).click();
+    await page.locator(".bandeau-fait", { hasText: `${n} élèves retirés.` }).waitFor();
+  }
+  assert.equal(await listes.filter({ hasText: "Annulée" }).count(), 2);
+  await capture("199-importer-annulee");
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("importer une liste : lue, corrigée sur place, 9 puis 2 élèves inscrits, relue sans doubler, annulée");
 
   // 39. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();

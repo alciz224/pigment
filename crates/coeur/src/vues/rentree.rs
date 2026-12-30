@@ -227,6 +227,14 @@ pub(crate) async fn lire(
     let au_travail = id.is_some() && id == travail;
 
     let r = compter(cx, ctx, id, annee.map(|a| a.debut)).await?;
+    let premiere = sqlx::query_scalar!(
+        r#"SELECT NOT EXISTS (SELECT 1 FROM annee_scolaire
+                               WHERE ecole_id = $1 AND deleted_at IS NULL AND date_fin < $2) AS "x!""#,
+        ctx.ecole_id.0,
+        annee.map_or(le, |a| a.debut)
+    )
+    .fetch_one(&mut *cx)
+    .await?;
     let demarree = annee.is_some_and(|a| a.statut == StatutAnnee::EnCours);
     let ici = id.map(AnneeScolaireId);
     let compte = |n: i64, un: &str, plusieurs: &str| match n {
@@ -475,10 +483,13 @@ pub(crate) async fn lire(
             }),
         faits,
     );
-    // Ceux de l'an dernier se réinscrivent d'un geste ; les nouveaux s'inscrivent au guichet.
+    // Ceux de l'an dernier se réinscrivent d'un geste ; une école qui commence a déjà ses élèves
+    // dans des listes ; ensuite, les nouveaux s'inscrivent au guichet.
     if a_reinscrire > 0 || (!au_travail && id.is_some()) {
         eleves.titre = "Réinscrire les élèves".into();
         eleves.ecran = "eleves.reinscrire";
+    } else if premiere {
+        eleves.ecran = "eleves.importer";
     }
     let eleves = vec![
         eleves,

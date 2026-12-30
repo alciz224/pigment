@@ -20,10 +20,10 @@ fn code<T: std::fmt::Debug>(r: Result<T, coeur::Erreur>) -> String {
 
 fn demande(m: &Monde, nom: &str, contenu: Vec<u8>) -> DemandeImport {
     DemandeImport {
-        annee: m.annee,
+        annee: Some(m.annee),
         nom_fichier: nom.into(),
         contenu,
-        niveau_par_defaut: None,
+        ..DemandeImport::default()
     }
 }
 
@@ -94,11 +94,12 @@ async fn le_controle_lit_un_csv_de_windows_et_n_ecrit_rien(pool: PgPool) {
     assert_eq!(erreurs(1), ["NOM_MANQUANT"]);
     // 7E existe au référentiel, mais pas dans les cycles de l'école (primaire).
     assert_eq!(erreurs(2), ["NIVEAU_NON_PROPOSE"]);
-    assert_eq!(avertis(2), ["DATE_ILLISIBLE"]);
+    assert_eq!(avertis(2), ["DATE_ILLISIBLE", "SANS_TUTEUR"]);
     assert_eq!(erreurs(3), ["DEJA_INSCRIT"]);
     assert_eq!(erreurs(4), ["DATE_NAISSANCE_FUTURE"]);
-    assert_eq!(avertis(5), ["DOUBLON_DANS_LE_FICHIER"]);
-    assert_eq!(r.importables(), 2);
+    // Deux fois dans la liste, même date : inscrite une seule fois.
+    assert_eq!(erreurs(5), ["DOUBLON_DANS_LE_FICHIER"]);
+    assert_eq!(r.importables(), 1);
 }
 
 /// L'import inscrit, donne les matricules, crée les tuteurs (lien « père » d'après la

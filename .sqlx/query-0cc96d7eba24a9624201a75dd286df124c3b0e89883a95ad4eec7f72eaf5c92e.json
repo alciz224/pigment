@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.import_liste_id, i.id, (i.deleted_at IS NULL) AS \"la!\",\n                  (i.statut = 'inscrit') AS \"inscrit!\"\n             FROM import_liste_eleve x JOIN inscription i ON i.id = x.inscription_id\n            WHERE x.import_liste_id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "import_liste_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "import_liste_eleve",
+            "name": "import_liste_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "la!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "inscrit!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "0cc96d7eba24a9624201a75dd286df124c3b0e89883a95ad4eec7f72eaf5c92e"
+}

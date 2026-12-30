@@ -133,6 +133,11 @@ pub const ESPACES: &[Espace] = &[
                 "Un fichier de la classe, contrôlé ligne par ligne avant d'être enregistré.",
                 &["eleve.gerer"],
                 &[
+                    "/bureau/importer_eleves",
+                    "/bureau/importer_eleves/controler",
+                    "/bureau/importer_eleves/enregistrer",
+                    "/bureau/importer_eleves/apercu_annulation",
+                    "/bureau/importer_eleves/annuler",
                     "/bureau/scolarite/controler_import",
                     "/bureau/scolarite/importer_eleves",
                 ],

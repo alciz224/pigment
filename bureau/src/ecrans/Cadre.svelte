@@ -31,6 +31,7 @@
   import Cloture from "./Cloture.svelte";
   import Encaisser from "./Encaisser.svelte";
   import Eleve from "./Eleve.svelte";
+  import Importer from "./Importer.svelte";
   import Inscrire from "./Inscrire.svelte";
   import Rentree from "./Rentree.svelte";
   import Repartir from "./Repartir.svelte";
@@ -294,6 +295,8 @@
       <Classes {lire} {ouvrir} {visibles} {sessionFinie} voulue={etape} />
     {:else if courant === "eleves.reinscrire"}
       <Reinscrire {lire} {ouvrir} {visibles} {sessionFinie} />
+    {:else if courant === "eleves.importer"}
+      <Importer {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.inscrire"}
       <Inscrire {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if ecran}

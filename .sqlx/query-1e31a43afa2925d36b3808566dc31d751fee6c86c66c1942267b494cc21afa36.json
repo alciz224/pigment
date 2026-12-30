@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.libelle FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id\n          WHERE s.ecole_id = $1 AND s.deleted_at IS NULL AND s.statut <> 'cloturee'\n            AND s.date_debut > (SELECT date_debut FROM annee_scolaire WHERE id = $2)\n          ORDER BY s.date_debut LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1e31a43afa2925d36b3808566dc31d751fee6c86c66c1942267b494cc21afa36"
+}

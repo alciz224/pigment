@@ -11,6 +11,7 @@ use sqlx::{PgConnection, PgPool};
 use time::Date;
 use uuid::Uuid;
 
+use super::annulation::{self, Retenue};
 use super::eleves::{DemandeInscription, EleveAInscrire, Inscrit, inscrire};
 use crate::Erreur;
 use crate::acces::droits;
@@ -344,112 +345,41 @@ pub async fn annuler_reinscription(
                 "Cet élève est déjà parti : sa réinscription ne s'annule plus.",
             ));
         }
-        // Les frais verrouillés dans l'ordre de la caisse : un encaissement attend, ou passe avant.
-        let frais = sqlx::query_scalar!(
-            "SELECT id FROM frais_du WHERE inscription_id = $1 AND deleted_at IS NULL
-              ORDER BY id FOR UPDATE",
-            inscription.0
-        )
-        .fetch_all(&mut *tx)
-        .await?;
-        let r = sqlx::query!(
+        annulation::verrouiller_frais(&mut tx, &[inscription.0]).await?;
+        let ancien = sqlx::query_scalar!(
             r#"SELECT EXISTS (SELECT 1 FROM inscription a, inscription b
                                WHERE b.id = $1 AND a.eleve_id = b.eleve_id AND a.ecole_id = b.ecole_id
                                  AND a.annee_scolaire_id <> b.annee_scolaire_id
-                                 AND a.deleted_at IS NULL) AS "ancien!",
-                      EXISTS (SELECT 1 FROM paiement_ligne l JOIN paiement p ON p.id = l.paiement_id
-                               WHERE l.frais_du_id = ANY($2) AND p.statut = 'valide'
-                                 AND l.deleted_at IS NULL) AS "paye!",
-                      (EXISTS (SELECT 1 FROM inscription x
-                                WHERE (x.inscription_origine_id = $1
-                                       OR (x.id = $1 AND x.inscription_origine_id IS NOT NULL))
-                                  AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM note x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM absence x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM bulletin x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM distinction x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM decision_fin_annee x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM dispense x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM demande_portail x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM implication x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM sanction x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM conseil_discipline x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM note_conduite x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM transfert x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM transfert_recu x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM resultat_examen_blanc x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                       OR EXISTS (SELECT 1 FROM releve_examen_national x WHERE x.inscription_id = $1 AND x.deleted_at IS NULL)
-                      ) AS "vecu!""#,
-            inscription.0,
-            &frais
+                                 AND a.deleted_at IS NULL) AS "ancien!""#,
+            inscription.0
         )
         .fetch_one(&mut *tx)
         .await?;
-        if !r.ancien {
+        if !ancien {
             return Err(Erreur::metier(
                 "PAS_UNE_REINSCRIPTION",
                 "Cet élève n'était pas dans l'école avant : ce n'est pas une réinscription.",
             ));
         }
-        if r.paye {
-            return Err(Erreur::metier(
-                "REINSCRIPTION_PAYEE",
-                "Des frais de cette année sont déjà payés : annuler d'abord le reçu à la caisse.",
-            ));
+        match annulation::retenues(&mut tx, &[inscription.0])
+            .await?
+            .get(&inscription.0)
+        {
+            Some(Retenue::Payee) => {
+                return Err(Erreur::metier(
+                    "REINSCRIPTION_PAYEE",
+                    "Des frais de cette année sont déjà payés : annuler d'abord le reçu à la caisse.",
+                ));
+            }
+            Some(Retenue::Commencee) => {
+                return Err(Erreur::metier(
+                    "REINSCRIPTION_COMMENCEE",
+                    "L'élève a déjà des notes, des absences ou un dossier cette année : c'est un départ, pas une erreur d'inscription.",
+                ));
+            }
+            None => {}
         }
-        if r.vecu {
-            return Err(Erreur::metier(
-                "REINSCRIPTION_COMMENCEE",
-                "L'élève a déjà des notes, des absences ou un dossier cette année : c'est un départ, pas une erreur d'inscription.",
-            ));
-        }
-        sqlx::query!(
-            "UPDATE echeance_eleve SET deleted_at = now(), modifie_par = $2, appareil_id = $3
-              WHERE deleted_at IS NULL AND frais_du_id IN
-                    (SELECT id FROM frais_du WHERE inscription_id = $1)",
-            inscription.0,
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query!(
-            "UPDATE reduction SET deleted_at = now(), modifie_par = $2, appareil_id = $3
-              WHERE deleted_at IS NULL AND frais_du_id IN
-                    (SELECT id FROM frais_du WHERE inscription_id = $1)",
-            inscription.0,
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query!(
-            "UPDATE frais_du SET deleted_at = now(), modifie_par = $2, appareil_id = $3
-              WHERE deleted_at IS NULL AND inscription_id = $1",
-            inscription.0,
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query!(
-            "UPDATE tutelle SET deleted_at = now(), modifie_par = $2, appareil_id = $3
-              WHERE deleted_at IS NULL AND inscription_id = $1",
-            inscription.0,
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query!(
-            "UPDATE inscription SET deleted_at = now(), modifie_par = $2, appareil_id = $3
-              WHERE deleted_at IS NULL AND id = $1",
-            inscription.0,
-            ctx.utilisateur_id.0,
-            ctx.appareil_id.0
-        )
-        .execute(&mut *tx)
-        .await?;
+        annulation::effacer(&mut tx, ctx, &[inscription.0]).await?;
         if let Some(c) = i.classe_id {
             super::recalculer_suffixes(&mut tx, ctx, c).await?;
         }

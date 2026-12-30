@@ -2489,3 +2489,88 @@ export interface EcranRentree {
   pret: boolean;
   chapitres: { code: string; titre: string; resume: string; fait: boolean; etapes: EtapeRentree[] }[];
 }
+
+// « Importer une liste » (B48, D-108). Identifiants et places : renvoyés tels quels, jamais montrés.
+export interface EcranImport {
+  titre: string;
+  resume: string;
+  bloque: string | null;
+  ouvrir: { ecran: string; bouton: string } | null;
+  a_savoir: string | null;
+  formats: string;
+  extensions: string;
+  taille_max: number;
+  trop_gros: string;
+  colonnes: { titre: string; exemple: string; obligatoire: boolean }[];
+  titres: string;
+  listes: { import: string; titre: string; detail: string; etat: string; ton: string; annulable: boolean }[];
+  toutes: string | null;
+  fait: string | null;
+}
+export type GroupeImport = "tous" | "a_corriger" | "a_verifier" | "prets" | "de_cote";
+export interface LigneImport {
+  ligne: number;
+  nom_affiche: string;
+  detail: string;
+  contact: string | null;
+  etat: string;
+  ton: string;
+  signaux: string[];
+  cases: { champ: string; libelle: string; genre: "texte" | "sexe" | "date"; valeur: string; faux: boolean }[];
+  semblables: { eleve: string; nom_affiche: string; detail: string }[];
+  question: boolean;
+  laissee: boolean;
+  peut_laisser: boolean;
+}
+export interface ReponseMeme {
+  ligne: number;
+  eleve: string | null;
+}
+export interface RepereImport {
+  repere: string;
+  texte: string;
+  nombre: string;
+  place: string | null;
+  note: string | null;
+  ton: string;
+}
+export interface EcranControle {
+  titre: string;
+  resume: string;
+  feuilles: { nom: string; detail: string; choisie: boolean; utilisable: boolean }[];
+  feuille: string | null;
+  colonnes: { fichier: string; sens: string }[];
+  ignorees: string | null;
+  remarques: string[];
+  reperes: RepereImport[];
+  places: { titre: string; choix: { place: string; libelle: string }[] }[];
+  cartes: { groupe: GroupeImport; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  memes: { phrase: string; bouton: string; reponses: ReponseMeme[] } | null;
+  lignes: LigneImport[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  bilan: string;
+  confirmation: {
+    titre: string;
+    a_savoir: string[];
+    arrivee: { date: string; debut: string; fin: string; aide: string } | null;
+    bouton: string;
+  } | null;
+}
+export interface ImportFait {
+  titre: string;
+  liste: string;
+  details: string[];
+  refus: string[];
+  reste: string | null;
+  suites: { ecran: string; bouton: string }[];
+  feuille_suivante: string | null;
+}
+export interface ApercuAnnulationImport {
+  titre: string;
+  a_savoir: string[];
+  bouton: string | null;
+}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM classe\n              WHERE id IN (SELECT i.classe_id FROM inscription i\n                             JOIN import_liste_eleve x ON x.inscription_id = i.id\n                            WHERE x.import_liste_id = $1)\n              ORDER BY id FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "02abee837e654f74e93f00cab94608c6c0ec3eb47feaf4a9c4a100dc8733b675"
+}

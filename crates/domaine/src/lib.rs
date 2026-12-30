@@ -17,6 +17,7 @@ pub mod id;
 pub mod import;
 pub mod jours;
 pub mod messages;
+pub mod niveau;
 pub mod portail;
 pub mod repartition;
 pub mod scolarite;

@@ -8,6 +8,7 @@
   import type { EleveSemblable, FormulaireInscription, InscriptionFaite } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
   import UserPlus from "@lucide/svelte/icons/user-plus";
+  import FileSpreadsheet from "@lucide/svelte/icons/file-spreadsheet";
   import User from "@lucide/svelte/icons/user";
   import School from "@lucide/svelte/icons/school";
   import Users from "@lucide/svelte/icons/users";
@@ -186,6 +187,9 @@
       <h1>{f.titre}</h1>
       <p><UserPlus size={17} /> L'élève, son niveau, son tuteur : en une fois. La classe vient ensuite.</p>
     </div>
+    {#if visibles.includes("eleves.importer")}
+      <button class="secondaire" onclick={() => ouvrir("eleves.importer")}><FileSpreadsheet size={17} /> Importer une liste</button>
+    {/if}
   </header>
   {#if f.bloque}
     <div class="vide"><TriangleAlert size={34} /><p>{f.bloque}</p></div>

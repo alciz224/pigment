@@ -941,3 +941,56 @@ async fn une_sanction_d_une_ecole_pas_a_jour(pool: PgPool) {
     identiques(&pool, &cloud.pool).await;
     cloud.fermer().await;
 }
+
+/// « Importer une liste » (D-108) : la liste part au cloud ; annulée, ses élèves s'en vont aussi
+/// là-bas, sans conflit, et la liste corrigée peut revenir. L'import lui-même reste à l'école.
+#[sqlx::test(migrations = false)]
+async fn une_liste_importee_puis_annulee(pool: PgPool) {
+    use coeur::scolarite::import::{DemandeImport, annuler_import, importer_eleves};
+    let m = notes::preparer(&pool).await;
+    notes::ouvrir_la_caisse(&pool, &m).await;
+    let cloud = Cloud::ouvrir(&pool).await;
+    let liste = DemandeImport {
+        nom_fichier: "cm2.csv".into(),
+        contenu: "Nom;Prénom;Sexe;Date de naissance;Classe;Tuteur;Tél\n\
+                  Bah;Aïssatou;F;09/09/2016;CM2 A;Autre Bah;621000101\n\
+                  Sow;Ali;M;02/03/2015;CM2 B;Nana Sow;621000102\n"
+            .as_bytes()
+            .to_vec(),
+        ..DemandeImport::default()
+    };
+    let vivants = "SELECT count(*) FROM inscription WHERE deleted_at IS NULL";
+    let passer = || async {
+        let b = synchroniser(&pool, de(&m), &cloud.pool, 7)
+            .await
+            .expect("synchro");
+        assert!(b.rapport.refus.is_empty(), "{:?}", b.rapport.refus);
+        identiques(&pool, &cloud.pool).await;
+        compter(&cloud.pool, vivants).await
+    };
+    let r = importer_eleves(&pool, &m.ctx, &liste, None)
+        .await
+        .expect("import");
+    assert_eq!(passer().await, 5);
+    annuler_import(&pool, &m.ctx, r.import.expect("import"))
+        .await
+        .expect("annuler");
+    assert_eq!(passer().await, 3);
+    importer_eleves(&pool, &m.ctx, &liste, None)
+        .await
+        .expect("la liste revient");
+    assert_eq!(passer().await, 5);
+    assert_eq!(
+        compter(&cloud.pool, "SELECT count(*) FROM conflit_sync").await,
+        0
+    );
+    assert_eq!(
+        compter(
+            &cloud.pool,
+            "SELECT count(*) FROM information_schema.tables WHERE table_name = 'import_liste'"
+        )
+        .await,
+        0
+    );
+    cloud.fermer().await;
+}

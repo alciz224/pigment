@@ -1866,3 +1866,62 @@ button.rentree-etape:hover > svg { color: var(--lien); }
   .rentree-chapitres { gap: 1rem; }
   .rentree-avance { gap: 0.8rem 1.2rem; }
 }
+
+/* « Importer une liste » (B48, D-108) */
+.imp-formats { margin: 0; text-align: center; font-size: 0.93rem; }
+.imp-titres { list-style: none; margin: 0; padding: 0; }
+.imp-titres li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.32rem 0; }
+.imp-titres li + li { border-top: 1px solid var(--trait); }
+.imp-titres .essentiel > :first-child { font-weight: 650; }
+.imp-copier, .imp-toutes { display: inline-flex; align-items: center; gap: 0.4rem; align-self: flex-start; }
+.imp-listes h2, .imp-fichier h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0; padding: 1rem 1.4rem 0.8rem; font-size: 1.05rem; }
+.imp-listes h2 > svg, .imp-fichier h2 > svg { color: var(--lien); }
+.imp-listes ul, .imp-fichier ul { list-style: none; margin: 0; padding: 0; }
+.imp-listes li { display: flex; align-items: center; gap: 0.9rem; padding: 0.75rem 1.4rem; border-top: 1px solid var(--trait); }
+.imp-listes li > svg { color: var(--doux); }
+.imp-listes li > .ev-texte { flex: 1; min-width: 0; }
+.imp-listes li > .pastille { margin: 0; }
+.imp-listes li > .lien { display: inline-flex; align-items: center; gap: 0.35rem; }
+.imp-toutes { margin: 0 1.4rem 0.8rem; }
+.imp-remarques { margin-bottom: 1.2rem; }
+.imp-remarques li > svg, .imp-reste { flex: none; }
+.imp-reste + .lien { margin-left: auto; padding: 0; color: inherit; text-decoration: underline; }
+.imp-fichier { margin-bottom: 1.2rem; }
+.imp-classe { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr); align-items: center; gap: 1rem; padding: 0.6rem 1.4rem; border-top: 1px solid var(--trait); }
+.imp-classe > svg { color: var(--doux); }
+.imp-ecrit { display: grid; min-width: 0; }
+.imp-ecrit strong { overflow-wrap: anywhere; }
+.imp-place { display: grid; gap: 0.25rem; }
+.imp-place select, .imp-cases :is(input, select) { width: 100%; min-height: 42px; padding: 0.35rem 0.7rem; border: 1px solid var(--trait); border-radius: var(--rayon); background: var(--surface); font: inherit; color: var(--texte); }
+.imp-classe.attend select { border-color: var(--alerte); }
+.imp-note { font-size: 0.88rem; color: var(--doux); }
+.imp-note.alerte { color: var(--alerte); }
+.imp-note.attention { color: var(--attention); }
+.imp-plus { width: 100%; display: flex; align-items: center; gap: 0.7rem; margin: 0; padding: 0.75rem 1.4rem; border: 0; background: none; color: var(--texte); font-weight: 550; text-align: left; }
+.imp-bascules { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+* + .imp-bascules, .imp-bascules + .imp-colonnes { border-top: 1px solid var(--trait); }
+.imp-plus + .imp-plus { border-left: 1px solid var(--trait); }
+.imp-plus:hover { background: var(--creux-pale); }
+.imp-plus > svg { color: var(--doux); }
+.imp-plus > span { flex: 1; min-width: 0; display: flex; gap: 0.7rem; white-space: nowrap; }
+.imp-plus .doux { font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+.imp-plus > svg:last-child { transition: transform 0.15s; }
+.imp-plus[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
+.imp-colonnes { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.4rem 1.4rem; }
+.imp-fichier .imp-colonnes { padding: 0.8rem 1.4rem 1rem; }
+.imp-colonnes li { display: flex; align-items: center; gap: 0.5rem; color: var(--doux); }
+.imp-colonnes strong { font-weight: 600; color: var(--texte); }
+.imp-numero { flex: none; width: 2.4rem; text-align: right; color: var(--doux); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.imp-contact { display: flex; align-items: center; gap: 0.35rem; font-size: 0.92rem; }
+.imp-sexe { flex: none; gap: 0.4rem; }
+.imp-sexe button { min-height: 40px; padding: 0 0.9rem; }
+.imp-sexe button:hover { border-color: var(--primaire); color: var(--lien); }
+/* La barre du bas ne cache pas les boutons de la ligne ouverte. */
+.imp-panneau { scroll-margin-bottom: 6.5rem; }
+.imp-panneau form { display: grid; gap: 0.9rem; }
+.imp-panneau .semblables { margin-bottom: 0.5rem; }
+.imp-cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
+.imp-cases .champ { gap: 0; }
+.imp-cases .faux :is(input, select) { border-color: var(--alerte); }
+.imp-cases .faux label { color: var(--alerte); }
+.imp-rien { margin-right: auto; }
