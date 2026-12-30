@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use domaine::annee::Centiemes;
 use domaine::annee::{LigneDeProgramme, programme_de_la_classe};
 use domaine::id::{AnneeScolaireId, AttributionId, ClasseId, EnseignantId, ProgrammeId, SalleId};
-use domaine::niveau::treizieme_ailleurs;
+use domaine::niveau::{nom_de_terminale, treizieme_ailleurs};
 use domaine::valeurs::Texte;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -85,8 +85,8 @@ pub struct DemandeClasse {
 }
 
 /// La 13ème année est toujours la Terminale (D-108) : une classe d'un autre niveau ne peut pas
-/// porter ce nom.
-fn exiger_treizieme_en_terminale(nom: &Texte, niveau: &str) -> Result<(), Erreur> {
+/// porter ce nom, et une Terminale nommée « 13ème SM A » s'écrit « Tle SM A ».
+fn nom_de_la_classe(nom: &Texte, niveau: &str) -> Result<Texte, Erreur> {
     if treizieme_ailleurs(nom.as_str(), niveau) {
         return Err(Erreur::validation(
             "TREIZIEME_HORS_TERMINALE",
@@ -96,7 +96,19 @@ fn exiger_treizieme_en_terminale(nom: &Texte, niveau: &str) -> Result<(), Erreur
             ),
         ));
     }
-    Ok(())
+    Ok(Texte::nouveau(
+        "nom de la classe",
+        &nom_ecrit(nom.as_str(), niveau),
+    )?)
+}
+
+/// Le nom d'une classe tel que l'école le verra partout.
+pub(crate) fn nom_ecrit(nom: &str, niveau: &str) -> String {
+    if niveau == "TERMINALE" {
+        nom_de_terminale(nom)
+    } else {
+        nom.to_owned()
+    }
 }
 
 pub async fn creer_classe(
@@ -132,7 +144,7 @@ pub async fn creer_classes(
         let mut ids = Vec::with_capacity(demandes.len());
         for (d, nom) in demandes.iter().zip(&noms) {
             let n = niveau(&mut tx, &d.niveau).await?;
-            exiger_treizieme_en_terminale(nom, &d.niveau)?;
+            let nom = nom_de_la_classe(nom, &d.niveau)?;
             exiger_cycle_propose(&mut tx, ctx, n.cycle_id).await?;
             if !calendrier_du_cycle(&mut tx, annee.0, n.cycle_id).await? {
                 return Err(Erreur::metier(
@@ -234,6 +246,7 @@ pub async fn modifier_classe(
     let nom = Texte::nouveau("nom de la classe", &m.nom)?;
     rejouer!(async {
         let mut tx = pool.begin().await?;
+        let mut nom = nom.clone();
         droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
         exiger_salle(&mut tx, ctx, m.salle).await?;
         let avant = sqlx::query!(
@@ -249,7 +262,7 @@ pub async fn modifier_classe(
             .as_ref()
             .is_none_or(|a| a.titulaire_id != m.titulaire.map(|t| t.0));
         if let Some(a) = avant.as_ref().filter(|a| a.nom != nom.as_str()) {
-            exiger_treizieme_en_terminale(&nom, &a.niveau)?;
+            nom = nom_de_la_classe(&nom, &a.niveau)?;
         }
         // Un titulaire parti n'empêche pas de renommer la classe ou de changer sa salle.
         if let Some(t) = m.titulaire.filter(|_| change) {

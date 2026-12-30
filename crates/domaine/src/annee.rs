@@ -270,11 +270,15 @@ pub fn peut_poser_periode(
 
 // --- Classes --------------------------------------------------------------------------
 
-/// « 8ème Année A », « 11ème Année SM B » (D177) : libellé du niveau, série, lettre. Ce n'est
-/// qu'une proposition : l'école garde le dernier mot sur le nom.
+/// « 8ème Année A », « 11ème Année SM B », « Tle SM A » (D177, D-108) : libellé du niveau, série,
+/// lettre. Ce n'est qu'une proposition : l'école garde le dernier mot sur le nom.
 pub fn nom_de_classe_propose(libelle_niveau: &str, serie: Option<&str>, section: &str) -> String {
+    let niveau = match libelle_niveau.trim() {
+        "Terminale" => "Tle",
+        l => l,
+    };
     [
-        libelle_niveau.trim(),
+        niveau,
         serie.map(str::trim).unwrap_or(""),
         &section.trim().to_uppercase(),
     ]
@@ -518,6 +522,10 @@ mod tests {
             "11ème Année SM B"
         );
         assert_eq!(nom_de_classe_propose("CM2", None, ""), "CM2");
+        assert_eq!(
+            nom_de_classe_propose("Terminale", Some("SM"), "a"),
+            "Tle SM A"
+        );
     }
 
     #[test]

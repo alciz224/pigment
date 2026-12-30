@@ -2553,5 +2553,6 @@ D96, D97, D143, D146, D-008, D-018, D-064, D-065, D-104, D-107 point 9.
     (l'école ne garde que son nom et la liste des élèves venus avec).
 11. **La 13ème année est toujours la Terminale** (remarque du porteur du projet à la validation : « 13ème doit toujours être
     terminale »). Dans une liste, toute écriture la donne : « 13 », « 13e », « 13ème année SM », « Tle 13ème », « 13ème (Terminale)
-    SM ». Une classe d'un autre niveau ne peut pas s'appeler « 13ème… » (`TREIZIEME_HORS_TERMINALE`) ; une Terminale, si.
-    « 12ème et 13ème » dans une même case : la personne choisit.
+    SM ». **Elle s'écrit « Tle »** (précision du porteur du projet : « 13ème en Tle ») : les classes proposées s'appellent
+    « Tle SM A », et une classe nommée « 13ème année SM A » s'enregistre « Tle SM A ». Une classe d'un autre niveau ne peut pas
+    s'appeler « 13ème… » (`TREIZIEME_HORS_TERMINALE`). « 12ème et 13ème » dans une même case : la personne choisit.

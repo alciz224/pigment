@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
+use crate::annee::classes::nom_ecrit;
 use domaine::annee::{Centiemes, nom_de_classe_propose};
 use domaine::enums::{StatutAnnee, TypeSalle};
 use domaine::id::{AnneeScolaireId, ClasseId, EnseignantId, SalleId};
@@ -1159,7 +1160,11 @@ pub async fn creer(
         })
         .collect();
     creer_classes(pool, ctx, annee, &demandes).await?;
-    let noms: Vec<String> = d.noms.iter().map(|n| n.trim().to_owned()).collect();
+    let noms: Vec<String> = d
+        .noms
+        .iter()
+        .map(|n| nom_ecrit(n.trim(), &d.niveau))
+        .collect();
     let fait = if noms.len() > 1 {
         format!("{} sont ouvertes.", enumerer(&noms))
     } else {

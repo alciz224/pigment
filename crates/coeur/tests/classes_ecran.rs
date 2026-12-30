@@ -953,9 +953,22 @@ async fn la_13eme_est_toujours_la_terminale(pool: PgPool) {
         "« 13ème SM A » : la 13ème année est la Terminale. Choisir ce niveau, ou un autre nom."
     );
     assert_eq!(code(r), "TREIZIEME_HORS_TERMINALE");
-    creer(&pool, &m.ctx, m.annee, &d("TERMINALE", "13ème SM A"))
+    // Une Terminale nommée « 13ème… » s'écrit « Tle ».
+    let e = creer(&pool, &m.ctx, m.annee, &d("TERMINALE", "13ème année SM A"))
         .await
-        .expect("la Terminale peut s'appeler 13ème");
+        .expect("Terminale");
+    assert_eq!(e.fait.as_deref(), Some("Tle SM A est ouverte."));
+    let terminale = ligne(&e, "Tle SM A").clone();
+    let propose = e
+        .ouvrir
+        .iter()
+        .find(|n| n.niveau == "TERMINALE" && n.serie.as_deref() == Some("SM"))
+        .expect("niveau");
+    assert!(
+        propose.noms.contains(&"Tle SM B".to_owned()),
+        "{:?}",
+        propose.noms
+    );
     let e = creer(&pool, &m.ctx, m.annee, &d("12E", "12ème SM A"))
         .await
         .expect("12ème");
@@ -979,6 +992,19 @@ async fn la_13eme_est_toujours_la_terminale(pool: PgPool) {
         ),
         "TREIZIEME_HORS_TERMINALE"
     );
+
+    // Renommée « 13ème… », elle reste « Tle ».
+    let e = modifier(
+        &pool,
+        &m.ctx,
+        m.annee,
+        terminale.classe,
+        terminale.version,
+        &modif("13e SM A"),
+    )
+    .await
+    .expect("renommer");
+    ligne(&e, "Tle SM A");
 
     let ecrites = [
         "13ème SM A",
@@ -1006,7 +1032,7 @@ async fn la_13eme_est_toujours_la_terminale(pool: PgPool) {
     for (l, c) in r.lignes.iter().zip(ecrites) {
         assert_eq!(l.niveau.as_deref(), Some("TERMINALE"), "{c}");
         assert_eq!(l.serie.as_deref(), Some("SM"), "{c}");
-        assert_eq!(l.classe.as_deref(), Some("13ème SM A"), "{c}");
+        assert_eq!(l.classe.as_deref(), Some("Tle SM A"), "{c}");
     }
     assert_eq!(r.lignes.len(), ecrites.len());
 }

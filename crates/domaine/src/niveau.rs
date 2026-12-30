@@ -151,11 +151,40 @@ fn sans_repetition<'a>(niveau: &str, dit: Dit, suite: &'a str) -> Option<&'a str
     })
 }
 
+/// Le nom d'une classe de Terminale s'écrit « Tle » : « 13ème année SM A » devient « Tle SM A »
+/// (D-108, porteur du projet). Un autre nom reste tel que l'école l'a écrit.
+pub fn nom_de_terminale(nom: &str) -> String {
+    let nom = nom.trim();
+    // Le début du nom, au plus long, qui ne dit que « 13ème », « 13ème année (Terminale) »…
+    nom.char_indices()
+        .map(|(i, c)| i + c.len_utf8())
+        .rev()
+        .filter(|fin| {
+            nom[*fin..]
+                .chars()
+                .next()
+                .is_none_or(|c| !c.is_alphanumeric())
+        })
+        .find(|fin| {
+            let debut = serre(&nom[..*fin]);
+            treizieme_ailleurs(&debut, "")
+                && lire_classe(&debut).is_some_and(|c| c.serie.is_none() && c.suite.is_empty())
+        })
+        .map_or_else(
+            || nom.to_owned(),
+            |fin| {
+                let reste = nom[fin..].trim_start_matches([')', ']', ' ', '-', '–', '/', ',', '.']);
+                format!("Tle {reste}").trim_end().to_owned()
+            },
+        )
+}
+
 /// Un nom de classe qui dit « 13ème » ne va qu'à la Terminale.
 pub fn treizieme_ailleurs(nom: &str, niveau: &str) -> bool {
+    let nom = serre(nom);
     niveau != "TERMINALE"
-        && annee_en_tete(&serre(nom))
-            .is_some_and(|(n, dit, _)| n == "TERMINALE" && dit == Dit::Rang)
+        && (nom.starts_with("treizieme")
+            || annee_en_tete(&nom).is_some_and(|(n, dit, _)| n == "TERMINALE" && dit == Dit::Rang))
 }
 
 /// Comprend une classe ou un niveau ; `None` si le texte n'en commence pas par un.
@@ -302,6 +331,26 @@ mod tests {
             ("7ème 13", "7E", false),
         ] {
             assert_eq!(treizieme_ailleurs(nom, niveau), ailleurs, "{nom} {niveau}");
+        }
+    }
+
+    #[test]
+    fn une_13eme_s_ecrit_tle() {
+        for (ecrit, nom) in [
+            ("13ème SM A", "Tle SM A"),
+            ("13ème année SM A", "Tle SM A"),
+            ("13ÈME ANNÉE SM", "Tle SM"),
+            ("13e", "Tle"),
+            ("13è année (Terminale) SE 2", "Tle SE 2"),
+            ("13ème-SM-A", "Tle SM-A"),
+            ("Treizième année Sciences Sociales", "Tle Sciences Sociales"),
+            ("13ème Mandela", "Tle Mandela"),
+            // Le nom que l'école a choisi, sans 13ème, reste le sien.
+            ("Terminale SM A", "Terminale SM A"),
+            ("Tle SM 13", "Tle SM 13"),
+            ("Les Étoiles", "Les Étoiles"),
+        ] {
+            assert_eq!(nom_de_terminale(ecrit), nom, "{ecrit}");
         }
     }
 
