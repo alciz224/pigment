@@ -733,9 +733,9 @@ impl Compter for coeur::vues::FicheEleve {
         1
     }
 }
-impl Compter for coeur::accueil::Rentree {
+impl Compter for coeur::vues::rentree::EcranRentree {
     fn compter(&self) -> usize {
-        self.etapes.len()
+        self.etapes().count()
     }
 }
 
@@ -971,7 +971,7 @@ async fn mesurer_tout(pool: &PgPool, e: &Ecole) {
         m,
         "assistant de rentrée",
         300,
-        coeur::accueil::rentree(pool, &ctx)
+        coeur::vues::rentree::rentree(pool, &ctx, Default::default(), jour)
     );
     mesurer!(
         m,

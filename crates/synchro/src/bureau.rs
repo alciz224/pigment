@@ -30,6 +30,7 @@ use coeur::vues::frais_tarifs as ft;
 use coeur::vues::ma_boite as mb;
 use coeur::vues::messages_automatiques as ma;
 use coeur::vues::regles_conduite as rc;
+use coeur::vues::rentree::QuelleAnnee;
 use coeur::vues::suivi_envois as se;
 use coeur::{Erreur, acces as ac, annee as an, assiduite as asd, etablissement as et};
 use coeur::{evaluation as ev, finances as fi, messages as me, portail as po, scolarite as sc};
@@ -155,7 +156,8 @@ bureau! {
     // P9b (D-057) : les cartes du jour et l'assistant de rentrée.
     "/bureau/aujourdhui" => aujourdhui { le: Option<Date> }
         |p, c, d| coeur::accueil::aujourdhui(&p, &c, aujourd_hui(d.le));
-    "/bureau/rentree" => rentree {} |p, c, d| coeur::accueil::rentree(&p, &c);
+    "/bureau/rentree" => rentree { annee: Option<QuelleAnnee>, le: Option<Date> }
+        |p, c, d| coeur::vues::rentree::rentree(&p, &c, d.annee.unwrap_or_default(), aujourd_hui(d.le));
     // P9c (D-058) : les lectures d'écran.
     "/bureau/feuille_d_appel" => feuille_d_appel {
         classe: ClasseId, date: Option<Date>, demi_journee: Option<DemiJournee>,

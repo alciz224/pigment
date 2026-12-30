@@ -2498,3 +2498,26 @@ attend la liste officielle, on la recopie.
 11. **Une date à venir est refusée** par cet écran ; une date avant le début de l'année aussi.
 12. **Pas fait** : importer la liste depuis un fichier ; message aux familles (D-048, point 8) ; relevé d'un élève venu d'une
     école hors de la plateforme (D-048, point 6).
+
+## D-107 · 2026-12-30 · PROPOSÉE — l'écran « Préparer l'année » (B47)
+Règles préalables (fiche écrite avant le code) : D-057 point 3, D90, D34, D96, D-008, D-018, D-044, D-056, D-080, D-089, D-090,
+D-104. L'assistant lit ce qui existe et se coche seul ; il ne fait rien lui-même et ne bloque rien (D-057, inchangé).
+1. **Des étapes dans l'ordre, par chapitres** : l'école, l'année, les classes, les enseignants, les frais, les élèves, la
+   rentrée. Un seul bouton « Continuer ». **Change D-057 point 3** : seize étapes au lieu de quatorze (jours sans cours et emploi
+   du temps, dont les écrans existent maintenant), et une dix-septième, « Clôturer l'année d'avant », quand il y en a une.
+2. **Il suit l'année qu'on prépare** (D90) : celle qui n'a pas encore démarré ; sinon, dès deux mois avant la fin de l'année en
+   cours **[HYPOTHÈSE]**, la suivante, à ouvrir. L'autre année reste à un clic.
+3. **Trois états** : faite, à faire, **en attente**. Une étape en attente dit ce qui vient avant (« Après les périodes. », « Après
+   la clôture de 2026-2027. ») et ne s'ouvre pas **[AMÉLIORATION]**.
+4. **Facultatif** : jours sans cours, emploi du temps, frais, modes de paiement, postes et téléphones **[HYPOTHÈSE]**. « Continuer »
+   passe d'abord par l'essentiel.
+5. **Chacun ses étapes [AMÉLIORATION]** : une étape s'ouvre si la personne peut la faire ; sinon « Autre compte ».
+6. **Chaque étape ouvre le bon endroit** : l'année, la rubrique, et pour ouvrir, clôturer ou démarrer, la fenêtre du geste. En
+   haut de l'écran ouvert, « ← Préparer l'année » ramène à la liste **[AMÉLIORATION]**.
+7. **Ce qui coche** : les périodes quand chaque cycle en a ; le programme quand chaque niveau qui a une classe en a un ; les
+   enseignants quand chaque classe en a au moins un (les matières qui manquent sont dites, sans retenir) ; les élèves quand tous
+   ceux de l'an dernier sont réinscrits, ou un mois après la rentrée (D-044, D-089).
+8. **La carte d'« Aujourd'hui »** compte ce que la personne peut faire maintenant et nomme l'étape suivante. L'année démarrée,
+   le facultatif n'est plus réclamé : la carte tombe à zéro. Elle n'est importante que si l'année n'a pas démarré et que celle
+   d'avant est finie.
+9. **Pas fait** : importer une liste d'élèves (écran suivant ; l'étape y mènera).

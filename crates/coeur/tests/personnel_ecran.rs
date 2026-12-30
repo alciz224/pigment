@@ -6,7 +6,6 @@ use coeur::acces::comptes::{activer_compte, se_connecter};
 use coeur::acces::personnel as p;
 use coeur::acces::personnel::{DemandeCorriger, DemandePersonne, Personne};
 use coeur::acces::{CibleAffectation, DemandeFonction, creer_fonction};
-use coeur::accueil::rentree;
 use coeur::annee::classes::{DemandeConfier, confier_classe};
 use coeur::annee::lecture::programme_de_la_classe_vue;
 use coeur::contexte::Contexte;
@@ -721,10 +720,11 @@ async fn les_cours_d_un_parti_sont_a_confier(pool: PgPool) {
         let e = ecran_construire(&pool, &m.ctx, &vue, le)
             .await
             .expect("construire");
-        let r = rentree(&pool, &m.ctx).await.expect("rentrée");
+        let r = coeur::vues::rentree::rentree(&pool, &m.ctx, Default::default(), le)
+            .await
+            .expect("rentrée");
         let sans = r
-            .etapes
-            .iter()
+            .etapes()
             .find(|e| e.detail.contains("sans enseignant"))
             .map(|e| e.detail.clone());
         let p = programme_de_la_classe_vue(&pool, &m.ctx, m.cm2a)

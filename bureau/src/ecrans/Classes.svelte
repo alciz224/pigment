@@ -3,7 +3,7 @@
   // qui ne se change plus ; l'écran montre et renvoie ce qui est rempli.
   import { onMount, tick } from "svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
-  import type { ClasseOuverte, EcranClasses, MatiereFeuille, Renvoi } from "../lib/types";
+  import type { ClasseOuverte, DepuisRentree, EcranClasses, MatiereFeuille, Renvoi } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
   import Fait from "../composants/Fait.svelte";
   import Fenetre from "../composants/Fenetre.svelte";
@@ -33,11 +33,14 @@
     ouvrir,
     visibles,
     sessionFinie,
+    voulue = null,
   }: {
     lire: <T>(chemin: string, corps?: object) => Promise<T | null>;
     ouvrir: (code: string, inscription?: string, choisi?: string) => void;
     visibles: string[];
     sessionFinie: () => void;
+    /** L'année et la rubrique où « Préparer l'année » envoie. */
+    voulue?: DepuisRentree | null;
   } = $props();
 
   interface Vue {
@@ -74,7 +77,7 @@
   const photo = (l: MatiereFeuille[]) => JSON.stringify(l.map((x) => [x.matiere, x.coefficient, x.heures, x.type_salle]));
   const change = $derived(!!f && photo(lignes) !== depuis);
 
-  onMount(() => relire());
+  onMount(() => relire({ ...ici(), annee: voulue?.annee ?? null, onglet: voulue?.rubrique ?? null }));
 
   const ici = (): Vue => ({ annee: v?.annee ?? null, onglet: v?.onglet ?? null, niveau: f?.niveau ?? null, serie: f?.serie ?? null });
 

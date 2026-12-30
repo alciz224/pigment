@@ -271,6 +271,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 148. Une écriture en lot se fait à deux en même temps dans l'essai : verrouiller les lignes, dans le même ordre, avant de
      regarder ce qui existe déjà.
 149. Une liste « officielle » ne contient que ce qui vient de la source officielle, pas ce que l'école a décidé elle-même.
+150. Un renvoi ouvre l'endroit où le geste se fait vraiment : un écran construit, sur la bonne année et la bonne rubrique.
+151. Une phrase qui dit ce que fait un geste se vérifie dans le service, avec une date passée et une date à venir.
+152. Une même suite d'essais ne se lance pas deux fois à la fois : les deux prennent les mêmes bases et se gênent. Des suites
+    différentes, oui.
 
 ## Journal
 
@@ -1617,3 +1621,40 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : vu sur la capture en sombre ; le bouton du bout de ligne gardait la couleur de la ligne cochée, le reste non. Même
   défaut dans « Réinscriptions ».
 - Correction : la ligne entière change de couleur, pas le bouton qui en occupe une partie ; cochée, elle reste bleue.
+
+### E-203 · 2026-12-30 · Écran · « Préparer l'année » menait au mauvais endroit
+- Symptôme : trouvé en relisant avant de coder : « Dire qui enseigne quoi » ouvrait « Classes et programme », où cela ne se fait
+  pas ; « Inscrire les élèves » ouvrait « Importer une liste », écran pas encore construit.
+- Correction : l'étape donne l'écran, l'année et la rubrique. Parade : règle 150.
+
+### E-204 · 2026-12-30 · Métier · L'année suivante n'apparaissait jamais pendant que l'actuelle court
+- Cause : l'assistant prenait l'année de travail, toute cochée, au lieu de celle qu'on prépare (D90).
+- Correction : l'année pas encore démarrée d'abord, sinon la suivante à ouvrir ; un choix quand il y en a deux.
+
+### E-205 · 2026-12-30 · Métier · La carte « Préparer l'année » restait toute l'année
+- Symptôme : une école sans frais ni appareils gardait « 12 étapes sur 14 » jusqu'en juillet.
+- Correction : l'année démarrée, le facultatif n'est plus réclamé. Parade : règle 127.
+
+### E-206 · 2026-12-30 · Métier · Des étapes se cochaient trop tôt
+- Symptôme : « Poser les périodes » dès qu'un cycle en avait, « Poser le programme » dès une matière, « Inscrire les élèves » dès un
+  élève.
+- Correction : voir D-107, point 7. Un calendrier posé sans période ne coche rien non plus.
+
+### E-207 · 2026-12-30 · Écran · Une étape s'ouvrait pour qui n'a pas le droit de la faire
+- Correction : `ouvrable` vient des droits du geste ; sinon « Autre compte ». Un essai vérifie, pour trois rôles, que toute étape
+  ouvrable est dans leur menu. Parade : règle 137.
+
+### E-208 · 2026-12-30 · Écran · Deux phrases fausses sur le démarrage
+- Symptôme : « les notes, l'appel et la caisse s'ouvrent » : vu dans l'école de 3 000 élèves, qui les emploie avant d'avoir démarré.
+  « En cours depuis le 01/10/2027 », lu en juillet 2027 sur la capture.
+- Correction : « elle devient l'année en cours » ; « démarrée, rentrée le…, dans 68 jours ». Parade : règle 151.
+
+### E-209 · 2026-12-30 · Essais · Des contre-épreuves lancées ensemble se gênaient
+- Symptôme : plus d'échecs que prévu, différents d'une fois à l'autre.
+- Cause : une même suite prend toujours les mêmes noms de bases.
+- Correction : relancées une à une, 19 sur 19 vues, chacune à l'endroit attendu. Parade : règle 152.
+
+### E-210 · 2026-12-30 · Écran · Toucher l'année à ouvrir ne changeait rien
+- Symptôme : trouvé en relisant : en mai, si l'année en cours n'a jamais été démarrée, « 2027-2028 » remontrait 2026-2027.
+- Cause : « pas d'année » voulait dire à la fois « celle qui vient » et « celle à ouvrir ».
+- Correction : la demande dit laquelle des deux (`QuelleAnnee`) ; essai ajouté.

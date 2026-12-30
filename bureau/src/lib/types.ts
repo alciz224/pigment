@@ -2462,3 +2462,30 @@ export interface ListeAdmis {
   lignes: { inscription: string; nom_affiche: string; classe: string; mention: string | null }[];
   bilan: string;
 }
+
+/** « Préparer l'année » (D-107) : une étape, l'écran, l'année et la rubrique où la faire. */
+export interface EtapeRentree {
+  code: string;
+  titre: string;
+  etat: "faite" | "a_faire" | "attend";
+  facultative: boolean;
+  detail: string;
+  ouvrable: boolean;
+  autre_compte: boolean;
+  ecran: string;
+  annee: string | null;
+  rubrique: string | null;
+}
+/** L'année à préparer : une année ouverte, ou la suivante, qui reste à ouvrir. */
+export type QuelleAnnee = { celle: string } | "a_ouvrir";
+export interface DepuisRentree { annee: string | null; rubrique: string | null }
+export interface EcranRentree {
+  titre: string;
+  resume: string;
+  annees: { annee: string | null; libelle: string; actif: boolean }[];
+  avancement: Jauge;
+  suivante: string | null;
+  phrase: string | null;
+  pret: boolean;
+  chapitres: { code: string; titre: string; resume: string; fait: boolean; etapes: EtapeRentree[] }[];
+}

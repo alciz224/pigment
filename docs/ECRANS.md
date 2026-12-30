@@ -206,7 +206,7 @@ Les importantes passent d'abord ; sinon l'ordre du moteur. Aucune carte : la phr
 
 | Carte (`code`) | Pour qui (permission) | Compte | Écran | Importance |
 |---|---|---|---|---|
-| `rentree` | `annee.gerer` | étapes de rentrée non faites (§ 4.7) | `aujourdhui.rentree` | importante |
+| `rentree` | `annee.gerer` | étapes que la personne peut faire maintenant ; l'année démarrée, sans les facultatives (§ 4.7) | `aujourdhui.rentree` | importante si l'année n'a pas démarré et que celle d'avant est finie |
 | `edt_absents` | `seance.modifier` | cours du jour dont l'enseignant est absent, sans décision (D105) | `edt.changements` | importante |
 | `edt_genes` | `disponibilite.gerer` | cours prévus à une heure où l'enseignant ne peut pas venir (D144) | `edt.disponibilites` | importante |
 | `appel` | `absence.saisir_siennes` seul (enseignant) | ses classes sans appel aujourd'hui | `appel.faire` | importante |
@@ -271,22 +271,19 @@ Une ligne par élève, dans l'ordre de la classe ; **la valeur la plus fréquent
 - Pas de fenêtre surgissante pour un refus : la phrase reste visible jusqu'au changement suivant.
 
 ### 4.7 Étape d'assistant (`aujourdhui.rentree`, route `/bureau/rentree`)
-Une liste de 14 étapes, dans l'ordre ; la page dit « 9 sur 14 » et propose **un seul** bouton,
-« Continuer », qui ouvre l'écran de l'étape `suivante`.
+Des étapes dans l'ordre, rangées par chapitres ; la page dit « 9 étapes faites sur 16 » et propose **un seul** bouton,
+« Continuer », qui ouvre l'étape `suivante` (D-107 ; § 5.47).
 
 | Ordre | Champ | Montré |
 |---|---|---|
-| 1 | `fait` | une coche verte, ou un cercle vide |
+| 1 | `etat` | une coche verte (faite), un cercle vide (à faire), un sablier (en attente) ; un point bleu pour la suivante |
 | 2 | `titre` | « Créer les classes » |
-| 3 | `detail` | une ligne grise : ce qui est déjà là ou ce qui manque (« 1 classe encore sans enseignant. ») |
-| — | `ecran` | toucher l'étape ouvre cet écran |
+| 3 | `detail` | une ligne grise : ce qui est déjà là, ce qui manque, ou ce qui vient avant (« Après les périodes. ») |
+| 4 | `facultative`, `autre_compte` | une pastille : « Facultatif », ou « Autre compte » si la personne n'a pas le droit |
+| — | `ecran`, `annee`, `rubrique` | toucher l'étape ouvre cet écran, sur cette année et cette rubrique, si `ouvrable` |
 
-Étapes : situer l'école, choisir les cycles, ouvrir l'année, poser les périodes, créer les
-classes, poser le programme, enregistrer les enseignants, dire qui enseigne quoi, fixer les
-frais, choisir les modes de paiement, inscrire les élèves, placer les élèves, inscrire les
-postes et les téléphones, démarrer l'année. L'assistant ne fait rien lui-même : il **lit**
-ce qui existe et se coche seul. Une école peut sauter une étape (on n'est pas strict) : rien
-n'est bloqué par l'assistant.
+L'assistant ne fait rien lui-même : il **lit** ce qui existe et se coche seul. Une école peut sauter une étape (on n'est pas
+strict) : rien n'est bloqué par l'assistant.
 
 ## 5. Les quatre écrans de tous les jours (P9c, D-058) **[AMÉLIORATION]**
 
@@ -642,6 +639,21 @@ admis. Une ligne par élève : nom, classe, moyenne et mention si on les a recop
 | « Recopier son relevé », « Compléter », « Corriger » | Sur la ligne | Une fenêtre : moyenne, mention, puis « Plus de détails » et les épreuves déjà écrites. |
 | Retirer, remettre en attente | En dépliant la ligne ou dans le relevé | Se confirme ; refusé si l'élève est déjà réinscrit. |
 | « Liste des admis » | En haut à droite de la liste | Une feuille à imprimer : nom, classe, mention. |
+
+### 5.47 Préparer l'année (`aujourdhui.rentree`, B47, D-107)
+| Chapitre | Étapes |
+|---|---|
+| L'école | Situer l'école ; choisir les cycles |
+| L'année | Ouvrir l'année ; poser les périodes ; dire les jours sans cours (facultatif) |
+| Les classes | Créer les classes ; poser le programme |
+| Les enseignants | Les enregistrer ; dire qui enseigne quoi ; faire l'emploi du temps (facultatif) |
+| Les frais | Fixer les frais ; choisir les modes de paiement (facultatifs) |
+| Les élèves | Inscrire, ou réinscrire ceux de l'an dernier ; les placer dans les classes |
+| La rentrée | Relier postes et téléphones (facultatif) ; clôturer l'année d'avant, s'il y en a une ; démarrer |
+
+En haut, un choix d'année s'il y en a deux : celle qui court, celle qu'on prépare. Ouvrir, clôturer et démarrer arrivent sur
+leur fenêtre, dans « Années scolaires ». En haut de l'écran ouvert, « ← Préparer l'année » ramène à la liste, sur la même année ;
+le menu, lui, n'emporte pas ce retour. Une fois l'essentiel fait : « L'essentiel est fait. Le reste est facultatif. »
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

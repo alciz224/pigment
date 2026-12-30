@@ -1,10 +1,8 @@
-//! Phase 9, P9b (D-057) : les cartes « Aujourd'hui » et l'assistant de rentrée.
+//! Phase 9, P9b (D-057) : les cartes « Aujourd'hui ».
 
 mod commun;
 
-use coeur::accueil::{Aujourdhui, Importance, aujourdhui, rentree};
-use coeur::annee::classes::attribuer;
-use coeur::erreur::Famille;
+use coeur::accueil::{Aujourdhui, Importance, aujourdhui};
 use commun::notes::*;
 use sqlx::PgPool;
 use time::macros::date;
@@ -85,10 +83,9 @@ async fn la_direction_voit_les_siennes(pool: PgPool) {
         .expect("accueil");
     let rentree = carte(&a, "rentree").expect("rentrée");
     assert_eq!(rentree.ecran, "aujourdhui.rentree");
-    assert!(
-        rentree.phrase.contains(" sur 14 : il reste "),
-        "{}",
-        rentree.phrase
+    assert_eq!(
+        rentree.phrase,
+        "8 étapes faites sur 16. Ensuite : situer l'école."
     );
     let periode = carte(&a, "periode").expect("période");
     assert_eq!((periode.nombre, periode.ecran), (1, "notes.cloturer"));
@@ -111,89 +108,4 @@ async fn la_direction_voit_les_siennes(pool: PgPool) {
         .await
         .expect("accueil");
     assert!(carte(&a, "periode").is_none(), "{:?}", codes(&a));
-}
-
-/// L'assistant de rentrée : les étapes dans l'ordre, cochées d'après ce qui existe ; la
-/// suivante est la première non faite ; une étape faite se coche toute seule.
-#[sqlx::test(migrations = false)]
-async fn l_assistant_de_rentree(pool: PgPool) {
-    let m = preparer(&pool).await;
-    let r = rentree(&pool, &m.ctx).await.expect("rentrée");
-    assert_eq!(r.annee.as_deref(), Some("2026-2027"));
-    let ordre: Vec<&str> = r.etapes.iter().map(|e| e.code).collect();
-    assert_eq!(
-        ordre,
-        [
-            "ecole",
-            "cycles",
-            "annee",
-            "periodes",
-            "classes",
-            "programme",
-            "enseignants",
-            "attributions",
-            "frais",
-            "modes",
-            "eleves",
-            "repartition",
-            "appareils",
-            "demarrer"
-        ]
-    );
-    let etape = |r: &coeur::accueil::Rentree, code: &str| {
-        r.etapes
-            .iter()
-            .find(|e| e.code == code)
-            .cloned()
-            .expect("étape")
-    };
-    for faite in [
-        "annee",
-        "periodes",
-        "classes",
-        "programme",
-        "enseignants",
-        "eleves",
-        "repartition",
-    ] {
-        assert!(etape(&r, faite).fait, "{faite} : {:?}", etape(&r, faite));
-    }
-    assert_eq!(etape(&r, "periodes").detail, "2 périodes.");
-    assert_eq!(etape(&r, "eleves").detail, "3 élèves inscrits.");
-    let attributions = etape(&r, "attributions");
-    assert!(!attributions.fait);
-    assert_eq!(attributions.detail, "1 classe encore sans enseignant.");
-    assert_eq!(attributions.ecran, "reglages.classes");
-    assert!(!etape(&r, "frais").fait && !etape(&r, "demarrer").fait);
-    assert_eq!(r.faites, r.etapes.iter().filter(|e| e.fait).count() as i64);
-    assert_eq!(r.total, 14);
-    assert_eq!(
-        r.suivante,
-        r.etapes.iter().find(|e| !e.fait).map(|e| e.code),
-        "{r:?}"
-    );
-
-    // CM2 B reçoit un enseignant : l'étape se coche.
-    let p_maths: uuid::Uuid =
-        sqlx::query_scalar("SELECT programme_id FROM attribution WHERE id = $1")
-            .bind(m.maths.0)
-            .fetch_one(&pool)
-            .await
-            .expect("programme");
-    attribuer(
-        &pool,
-        &m.ctx,
-        m.cm2b,
-        domaine::id::ProgrammeId(p_maths),
-        m.fiche_prof,
-    )
-    .await
-    .expect("attribuer");
-    let r2 = rentree(&pool, &m.ctx).await.expect("rentrée");
-    assert!(etape(&r2, "attributions").fait);
-    assert_eq!(r2.faites, r.faites + 1);
-
-    // L'enseignant n'a rien à régler : refusé.
-    let refus = rentree(&pool, &m.prof).await.expect_err("refus");
-    assert_eq!(refus.famille(), Famille::Interdit, "{refus:?}");
 }

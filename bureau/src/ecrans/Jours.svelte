@@ -3,7 +3,7 @@
   // fêtes et dit ce qui ne compte plus ; l'écran montre et renvoie les dates choisies.
   import { onMount, tick } from "svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
-  import type { DemandeJour, EcranJours, JourLigne, MotifJour, PropositionJour, Renvoi } from "../lib/types";
+  import type { DemandeJour, DepuisRentree, EcranJours, JourLigne, MotifJour, PropositionJour, Renvoi } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
   import Fait from "../composants/Fait.svelte";
   import Fenetre from "../composants/Fenetre.svelte";
@@ -34,11 +34,14 @@
     ouvrir,
     visibles,
     sessionFinie,
+    voulue = null,
   }: {
     lire: <T>(chemin: string, corps?: object) => Promise<T | null>;
     ouvrir: (code: string) => void;
     visibles: string[];
     sessionFinie: () => void;
+    /** L'année et la rubrique où « Préparer l'année » envoie. */
+    voulue?: DepuisRentree | null;
   } = $props();
 
   const icones = {
@@ -70,7 +73,7 @@
   const exemple = $derived(v?.motifs.find((m) => m.motif === motif)?.exemple ?? "");
   const coches = $derived(proposes.filter((p) => p.coche));
 
-  onMount(() => relire());
+  onMount(() => relire(voulue?.annee ?? null));
 
   // Une réponse tardive ne remplace pas ce qui vient d'être fait (E-124).
   async function relire(annee: string | null = v?.annee ?? null) {

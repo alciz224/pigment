@@ -3,7 +3,7 @@
   // suis, clair ou sombre, mon profil ; D-104), l'écran dessous.
   import { onMount } from "svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
-  import type { EcranVisible, EspaceVisible, Moi } from "../lib/types";
+  import type { DepuisRentree, EcranVisible, EspaceVisible, EtapeRentree, Moi, QuelleAnnee } from "../lib/types";
   import Aujourdhui from "./Aujourdhui.svelte";
   import AVenir from "./AVenir.svelte";
   import AppelFaire from "./AppelFaire.svelte";
@@ -32,6 +32,7 @@
   import Encaisser from "./Encaisser.svelte";
   import Eleve from "./Eleve.svelte";
   import Inscrire from "./Inscrire.svelte";
+  import Rentree from "./Rentree.svelte";
   import Repartir from "./Repartir.svelte";
   import MaCaisse from "./MaCaisse.svelte";
   import Arretes from "./Arretes.svelte";
@@ -52,6 +53,7 @@
   import Refus from "../composants/Refus.svelte";
   import { iconeEspace } from "../lib/icones";
   import { changer, sombre as estSombre, suivre } from "../lib/theme";
+  import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import LogOut from "@lucide/svelte/icons/log-out";
@@ -102,7 +104,23 @@
     pour = inscription;
     jour = date;
     eleve = choisi;
+    etape = null;
+    preparee = null;
     courant = code;
+  }
+  // L'étape ouverte depuis « Préparer l'année » (D-107) : son année et sa rubrique ; et l'année
+  // qu'on préparait, à retrouver au retour. Jamais affichées.
+  let etape = $state<DepuisRentree | null>(null);
+  let preparee = $state<QuelleAnnee | null>(null);
+  function suivreEtape(e: EtapeRentree, annee: QuelleAnnee | null) {
+    ouvrir(e.ecran, undefined, e.ecran === "edt.construire" ? (e.rubrique ?? undefined) : undefined);
+    etape = { annee: e.annee, rubrique: e.rubrique };
+    preparee = annee;
+  }
+  function revenir() {
+    const annee = preparee;
+    ouvrir("aujourdhui.rentree");
+    preparee = annee;
   }
   const visibles = $derived(espaces.flatMap((e) => e.ecrans.map((x) => x.code)));
 
@@ -186,9 +204,12 @@
   </header>
 
   <main class="contenu">
+    {#if etape}<button type="button" class="lien rentree-retour" onclick={revenir}><ArrowLeft size={16} /> Préparer l'année</button>{/if}
     {#if refus}<Refus message={refus} />{/if}
     {#if courant === "aujourdhui"}
       <Aujourdhui {lire} {ouvrir} />
+    {:else if courant === "aujourdhui.rentree"}
+      <Rentree {lire} annee={preparee} suivre={suivreEtape} />
     {:else if courant === "appel.faire"}
       <AppelFaire {lire} {sessionFinie} />
     {:else if courant === "notes.saisir"}
@@ -250,9 +271,9 @@
     {:else if courant === "eleves.classes"}
       <Repartir {lire} {sessionFinie} />
     {:else if courant === "reglages.annee"}
-      <Annees {lire} {ouvrir} {visibles} {sessionFinie} />
+      <Annees {lire} {ouvrir} {visibles} {sessionFinie} voulue={etape} />
     {:else if courant === "reglages.jours"}
-      <Jours {lire} {ouvrir} {visibles} {sessionFinie} />
+      <Jours {lire} {ouvrir} {visibles} {sessionFinie} voulue={etape} />
     {:else if courant === "reglages.personnel"}
       <Personnel {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "reglages.droits"}
@@ -264,13 +285,13 @@
     {:else if courant === "reglages.ecole"}
       <Ecole {lire} {ouvrir} {visibles} {sessionFinie} nomChange={async () => (moi = (await lire<Moi>("/bureau/moi")) ?? moi)} />
     {:else if courant === "reglages.frais"}
-      <Tarifs {lire} {ouvrir} {visibles} {sessionFinie} />
+      <Tarifs {lire} {ouvrir} {visibles} {sessionFinie} voulue={etape} />
     {:else if courant === "reglages.discipline"}
       <ReglesConduite {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "reglages.messages"}
       <MessagesAutomatiques {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "reglages.classes"}
-      <Classes {lire} {ouvrir} {visibles} {sessionFinie} />
+      <Classes {lire} {ouvrir} {visibles} {sessionFinie} voulue={etape} />
     {:else if courant === "eleves.reinscrire"}
       <Reinscrire {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.inscrire"}

@@ -492,7 +492,7 @@ async fn chacun_voit_son_menu(pool: PgPool) {
 /// que la personne voit dans son menu ; l'enseignant n'a pas l'assistant.
 #[sqlx::test(migrations = false)]
 async fn chaque_carte_ouvre_un_ecran_du_menu(pool: PgPool) {
-    let _m = notes::preparer(&pool).await;
+    let m = notes::preparer(&pool).await;
     let p = poste(&pool, "B01").await;
     let b = Bureau::demarrer(&pool).await;
     let le = serde_json::json!({"le": "2026-12-21"});
@@ -529,13 +529,42 @@ async fn chaque_carte_ouvre_un_ecran_du_menu(pool: PgPool) {
         .appel(Some(&jeton), "/bureau/rentree", serde_json::json!({}))
         .await;
     assert_eq!(s, 200, "{r}");
+    assert!(!r.to_string().contains("ecole_id"), "{r}");
     let tous: Vec<&str> = synchro::ecrans::ESPACES
         .iter()
         .flat_map(|e| e.ecrans.iter().map(|x| x.code))
         .collect();
-    for etape in r["etapes"].as_array().expect("étapes") {
-        let ecran = etape["ecran"].as_str().expect("écran");
-        assert!(tous.contains(&ecran), "{ecran}");
+    for c in r["chapitres"].as_array().expect("chapitres") {
+        for etape in c["etapes"].as_array().expect("étapes") {
+            let ecran = etape["ecran"].as_str().expect("écran");
+            assert!(tous.contains(&ecran), "{ecran}");
+        }
+    }
+    // Ce qu'on peut faire s'ouvre toujours : l'écran est dans le menu de la personne (D-107).
+    for (numero, role) in [
+        ("622000781", "censeur"),
+        ("622000782", "comptable"),
+        ("622000783", "secretaire"),
+    ] {
+        commun::membre(&pool, &m.ctx, numero, role).await;
+        let jeton = b.session(&p.cle, numero).await;
+        let (_, menu) = b
+            .appel(Some(&jeton), "/bureau/ecrans", serde_json::json!({}))
+            .await;
+        let menu = menu.to_string();
+        let (s, r) = b
+            .appel(Some(&jeton), "/bureau/rentree", serde_json::json!({}))
+            .await;
+        assert_eq!(s, 200, "{r}");
+        for c in r["chapitres"].as_array().expect("chapitres") {
+            for etape in c["etapes"].as_array().expect("étapes") {
+                let ecran = etape["ecran"].as_str().expect("écran");
+                assert!(
+                    etape["ouvrable"] != true || menu.contains(&format!("\"{ecran}\"")),
+                    "{role} : {ecran}"
+                );
+            }
+        }
     }
     let jeton = b.session(&p.cle, PROF).await;
     let (s, refus) = b

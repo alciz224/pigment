@@ -1,5 +1,5 @@
 //! Phase 9, P9b (D-057) : ce qui ouvre l'application — les cartes « Aujourd'hui » de la
-//! personne connectée, et l'assistant de rentrée.
+//! personne connectée. L'assistant de rentrée est dans `vues::rentree` (D-107).
 //!
 //! **[AMÉLIORATION]** Une carte n'existe que s'il y a quelque chose à faire (nombre > 0) et si
 //! la personne a la permission de le faire. Chaque carte porte tout ce que l'écran affiche :
@@ -18,6 +18,7 @@ use crate::Erreur;
 use crate::acces::droits;
 use crate::contexte::Contexte;
 use crate::scolarite::reinscription::{annees_ouvertes, precedente};
+use crate::vues::rentree::{self, QuelleAnnee, REVENIR, restent_a_reinscrire};
 
 /// Une carte importante passe avant les autres et se montre en couleur.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
@@ -135,22 +136,20 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
     };
     use Importance::{Importante, Normale};
 
-    // Préparer l'année : tant que l'assistant a des étapes à faire.
+    // Préparer l'année : ce que la personne peut y faire maintenant (D-107).
     if a("annee.gerer") {
-        let r = etapes(&mut cx, ctx.ecole_id).await?;
-        let reste = r.total - r.faites;
+        let r = rentree::lire(&mut cx, ctx, &permissions, QuelleAnnee::default(), le).await?;
         carte(
             "rentree",
             "Préparer l'année",
-            reste,
+            r.restantes,
             format!(
-                "{} sur {} : il reste {}.",
-                accorder(r.faites, "étape faite", "étapes faites"),
-                r.total,
-                accorder(reste, "étape", "étapes")
+                "{}. Ensuite : {}.",
+                r.avancement.libelle,
+                minuscule(r.titre_suivante().unwrap_or_default())
             ),
             "aujourdhui.rentree",
-            Importante,
+            if r.pressant { Importante } else { Normale },
             None,
         );
     }
@@ -159,27 +158,10 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
     // autres sont alors simplement partis (D-044 point 8, D-089).
     if a("eleve.gerer")
         && let Some(suivante) = annees_ouvertes(&mut cx, ctx).await?.into_iter().next()
-        && le <= suivante.debut.saturating_add(time::Duration::days(30))
+        && le <= suivante.debut.saturating_add(REVENIR)
         && let Some(avant) = precedente(&mut cx, ctx, suivante.id).await?
     {
-        let n = sqlx::query_scalar!(
-            r#"SELECT count(*) AS "n!" FROM inscription i
-                 JOIN decision_fin_annee d ON d.inscription_id = i.id AND d.deleted_at IS NULL
-                                          AND d.decision IN ('admis', 'redouble')
-                 JOIN niveau v ON v.id = d.niveau_suivant_id
-                 JOIN ecole_cycle ec ON ec.ecole_id = i.ecole_id AND ec.cycle_id = v.cycle_id
-                                    AND ec.deleted_at IS NULL
-                WHERE i.ecole_id = $1 AND i.annee_scolaire_id = $2 AND i.statut = 'inscrit'
-                  AND i.deleted_at IS NULL
-                  AND NOT EXISTS (SELECT 1 FROM inscription x
-                                   WHERE x.eleve_id = i.eleve_id AND x.annee_scolaire_id = $3
-                                     AND x.deleted_at IS NULL)"#,
-            ctx.ecole_id.0,
-            avant,
-            suivante.id.0
-        )
-        .fetch_one(&mut *cx)
-        .await?;
+        let (n, _) = restent_a_reinscrire(&mut cx, ctx, avant, suivante.id.0).await?;
         carte(
             "reinscriptions",
             "Réinscriptions",
@@ -789,241 +771,10 @@ async fn classes_de(
     .collect())
 }
 
-// --- Assistant de rentrée -------------------------------------------------------------------
-
-/// Une étape de la préparation de l'année, dans l'ordre où elle se fait.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-pub struct Etape {
-    pub code: &'static str,
-    pub titre: &'static str,
-    pub fait: bool,
-    /// Ce qui est déjà là, ou ce qui manque, en une phrase.
-    pub detail: String,
-    /// L'écran où la faire.
-    pub ecran: &'static str,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-pub struct Rentree {
-    pub annee: Option<String>,
-    pub etapes: Vec<Etape>,
-    pub faites: i64,
-    pub total: i64,
-    /// La première étape à faire : le bouton « Continuer ».
-    pub suivante: Option<&'static str>,
-}
-
-/// L'assistant de rentrée : les réglages de l'année, dans l'ordre, cochés quand ils sont faits.
-/// Il ne fait rien lui-même : chaque étape ouvre l'écran qui la fait.
-pub async fn rentree(pool: &PgPool, ctx: &Contexte) -> Result<Rentree, Erreur> {
-    let mut cx = pool.acquire().await?;
-    let d = droits::de(&mut cx, ctx).await?;
-    let p = d.permissions();
-    if ![
-        "annee.gerer",
-        "classe.gerer",
-        "finance.parametrer",
-        "eleve.gerer",
-    ]
-    .iter()
-    .any(|x| p.contains(*x))
-    {
-        d.exiger("annee.gerer")?;
-    }
-    etapes(&mut cx, ctx.ecole_id).await
-}
-
-async fn etapes(cx: &mut PgConnection, ecole: EcoleId) -> Result<Rentree, Erreur> {
-    let annee = annee_de_travail(cx, ecole).await?;
-    let a = annee.as_ref().map(|(id, _, _)| id.0);
-    let r = sqlx::query!(
-        r#"SELECT
-             (SELECT localite_id IS NOT NULL FROM ecole WHERE id = $1) AS "situee!",
-             (SELECT count(*) FROM ecole_cycle WHERE ecole_id = $1 AND deleted_at IS NULL) AS "cycles!",
-             (SELECT count(*) FROM calendrier_periode
-               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL) AS "periodes!",
-             (SELECT count(*) FROM classe
-               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL) AS "classes!",
-             (SELECT count(*) FROM programme
-               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL) AS "programme!",
-             (SELECT count(*) FROM enseignant
-               WHERE ecole_id = $1 AND actif AND deleted_at IS NULL) AS "enseignants!",
-             (SELECT count(*) FROM classe c
-               WHERE c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL
-                 AND NOT EXISTS (SELECT 1 FROM attribution t
-                                  JOIN enseignant e ON e.id = t.enseignant_id AND e.actif
-                                  WHERE t.classe_id = c.id AND t.deleted_at IS NULL)) AS "sans_enseignant!",
-             (SELECT count(*) FROM tarif
-               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL) AS "tarifs!",
-             (SELECT count(*) FROM ecole_mode_paiement
-               WHERE ecole_id = $1 AND deleted_at IS NULL) AS "modes!",
-             (SELECT count(*) FROM inscription
-               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND statut = 'inscrit'
-                 AND deleted_at IS NULL) AS "inscrits!",
-             (SELECT count(*) FROM inscription
-               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND statut = 'inscrit'
-                 AND classe_id IS NULL AND deleted_at IS NULL) AS "sans_classe!",
-             (SELECT count(*) FROM appareil
-               WHERE ecole_id = $1 AND type IN ('poste', 'mobile') AND actif
-                 AND deleted_at IS NULL) AS "appareils!""#,
-        ecole.0,
-        a
-    )
-    .fetch_one(&mut *cx)
-    .await?;
-    let ouverte = annee.is_some();
-    let demarree = annee.as_ref().is_some_and(|(_, _, s)| s == "en_cours");
-    let compte = |n: i64, un: &str, plusieurs: &str| {
-        if n == 0 {
-            "Rien pour l'instant.".to_owned()
-        } else {
-            format!("{}.", accorder(n, un, plusieurs))
-        }
-    };
-    let etape = |code, titre, fait, detail: String, ecran| Etape {
-        code,
-        titre,
-        fait,
-        detail,
-        ecran,
-    };
-    let etapes = vec![
-        etape(
-            "ecole",
-            "Situer l'école",
-            r.situee,
-            if r.situee {
-                "La région, la préfecture et la commune sont connues.".into()
-            } else {
-                "Dire où se trouve l'école.".into()
-            },
-            "reglages.ecole",
-        ),
-        etape(
-            "cycles",
-            "Choisir les cycles",
-            r.cycles > 0,
-            compte(r.cycles, "cycle", "cycles"),
-            "reglages.ecole",
-        ),
-        etape(
-            "annee",
-            "Ouvrir l'année",
-            ouverte,
-            match &annee {
-                Some((_, libelle, _)) => format!("Année {libelle}."),
-                None => "Aucune année ouverte.".into(),
-            },
-            "reglages.annee",
-        ),
-        etape(
-            "periodes",
-            "Poser les périodes",
-            r.periodes > 0,
-            compte(r.periodes, "période", "périodes"),
-            "reglages.annee",
-        ),
-        etape(
-            "classes",
-            "Créer les classes",
-            r.classes > 0,
-            compte(r.classes, "classe", "classes"),
-            "reglages.classes",
-        ),
-        etape(
-            "programme",
-            "Poser le programme",
-            r.programme > 0,
-            compte(r.programme, "matière au programme", "matières au programme"),
-            "reglages.classes",
-        ),
-        etape(
-            "enseignants",
-            "Enregistrer les enseignants",
-            r.enseignants > 0,
-            compte(r.enseignants, "enseignant", "enseignants"),
-            "reglages.personnel",
-        ),
-        etape(
-            "attributions",
-            "Dire qui enseigne quoi",
-            r.classes > 0 && r.sans_enseignant == 0,
-            if r.classes == 0 {
-                "Après les classes.".into()
-            } else if r.sans_enseignant == 0 {
-                "Chaque classe a ses enseignants.".into()
-            } else {
-                format!(
-                    "{} encore sans enseignant.",
-                    accorder(r.sans_enseignant, "classe", "classes")
-                )
-            },
-            "reglages.classes",
-        ),
-        etape(
-            "frais",
-            "Fixer les frais",
-            r.tarifs > 0,
-            compte(r.tarifs, "tarif", "tarifs"),
-            "reglages.frais",
-        ),
-        etape(
-            "modes",
-            "Choisir les modes de paiement",
-            r.modes > 0,
-            compte(r.modes, "mode accepté", "modes acceptés"),
-            "reglages.frais",
-        ),
-        etape(
-            "eleves",
-            "Inscrire les élèves",
-            r.inscrits > 0,
-            compte(r.inscrits, "élève inscrit", "élèves inscrits"),
-            "eleves.importer",
-        ),
-        etape(
-            "repartition",
-            "Placer les élèves dans les classes",
-            r.inscrits > 0 && r.sans_classe == 0,
-            if r.inscrits == 0 {
-                "Après les inscriptions.".into()
-            } else if r.sans_classe == 0 {
-                "Chaque élève a sa classe.".into()
-            } else {
-                format!(
-                    "{} encore sans classe.",
-                    accorder(r.sans_classe, "élève", "élèves")
-                )
-            },
-            "eleves.classes",
-        ),
-        etape(
-            "appareils",
-            "Inscrire les postes et les téléphones",
-            r.appareils > 0,
-            compte(r.appareils, "appareil", "appareils"),
-            "reglages.appareils",
-        ),
-        etape(
-            "demarrer",
-            "Démarrer l'année",
-            demarree,
-            if demarree {
-                "L'année est en cours.".into()
-            } else {
-                "Quand tout est prêt : les notes, l'appel et la caisse s'ouvrent.".into()
-            },
-            "reglages.annee",
-        ),
-    ];
-    let faites = etapes.iter().filter(|e| e.fait).count() as i64;
-    Ok(Rentree {
-        annee: annee.map(|(_, libelle, _)| libelle),
-        suivante: etapes.iter().find(|e| !e.fait).map(|e| e.code),
-        total: etapes.len() as i64,
-        faites,
-        etapes,
-    })
+fn minuscule(t: &str) -> String {
+    let mut c = t.chars();
+    c.next()
+        .map_or(String::new(), |p| p.to_lowercase().chain(c).collect())
 }
 
 #[cfg(test)]

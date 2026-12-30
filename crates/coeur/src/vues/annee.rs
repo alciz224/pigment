@@ -259,6 +259,39 @@ struct Lue {
     fin: Date,
 }
 
+/// Les années de l'école, la plus récente d'abord.
+async fn lire_annees(cx: &mut PgConnection, ctx: &Contexte) -> Result<Vec<Lue>, Erreur> {
+    sqlx::query!(
+        "SELECT s.id, a.code, s.statut, s.date_debut, s.date_fin
+           FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id
+          WHERE s.ecole_id = $1 AND s.deleted_at IS NULL ORDER BY s.date_debut DESC",
+        ctx.ecole_id.0
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|r| {
+        Ok(Lue {
+            id: r.id,
+            code: r.code,
+            statut: r.statut.parse()?,
+            debut: r.date_debut,
+            fin: r.date_fin,
+        })
+    })
+    .collect()
+}
+
+/// L'année à ouvrir ensuite, telle que cet écran la propose : « Préparer l'année » dit la même.
+pub(crate) async fn prochaine(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    le: Date,
+) -> Result<Option<Ouverture>, Erreur> {
+    let annees = lire_annees(cx, ctx).await?;
+    ouverture(cx, &annees, le).await
+}
+
 /// Les années de l'école et, pour celle choisie (sinon l'année de travail), tout le reste.
 pub async fn ecran_annees(
     pool: &PgPool,
@@ -273,24 +306,7 @@ pub async fn ecran_annees(
     if !peut_calendrier {
         d.exiger("annee.gerer")?;
     }
-    let mut annees: Vec<Lue> = Vec::new();
-    for r in sqlx::query!(
-        "SELECT s.id, a.code, s.statut, s.date_debut, s.date_fin
-           FROM annee_scolaire s JOIN annee a ON a.id = s.annee_id
-          WHERE s.ecole_id = $1 AND s.deleted_at IS NULL ORDER BY s.date_debut DESC",
-        ctx.ecole_id.0
-    )
-    .fetch_all(&mut *cx)
-    .await?
-    {
-        annees.push(Lue {
-            id: r.id,
-            code: r.code,
-            statut: r.statut.parse()?,
-            debut: r.date_debut,
-            fin: r.date_fin,
-        });
-    }
+    let annees = lire_annees(&mut cx, ctx).await?;
     let travail = annee_de_travail(&mut cx, ctx.ecole_id)
         .await?
         .map(|a| a.0.0);

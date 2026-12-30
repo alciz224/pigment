@@ -71,12 +71,7 @@ pub const ESPACES: &[Espace] = &[
                 "aujourdhui.rentree",
                 "Préparer l'année",
                 "Les réglages de la rentrée dans l'ordre, cochés quand ils sont faits ; un bouton mène à chacun.",
-                &[
-                    "annee.gerer",
-                    "classe.gerer",
-                    "finance.parametrer",
-                    "eleve.gerer",
-                ],
+                &coeur::vues::rentree::PREPARER,
                 &["/bureau/rentree"],
             ),
         ],

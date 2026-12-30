@@ -1,0 +1,150 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH offerts AS (\n               SELECT cycle_id FROM ecole_cycle WHERE ecole_id = $1 AND deleted_at IS NULL\n           ), les_classes AS (\n               SELECT id, niveau_id, serie_id FROM classe\n                WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL\n           ), prog AS (\n               SELECT id, niveau_id, serie_id, matiere_id FROM programme\n                WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL\n           ), attribuees AS (\n               SELECT t.classe_id, t.programme_id FROM attribution t\n                 JOIN les_classes c ON c.id = t.classe_id\n                 JOIN enseignant e ON e.id = t.enseignant_id AND e.actif\n                WHERE t.deleted_at IS NULL\n           ), a_enseigner AS (\n               -- La ligne de la série l'emporte (D154), comme dans « Classes et programme ».\n               SELECT DISTINCT ON (c.id, p.matiere_id) c.id AS classe_id, p.id AS programme_id\n                 FROM les_classes c\n                 JOIN prog p ON p.niveau_id = c.niveau_id\n                            AND (p.serie_id IS NULL OR p.serie_id = c.serie_id)\n                ORDER BY c.id, p.matiere_id, p.serie_id NULLS LAST\n           ), eleves AS (\n               SELECT count(*) AS n, count(*) FILTER (WHERE classe_id IS NULL) AS sans\n                 FROM inscription\n                WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND statut = 'inscrit'\n                  AND deleted_at IS NULL\n           )\n           SELECT\n             (SELECT localite_id IS NOT NULL FROM ecole WHERE id = $1) AS \"situee!\",\n             (SELECT count(*) FROM offerts) AS \"cycles!\",\n             (SELECT count(*) FROM offerts o\n               WHERE NOT EXISTS (SELECT 1 FROM calendrier k\n                                   JOIN calendrier_periode p ON p.calendrier_id = k.id\n                                                            AND p.deleted_at IS NULL\n                                  WHERE k.annee_scolaire_id = $2 AND k.cycle_id = o.cycle_id\n                                    AND k.deleted_at IS NULL)) AS \"cycles_muets!\",\n             (SELECT count(*) FROM calendrier_periode\n               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL) AS \"periodes!\",\n             (SELECT count(*) FROM jour_sans_cours\n               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL) AS \"jours!\",\n             (SELECT count(*) FROM les_classes) AS \"classes!\",\n             (SELECT count(*) FROM prog) AS \"programme!\",\n             (SELECT count(DISTINCT c.niveau_id) FROM les_classes c\n               WHERE NOT EXISTS (SELECT 1 FROM prog p WHERE p.niveau_id = c.niveau_id\n                                    AND (p.serie_id IS NULL OR p.serie_id = c.serie_id))) AS \"niveaux_muets!\",\n             (SELECT count(*) FROM enseignant\n               WHERE ecole_id = $1 AND actif AND deleted_at IS NULL) AS \"enseignants!\",\n             (SELECT count(*) FROM attribuees) AS \"attributions!\",\n             (SELECT count(*) FROM les_classes c\n               WHERE NOT EXISTS (SELECT 1 FROM attribuees t WHERE t.classe_id = c.id)) AS \"classes_sans_enseignant!\",\n             (SELECT count(*) FROM a_enseigner x\n               WHERE NOT EXISTS (SELECT 1 FROM attribuees t WHERE t.classe_id = x.classe_id\n                                    AND t.programme_id = x.programme_id)) AS \"matieres_sans_enseignant!\",\n             (SELECT count(*) FROM version_emploi_du_temps\n               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL) AS \"semaines!\",\n             (SELECT count(*) FROM version_emploi_du_temps\n               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND statut = 'publiee'\n                 AND deleted_at IS NULL) AS \"publiees!\",\n             (SELECT count(*) FROM tarif\n               WHERE ecole_id = $1 AND annee_scolaire_id = $2 AND deleted_at IS NULL) AS \"tarifs!\",\n             (SELECT count(*) FROM ecole_mode_paiement\n               WHERE ecole_id = $1 AND deleted_at IS NULL) AS \"modes!\",\n             (SELECT n FROM eleves) AS \"inscrits!\",\n             (SELECT sans FROM eleves) AS \"sans_classe!\",\n             (SELECT count(*) FROM appareil\n               WHERE ecole_id = $1 AND type IN ('poste', 'mobile') AND actif\n                 AND deleted_at IS NULL) AS \"appareils!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "situee!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "cycles!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "cycles_muets!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "periodes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "jours!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "classes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "programme!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "niveaux_muets!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "enseignants!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "attributions!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "classes_sans_enseignant!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "matieres_sans_enseignant!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "semaines!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "publiees!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "tarifs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "modes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 16,
+        "name": "inscrits!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 17,
+        "name": "sans_classe!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 18,
+        "name": "appareils!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "f607a073e1c17967c6854719fc4eeb570769a9b5705b26d6afc0cf9f39cbd6b7"
+}

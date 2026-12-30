@@ -3,7 +3,7 @@
   // montant et dit ce que chaque réglage change ; l'écran montre et renvoie ce qui est rempli.
   import { onMount, tick } from "svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
-  import type { ConsequenceImpaye, DateProposee, EcranTarifs, FraisDeclare, ModeleDates, PourQui, ReductionDeclaree, RegleImpaye, TarifDeclare } from "../lib/types";
+  import type { ConsequenceImpaye, DateProposee, DepuisRentree, EcranTarifs, FraisDeclare, ModeleDates, PourQui, ReductionDeclaree, RegleImpaye, TarifDeclare } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
   import Fait from "../composants/Fait.svelte";
   import Fenetre from "../composants/Fenetre.svelte";
@@ -34,11 +34,14 @@
     ouvrir,
     visibles,
     sessionFinie,
+    voulue = null,
   }: {
     lire: <T>(chemin: string, corps?: object) => Promise<T | null>;
     ouvrir: (code: string, inscription?: string, choisi?: string) => void;
     visibles: string[];
     sessionFinie: () => void;
+    /** L'année et la rubrique où « Préparer l'année » envoie. */
+    voulue?: DepuisRentree | null;
   } = $props();
 
   type Quoi = "" | "frais" | "retirer-frais" | "montant" | "retirer-montant" | "reduction" | "retirer-reduction" | "regle" | "retirer-regle";
@@ -78,7 +81,7 @@
   const lisible = (n: number) => n.toLocaleString("fr-FR");
   const modesChanges = $derived(!!v && v.modes.some((m) => m.accepte !== acceptes.includes(m.code)));
 
-  onMount(() => relire());
+  onMount(() => relire({ annee: voulue?.annee ?? null, onglet: voulue?.rubrique ?? null }));
 
   function poser(e: EcranTarifs) {
     v = e;

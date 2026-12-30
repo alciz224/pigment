@@ -1791,13 +1791,8 @@ possibles ; mauvais type ; JSON incomplet ou mal formé), position comprise.
 - Caisse : reçus valides de la personne pas encore dans un arrêté, jusqu'à `le`.
 - Demandes : demandes non retirées sans réponse définitive (une « prise en charge » compte).
 
-### `rentree(ctx)` — lecture, route `/bureau/rentree` `{}`
-- Permission : l'une de `annee.gerer`, `classe.gerer`, `finance.parametrer`, `eleve.gerer` ;
-  sinon `INTERDIT` (`annee.gerer`).
-- Résultat : `{annee?, etapes: [{code, titre, fait, detail, ecran}], faites, total, suivante?}`.
-- Une seule requête de comptage ; rien n'est écrit. Une étape « faite » se lit d'après ce qui
-  existe (ex. attributions : toutes les classes ont au moins un enseignant ; répartition :
-  aucun inscrit sans classe) **[HYPOTHÈSE]**.
+### `rentree(ctx)` — lecture, route `/bureau/rentree`
+Remplacée en phase 10 par `vues::rentree` (D-107, plus bas).
 
 ## Phase 9, P9c — les lectures d'écran (`coeur::vues`, D-058)
 
@@ -2386,3 +2381,19 @@ Aucune permission : chacun lit le sien.
 - « Aujourd'hui », carte `resultats_examens` : élèves en attente d'une année finie.
 - « Décisions de fin d'année » et « Réinscriptions » mènent à cet écran quand seul l'examen manque.
 - Une date à venir est refusée ici (`DATE_INVALIDE`) ; la route `/bureau/examens/enregistrer_releves` ne le vérifie pas.
+
+## Phase 10, B47 — préparer l'année (`vues::rentree`, D-107)
+L'une de `annee.gerer`, `classe.gerer`, `finance.parametrer`, `eleve.gerer` ; sinon `INTERDIT`. Lecture seule.
+| Route | Ce qu'elle rend |
+|---|---|
+| `/bureau/rentree` `{annee?, le?}` ; `annee` : `{celle: id}` ou `"a_ouvrir"` | `resume`, `annees` (le choix, s'il y en a deux), `avancement`, `suivante?`, `phrase?`, `pret`, `chapitres[{etapes}]`. |
+- Sans `annee` : celle en préparation dont les cours ne sont pas finis ; sinon la suivante à ouvrir (la même qu'« Années
+  scolaires » propose, `annee::prochaine`), dès 60 jours avant la fin de la dernière ouverte ; sinon la dernière ouverte. Une
+  année clôturée ne se prépare plus. Année inconnue : `INTROUVABLE`.
+- `etat` : `faite`, `a_faire`, `attend`. Ce qui dépend de l'année de travail (qui enseigne quoi, emploi du temps, placement,
+  nouvelles inscriptions) attend la clôture de l'année d'avant ; les réinscriptions attendent les décisions (D34).
+- `ouvrable` : la personne a le droit du **geste** (et pas seulement celui de l'écran), et rien ne la retient.
+- `rubrique` : l'onglet à ouvrir ; `ouvrir` ou `passage` dans « Années scolaires », seulement si l'étape est à faire.
+- `restent_a_reinscrire(avant, annee)` : élèves prêts, et élèves qui attendent encore. Même compte pour l'étape et pour la carte
+  « Réinscriptions ».
+- La carte `rentree` d'« Aujourd'hui » lit la même chose : une seule règle.

@@ -66,6 +66,7 @@
 | Fiche de l'élève | Depuis la liste : ce qui demande attention, tuteurs, état civil, années dans l'école, « Encaisser pour cet élève » (D-063). |
 | Examens blancs | Un examen par niveau : épreuves, lancement, feuilles, résultats, liste à afficher (D-105). |
 | Résultats des examens nationaux | Cocher les noms de la liste officielle, non admis, relevé recopié, liste des admis (D-106). |
+| Préparer l'année | Les étapes de la rentrée par chapitres, « Continuer », le retour à la liste depuis chaque écran (D-107). |
 | (les autres) | Leur titre, leur but, « Cet écran arrive bientôt ». |
 
 ## Lancer

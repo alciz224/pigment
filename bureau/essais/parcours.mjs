@@ -233,9 +233,15 @@ try {
   // 4. Le menu vient du moteur ; une carte ouvre son écran.
   await page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "Élèves" }).waitFor();
   await page.locator(".carte").first().click();
-  await page.getByText("Cet écran arrive bientôt").waitFor();
+  await page.getByRole("heading", { name: "Préparer l'année" }).waitFor();
   etape("une carte ouvre son écran");
+  //    Un écran pas encore construit le dit, et ramène à « Aujourd'hui ».
+  await page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "Élèves" }).click();
+  await page.getByRole("button", { name: "Importer une liste" }).click();
+  await page.getByText("Cet écran arrive bientôt").waitFor();
   await capture("4-ecran-a-venir");
+  await page.getByRole("button", { name: "Revenir à Aujourd'hui" }).click();
+  await page.getByRole("heading", { name: /^Bonjour / }).waitFor();
 
   // 5. « Faire l'appel » (D-060) : la liste du moteur (ou la seule classe, ouverte
   //    directement), tout le monde présent par défaut ; une absente, un retard de 10 min,
@@ -2641,6 +2647,47 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("synchronisation : clé refusée, école reliée, tout envoyé, coupure dite calmement");
 
+  // 38 bis. « Préparer l'année » (D-107) : la carte du jour l'ouvre ; « Continuer » mène au bon
+  //     endroit, chaque étape à sa rubrique, et l'on revient toujours à la liste.
+  const assistant = async () => {
+    await page.getByRole("heading", { name: "Préparer l'année" }).waitFor();
+    await page.locator(".rentree-chapitre").first().waitFor();
+  };
+  const etapeRentree = (code) => page.locator(`[data-etape="${code}"]`);
+  const revenir = async () => {
+    await page.locator(".rentree-retour").click();
+    await assistant();
+  };
+  await menu.getByRole("button", { name: "Aujourd'hui" }).click();
+  await page.locator('.carte[data-carte="rentree"]', { hasText: /étapes? faites? sur \d+\. Ensuite : / }).click();
+  await assistant();
+  await page.locator(".bandeau", { hasText: "2026-2027" }).waitFor();
+  assert.equal(await page.locator(".rentree-chapitre").count(), 7);
+  assert.equal(await page.locator(".rentree-etat.suivante").count(), 1, "une seule étape montrée ensuite");
+  assert.equal(await page.locator(".rentree-etape.retenue .lucide-chevron-right").count(), 0);
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  await capture("186-rentree");
+  const ensuite = await page.locator(".rentree-suite strong").innerText();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.locator(".rentree-retour").waitFor();
+  assert.notEqual(await page.locator("main h1").first().innerText(), "Préparer l'année");
+  // Démarrer arrive sur sa fenêtre : la fermer avant de revenir.
+  const fermeture = page.locator(".fenetre-fermer");
+  if (/^(Ouvrir|Démarrer|Clôturer) /.test(ensuite)) await fermeture.waitFor();
+  await capture("187-rentree-continuer");
+  if (await fermeture.count()) await fermeture.click();
+  await revenir();
+  await etapeRentree("programme").getByRole("button").click();
+  await page.locator(".onglet.actif", { hasText: "Programme" }).waitFor();
+  await revenir();
+  await etapeRentree("jours").getByRole("button").click();
+  await page.getByRole("heading", { name: "Jours sans cours" }).waitFor();
+  await revenir();
+  // Le menu, lui, n'emporte pas le retour.
+  await menu.getByRole("button", { name: "Réglages", exact: true }).click();
+  await page.locator(".rentree-retour").waitFor({ state: "detached" });
+  etape(`préparer l'année : ensuite « ${ensuite} », chaque étape à sa rubrique, retour`);
+
   // 39. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();
   await menu.getByRole("button", { name: "Années scolaires" }).click();
@@ -2663,12 +2710,37 @@ try {
   await page.getByRole("button", { name: "Clôturer 2026-2027…" }).click();
   await page.locator("form.annee-panneau").waitFor();
   await capture("98-annee-cloturer");
+  await page.locator(".fenetre-fermer").click();
+  //     En juillet, « Préparer l'année » (D-107) montre la suivante ; elle mène à la clôture.
+  const finDeJuillet = (r) => r.continue({ postData: JSON.stringify({ ...r.request().postDataJSON(), le: "2027-07-25" }) });
+  await page.route("**/bureau/rentree", finDeJuillet);
+  await menu.getByRole("button", { name: "Aujourd'hui" }).click();
+  await menu.getByRole("button", { name: "Préparer l'année" }).click();
+  await assistant();
+  await page.locator(".bandeau", { hasText: "2027-2028 · rentrée le 01/10/2027, dans 68 jours" }).waitFor();
+  await etapeRentree("repartition").getByText("Après la clôture de 2026-2027.").waitFor();
+  assert.equal(await etapeRentree("demarrer").getByRole("button").count(), 0, "retenue : elle ne s'ouvre pas");
+  await capture("188-rentree-suivante");
+  await page.locator(".rentree-chapitre").last().scrollIntoViewIfNeeded();
+  await capture("188-rentree-suivante-bas");
+  await page.getByRole("button", { name: "2026-2027", exact: true }).click();
+  await page.locator(".bandeau", { hasText: "2026-2027 · en cours depuis le " }).waitFor();
+  await page.getByRole("button", { name: "2027-2028", exact: true }).click();
+  await page.locator(".bandeau", { hasText: "2027-2028 · rentrée" }).waitFor();
+  await etapeRentree("cloture").getByRole("button", { name: /Clôturer 2026-2027/ }).click();
+  await page.locator("form.annee-panneau", { hasText: "Clôturer 2026-2027" }).waitFor();
   await page.locator("form.annee-panneau .principal").click();
   await page.locator(".bandeau-fait", { hasText: "2026-2027 est clôturée. 2027-2028 peut maintenant démarrer." }).waitFor();
-  await page.getByRole("button", { name: "Démarrer 2027-2028…" }).click();
+  await revenir();
+  assert.equal(await etapeRentree("cloture").count(), 0, "clôturée : l'étape s'en va");
+  await etapeRentree("demarrer").getByRole("button", { name: /Démarrer 2027-2028/ }).click();
   await page.locator("form.annee-panneau .principal").click();
   await page.locator(".bandeau-fait", { hasText: "2027-2028 est l'année en cours." }).waitFor();
   await capture("99-annee-demarree");
+  await revenir();
+  await page.locator(".bandeau", { hasText: "2027-2028 · démarrée, rentrée le 01/10/2027" }).waitFor();
+  await capture("189-rentree-demarree");
+  await page.unroute("**/bureau/rentree", finDeJuillet);
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("années : règles réglées, 2026-2027 clôturée, 2027-2028 démarrée");
 

@@ -1261,3 +1261,18 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   3 000 élèves y sont en retard) ; le comptage des examens prend 1 ms. En décembre : 0,3 à 0,4 s.
 - Ensemble : 717 tests, 0 échec ; format, clippy, parcours du bureau (clair, sombre, 1 024 pixels), essais Windows et Linux
   réussis. Une couleur au survol (E-202), changée après, a été revue sur le parcours court. La coquille Tauri n'a pas changé.
+
+### Phase 10, B47 (2026-12-30, D-107) — préparer l'année
+- `coeur/tests/rentree_ecran.rs` (6 tests, à la place de celui d'`accueil.rs`) : l'ordre et ce qui se coche seul ; une école
+  neuve, où tout attend l'ouverture ; l'année suivante préparée pendant que l'autre court, décisions, examen attendu, clôture,
+  démarrage avant la rentrée ; la carte qui tombe à zéro puis revient ; les droits ; deux années en préparation.
+- `synchro/tests/bureau.rs` : pour le censeur, le comptable et le secrétaire, toute étape ouvrable est dans leur menu.
+- Parcours étapes 4, 38 bis et 39 : la carte ouvre l'écran, « Continuer », les rubriques, le retour ; en juillet (date envoyée
+  par le navigateur), clôturer 2026-2027 puis démarrer 2027-2028 depuis l'assistant.
+- Contre-épreuves : 19, une seule compilation, toutes vues. Lancées ensemble, elles se gênaient (E-209) : refaites une à une.
+- Regardés à l'œil avec des réponses arrangées : « Autre compte », « L'essentiel est fait », « Tout est prêt ».
+- École de 3 000 élèves, par la route, serveur non optimisé : l'assistant 7 à 26 ms. « Aujourd'hui » : 0,2 à 0,4 s en décembre,
+  2,4 à 2,9 s en juillet (impayés calculés élève par élève, inchangé).
+- Ensemble : 722 tests, 0 échec ; format, clippy, parcours du bureau (clair, sombre, 1 024 pixels), essais Windows et Linux
+  réussis. Deux passages du parcours avaient échoué avant : un nom de variable pris deux fois, et l'étape 4 qui attendait encore
+  « Cet écran arrive bientôt ». La coquille Tauri n'a pas changé.

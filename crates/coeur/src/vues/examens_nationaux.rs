@@ -34,7 +34,7 @@ use crate::scolarite::reinscription::{annees_ouvertes, precedente};
 const PAR_CLASSE: usize = 200;
 
 /// Les résultats tombent autour de la fin de l'année : son écran s'ouvre alors de lui-même.
-const SAISON: Duration = Duration::days(60);
+pub(crate) const SAISON: Duration = Duration::days(60);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
