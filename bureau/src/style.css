@@ -322,6 +322,7 @@ svg { flex-shrink: 0; vertical-align: -0.18em; }
   display: flex; align-items: center; gap: 0.6rem; padding: 1rem 1.4rem;
   border-bottom: 1px solid var(--trait); color: var(--texte); font-weight: 600; background: var(--creux-pale);
 }
+.feuille-tete .tete-geste { display: inline-flex; align-items: center; gap: 0.35rem; width: auto; margin: -0.3rem 0 -0.3rem auto; padding: 0.2rem 0; }
 .etiquette-douce {
   margin-left: auto; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.82rem;
   background: var(--primaire-doux); color: var(--lien);
@@ -1953,6 +1954,26 @@ button.rentree-etape:hover > svg { color: var(--lien); }
 .depart-dossier p { margin: 0; }
 .depart-dossier p + p { margin-top: 0.4rem; color: var(--doux); }
 .fenetre .panneau-actions .depart-annuler { margin-right: auto; padding-left: 0; }
+
+/* « Recevoir un élève transféré » (B50, D-110). */
+.fenetre .reinscription > svg { flex: none; }
+.fenetre .reinscription .lien { width: auto; }
+.arrivee-titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; margin: 0.3rem 0 -0.4rem; font-size: 1rem; }
+.arrivee-titre .doux { font-size: 0.88rem; font-weight: 450; }
+.arrivee-reste { list-style: none; margin: 0; padding: 0; border: 1px solid var(--trait); border-radius: var(--rayon); }
+.arrivee-reste li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; padding: 0.7rem 0.9rem; }
+.arrivee-reste li + li { border-top: 1px solid var(--trait); }
+.arrivee-reste li > svg { flex: none; color: var(--attention); }
+.arrivee-reste li > span { flex: 1; min-width: 11rem; }
+.arrivee-reste button { flex: none; margin: 0; }
+.arrivee-controle { padding: 0.9rem 1rem; border-radius: var(--rayon); background: var(--attention-clair); color: var(--texte); }
+.arrivee-controle.alerte { background: var(--alerte-clair); }
+.arrivee-controle h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1rem; }
+.arrivee-controle h2 > svg { flex: none; color: var(--attention); }
+.arrivee-controle.alerte h2 > svg { color: var(--alerte); }
+.arrivee-controle ul { margin: 0.6rem 0 0; padding-left: 1.2rem; }
+.arrivee-controle-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
+.arrivee-controle-actions button { margin: 0; }
 .exeat-texte { margin: 1.4rem 0 1.2rem; font-size: 1.05rem; line-height: 1.6; }
 .exeat-lignes { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem 2rem; margin: 0 0 1.4rem; }
 .exeat-lignes dt { color: var(--doux); }

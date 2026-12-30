@@ -233,7 +233,7 @@
               <strong>{j.libelle}</strong>
               <span class="jours-dates">{j.dates}</span>
               <span class="doux">{j.detail}</span>
-              {#each j.a_savoir as t (t)}<span class="annee-alerte"><Info size={16} /> {t}</span>{/each}
+              {#each j.a_savoir as t}<span class="annee-alerte"><Info size={16} /> {t}</span>{/each}
             </div>
             {#if v?.peut_modifier}
               <button class="lien" aria-label={`Modifier ${j.libelle}`} disabled={envoi} onclick={() => modifier(j)}><Pencil size={16} /> Modifier</button>

@@ -696,7 +696,12 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait : « Départs et exeats » (`eleves.depart`, B49) ; **D-109 à valider**. Ceux qui ne viennent plus, noter un départ, exeat imprimé,
+Fait : « Recevoir un élève transféré » (`eleves.arrivee`, B50) ; D-110 **à valider**. Le fichier, le code ou un papier ; aperçu avant
+d'enregistrer ; le dossier rejoint l'élève déjà là ; contrôle lisible ; retrait ; « Ajouter un contact » (`vues/arrivees.rs`,
+`recevoir_exeat`, `recevoir_admission`, `retirer_reception`, `remplacer_dossier`, `ajouter_contact` ; E-228 à E-238). 779 tests.
+48 écrans du catalogue sur 50 (96 %). Restent : `eleves.doublons`, `portail`. Pour `doublons`, à vérifier d'abord : ce que devient
+une fiche reçue d'une autre école quand on la réunit à une fiche d'ici. À faire un jour : corriger ou retirer un contact depuis la fiche.
+Fait : « Départs et exeats » (`eleves.depart`, B49) ; D-109 validée. Ceux qui ne viennent plus, noter un départ, exeat imprimé,
 dossier enregistré sur une clé, arrêt repris (`vues/departs.rs`, `noter_arret`, `annuler_arret`, `exeat_apres_depart`, commande
 `enregistrer_fichier` ; E-220 à E-227). 761 tests. 47 écrans du catalogue sur 50 (94 %). Restent : `eleves.arrivee`, `doublons`,
 `portail`. À faire aussi : essayer l'application sur un vrai poste Windows (fenêtre « Enregistrer sous », impression).

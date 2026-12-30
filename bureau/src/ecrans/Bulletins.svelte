@@ -332,7 +332,7 @@
       {#if remplir && v.propositions}
         <section class="panneau-suivi bulletin-remplir" aria-label="Phrases proposées">
           <h3>{v.propositions.titre}</h3>
-          <ul class="cloture-savoir">{#each v.propositions.phrases as p (p)}<li>{p}</li>{/each}</ul>
+          <ul class="cloture-savoir">{#each v.propositions.phrases as p}<li>{p}</li>{/each}</ul>
           <p class="doux">Rien de déjà écrit n'est remplacé, et chaque phrase reste modifiable.</p>
           <div class="panneau-actions">
             <button class="secondaire" disabled={envoi} onclick={() => (remplir = false)}><X size={16} /> Pas maintenant</button>

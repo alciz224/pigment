@@ -237,9 +237,10 @@ try {
   await page.locator(".carte").first().click();
   await page.getByRole("heading", { name: "Préparer l'année" }).waitFor();
   etape("une carte ouvre son écran");
-  //    Un écran pas encore construit le dit, et ramène à « Aujourd'hui ».
+  //    Un écran pas encore construit le dit, et ramène à « Aujourd'hui ». On vise le dernier
+  //    prévu ; quand il sera fait, ce passage n'aura plus d'objet.
   await page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "Élèves" }).click();
-  await page.getByRole("button", { name: "Recevoir un élève transféré" }).click();
+  await page.getByRole("button", { name: "Comptes des parents" }).click();
   await page.getByText("Cet écran arrive bientôt").waitFor();
   await capture("4-ecran-a-venir");
   await page.getByRole("button", { name: "Revenir à Aujourd'hui" }).click();
@@ -2900,6 +2901,139 @@ try {
   await delaiAbandon(30);
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("départs : exeat fait, imprimé, dossier enregistré, annulé ; un arrêt décidé, puis de retour");
+
+  // 38 quinquies. « Recevoir un élève transféré » (D-110) : le dossier d'une élève d'une autre
+  //     école, par un fichier ; un dossier qui rejoint une élève déjà inscrite ; revenir en arrière.
+  //     Le dossier est celui de DIALLO, enregistré plus haut, rendu à une autre école et à un
+  //     autre enfant.
+  const autreDossier = (eleve, reste = {}) => ({
+    ...dossier,
+    code: `TR-${crypto.randomUUID().slice(0, 8).toUpperCase()}-2026-0007`,
+    transfert: crypto.randomUUID(),
+    ecole_origine: crypto.randomUUID(),
+    ecole_origine_nom: "École primaire de Kankan",
+    motif: "Mutation du père",
+    ...reste,
+    eleve: { ...dossier.eleve, id: crypto.randomUUID(), ...eleve },
+  });
+  const donner = (contenu, nom = "Dossier SYLLA Fatoumata 2026-2027.json") =>
+    page.locator('.fenetre input[type="file"]').setInputFiles({
+      name: nom,
+      mimeType: "application/json",
+      buffer: Buffer.from(typeof contenu === "string" ? contenu : JSON.stringify(contenu)),
+    });
+  const recevoir = () => page.getByRole("button", { name: "Recevoir un élève", exact: true }).click();
+  await menu.getByRole("button", { name: "Recevoir un élève transféré" }).click();
+  await page.locator(".bandeau", { hasText: "Aucun élève venu d'une autre école en 2026-2027" }).waitFor();
+  await capture("211-arrivees");
+  await recevoir();
+  await page.getByRole("radio", { name: /Le fichier du dossier/ }).waitFor();
+  await capture("212-arrivee-choix");
+  //     Renoncer à choisir un fichier ne ferme pas la fenêtre.
+  await page.locator('.fenetre input[type="file"]').evaluate((c) => c.dispatchEvent(new Event("cancel", { bubbles: true })));
+  await page.getByRole("radio", { name: /Un papier, ou rien encore/ }).click();
+  await page.locator(".depart-dossier", { hasText: "il rejoint l'élève déjà inscrit" }).waitFor();
+  await capture("213-arrivee-papier");
+  await donner("Nom;Prénom\nBah;Aïssatou", "liste.csv");
+  await page.locator(".fenetre .refus", { hasText: "Ce fichier n'est pas le dossier d'un élève" }).waitFor();
+  const parLeCode = page.getByRole("radio", { name: /Le code de l'exeat/ });
+  if (await parLeCode.isEnabled()) {
+    await parLeCode.click();
+    await page.locator("#arrivee-code").fill("TR-00000000-2026-0001");
+    await page.locator("#arrivee-nom").fill("Sylla");
+    await page.getByRole("button", { name: "Chercher le dossier" }).click();
+    await page.locator(".fenetre .refus").waitFor();
+    await capture("214-arrivee-code");
+  }
+  const sylla = autreDossier({ nom: "Sylla", prenom: "Fatoumata", date_naissance: "2015-06-18", lieu_naissance: "Kankan" });
+  await donner(sylla);
+  await page.locator(".ecrire-eleve", { hasText: "SYLLA Fatoumata" }).waitFor();
+  assert.equal(await page.locator(".semblables").count(), 0);
+  await capture("215-arrivee-apercu");
+  await page.locator("#contact-telephone").fill("620112233");
+  await page.locator("#contact-nom").fill("Sylla");
+  await page.locator("#contact-prenom").fill("Kadiatou");
+  await page.locator("#contact-telephone").scrollIntoViewIfNeeded();
+  await capture("216-arrivee-contact");
+  await page.getByRole("button", { name: "Inscrire l'élève" }).click();
+  await page.locator(".depart-fait", { hasText: "SYLLA Fatoumata est inscrite" }).waitFor();
+  await page.locator(".arrivee-reste", { hasText: "Pas encore de classe." }).waitFor();
+  await capture("217-arrivee-fiche");
+  await page.locator(".fenetre-fermer").click();
+  await page.locator(".depart-ligne", { hasText: "SYLLA" }).locator(".pastille", { hasText: "Classe à donner" }).waitFor();
+  await capture("218-arrivees-liste");
+  //     Le même fichier une seconde fois : son dossier, déjà là.
+  await recevoir();
+  await donner(sylla);
+  await page.locator(".depart-signal", { hasText: "Ce dossier est déjà reçu" }).waitFor();
+  await page.getByRole("button", { name: "Voir son dossier" }).click();
+  //     Reçue par erreur : elle n'est plus inscrite ici.
+  await page.getByRole("button", { name: "Retirer le dossier" }).click();
+  await page.locator(".annulation", { hasText: "n'est plus inscrite ici cette année" }).waitFor();
+  await page.getByRole("button", { name: "Retirer le dossier" }).click();
+  await page.locator(".bandeau-fait", { hasText: "est retiré, et son inscription avec." }).waitFor();
+  await page.locator(".vide-liste", { hasText: "Aucun élève venu d'une autre école" }).waitFor();
+  //     DIALLO est déjà inscrite ici, sous une autre fiche : c'est la même élève.
+  await recevoir();
+  await donner(autreDossier({}));
+  await page.locator(".semblables", { hasText: "DIALLO" }).waitFor();
+  await capture("219-arrivee-semblable");
+  await page.getByRole("button", { name: "C'est cet élève" }).first().click();
+  await page.locator(".reinscription", { hasText: "Le dossier rejoint son inscription" }).waitFor();
+  assert.equal(await page.locator("#arrivee-niveau").count(), 0, "sa place ne change pas");
+  await capture("220-arrivee-rejoint");
+  await page.getByRole("button", { name: "Ajouter le dossier" }).click();
+  await page.locator(".depart-fait", { hasText: "a rejoint son inscription." }).waitFor();
+  await capture("221-arrivee-rejointe");
+  await page.getByRole("button", { name: "Retirer le dossier" }).click();
+  await capture("222-arrivee-retirer");
+  await page.getByRole("button", { name: "Retirer le dossier" }).click();
+  await page.locator(".bandeau-fait", { hasText: "elle reste inscrite." }).waitFor();
+  //     Le cloud a comparé le dossier à celui de l'ancienne école (ici, contrôle simulé).
+  await recevoir();
+  await donner(autreDossier({ nom: "Keita", prenom: "Sékou", sexe: "M", date_naissance: "2015-01-09" }));
+  await page.locator(".ecrire-eleve", { hasText: "KEITA Sékou" }).waitFor();
+  await page.getByRole("button", { name: "Inscrire l'élève" }).click();
+  await page.locator(".arrivee-reste", { hasText: "Ensuite, sa classe." }).waitFor();
+  await page.locator(".fenetre-fermer").click();
+  execFileSync("cargo", ["test", "-q", "-p", "coeur", "--test", "ecole_d_essai", "--", "--ignored", "un_controle_simule"], { cwd: "..", stdio: "pipe" });
+  await menu.getByRole("button", { name: "Aujourd'hui" }).click();
+  await page.locator('.carte[data-carte="dossiers_a_verifier"]').click();
+  await page.locator(".depart-ligne", { hasText: "KEITA" }).locator(".pastille", { hasText: "À vérifier" }).waitFor();
+  await page.locator(".depart-ligne", { hasText: "KEITA" }).click();
+  await page.locator(".arrivee-controle", { hasText: "19 dans ce dossier, 9 à l'ancienne école" }).waitFor();
+  await capture("223-arrivee-controle");
+  await page.getByRole("button", { name: "C'est vu" }).click();
+  await page.getByRole("button", { name: "À revoir" }).waitFor();
+  //     Sans contact : il se donne sur la fiche.
+  await page.getByRole("button", { name: "Ajouter un contact" }).click();
+  await page.locator("#contact-lien").selectOption("pere");
+  await page.locator("#contact-nom").fill("Keita");
+  await page.locator("#contact-prenom").fill("Ibrahima");
+  await capture("224-arrivee-ajouter-contact");
+  await page.getByRole("button", { name: "Ajouter ce contact" }).click();
+  await page.locator(".depart-fait", { hasText: "Contact ajouté pour KEITA Sékou : KEITA Ibrahima, père." }).waitFor();
+  await page.locator(".arrivee-reste", { hasText: "Pas encore de classe." }).waitFor();
+  //     Sa fiche : un second contact, depuis la fiche de l'élève.
+  await page.getByRole("button", { name: "Voir l'élève" }).click();
+  await page.getByRole("button", { name: "Ajouter un contact" }).click();
+  //     Un téléphone sans nom n'est pas perdu : le moteur dit ce qui manque.
+  await page.locator("#contact-telephone").fill("628 44 55 66");
+  await page.getByRole("button", { name: "Ajouter ce contact" }).click();
+  await page.locator(".fenetre [role=alert]", { hasText: "nom" }).waitFor();
+  await page.locator("#contact-nom").fill("Keita");
+  await page.locator("#contact-prenom").fill("Mariam");
+  await capture("225-fiche-contact");
+  await page.getByRole("button", { name: "Ajouter ce contact" }).click();
+  await page.locator(".tuteur", { hasText: "KEITA Mariam" }).waitFor();
+  await capture("226-fiche-contacts");
+  await menu.getByRole("button", { name: "Recevoir un élève transféré" }).click();
+  await page.locator(".depart-ligne", { hasText: "KEITA" }).click();
+  await page.getByRole("button", { name: "Retirer le dossier" }).click();
+  await page.getByRole("button", { name: "Retirer le dossier" }).click();
+  await page.locator(".bandeau-fait", { hasText: "est retiré, et son inscription avec." }).waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("arrivées : un dossier reçu, un autre qui rejoint l'élève déjà là, un contact ajouté, et retour en arrière");
 
   // 39. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();

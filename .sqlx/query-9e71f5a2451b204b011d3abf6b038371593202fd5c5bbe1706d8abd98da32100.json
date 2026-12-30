@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\"\n             FROM transfert_recu r\n             JOIN controle_transfert c ON c.transfert_recu_id = r.id AND c.deleted_at IS NULL\n             JOIN annee_scolaire y ON y.id = r.annee_scolaire_id\n            WHERE r.ecole_id = $1 AND r.deleted_at IS NULL AND r.vu_le IS NULL\n              AND y.statut <> 'cloturee' AND y.deleted_at IS NULL\n              AND (c.annule_a_l_origine OR jsonb_array_length(c.ecarts) > 0)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9e71f5a2451b204b011d3abf6b038371593202fd5c5bbe1706d8abd98da32100"
+}

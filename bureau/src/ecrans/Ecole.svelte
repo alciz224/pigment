@@ -395,7 +395,7 @@
                     <strong>{s.nom}</strong>
                     <span>{s.usage}</span>
                     {#if s.detail}<span class="doux">{s.detail}</span>{/if}
-                    {#each s.a_savoir as t (t)}<span class="annee-alerte ecole-alerte"><Info size={16} /> {t}</span>{/each}
+                    {#each s.a_savoir as t}<span class="annee-alerte ecole-alerte"><Info size={16} /> {t}</span>{/each}
                   </div>
                   {#if v.peut_salles}
                     <button class="lien" aria-label={`Modifier ${s.nom}`} disabled={envoi} onclick={() => modifier(s)}><Pencil size={16} /> Modifier</button>

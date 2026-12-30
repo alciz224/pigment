@@ -326,6 +326,8 @@ export interface FicheEleve {
   tuteurs: TuteurDeFiche[];
   parcours: AnneeDeParcours[];
   peut_modifier: boolean;
+  // Les liens d'un contact à ajouter ; vide si la personne ne peut pas.
+  liens: { code: string; libelle: string }[];
 }
 
 /** Une part remplie (0 à 100) et sa phrase, écrites par le moteur (D-104). */
@@ -1262,6 +1264,72 @@ export interface PapierExeat {
   lignes: { titre: string; texte: string }[];
   dossier: string;
   fait_le: string;
+}
+
+// « Recevoir un élève transféré » (B50, D-110). Identifiants : jamais montrés.
+export type GroupeArrivee = "a_completer" | "a_verifier" | "toutes";
+export type Reception = { exeat: string } | { fin_annee: string };
+export interface LigneTitre {
+  titre: string;
+  texte: string;
+}
+export interface EcranArrivees {
+  titre: string;
+  resume: string;
+  cartes: { groupe: GroupeArrivee; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  classes: ClasseFiltre[];
+  lignes: { reception: Reception; nom_affiche: string; detail: string; quand: string; etat: string; ton: string }[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  peut_recevoir: boolean;
+  sans_code: string | null;
+  taille_max: number;
+  trop_gros: string;
+  fait: string | null;
+  ouvrir: Reception | null;
+  bloque: string | null;
+}
+export interface FeuilleArrivee {
+  dossier: string;
+  nom_affiche: string;
+  identite: string;
+  lignes: LigneTitre[];
+  contenu: string[];
+  signaux: string[];
+  empeche: string | null;
+  deja: Reception | null;
+  annees: { annee: string; libelle: string; detail: string }[];
+  annee: string | null;
+  semblables: { eleve: string; nom_affiche: string; detail: string; inscrit: boolean; choisi: string }[];
+  rejoint: string | null;
+  niveaux: FormulaireInscription["niveaux"];
+  niveau: string;
+  serie: string;
+  date: string;
+  date_min: string;
+  date_max: string;
+  liens: { code: string; libelle: string }[];
+}
+export interface FicheArrivee {
+  reception: Reception;
+  eleve: string;
+  inscription: string;
+  nom_affiche: string;
+  detail: string;
+  etat: string;
+  ton: string;
+  lignes: LigneTitre[];
+  reste: { texte: string; bouton: string | null; ecran: string | null }[];
+  liens: { code: string; libelle: string }[];
+  controle: { titre: string; ton: string; lignes: string[]; peut_reprendre: boolean; vu: boolean } | null;
+  bulletins: LigneTitre[];
+  matieres: { titre: string; texte: string; hors: boolean }[];
+  aide_notes: string | null;
+  absences: string | null;
+  retirer: string | null;
 }
 
 // « Moyennes de la classe » (B26, D-085). Identifiants : jamais montrés.

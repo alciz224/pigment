@@ -4,15 +4,15 @@
 //! et la répartition sont deux étapes (D96, D-018).
 
 use domaine::enums::{LienTutelle, Sexe};
-use domaine::id::{EleveId, InscriptionId};
+use domaine::id::{AnneeScolaireId, EleveId, InscriptionId};
 use domaine::texte::cle_de_comparaison;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use time::Date;
 
 use super::eleves::{DemandeInscription, EleveAInscrire, EtatCivil, inscrire_dans, verifier};
 use super::tuteurs::{
-    DemandeTutelle, FicheTuteur, rattacher_tuteur_dans, trouver_ou_creer_tuteur_dans,
-    verifier as verifier_tuteur,
+    DemandeTutelle, FicheTuteur, FicheVerifiee, rattacher_tuteur_dans,
+    trouver_ou_creer_tuteur_dans, verifier as verifier_tuteur,
 };
 use crate::Erreur;
 use crate::acces::droits;
@@ -64,15 +64,9 @@ fn majuscule(t: &str) -> String {
         .unwrap_or_default()
 }
 
-/// Le formulaire d'inscription tout prêt — `eleve.gerer`.
-pub async fn formulaire(
-    pool: &PgPool,
-    ctx: &Contexte,
-    le: Date,
-) -> Result<FormulaireInscription, Erreur> {
-    let mut cx = pool.acquire().await?;
-    droits::de(&mut cx, ctx).await?.exiger("eleve.gerer")?;
-    let liens = [
+/// Les liens d'un tuteur, « Mère » d'abord.
+pub(crate) fn liens_proposes() -> Vec<Choix> {
+    [
         LienTutelle::Mere,
         LienTutelle::Pere,
         LienTutelle::Tante,
@@ -87,24 +81,15 @@ pub async fn formulaire(
         code: l.as_str().to_owned(),
         libelle: majuscule(lien_texte(*l)),
     })
-    .collect();
-    let Some((annee, libelle, _)) = annee_de_travail(&mut cx, ctx.ecole_id).await? else {
-        return Ok(FormulaireInscription {
-            titre: "Inscrire un élève".into(),
-            niveaux: Vec::new(),
-            liens,
-            date_entree: le,
-            debut: le,
-            fin: le,
-            bloque: Some("Ouvrir l'année scolaire avant d'inscrire des élèves.".into()),
-        });
-    };
-    let bornes = sqlx::query!(
-        "SELECT date_debut, date_fin FROM annee_scolaire WHERE id = $1",
-        annee.0
-    )
-    .fetch_one(&mut *cx)
-    .await?;
+    .collect()
+}
+
+/// Les niveaux des cycles de l'école, leurs séries et leur effectif dans l'année `annee`.
+pub(crate) async fn niveaux_proposes(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    annee: AnneeScolaireId,
+) -> Result<Vec<NiveauAChoisir>, Erreur> {
     let niveaux = sqlx::query!(
         r#"SELECT n.id, n.code, n.libelle, cy.libelle AS cycle
              FROM niveau n
@@ -139,7 +124,7 @@ pub async fn formulaire(
     )
     .fetch_all(&mut *cx)
     .await?;
-    let niveaux: Vec<NiveauAChoisir> = niveaux
+    Ok(niveaux
         .into_iter()
         .map(|n| NiveauAChoisir {
             series: series
@@ -171,7 +156,36 @@ pub async fn formulaire(
             libelle: n.libelle,
             cycle: n.cycle,
         })
-        .collect();
+        .collect())
+}
+
+/// Le formulaire d'inscription tout prêt — `eleve.gerer`.
+pub async fn formulaire(
+    pool: &PgPool,
+    ctx: &Contexte,
+    le: Date,
+) -> Result<FormulaireInscription, Erreur> {
+    let mut cx = pool.acquire().await?;
+    droits::de(&mut cx, ctx).await?.exiger("eleve.gerer")?;
+    let liens = liens_proposes();
+    let Some((annee, libelle, _)) = annee_de_travail(&mut cx, ctx.ecole_id).await? else {
+        return Ok(FormulaireInscription {
+            titre: "Inscrire un élève".into(),
+            niveaux: Vec::new(),
+            liens,
+            date_entree: le,
+            debut: le,
+            fin: le,
+            bloque: Some("Ouvrir l'année scolaire avant d'inscrire des élèves.".into()),
+        });
+    };
+    let bornes = sqlx::query!(
+        "SELECT date_debut, date_fin FROM annee_scolaire WHERE id = $1",
+        annee.0
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    let niveaux = niveaux_proposes(&mut cx, ctx, annee).await?;
     let bloque = niveaux
         .is_empty()
         .then(|| "Déclarer les cycles de l'école avant d'inscrire des élèves.".to_owned());
@@ -279,6 +293,100 @@ pub struct TuteurSaisi {
     pub lien: LienTutelle,
 }
 
+fn verifier_saisi(t: &TuteurSaisi) -> Result<FicheVerifiee, Erreur> {
+    verifier_tuteur(&FicheTuteur {
+        nom: t.nom.clone(),
+        prenom: t.prenom.clone(),
+        telephone: t.telephone.clone(),
+        profession: None,
+    })
+}
+
+/// Rattache le tuteur saisi (retrouvé s'il a le même nom et le même téléphone) ; il devient le
+/// contact principal si l'élève n'en a pas. Faux : il répondait déjà de lui.
+async fn contact_dans(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+    v: &FicheVerifiee,
+    lien: LienTutelle,
+) -> Result<bool, Erreur> {
+    let id = trouver_ou_creer_tuteur_dans(&mut *tx, ctx, v).await?;
+    let ici = sqlx::query!(
+        r#"SELECT EXISTS (SELECT 1 FROM tutelle WHERE inscription_id = $1
+                             AND contact_principal AND deleted_at IS NULL) AS "principal!",
+                  EXISTS (SELECT 1 FROM tutelle WHERE inscription_id = $1
+                             AND tuteur_id = $2 AND deleted_at IS NULL) AS "deja!""#,
+        inscription.0,
+        id.0
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if !ici.deja {
+        rattacher_tuteur_dans(
+            &mut *tx,
+            ctx,
+            &DemandeTutelle {
+                inscription,
+                tuteur: id,
+                lien,
+                contact_principal: !ici.principal,
+                acces_portail: None,
+            },
+        )
+        .await?;
+    }
+    Ok(!ici.deja)
+}
+
+/// Le contact saisi avec un dossier reçu d'une autre école (B50, D25) ; droits déjà vérifiés.
+pub(crate) async fn rattacher_contact_dans(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+    t: &TuteurSaisi,
+) -> Result<(), Erreur> {
+    let v = verifier_saisi(t)?;
+    contact_dans(tx, ctx, inscription, &v, t.lien).await?;
+    Ok(())
+}
+
+/// Un contact pour un élève déjà inscrit (D-110) : le principal s'il n'en a pas, car sans lui il
+/// ne se place pas en classe (D146). `eleve.gerer`. Rend la phrase à montrer.
+pub async fn ajouter_contact(
+    pool: &PgPool,
+    ctx: &Contexte,
+    inscription: InscriptionId,
+    t: &TuteurSaisi,
+) -> Result<String, Erreur> {
+    let v = verifier_saisi(t)?;
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        droits::de(&mut tx, ctx).await?.exiger("eleve.gerer")?;
+        if !contact_dans(&mut tx, ctx, inscription, &v, t.lien).await? {
+            return Err(Erreur::metier(
+                "TUTEUR_DEJA_RATTACHE",
+                "Cette personne est déjà un contact de l'élève.",
+            ));
+        }
+        let e = sqlx::query!(
+            "SELECT e.nom, e.prenom, i.suffixe_homonyme
+               FROM inscription i JOIN eleve e ON e.id = i.eleve_id WHERE i.id = $1",
+            inscription.0
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(format!(
+            "Contact ajouté pour {} : {}, {}.",
+            nom_affiche(&e.nom, &e.prenom, e.suffixe_homonyme),
+            nom_affiche(&t.nom, &t.prenom, None),
+            lien_texte(t.lien)
+        ))
+    })
+    .await
+}
+
 /// Ce que le formulaire envoie. L'année est celle de travail (jamais dans la demande).
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct DemandeGuichet {
@@ -330,12 +438,7 @@ pub async fn inscrire_au_guichet(
         .as_ref()
         .map(|t| -> Result<_, Erreur> {
             Ok((
-                verifier_tuteur(&FicheTuteur {
-                    nom: t.nom.clone(),
-                    prenom: t.prenom.clone(),
-                    telephone: t.telephone.clone(),
-                    profession: None,
-                })?,
+                verifier_saisi(t)?,
                 t.lien,
                 nom_affiche(&t.nom, &t.prenom, None),
             ))
@@ -366,36 +469,7 @@ pub async fn inscrire_au_guichet(
             .map(|a| a.message.clone())
             .collect();
         if let Some((v, lien, nom)) = &tuteur {
-            let id = trouver_ou_creer_tuteur_dans(&mut tx, ctx, v).await?;
-            let principal = sqlx::query_scalar!(
-                r#"SELECT EXISTS (SELECT 1 FROM tutelle WHERE inscription_id = $1
-                                     AND contact_principal AND deleted_at IS NULL) AS "x!""#,
-                inscrit.inscription.0
-            )
-            .fetch_one(&mut *tx)
-            .await?;
-            let deja = sqlx::query_scalar!(
-                r#"SELECT EXISTS (SELECT 1 FROM tutelle WHERE inscription_id = $1
-                                     AND tuteur_id = $2 AND deleted_at IS NULL) AS "x!""#,
-                inscrit.inscription.0,
-                id.0
-            )
-            .fetch_one(&mut *tx)
-            .await?;
-            if !deja {
-                rattacher_tuteur_dans(
-                    &mut tx,
-                    ctx,
-                    &DemandeTutelle {
-                        inscription: inscrit.inscription,
-                        tuteur: id,
-                        lien: *lien,
-                        contact_principal: !principal,
-                        acces_portail: None,
-                    },
-                )
-                .await?;
-            }
+            contact_dans(&mut tx, ctx, inscrit.inscription, v, *lien).await?;
             details.push(format!("Contact : {nom}, {}", lien_texte(*lien)));
         } else if inscrit.tutelles_reconduites > 0 {
             details.push("Tuteurs de l'an dernier repris".into());

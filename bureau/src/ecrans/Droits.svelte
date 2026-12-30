@@ -235,7 +235,7 @@
       <ul class="feuille droits-histoire" aria-label="Derniers changements">
         {#each v.changements as c, i (i)}
           <li>
-            {#each c.quoi as q (q)}<span>{q}</span>{/each}
+            {#each c.quoi as q}<span>{q}</span>{/each}
             <span class="doux"><UserRound size={14} /> {c.qui}, {c.quand}</span>
           </li>
         {/each}

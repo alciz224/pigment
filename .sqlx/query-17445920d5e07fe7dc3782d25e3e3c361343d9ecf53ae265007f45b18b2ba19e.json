@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.nom, e.prenom, i.suffixe_homonyme\n               FROM inscription i JOIN eleve e ON e.id = i.eleve_id WHERE i.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "17445920d5e07fe7dc3782d25e3e3c361343d9ecf53ae265007f45b18b2ba19e"
+}

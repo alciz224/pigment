@@ -1417,3 +1417,11 @@ Migration `commun/20270128090000_departs.sql` :
 - `inscription.motif_sortie` (texte, 500 signes au plus, seulement sur un `abandon`) : pourquoi l'élève a arrêté, si on le sait. Le motif
   d'un exeat reste sur `transfert`, celui d'une exclusion sur la sanction. Ne part que vers les appareils qui voient toute la scolarité.
 - `transfert_controler()` : un exeat accompagne une inscription `transfere` **ou** `exclu`, toujours à sa date de sortie.
+
+### Phase 10, B50 (2026-12-30, D-110)
+Migration `commun/20270130090000_arrivees.sql` :
+- `transfert_recu.rejoint`, `admission_recue.rejoint` : le dossier est arrivé après l'élève ; le retirer laisse l'inscription.
+- `transfert_recu.vu_le` : la direction a vu ce que le contrôle du cloud a trouvé. Un dossier remplacé repart sans cette marque.
+- `recu_fige()` : ce qui est reçu ne se modifie toujours pas ; seules la suppression logique entière et `vu_le` passent, et plus rien
+  sur une ligne déjà retirée. Un dossier remplacé est une ligne nouvelle, l'ancienne reste.
+- Cloud : l'accusé d'une réception retirée est retiré à la passe suivante ; une nouvelle réception en écrit un nouveau.

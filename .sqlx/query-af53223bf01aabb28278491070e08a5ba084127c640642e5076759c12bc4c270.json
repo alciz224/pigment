@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE accuse_transfert a SET deleted_at = now()\n              WHERE a.deleted_at IS NULL\n                AND NOT EXISTS (SELECT 1 FROM transfert_recu r\n                                 WHERE r.transfert_id = a.transfert_id AND r.deleted_at IS NULL)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "af53223bf01aabb28278491070e08a5ba084127c640642e5076759c12bc4c270"
+}

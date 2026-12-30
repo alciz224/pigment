@@ -294,6 +294,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 164. Un échec qu'on ne comprend pas : garder la base au moment de l'échec et lire les données, avant toute explication.
 165. Une réponse qui arrive tard ne défait pas ce que la personne a fait entre-temps : bouton en attente, ou réponse ignorée. L'essai
      ralentit le serveur pour le voir.
+166. Une liste écrite par le moteur se parcourt par son rang, jamais par son texte : deux lignes peuvent dire la même chose.
+167. Une case remplie n'est jamais jetée sans le dire : ou elle part, ou l'écran dit ce qui manque à côté.
+168. Un service se protège sans compter sur l'écran qui l'appelle ; l'essai l'appelle directement et regarde que rien n'est écrit.
+169. Quand un écran exige une étape (un contact avant la classe), une autre page de l'application permet de la faire à tout moment.
+170. Une phrase qui promet un effet (« ses notes comptent ») se vérifie jusqu'au document final (le bulletin), pas au calcul du milieu.
+171. Un écran terminé : chercher son nom dans tout `parcours.mjs` avant la vérification complète ; une étape ancienne peut compter dessus.
 
 ## Journal
 
@@ -1760,3 +1766,64 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : ancienne (B4) : « Imprimer » redemande le reçu ; touché juste après, « Élève suivant » était défait par la réponse.
 - Correction : les deux boutons attendent le reçu ; l'essai ralentit le serveur exprès. Les autres écrans qui impriment n'ont pas
   ce cas (regardés un à un). Parade : règle 165.
+
+### E-228 · 2026-12-30 · Service · Deux postes recevaient le même dossier avec un message trompeur
+- Symptôme : le second poste lisait « élève déjà inscrit », comme si on s'était trompé d'élève, au lieu de « dossier déjà reçu ».
+- Cause : les deux regardaient en même temps si le dossier était reçu, avant que l'un des deux n'écrive.
+- Correction : un verrou par dossier avant de regarder ; essai à quatre tours. Parade : règle 155 et contre-épreuve `verrou-dossier`.
+
+### E-229 · 2026-12-30 · Écran · Un élève inscrit sans contact restait sans classe
+- Symptôme : trouvé en écrivant l'écran : la répartition exige un contact, et aucun écran ne permettait d'en ajouter un après l'inscription.
+- Cause : la fiche de l'élève était en lecture seule (D-063, point 4), le contact facultatif à l'inscription (D-065).
+- Correction : « Ajouter un contact » sur la fiche d'arrivée et sur la fiche de l'élève (D-110, point 7). Parade : règle 169.
+
+### E-230 · 2026-12-30 · Écran · Renoncer à choisir un fichier aurait fermé la fenêtre
+- Cause : la case du fichier envoie `cancel`, comme la touche Échap ; la fenêtre l'écoutait sans regarder d'où il venait.
+- Correction : `Fenetre` n'écoute que le sien. Parade : règle 163 (essai dans la vraie application).
+
+### E-231 · 2026-12-30 · Écran · Deux lignes au même texte auraient cassé la fiche
+- Symptôme : trouvé en relisant : un élève qui a passé deux fois le même examen national, ou deux notes égales le même jour dans le
+  contrôle, donne deux lignes identiques ; l'écran s'en servait comme d'une clé.
+- Correction : les listes de phrases se parcourent par leur rang, ici et dans les 21 autres écrans qui en montrent.
+  Parade : règle 166.
+
+### E-232 · 2026-12-30 · Écran · Un téléphone écrit sans nom disparaissait
+- Symptôme : trouvé en relisant : le contact n'était envoyé que si un nom ou un prénom était écrit ; le numéro seul était perdu sans un mot.
+  Le même défaut existait dans « Inscrire un élève » (B7).
+- Correction : le numéro part aussi, le moteur dit que le nom manque ; ajouté au parcours. Parade : règle 167.
+
+### E-233 · 2026-12-30 · Essais · Cinq protections de l'arrivée n'étaient pas éprouvées
+- Symptôme : sans elles, aucun essai n'échouait : les droits du service lui-même (l'écran refusait avant), un élève reparti sans classe,
+  deux retraits à la fois d'un dossier qui avait rejoint un élève.
+- Correction : essais ajoutés, puis les cinq vues. Parade : règle 168.
+
+### E-234 · 2026-12-30 · Essais · La même suite lancée trois fois à la fois, malgré la règle
+- Symptôme : le témoin des contre-épreuves, sans rien de retiré, échoue dix fois.
+- Cause : trois files de contre-épreuves en parallèle sur les mêmes bases (règle 152, écrite pourtant).
+- Correction : une seule file, chaque protection avec les essais qui la regardent ; le témoin d'abord, et rien n'est lu s'il échoue.
+
+### E-235 · 2026-12-30 · Métier · « Ses notes comptent ici » alors qu'elles n'entraient dans aucun bulletin
+- Symptôme : vu dans la vraie application : 16 notes d'un trimestre déjà clôturé, et la phrase au-dessus du signal contraire.
+- Cause : la phrase s'écrivait dès que le dossier avait des notes. En la corrigeant, un essai a montré deux autres cas : un élève arrivé après
+  la fin du trimestre n'a pas de bulletin pour ce trimestre, même clôturé plus tard (le bulletin va à ceux qui sont là le dernier jour) ; un
+  dossier qui rejoint un élève après la clôture n'est pas dans le bulletin déjà fait.
+- Correction : l'aperçu et la fiche disent « déjà fini ici », avec le nom du trimestre ; retirer un dossier prévient qu'un bulletin déjà fait
+  ne change pas. Deux essais. Vues ensuite sur les captures : « ses notes comptent » encore écrit sous le choix de l'année, et « déjà fini à
+  son arrivée » pour une élève présente depuis octobre (c'est le dossier qui était en retard) ; corrigées. Parade : règle 170.
+
+### E-236 · 2026-12-30 · Métier · Un dossier de fin d'année refusé pour un élève déjà inscrit
+- Symptôme : si le dossier ne dit pas le niveau suivant, le moteur demandait « choisir le niveau » alors que l'élève était déjà inscrit ;
+  l'écran, lui, ne montre plus ce champ dans ce cas : impossible d'enregistrer. À l'inverse, un exeat de l'an passé pour un élève connu mais
+  pas inscrit cette année l'aurait inscrit, sans le dire, au niveau de l'an passé.
+- Cause : le niveau se vérifiait avant de savoir si l'élève avait déjà sa place.
+- Correction : le niveau n'est exigé qu'au moment d'inscrire (`placer`). Deux essais. Trouvé en relisant, pas par un essai.
+
+### E-237 · 2026-12-30 · Essais · Le parcours attendait « Cet écran arrive bientôt » sur l'écran qui venait d'être fait
+- Symptôme : le parcours complet s'arrête à l'étape 4, après 20 minutes de vérification. Déjà arrivé à B47.
+- Cause : l'étape visait le prochain écran à construire ; l'essai court de l'écran nouveau ne la joue pas.
+- Correction : elle vise le dernier écran prévu (« Comptes des parents ») ; un commentaire dit quand la retirer. Parade : règle 171.
+
+### E-238 · 2026-12-30 · Essais · Le parcours complet n'a pas le même décor que l'essai court
+- Symptôme : la partie « arrivées » passe seule, et s'arrête dans le parcours complet : deux années y sont ouvertes, la phrase le dit.
+- Cause : l'essai court prépare une école plus simple. L'écran avait raison, l'essai avait tort.
+- Correction : l'essai accepte une ou deux années. C'est aussi ce décor qui a montré la phrase fausse sous le choix de l'année (E-235).

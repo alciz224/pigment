@@ -1,0 +1,108 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.code, r.date_emission, r.dossier, r.created_at, a.code AS annee, n.code AS niveau,\n                          s.code AS \"serie?\",\n                          EXISTS (SELECT 1 FROM bulletin b JOIN inscription j ON j.id = b.inscription_id\n                                   WHERE j.eleve_id = i.eleve_id AND b.annee_scolaire_id = r.annee_scolaire_id\n                                     AND b.ecole_id = r.ecole_id AND b.deleted_at IS NULL\n                                     AND b.created_at >= r.created_at) AS \"bulletin!\"\n                     FROM transfert_recu r\n                     JOIN annee_scolaire y ON y.id = r.annee_scolaire_id\n                     JOIN annee a ON a.id = y.annee_id\n                     JOIN inscription i ON i.id = $2\n                     JOIN niveau n ON n.id = i.niveau_id\n                     LEFT JOIN serie s ON s.id = i.serie_id\n                    WHERE r.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert_recu",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date_emission",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "transfert_recu",
+            "name": "date_emission"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "dossier",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "transfert_recu",
+            "name": "dossier"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "transfert_recu",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "niveau",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "serie?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "serie",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "bulletin!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "8147bcc7bdd700b36a65bd0974e32c90b209d3942ac57caac4ad236dc1275b95"
+}

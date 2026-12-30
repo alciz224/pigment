@@ -116,11 +116,11 @@
     </header>
     <div class="corps">
       <ul class="details-inscrit">
-        {#each fait.details as d (d)}<li><Check size={18} /> {d}</li>{/each}
+        {#each fait.details as d}<li><Check size={18} /> {d}</li>{/each}
       </ul>
       {#if fait.refus.length || fait.avertissements.length}
         <ul class="avertissements">
-          {#each [...fait.refus, ...fait.avertissements] as r (r)}<li><TriangleAlert size={17} /> {r}</li>{/each}
+          {#each [...fait.refus, ...fait.avertissements] as r}<li><TriangleAlert size={17} /> {r}</li>{/each}
         </ul>
       {/if}
       <div class="actions-inscrit">
@@ -255,7 +255,7 @@
                 </div>
                 {#if a.a_part.length}
                   <ul class="avertissements">
-                    {#each a.a_part as p (p)}<li><TriangleAlert size={17} /> {p}</li>{/each}
+                    {#each a.a_part as p}<li><TriangleAlert size={17} /> {p}</li>{/each}
                   </ul>
                 {/if}
                 <div class="actions-inscrit">

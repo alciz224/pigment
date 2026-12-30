@@ -2557,7 +2557,7 @@ D96, D97, D143, D146, D-008, D-018, D-064, D-065, D-104, D-107 point 9.
     « Tle SM A », et une classe nommée « 13ème année SM A » s'enregistre « Tle SM A ». Une classe d'un autre niveau ne peut pas
     s'appeler « 13ème… » (`TREIZIEME_HORS_TERMINALE`). « 12ème et 13ème » dans une même case : la personne choisit.
 
-## D-109 · 2026-12-30 · PROPOSÉE — l'écran « Départs et exeats » (B49)
+## D-109 · 2026-12-30 · VALIDÉE (porteur du projet, 2026-12-30) — l'écran « Départs et exeats » (B49)
 Règles préalables (fiche écrite avant le code) : D21, D22, D25, D26, D33, D68, D156, D-008, D-032, D-041, D-044, D-045, D-046, D-064,
 D-104.
 1. **Une seule question : « Que se passe-t-il ? »** L'élève part dans une autre école (un exeat), il arrête l'école, ou il change
@@ -2586,3 +2586,34 @@ D-104.
     l'écran dise « enregistré ».
 12. **Pas fait** : recevoir un élève transféré (écran suivant) ; un modèle d'exeat propre à chaque école ; prévenir la famille par
     message.
+
+## D-110 · 2026-12-30 · PROPOSÉE — l'écran « Recevoir un élève transféré » (B50)
+Règles préalables (fiche écrite avant le code) : D17, D25, D26, D33, D34, D96, D143, D-018, D-044, D-045, D-046, D-063, D-064, D-104, D-109.
+1. **Une question : « Que remet la famille ? »** Le fichier du dossier (clé USB, téléphone), le code de l'exeat (si l'école est reliée au
+   cloud), ou un papier, ou rien encore. L'écran reconnaît seul un exeat et un dossier de fin d'année (D-046 point 5).
+2. **Voir avant d'enregistrer.** Qui est l'élève, d'où il vient, ce que le dossier apporte, ce qui ne comptera pas ici (matière hors du
+   programme, trimestre déjà fini). Rien n'est écrit avant l'accord. Un fichier abîmé, retouché de travers, trop récent, ou d'une
+   autre nature est refusé avec ce qu'il faut faire **[AMÉLIORATION]**.
+3. **L'élève arrivé sans son dossier commence tout de suite** (D-044 point 5, resté sans écran) : on l'inscrit comme un nouvel élève. Quand le
+   dossier arrive, l'écran demande « Déjà dans l'école ? » et montre l'élève qui lui ressemble ; une personne décide. Le dossier rejoint
+   alors son inscription : sa classe, ses frais et son matricule ne changent pas ; ses notes d'avant comptent, sauf dans un
+   bulletin déjà fait **[AMÉLIORATION]**.
+4. **Le premier jour proposé est aujourd'hui**, jamais avant le jour de l'exeat **[ADAPTATION de D-045 point 6]** (qui proposait le jour de
+   l'exeat) : on reçoit l'élève le jour où il arrive. Il se change.
+5. **Un exeat de l'an passé se reçoit** **[ADAPTATION de D-045 point 6]** (qui le refusait) : la famille est venue en juillet, l'élève
+   arrive en octobre. Ses notes se lisent dans le dossier et ne comptent pas cette année ; on choisit son niveau.
+6. **La personne à appeler peut attendre** (D25 : elle se saisit ici). La fiche dit ce qui manque : son contact, puis sa classe, à la
+   répartition (D96). Sans contact, pas de classe (règle déjà en place).
+7. **« Ajouter un contact »** existe maintenant aussi sur la « Fiche de l'élève » **[ADAPTATION de D-063 point 4]** (fiche en lecture seule).
+   Sans lui, un élève inscrit sans contact ne pouvait plus entrer dans une classe depuis l'application.
+8. **Un dossier reçu par erreur se retire en entier** **[AMÉLIORATION]** (D-045 point 7 : rien de reçu ne se modifie ; cela reste vrai).
+   S'il avait rejoint un élève déjà là, l'élève reste. Sinon son inscription part aussi, sauf s'il a déjà payé, ou déjà des notes ou
+   des absences ici. Tout reste tracé, et l'ancienne école voit son exeat de nouveau « à recevoir » **[HYPOTHÈSE]**.
+9. **Le contrôle du cloud se lit** (D-046 point 2, resté sans écran) : « 19 dans ce dossier, 9 à l'ancienne école ». La direction dit
+   « C'est vu », ou prend le dossier de l'ancienne école à la place. Une carte d'« Aujourd'hui » y mène **[AMÉLIORATION]**.
+10. **Une dette d'une année passée ici** retient l'élève qui revient, comme une réinscription (D143). Une dette dans l'autre école ne
+    regarde pas celle-ci : le dossier n'en parle pas (D-044 point 2).
+11. **Qui** : `transfert.gerer` ; saisir un contact demande `eleve.gerer`.
+12. **Pas fait** : rattacher un dossier tout seul au retour d'Internet (la personne redemande le code) ; noter l'ancienne école d'un
+    élève venu avec un papier seulement ; corriger ou retirer un contact ; réunir deux fiches du même enfant dans le cloud ; un même
+    exeat reçu par deux écoles hors ligne.

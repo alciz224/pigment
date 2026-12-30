@@ -265,7 +265,7 @@
                   {#if l.motif}<span class="doux">{l.motif}</span>{/if}
                 </div>
               {/if}
-              {#each l.a_savoir as s (s)}<p class="demande-savoir"><Info size={15} /> {s}</p>{/each}
+              {#each l.a_savoir as s}<p class="demande-savoir"><Info size={15} /> {s}</p>{/each}
               {#if l.reponse}<p class="demande-reponse"><Reply size={15} /> <span>{l.reponse}</span></p>{/if}
               {#if l.pourquoi_pas}<p class="doux demande-savoir calme"><Info size={15} /> {l.pourquoi_pas}</p>{/if}
 

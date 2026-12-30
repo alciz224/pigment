@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT e.nom, e.prenom, e.sexe, e.date_naissance, e.version AS version_eleve,\n                  e.lieu_naissance, e.nom_pere, e.nom_mere,\n                  m.matricule AS \"matricule?\", i.id AS inscription, i.annee_scolaire_id,\n                  i.suffixe_homonyme, i.statut, i.date_sortie, i.version, an.libelle AS annee,\n                  c.nom AS \"classe?\"\n             FROM inscription i\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN annee_scolaire s ON s.id = i.annee_scolaire_id\n             JOIN annee an ON an.id = s.annee_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id\n            WHERE i.eleve_id = $1 AND i.ecole_id = $2 AND i.deleted_at IS NULL\n              AND e.deleted_at IS NULL\n            ORDER BY (i.annee_scolaire_id = $3) DESC NULLS LAST, s.date_debut DESC,\n                     i.date_entree DESC, i.id DESC\n            LIMIT 1",
+  "query": "SELECT e.nom, e.prenom, e.sexe, e.date_naissance, e.version AS version_eleve,\n                  e.lieu_naissance, e.nom_pere, e.nom_mere,\n                  m.matricule AS \"matricule?\", i.id AS inscription, i.annee_scolaire_id,\n                  i.suffixe_homonyme, i.statut, i.date_sortie, i.version, an.libelle AS annee,\n                  s.statut <> 'cloturee' AS \"ouverte!\",\n                  c.nom AS \"classe?\"\n             FROM inscription i\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN annee_scolaire s ON s.id = i.annee_scolaire_id\n             JOIN annee an ON an.id = s.annee_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n             LEFT JOIN matricule_ecole m ON m.ecole_id = i.ecole_id AND m.eleve_id = i.eleve_id\n            WHERE i.eleve_id = $1 AND i.ecole_id = $2 AND i.deleted_at IS NULL\n              AND e.deleted_at IS NULL\n            ORDER BY (i.annee_scolaire_id = $3) DESC NULLS LAST, s.date_debut DESC,\n                     i.date_entree DESC, i.id DESC\n            LIMIT 1",
   "describe": {
     "columns": [
       {
@@ -181,6 +181,12 @@
       },
       {
         "ordinal": 16,
+        "name": "ouverte!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 17,
         "name": "classe?",
         "type_info": "Text",
         "origin": {
@@ -215,8 +221,9 @@
       true,
       false,
       false,
+      null,
       false
     ]
   },
-  "hash": "7c123d6a348472ce5238fe3b6ad8e5e04f425c1fcfd78afae45f4193fc33e8ff"
+  "hash": "031a55ea769e812dd09d5276e8b44eca72dbbb218559e2493a8dcca5367ef4b3"
 }

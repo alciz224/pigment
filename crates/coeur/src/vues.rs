@@ -7,6 +7,7 @@ pub mod absences_enseignants;
 pub mod absences_suivi;
 pub mod annee;
 pub mod arretes;
+pub mod arrivees;
 pub mod bulletins;
 pub mod caisse;
 pub mod changements;
@@ -420,6 +421,9 @@ pub struct FicheEleve {
     /// Vrai si la personne peut modifier l'identité et les tuteurs (`eleve.gerer`) : sinon
     /// l'écran ne montre pas les boutons de modification.
     pub peut_modifier: bool,
+    /// Les liens d'un contact à ajouter (D-110) ; vide si la personne ne peut pas, ou si
+    /// l'élève n'est plus inscrit.
+    pub liens: Vec<crate::scolarite::guichet::Choix>,
     /// Les versions, pour modifier la fiche sans écraser un autre (verrou optimiste).
     pub version_eleve: i64,
     pub version_inscription: i64,
@@ -483,6 +487,7 @@ pub async fn fiche_eleve(
                   e.lieu_naissance, e.nom_pere, e.nom_mere,
                   m.matricule AS "matricule?", i.id AS inscription, i.annee_scolaire_id,
                   i.suffixe_homonyme, i.statut, i.date_sortie, i.version, an.libelle AS annee,
+                  s.statut <> 'cloturee' AS "ouverte!",
                   c.nom AS "classe?"
              FROM inscription i
              JOIN eleve e ON e.id = i.eleve_id
@@ -738,6 +743,11 @@ pub async fn fiche_eleve(
         pastilles,
         contact,
         peut_modifier: a("eleve.gerer"),
+        liens: if a("eleve.gerer") && r.ouverte && statut == StatutInscription::Inscrit {
+            crate::scolarite::guichet::liens_proposes()
+        } else {
+            Vec::new()
+        },
         version_eleve: r.version_eleve,
         version_inscription: r.version,
     })

@@ -22,6 +22,8 @@
   bind:this={fenetre}
   class="fenetre"
   oncancel={(e) => {
+    // Renoncer à choisir un fichier envoie aussi « cancel » : la fenêtre reste.
+    if (e.target !== e.currentTarget) return;
     e.preventDefault();
     fermer();
   }}

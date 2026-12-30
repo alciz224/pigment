@@ -1,0 +1,131 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id, e.nom, e.prenom, e.date_naissance, m.matricule AS \"matricule?\",\n                  i.annee_scolaire_id = $3 AND i.statut = 'inscrit' AS \"inscrit!\",\n                  k.nom AS \"classe?\", n.libelle AS \"niveau!\", a.libelle AS \"annee!\",\n                  -- Son inscription a déjà le dossier d'un autre exeat : un autre enfant.\n                  CASE WHEN $6 THEN EXISTS (SELECT 1 FROM transfert_recu x\n                                             WHERE x.inscription_id = i.id AND x.deleted_at IS NULL)\n                       ELSE EXISTS (SELECT 1 FROM admission_recue x\n                                     WHERE x.inscription_id = i.id AND x.deleted_at IS NULL)\n                  END AND i.annee_scolaire_id = $3 AS \"occupe!\"\n             FROM eleve e\n             JOIN LATERAL (SELECT j.* FROM inscription j JOIN annee_scolaire y ON y.id = j.annee_scolaire_id\n                            WHERE j.eleve_id = e.id AND j.ecole_id = $1 AND j.deleted_at IS NULL\n                            ORDER BY (j.annee_scolaire_id = $3) DESC, y.date_debut DESC,\n                                     (j.statut = 'inscrit') DESC, j.id DESC LIMIT 1) i ON true\n             JOIN niveau n ON n.id = i.niveau_id\n             JOIN annee a ON a.id = i.annee_id\n             LEFT JOIN classe k ON k.id = i.classe_id\n             LEFT JOIN matricule_ecole m ON m.ecole_id = $1 AND m.eleve_id = e.id\n            WHERE e.deleted_at IS NULL AND e.fusionnee_dans_id IS NULL AND e.id <> $2\n              AND e.sexe = $4 AND e.nom_recherche LIKE $5 || ' %'\n            ORDER BY 6 DESC, e.nom_recherche, e.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date_naissance",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "date_naissance"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "matricule?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matricule_ecole",
+            "name": "matricule"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "inscrit!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "niveau!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "annee!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "occupe!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      null,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "d3f57d3fbfae25a231597996ac331080c6e867a5ae73fb9eb58b252af0dd2700"
+}

@@ -62,7 +62,7 @@ pub enum Passe {
 
 /// Le cloud n'a pas été joint (pas d'Internet, délai dépassé), à la différence d'un cloud qui
 /// répond mal.
-fn sans_internet(e: &Erreur) -> bool {
+pub(crate) fn sans_internet(e: &Erreur) -> bool {
     match e {
         Erreur::Technique { source, .. } => source
             .downcast_ref::<reqwest::Error>()

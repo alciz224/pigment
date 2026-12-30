@@ -203,7 +203,7 @@
 </script>
 
 {#snippet savoir(phrases: string[])}
-  {#if phrases.length}<ul class="cloture-savoir">{#each phrases as s (s)}<li>{s}</li>{/each}</ul>{/if}
+  {#if phrases.length}<ul class="cloture-savoir">{#each phrases as s}<li>{s}</li>{/each}</ul>{/if}
 {/snippet}
 
 {#snippet boutons(texte: string, bloque = false, danger = false)}
@@ -339,12 +339,12 @@
       <div class="annee-regles">
         <article class="annee-bloc">
           <h3><CalendarDays size={18} /> Dates et jours</h3>
-          {#each a.regles.phrases_dates as p (p)}<p>{p}</p>{/each}
+          {#each a.regles.phrases_dates as p}<p>{p}</p>{/each}
           {#if a.peut_regler && panneau !== "dates"}<button class="lien" disabled={envoi} onclick={modifierDates}><Pencil size={15} /> Modifier les dates et les jours</button>{/if}
         </article>
         <article class="annee-bloc">
           <h3><ClipboardCheck size={18} /> Appel et absences</h3>
-          {#each a.regles.phrases_appel as p (p)}<p>{p}</p>{/each}
+          {#each a.regles.phrases_appel as p}<p>{p}</p>{/each}
           {#if a.peut_regler && panneau !== "appel"}<button class="lien" disabled={envoi} onclick={modifierAppel}><Pencil size={15} /> Modifier l'appel et les absences</button>{/if}
         </article>
       </div>

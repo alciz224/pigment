@@ -220,7 +220,7 @@
               </div>
               {#if l.consequences.length || l.derogations.length}
                 <div class="impaye-etat">
-                  {#each l.consequences as c (c.texte)}<span class={["pastille", c.ton]}>{c.texte}</span>{/each}
+                  {#each l.consequences as c}<span class={["pastille", c.ton]}>{c.texte}</span>{/each}
                   {#each l.derogations as d (d.derogation)}
                     <span class="impaye-derogation">
                       <ShieldCheck size={15} /> {d.texte}

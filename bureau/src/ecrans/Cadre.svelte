@@ -47,6 +47,7 @@
   import Construire from "./Construire.svelte";
   import AbsencesEnseignants from "./AbsencesEnseignants.svelte";
   import Departs from "./Departs.svelte";
+  import Arrivees from "./Arrivees.svelte";
   import Dispenses from "./Dispenses.svelte";
   import Changements from "./Changements.svelte";
   import Indisponibilites from "./Indisponibilites.svelte";
@@ -233,7 +234,7 @@
     {:else if courant === "argent.encaisser"}
       {#key pour}<Encaisser {lire} {sessionFinie} {pour} />{/key}
     {:else if courant === "eleves.trouver" || courant === "eleves.fiche"}
-      {#key eleve}<Eleve {lire} {ouvrir} {visibles} {eleve} />{/key}
+      {#key eleve}<Eleve {lire} {ouvrir} {visibles} {eleve} {sessionFinie} />{/key}
     {:else if courant === "argent.frais_eleve"}
       {#key pour}<FraisEleve {lire} {sessionFinie} {ouvrir} {visibles} {pour} />{/key}
     {:else if courant === "messages.boite"}
@@ -298,6 +299,8 @@
       <Classes {lire} {ouvrir} {visibles} {sessionFinie} voulue={etape} />
     {:else if courant === "eleves.depart"}
       <Departs {lire} {ouvrir} {visibles} {sessionFinie} {pour} />
+    {:else if courant === "eleves.arrivee"}
+      <Arrivees {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.reinscrire"}
       <Reinscrire {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.importer"}

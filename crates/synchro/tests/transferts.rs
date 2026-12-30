@@ -8,15 +8,18 @@ mod commun;
 
 use coeur::Famille;
 use coeur::scolarite::transferts::{
-    self, DemandeExeat, DemandeReception, Exeat, NatureEcart, annuler_transfert,
+    self, DemandeExeat, DemandeReception, Exeat, NatureEcart, Reception, annuler_transfert,
     controler_transferts, emettre_transfert, recevoir_transfert, recu_de,
 };
+use coeur::vues::arrivees::{self, DemandeArrivees, DemandeRecevoir, FeuilleArrivee};
 use domaine::annee::Centiemes;
 use domaine::id::InscriptionId;
 use sqlx::PgPool;
 use synchro::client::ClientCloud;
 use synchro::liaison;
-use synchro::transferts::{DemandeParCode, recevoir_par_code_avec};
+use synchro::transferts::{
+    DemandeParCode, preparer_par_code, recevoir_par_code_avec, reprendre_dossier,
+};
 use time::Date;
 use time::macros::date;
 
@@ -361,4 +364,168 @@ async fn bah_eleve(pool: &PgPool, i: InscriptionId) -> uuid::Uuid {
         .fetch_one(pool)
         .await
         .expect("élève")
+}
+
+/// D-110 : l'accueil revient sur ce qu'elle a fait, et le cloud comme l'origine le suivent. Un
+/// dossier qui rejoint un élève déjà inscrit ; un dossier retiré, dont l'accusé est repris ; le
+/// même reçu de nouveau ; un dossier modifié en route, remplacé par celui de l'origine. Rien de
+/// tout cela ne laisse de conflit au cloud.
+#[sqlx::test(migrations = false)]
+async fn revenir_sur_une_reception(pool: PgPool) {
+    let cloud = Cloud::ouvrir(&pool).await;
+    let adresse = lancer(&cloud.pool).await;
+    let (o, co) = ecole(&pool, &cloud.pool, &adresse, "Groupe scolaire Kaloum").await;
+    let voisine = Base::vide(&pool).await;
+    let v = &voisine.pool;
+    let (a, ca) = ecole(v, &cloud.pool, &adresse, "École de Kankan").await;
+    let (bah, camara) = (o.eleves[0], o.eleves[1]);
+    let devoir = evaluation(&pool, &o.ctx, o.maths, "DEVOIR", date!(2026 - 10 - 15)).await;
+    noter(
+        &pool,
+        &o.ctx,
+        devoir,
+        &[notee(bah, "14"), notee(camara, "9")],
+    )
+    .await;
+    let e_bah = exeat(&pool, &o, bah, date!(2026 - 11 - 10)).await;
+    let e_camara = exeat(&pool, &o, camara, date!(2026 - 11 - 10)).await;
+    synchroniser(&pool, &co).await;
+    synchroniser(v, &ca).await;
+    let le = date!(2026 - 11 - 20);
+    let vue = DemandeArrivees::default();
+    // L'accusé de Bah, tel que l'origine le lit.
+    let accuse = || async {
+        transferts::transferts(&pool, &o.ctx, o.annee)
+            .await
+            .expect("liste")
+            .iter()
+            .find(|x| x.id == e_bah.id)
+            .expect("exeat")
+            .recu_le
+            .is_some()
+    };
+    let tour = || async {
+        synchroniser(v, &ca).await;
+        synchroniser(&pool, &co).await;
+        let r = controler_transferts(&cloud.pool).await.expect("contrôle");
+        synchroniser(&pool, &co).await;
+        synchroniser(v, &ca).await;
+        r
+    };
+
+    // Rien de saisi, un mauvais nom : dit avant, ou par le cloud.
+    assert_eq!(
+        code(preparer_par_code(v, &a.ctx, " ", "Bah", le).await),
+        "CODE_ET_NOM"
+    );
+    assert_eq!(
+        code(preparer_par_code(v, &a.ctx, &e_bah.code, "Sow", le).await),
+        "EXEAT_INCONNU"
+    );
+    let f = preparer_par_code(v, &a.ctx, &e_bah.code.to_lowercase(), " bah ", le)
+        .await
+        .expect("aperçu");
+    // Bah a été inscrite ici sur papier : le dossier la rejoint.
+    assert_eq!(f.semblables.len(), 1);
+    let demande = |f: &FeuilleArrivee, connu| DemandeRecevoir {
+        dossier: f.dossier.clone(),
+        annee: f.annee.expect("année"),
+        connu,
+        niveau: Some(f.niveau.clone()),
+        serie: None,
+        date: Some(f.date),
+        tuteur: None,
+    };
+    let rejoindre = demande(&f, Some(f.semblables[0].eleve));
+    let r = arrivees::recevoir(v, &a.ctx, &vue, &rejoindre)
+        .await
+        .expect("reçu")
+        .ouvrir
+        .expect("fiche");
+    let bilan = tour().await;
+    assert_eq!((bilan.controles, bilan.non_conformes), (1, 0));
+    assert!(accuse().await);
+
+    // Retiré : l'origine ne le croit plus reçu, son exeat redevient annulable.
+    arrivees::retirer(v, &a.ctx, &vue, r)
+        .await
+        .expect("retirer");
+    let bilan = tour().await;
+    assert_eq!((bilan.controles, bilan.retires), (0, 1));
+    assert!(!accuse().await, "l'accusé est repris");
+    assert_eq!(
+        controler_transferts(&cloud.pool).await.expect("contrôle"),
+        Default::default(),
+        "rejoué : rien de plus"
+    );
+    // Reçu de nouveau : de nouveau accusé.
+    arrivees::recevoir(v, &a.ctx, &vue, &rejoindre)
+        .await
+        .expect("reçu de nouveau");
+    assert_eq!(tour().await.controles, 1);
+    assert!(accuse().await);
+
+    // Camara : 9 devenu 19 en route ; le contrôle le dit, l'école reprend le vrai dossier.
+    let f = preparer_par_code(v, &a.ctx, &e_camara.code, "Camara", le)
+        .await
+        .expect("aperçu");
+    let faux = f.dossier.replace("\"valeur\":900", "\"valeur\":1900");
+    assert_ne!(faux, f.dossier);
+    let f = arrivees::preparer(v, &a.ctx, &faux, None, le)
+        .await
+        .expect("aperçu");
+    let r = arrivees::recevoir(v, &a.ctx, &vue, &demande(&f, None))
+        .await
+        .expect("reçu")
+        .ouvrir
+        .expect("fiche");
+    let bilan = tour().await;
+    assert_eq!((bilan.controles, bilan.non_conformes), (1, 1));
+    let fiche = arrivees::voir(v, &a.ctx, r).await.expect("fiche");
+    let c = fiche.controle.expect("contrôle");
+    assert!(c.peut_reprendre && !c.vu, "{c:?}");
+    assert!(c.lignes[0].contains("19 dans ce dossier, 9 à l'ancienne école"));
+    let Reception::Exeat(recu) = r else {
+        panic!("exeat")
+    };
+    let e = reprendre_dossier(v, &a.ctx, &vue, recu)
+        .await
+        .expect("repris");
+    let r = e.ouvrir.expect("fiche");
+    let bilan = tour().await;
+    assert_eq!((bilan.controles, bilan.non_conformes), (1, 0), "{bilan:?}");
+    let fiche = arrivees::voir(v, &a.ctx, r).await.expect("fiche");
+    assert!(fiche.controle.is_none());
+    assert_eq!(fiche.etat, "Contact et classe à donner");
+    assert_eq!(
+        compter(&cloud.pool, "SELECT count(*) FROM conflit_sync").await,
+        0
+    );
+    // Le cloud tient les mêmes notes reçues que l'école.
+    let sql = "SELECT count(*) FROM note_recue WHERE deleted_at IS NULL AND valeur IN (14, 9)";
+    assert_eq!(
+        (compter(v, sql).await, compter(&cloud.pool, sql).await),
+        (2, 2)
+    );
+
+    // Sans Internet : l'école sait quoi faire en attendant.
+    executer(v, "UPDATE liaison_cloud SET adresse = 'http://127.0.0.1:9'").await;
+    let e = preparer_par_code(v, &a.ctx, &e_bah.code, "Bah", le)
+        .await
+        .expect_err("hors ligne");
+    assert_eq!(e.code(), "PAS_D_INTERNET");
+    assert!(
+        e.message_utilisateur()
+            .contains("inscrire l'élève maintenant")
+    );
+    let Reception::Exeat(recu) = r else {
+        panic!("exeat")
+    };
+    assert_eq!(
+        code(reprendre_dossier(v, &a.ctx, &vue, recu).await),
+        "PAS_D_INTERNET"
+    );
+
+    voisine.fermer().await;
+    cloud.fermer().await;
 }

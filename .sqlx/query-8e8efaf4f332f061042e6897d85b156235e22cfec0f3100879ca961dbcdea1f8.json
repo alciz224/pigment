@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE transfert_recu\n                SET vu_le = CASE WHEN $2 THEN now() END, modifie_par = $3, appareil_id = $4\n              WHERE id = $1 AND deleted_at IS NULL AND (vu_le IS NOT NULL) <> $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8e8efaf4f332f061042e6897d85b156235e22cfec0f3100879ca961dbcdea1f8"
+}

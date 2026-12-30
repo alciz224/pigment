@@ -256,6 +256,6 @@
   {/if}
 {:else}
   <div class="cartes">
-    {#each [1, 2, 3] as i (i)}<div class="carte squelette"></div>{/each}
+    {#each [1, 2, 3] as i}<div class="carte squelette"></div>{/each}
   </div>
 {/if}

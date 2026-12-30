@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ecole_origine_nom FROM transfert_recu\n          WHERE inscription_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ecole_origine_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transfert_recu",
+            "name": "ecole_origine_nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ecaf640442d665bf94d6fe879cd372e1838d81330399f87886988288c8f9ebba"
+}

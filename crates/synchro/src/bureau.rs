@@ -304,6 +304,30 @@ bureau! {
         |p, c, d| coeur::vues::departs::papier(&p, &c, d.transfert, aujourd_hui(d.le));
     "/bureau/departs/dossier" => departs_dossier { dossier: coeur::vues::departs::DossierVoulu }
         |p, c, d| coeur::vues::departs::dossier(&p, &c, &d.dossier);
+    // B50 (D-110) : « Recevoir un élève transféré ».
+    "/bureau/arrivees" => arrivees_ecran {
+        vue: Option<coeur::vues::arrivees::DemandeArrivees>,
+    } |p, c, d| coeur::vues::arrivees::ecran_arrivees(&p, &c, &d.vue.unwrap_or_default());
+    "/bureau/arrivees/preparer" => arrivees_preparer {
+        dossier: String, annee: Option<AnneeScolaireId>, le: Option<Date>,
+    } |p, c, d| coeur::vues::arrivees::preparer(&p, &c, &d.dossier, d.annee, aujourd_hui(d.le));
+    "/bureau/arrivees/par_code" => arrivees_par_code { code: String, nom: String, le: Option<Date> }
+        |p, c, d| crate::transferts::preparer_par_code(&p, &c, &d.code, &d.nom, aujourd_hui(d.le));
+    "/bureau/arrivees/recevoir" => arrivees_recevoir {
+        vue: Option<coeur::vues::arrivees::DemandeArrivees>,
+        demande: coeur::vues::arrivees::DemandeRecevoir,
+    } |p, c, d| coeur::vues::arrivees::recevoir(&p, &c, &d.vue.unwrap_or_default(), &d.demande);
+    "/bureau/arrivees/voir" => arrivees_voir { reception: sc::transferts::Reception }
+        |p, c, d| coeur::vues::arrivees::voir(&p, &c, d.reception);
+    "/bureau/arrivees/retirer" => arrivees_retirer {
+        vue: Option<coeur::vues::arrivees::DemandeArrivees>, reception: sc::transferts::Reception,
+    } |p, c, d| coeur::vues::arrivees::retirer(&p, &c, &d.vue.unwrap_or_default(), d.reception);
+    "/bureau/arrivees/vu" => arrivees_vu {
+        vue: Option<coeur::vues::arrivees::DemandeArrivees>, exeat: TransfertRecuId, vu: bool,
+    } |p, c, d| coeur::vues::arrivees::noter_vu(&p, &c, &d.vue.unwrap_or_default(), d.exeat, d.vu);
+    "/bureau/arrivees/reprendre" => arrivees_reprendre {
+        vue: Option<coeur::vues::arrivees::DemandeArrivees>, exeat: TransfertRecuId,
+    } |p, c, d| crate::transferts::reprendre_dossier(&p, &c, &d.vue.unwrap_or_default(), d.exeat);
     "/bureau/dispenses" => dispenses_ecran {
         vue: Option<coeur::vues::dispenses::DemandeDispenses>, le: Option<Date>,
     } |p, c, d| coeur::vues::dispenses::ecran_dispenses(&p, &c, &d.vue.unwrap_or_default(), aujourd_hui(d.le));
@@ -1577,6 +1601,9 @@ bureau! {
     "/bureau/scolarite/modifier_tuteur" => modifier_tuteur {
         tuteur: TuteurId, version: i64, fiche: sc::tuteurs::FicheTuteur,
     } |p, c, d| sc::tuteurs::modifier_tuteur(&p, &c, d.tuteur, d.version, &d.fiche);
+    "/bureau/eleves/contact" => ajouter_contact {
+        inscription: InscriptionId, tuteur: sc::guichet::TuteurSaisi,
+    } |p, c, d| sc::guichet::ajouter_contact(&p, &c, d.inscription, &d.tuteur);
     "/bureau/scolarite/rattacher_tuteur" => rattacher_tuteur { demande: sc::tuteurs::DemandeTutelle }
         |p, c, d| sc::tuteurs::rattacher_tuteur(&p, &c, &d.demande);
     "/bureau/scolarite/designer_contact_principal" => designer_contact_principal {

@@ -64,12 +64,13 @@
 | Impayés | Élèves en retard, règles qui s'appliquent, dérogations, message au tuteur, arriérés (D-069). |
 | Arrêtés à valider | Arrêtés remis, écart et commentaire, à refaire signalé, validation (D-068). |
 | Ma caisse | Reçus du jour, annulation motivée, arrêté du soir avec son écart (D-067). |
-| Fiche de l'élève | Depuis la liste : ce qui demande attention, tuteurs, état civil, années dans l'école, « Encaisser pour cet élève » (D-063). |
+| Fiche de l'élève | Depuis la liste : ce qui demande attention, tuteurs, état civil, années dans l'école, « Encaisser pour cet élève » (D-063) ; « Ajouter un contact » (D-110). |
 | Examens blancs | Un examen par niveau : épreuves, lancement, feuilles, résultats, liste à afficher (D-105). |
 | Résultats des examens nationaux | Cocher les noms de la liste officielle, non admis, relevé recopié, liste des admis (D-106). |
 | Préparer l'année | Les étapes de la rentrée par chapitres, « Continuer », le retour à la liste depuis chaque écran (D-107). |
 | Importer une liste | Un fichier Excel ou CSV lu, corrigé sur place, puis inscrit ; annuler une liste (D-108). |
 | Départs et exeats | Ceux qui ne viennent plus, noter un départ, exeat à imprimer, dossier à enregistrer, annuler (D-109). |
+| Recevoir un élève transféré | Fichier, code ou papier, aperçu avant d'enregistrer, dossier qui rejoint l'élève déjà là, contrôle, retrait (D-110). |
 | (les autres) | Leur titre, leur but, « Cet écran arrive bientôt ». |
 
 ## Lancer

@@ -227,7 +227,7 @@
               </div>
               {#if saisie[l.inscription].etat === "retard"}
                 <div class="minutes" role="group" aria-label="Minutes de retard">
-                  {#each MINUTES as n (n)}
+                  {#each MINUTES as n}
                     <button class={[saisie[l.inscription].minutes === n && "choisi"]} onclick={() => (saisie[l.inscription].minutes = n)}>{n} min</button>
                   {/each}
                 </div>
@@ -280,6 +280,6 @@
   {/if}
 {:else}
   <div class="cartes">
-    {#each [1, 2, 3] as i (i)}<div class="carte squelette"></div>{/each}
+    {#each [1, 2, 3] as i}<div class="carte squelette"></div>{/each}
   </div>
 {/if}

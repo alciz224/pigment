@@ -389,7 +389,7 @@
             <button type="button" class="lien" onclick={commencer}>Changer</button>
           </div>
           {#if feuille.contact}<span class="depart-contact"><Phone size={16} /> {feuille.contact}</span>{/if}
-          {#each feuille.signaux as s (s)}
+          {#each feuille.signaux as s}
             <div class="indispo-savoir absent-savoir depart-signal"><TriangleAlert size={18} /><span>{s}</span></div>
           {/each}
           {#if feuille.empeche}
@@ -473,12 +473,12 @@
         <div><span class={["pastille", f.ton]}>{f.etat}</span></div>
         {#if f.alerte}<div class="indispo-savoir absent-savoir depart-signal"><TriangleAlert size={18} /><span>{f.alerte}</span></div>{/if}
         <dl class="etat-civil depart-lignes">
-          {#each f.lignes as l (l.titre)}<dt>{l.titre}</dt><dd>{l.texte}</dd>{/each}
+          {#each f.lignes as l}<dt>{l.titre}</dt><dd>{l.texte}</dd>{/each}
         </dl>
         {#if f.dossier.length}
           <div class="depart-dossier">
             <FolderOpen size={19} />
-            <div>{#each f.dossier as d (d)}<p>{d}</p>{/each}</div>
+            <div>{#each f.dossier as d}<p>{d}</p>{/each}</div>
           </div>
         {/if}
         {#if annule && f.annulable}
@@ -521,7 +521,7 @@
       </header>
       <p class="exeat-texte">{p.texte}</p>
       <dl class="exeat-lignes">
-        {#each p.lignes as l (l.titre)}<dt>{l.titre}</dt><dd>{l.texte}</dd>{/each}
+        {#each p.lignes as l}<dt>{l.titre}</dt><dd>{l.texte}</dd>{/each}
       </dl>
       <div class="exeat-code"><span>Code de l'exeat</span><strong>{p.code}</strong><p>{p.dossier}</p></div>
       <p class="papier-date">{p.fait_le}</p>

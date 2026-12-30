@@ -401,3 +401,26 @@ async fn des_demandes_simulees() {
     }
     println!("demandes simulées : absence du {jour}");
 }
+
+/// Pour l'essai du bureau (B50) : le cloud a trouvé, dans le dernier dossier reçu, une note qui
+/// n'est pas celle de l'ancienne école. Le vrai contrôle s'essaie à trois bases
+/// (crates/synchro/tests/transferts.rs).
+#[tokio::test]
+#[ignore = "pour scripts/essai-bureau.sh"]
+async fn un_controle_simule() {
+    let adresse = std::env::var("PIGMENT_BASE_ESSAI").expect("PIGMENT_BASE_ESSAI");
+    let pool = base::ouvrir(&adresse, Serveur::Ecole).await.expect("base");
+    let n = sqlx::query(
+        r#"INSERT INTO controle_transfert (id, ecole_id, annee_scolaire_id, transfert_recu_id,
+                                           conforme, ecarts)
+           SELECT gen_random_uuid(), ecole_id, annee_scolaire_id, id, false,
+                  '[{"nature":"absente_a_l_origine","matiere":"Mathématiques","date":"2026-10-15","valeur":1900},
+                    {"nature":"ajoutee_a_l_origine","matiere":"Mathématiques","date":"2026-10-15","valeur":900}]'
+             FROM transfert_recu WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 1"#,
+    )
+    .execute(&pool)
+    .await
+    .expect("contrôle")
+    .rows_affected();
+    assert_eq!(n, 1);
+}

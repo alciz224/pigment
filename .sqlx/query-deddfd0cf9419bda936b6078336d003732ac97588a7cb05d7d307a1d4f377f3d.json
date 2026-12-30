@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE note_recue SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n          WHERE transfert_recu_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "deddfd0cf9419bda936b6078336d003732ac97588a7cb05d7d307a1d4f377f3d"
+}

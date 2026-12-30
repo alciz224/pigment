@@ -399,7 +399,7 @@
               {/each}
             </div>
           {/if}
-          {#each f.a_savoir as p (p)}<p class="info"><Info size={18} /><span>{p}</span></p>{/each}
+          {#each f.a_savoir as p}<p class="info"><Info size={18} /><span>{p}</span></p>{/each}
           {#if f.modeles.length && v.peut_modifier}
             <label class="prog-modele">
               <BookCopy size={18} /> Partir du programme de

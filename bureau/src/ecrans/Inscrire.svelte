@@ -104,7 +104,7 @@
     envoi = true;
     refus = "";
     const tuteur =
-      tNom.trim() || tPrenom.trim()
+      tNom.trim() || tPrenom.trim() || telephone.trim()
         ? { nom: tNom, prenom: tPrenom, telephone: telephone.trim() || null, lien }
         : null;
     try {
@@ -160,13 +160,13 @@
   </header>
   <section class="feuille inscrit">
     <ul class="details-inscrit">
-      {#each fait.details as d (d)}
+      {#each fait.details as d}
         <li><CircleCheck size={18} /> {d}</li>
       {/each}
     </ul>
     {#if fait.avertissements.length}
       <ul class="avertissements">
-        {#each fait.avertissements as a (a)}
+        {#each fait.avertissements as a}
           <li><TriangleAlert size={17} /> {a}</li>
         {/each}
       </ul>
@@ -312,7 +312,7 @@
             <span class="saisie"><Layers size={18} />
               <select id="niveau" bind:value={niveau} onchange={choisirNiveau}>
                 <option value="" disabled>Choisir le niveau</option>
-                {#each cycles as c (c)}
+                {#each cycles as c}
                   <optgroup label={c}>
                     {#each f.niveaux.filter((n) => n.cycle === c) as n (n.code)}<option value={n.code}>{n.libelle}</option>{/each}
                   </optgroup>

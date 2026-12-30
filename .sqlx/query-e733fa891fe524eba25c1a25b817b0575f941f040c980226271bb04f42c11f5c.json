@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT dossier FROM admission_recue WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "dossier",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "admission_recue",
+            "name": "dossier"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e733fa891fe524eba25c1a25b817b0575f941f040c980226271bb04f42c11f5c"
+}

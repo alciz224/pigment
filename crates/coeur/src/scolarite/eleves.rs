@@ -65,7 +65,7 @@ pub(crate) fn verifier(e: &EtatCivil) -> Result<EtatCivilVerifie, Erreur> {
 /// L'élève est connu de l'école : il y a au moins une inscription, toute année (D19). La fiche
 /// est verrouillée en partage : une fusion en cours se termine d'abord, puis la fiche fusionnée
 /// est refusée.
-async fn exiger_eleve_de_l_ecole(
+pub(crate) async fn exiger_eleve_de_l_ecole(
     cx: &mut PgConnection,
     ctx: &Contexte,
     eleve: EleveId,

@@ -127,11 +127,11 @@ async fn exiger(cx: &mut PgConnection, ctx: &Contexte) -> Result<Droits, Erreur>
 }
 
 /// « Partie », « Parti ».
-fn accord(mot: &str, fille: bool) -> String {
+pub(super) fn accord(mot: &str, fille: bool) -> String {
     format!("{mot}{}", if fille { "e" } else { "" })
 }
 
-fn fille(sexe: &str) -> Result<bool, Erreur> {
+pub(super) fn fille(sexe: &str) -> Result<bool, Erreur> {
     Ok(sexe.parse::<Sexe>()? == Sexe::Feminin)
 }
 
@@ -1144,7 +1144,7 @@ pub struct FicheDepart {
 }
 
 /// « sa fiche, 12 notes, 1 bulletin et 3 absences ».
-fn contenu(d: &DossierTransfert) -> String {
+pub(super) fn contenu(d: &DossierTransfert) -> String {
     let mut parts = vec!["sa fiche".to_owned()];
     for (n, un, plusieurs) in [
         (d.notes.len(), "note", "notes"),
@@ -1167,7 +1167,7 @@ fn contenu(d: &DossierTransfert) -> String {
     }
 }
 
-async fn reliee(cx: &mut PgConnection) -> Result<bool, Erreur> {
+pub(super) async fn reliee(cx: &mut PgConnection) -> Result<bool, Erreur> {
     Ok(
         sqlx::query_scalar!(r#"SELECT EXISTS (SELECT 1 FROM liaison_cloud) AS "oui!""#)
             .fetch_one(&mut *cx)

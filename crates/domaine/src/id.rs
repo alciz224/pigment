@@ -91,6 +91,7 @@ identifiant!(
     SanctionId,
     TransfertId,
     TransfertRecuId,
+    AdmissionRecueId,
     SessionExamenBlancId,
     EpreuveExamenBlancId,
     ResultatExamenBlancId,

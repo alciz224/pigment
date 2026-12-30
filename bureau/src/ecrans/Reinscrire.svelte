@@ -226,7 +226,7 @@
       {/if}
     {/if}
     {#if v.refus.length}
-      <ul class="avertissements reins-refus">{#each v.refus as r (r)}<li><TriangleAlert size={17} /> {r}</li>{/each}</ul>
+      <ul class="avertissements reins-refus">{#each v.refus as r}<li><TriangleAlert size={17} /> {r}</li>{/each}</ul>
     {/if}
     {#if refus && !ouverte && !apercu}<Refus message={refus} />{/if}
 
@@ -237,7 +237,7 @@
           <div><h1>{apercu.titre}</h1></div>
         </header>
         <div class="corps">
-          <ul class="cloture-savoir">{#each apercu.a_savoir as s (s)}<li>{s}</li>{/each}</ul>
+          <ul class="cloture-savoir">{#each apercu.a_savoir as s}<li>{s}</li>{/each}</ul>
           {#if apercu.arrivee}
             <div>
               <label for="arrivee">Arrivés le</label>
@@ -315,7 +315,7 @@
                   <span class="moyennes-nom">
                     <strong>{l.nom_affiche}</strong>
                     <span class="doux">{l.detail}</span>
-                    {#each l.signaux as s (s)}<span class="absent-cours a-regler"><TriangleAlert size={14} /> {s}</span>{/each}
+                    {#each l.signaux as s}<span class="absent-cours a-regler"><TriangleAlert size={14} /> {s}</span>{/each}
                   </span>
                   <span class={["pastille", l.ton, l.cochable && "fin-proposee"]}>{l.etat}</span>
                   {#if !l.cochable}<ChevronDown size={18} />{/if}

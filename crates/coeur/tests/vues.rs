@@ -140,7 +140,7 @@ async fn la_fiche_et_la_recherche_suivent_les_droits(pool: PgPool) {
     assert_eq!(f.identite, "fille, 11 ans");
     assert_eq!(f.classe.as_deref(), Some("CM2 A"));
     assert_eq!(f.annee, "2026-2027");
-    assert!(f.situation.is_none() && f.peut_modifier);
+    assert!(f.situation.is_none() && f.peut_modifier && !f.liens.is_empty());
     assert!(f.pastilles.is_empty(), "{:?}", f.pastilles);
     let c = f.contact.as_ref().expect("contact");
     assert_eq!(c.nom_affiche, "BAH Mariama");
@@ -291,7 +291,7 @@ async fn la_fiche_et_la_recherche_suivent_les_droits(pool: PgPool) {
         "{:?}",
         f.pastilles
     );
-    assert!(!f.peut_modifier);
+    assert!(!f.peut_modifier && f.liens.is_empty());
 
     // L'enseignant ne cherche pas dans toute l'école.
     for r in [

@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.transfert_id, a.code FROM transfert_recu r\n               JOIN annee_scolaire s ON s.id = r.annee_scolaire_id\n               JOIN annee a ON a.id = s.annee_id\n              WHERE r.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "transfert_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transfert_recu",
+            "name": "transfert_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "code"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "1afadad40546d8b3c2c18d3fba59d9abd18130de250894382c7cf77e8ee32e8d"
+}

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM inscription a, inscription b\n                                   WHERE a.id = $1 AND b.eleve_id = a.eleve_id\n                                     AND b.ecole_id = a.ecole_id\n                                     AND b.annee_scolaire_id = a.annee_scolaire_id\n                                     AND b.statut = 'inscrit' AND b.deleted_at IS NULL) AS \"oui!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oui!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "63ec5bf53fa5e5760bec48f62d2677ed8be368066ead18485468023eb1fc1b8b"
+}

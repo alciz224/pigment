@@ -61,6 +61,7 @@ pub(crate) async fn retenues(
                    OR EXISTS (SELECT 1 FROM note_conduite x WHERE x.inscription_id = i.id AND x.deleted_at IS NULL)
                    OR EXISTS (SELECT 1 FROM transfert x WHERE x.inscription_id = i.id AND x.deleted_at IS NULL)
                    OR EXISTS (SELECT 1 FROM transfert_recu x WHERE x.inscription_id = i.id AND x.deleted_at IS NULL)
+                   OR EXISTS (SELECT 1 FROM admission_recue x WHERE x.inscription_id = i.id AND x.deleted_at IS NULL)
                    OR EXISTS (SELECT 1 FROM resultat_examen_blanc x WHERE x.inscription_id = i.id AND x.deleted_at IS NULL)
                    OR EXISTS (SELECT 1 FROM releve_examen_national x WHERE x.inscription_id = i.id AND x.deleted_at IS NULL)
                   ) AS "vecu!"

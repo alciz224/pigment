@@ -376,11 +376,11 @@
   </header>
   <section class="feuille inscrit">
     <ul class="details-inscrit">
-      {#each fait.details as d (d)}<li><CircleCheck size={18} /> {d}</li>{/each}
+      {#each fait.details as d}<li><CircleCheck size={18} /> {d}</li>{/each}
     </ul>
     {#if fait.refus.length || fait.reste}
       <ul class="avertissements">
-        {#each fait.refus as r (r)}<li><TriangleAlert size={17} /> {r}</li>{/each}
+        {#each fait.refus as r}<li><TriangleAlert size={17} /> {r}</li>{/each}
         {#if fait.reste}<li><TriangleAlert size={17} /> <span class="imp-reste">{fait.reste}</span> <button class="lien" disabled={charge} onclick={revenir}>Revenir à la liste</button></li>{/if}
       </ul>
     {/if}
@@ -416,7 +416,7 @@
 
   {#if refus && !confirme}<Refus message={refus} />{/if}
   {#if c.remarques.length}
-    <ul class="avertissements imp-remarques">{#each c.remarques as r (r)}<li><Info size={17} /> <span>{r}</span></li>{/each}</ul>
+    <ul class="avertissements imp-remarques">{#each c.remarques as r}<li><Info size={17} /> <span>{r}</span></li>{/each}</ul>
   {/if}
 
   {#snippet place(r: import("../lib/types").RepereImport)}
@@ -506,7 +506,7 @@
                   <strong>{l.nom_affiche}</strong>
                   <span class="doux">{l.detail}</span>
                   {#if l.contact}<span class="doux imp-contact"><Phone size={14} /> {l.contact}</span>{/if}
-                  {#each l.signaux as s (s)}<span class="absent-cours a-regler"><TriangleAlert size={14} /> {s}</span>{/each}
+                  {#each l.signaux as s}<span class="absent-cours a-regler"><TriangleAlert size={14} /> {s}</span>{/each}
                 </span>
                 {#if !enBref}<span class={["pastille", l.ton]}>{l.etat}</span>{/if}
                 <ChevronDown size={18} />
@@ -616,7 +616,7 @@
           <div><h1>{c.confirmation.titre}</h1></div>
         </header>
         <div class="corps">
-          <ul class="cloture-savoir">{#each c.confirmation.a_savoir as s (s)}<li>{s}</li>{/each}</ul>
+          <ul class="cloture-savoir">{#each c.confirmation.a_savoir as s}<li>{s}</li>{/each}</ul>
           {#if c.confirmation.arrivee}
             <label class="champ">
               <span class="etiquette">Arrivés le</span>
@@ -715,7 +715,7 @@
           <div><h1>{annulation.titre}</h1></div>
         </header>
         <div class="corps">
-          <ul class="cloture-savoir">{#each annulation.a_savoir as s (s)}<li>{s}</li>{/each}</ul>
+          <ul class="cloture-savoir">{#each annulation.a_savoir as s}<li>{s}</li>{/each}</ul>
           {#if refus}<Refus message={refus} />{/if}
           <div class="panneau-actions">
             <button class="secondaire" disabled={envoi} onclick={() => (annulation = null)}><X size={16} /> Garder la liste</button>

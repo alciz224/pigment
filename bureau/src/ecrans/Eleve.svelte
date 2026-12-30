@@ -4,6 +4,7 @@
   // tuteurs, années dans l'école. Tout le texte vient du moteur ; une pastille ouvre son écran
   // s'il est dans le menu.
   import { onMount, tick } from "svelte";
+  import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
   import type { FicheEleve, Groupe, ListeEleves } from "../lib/types";
   import Search from "@lucide/svelte/icons/search";
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
@@ -29,13 +30,21 @@
   import UserRound from "@lucide/svelte/icons/user-round";
   import UserRoundX from "@lucide/svelte/icons/user-round-x";
   import UsersRound from "@lucide/svelte/icons/users-round";
+  import Plus from "@lucide/svelte/icons/plus";
+  import Check from "@lucide/svelte/icons/check";
+  import X from "@lucide/svelte/icons/x";
   import Avatar from "../composants/Avatar.svelte";
+  import Fait from "../composants/Fait.svelte";
+  import Fenetre from "../composants/Fenetre.svelte";
+  import Refus from "../composants/Refus.svelte";
+  import Contact, { contactVide, tuteurDe } from "../composants/Contact.svelte";
 
   let {
     lire,
     ouvrir,
     visibles,
     eleve,
+    sessionFinie,
   }: {
     lire: <T>(chemin: string, corps?: object) => Promise<T | null>;
     // Ouvrir un autre écran, avec l'inscription de l'élève quand il en a besoin (la caisse).
@@ -44,6 +53,7 @@
     visibles: string[];
     // Ouvert depuis un autre écran (les impayés) : la fiche de cet élève s'ouvre aussitôt.
     eleve?: string;
+    sessionFinie: () => void;
   } = $props();
 
   let texte = $state("");
@@ -55,6 +65,12 @@
   let fiche = $state<FicheEleve | null>(null);
   let lecture = 0;
   let minuterie: ReturnType<typeof setTimeout> | undefined;
+  // Un contact à ajouter (D-110).
+  let ajoute = $state(false);
+  let contact = $state(contactVide());
+  let envoi = $state(false);
+  let refus = $state("");
+  let fait = $state<{ texte: string } | null>(null);
 
   onMount(async () => {
     if (eleve) await choisir(eleve);
@@ -105,8 +121,36 @@
   }
 
   async function choisir(eleve: string) {
+    fait = null;
     const f = await lire<FicheEleve>("/bureau/fiche_eleve", { eleve });
     if (f) fiche = f;
+  }
+
+  async function ajouter() {
+    fait = null;
+    refus = "";
+    contact = contactVide();
+    ajoute = true;
+    await tick();
+    document.querySelector<HTMLElement>("#contact-nom")?.focus();
+  }
+  async function enregistrerContact() {
+    const f = fiche;
+    const tuteur = tuteurDe(contact);
+    if (!f || !tuteur || envoi) return;
+    envoi = true;
+    refus = "";
+    try {
+      const dit = await moteur.appeler<string>("/bureau/eleves/contact", { inscription: f.inscription, tuteur });
+      ajoute = false;
+      if (fiche?.eleve === f.eleve) await choisir(f.eleve);
+      fait = { texte: dit };
+    } catch (err) {
+      if (finie(err)) sessionFinie();
+      else refus = phrase(err);
+    } finally {
+      envoi = false;
+    }
   }
 
   // Retour à la liste : les filtres restent posés.
@@ -149,6 +193,29 @@
     <button class="retour" onclick={autre}><ArrowLeft size={17} /><span>Retour à la liste</span></button>
   </header>
 
+  {#if fait}<Fait texte={fait.texte} de={fait} />{/if}
+  {#if ajoute}
+    <Fenetre fermer={() => (ajoute = false)}>
+      <form class="formulaire incident-form" onsubmit={(e) => { e.preventDefault(); enregistrerContact(); }}>
+        <header class="entete">
+          <span class="pastille-icone"><Phone size={24} /></span>
+          <div>
+            <h1>Ajouter un contact</h1>
+            <p>{fiche.nom_affiche}</p>
+          </div>
+        </header>
+        <div class="corps incident-corps">
+          <Contact liens={fiche.liens} bind:contact />
+          {#if refus}<Refus message={refus} />{/if}
+          <div class="panneau-actions">
+            <button type="button" class="secondaire" disabled={envoi} onclick={() => (ajoute = false)}><X size={16} /> Fermer</button>
+            <button class="principal" disabled={envoi || !tuteurDe(contact)}><Check size={16} /> Ajouter ce contact</button>
+          </div>
+        </div>
+      </form>
+    </Fenetre>
+  {/if}
+
   {#if fiche.pastilles.length}
     <ul class="alertes-fiche">
       {#each fiche.pastilles.map((x) => ({ ...x, Icone: icones[x.code] ?? CircleCheck })) as p (p.code)}
@@ -170,7 +237,10 @@
   <div class="fiche-grille">
     <div class="fiche-colonne">
       <section class="feuille">
-        <div class="feuille-tete"><Users size={18} /> Tuteurs</div>
+        <div class="feuille-tete">
+          <Users size={18} /> Tuteurs
+          {#if fiche.liens.length}<button class="lien tete-geste" onclick={ajouter}><Plus size={16} /> Ajouter un contact</button>{/if}
+        </div>
         {#if fiche.tuteurs.length === 0}
           <p class="vide-compte doux">Aucun tuteur enregistré.</p>
         {:else}

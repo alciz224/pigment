@@ -225,7 +225,7 @@
                   <span class="ev-titre">{l.titre}</span>
                   <span class="doux">{l.detail}</span>
                 </span>
-                <span class="envoi-etats">{#each l.etats as p (p.texte)}<span class={["pastille", p.ton]}>{p.texte}</span>{/each}</span>
+                <span class="envoi-etats">{#each l.etats as p}<span class={["pastille", p.ton]}>{p.texte}</span>{/each}</span>
                 <button class="secondaire" aria-expanded={detail?.message === l.message} onclick={() => basculer(l)}>
                   {#if detail?.message === l.message}<ChevronUp size={17} /> Fermer{:else}<Users size={17} /> Voir qui l'a reçu{/if}
                 </button>
@@ -248,7 +248,7 @@
                     {#each detail.destinataires as d (d.destinataire)}
                       <li class="envoi-personne">
                         <div><strong>{d.nom}</strong>{#if d.detail}<span class="doux">{d.detail}</span>{/if}</div>
-                        <div><span class={["pastille", d.etat.ton]}>{d.etat.texte}</span>{#each d.raisons as r (r)}<span class="doux">{r}</span>{/each}</div>
+                        <div><span class={["pastille", d.etat.ton]}>{d.etat.texte}</span>{#each d.raisons as r}<span class="doux">{r}</span>{/each}</div>
                         {#if d.eleve && fiche}<button class="lien" onclick={() => ouvrir("eleves.fiche", undefined, d.eleve!)}><IdCard size={16} /> Fiche</button>{/if}
                       </li>
                     {/each}

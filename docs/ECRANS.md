@@ -83,13 +83,13 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | Écran | Ce qu'on y fait | Pour qui (une permission suffit) | Routes |
 |---|---|---|---|
 | `eleves.trouver` Trouver un élève | Une seule case de recherche (nom ou matricule), puis la fiche. | eleve.gerer, repartition.gerer, paiement.encaisser, impaye.consulter, absence.justifier, discipline.consulter, transfert.gerer | scolarite/rechercher_eleves, scolarite/inscriptions, scolarite/effectifs |
-| `eleves.fiche` Fiche de l'élève | Identité, tuteurs et contacts sur une page ; le reste (notes, absences, compte) en liens (§ 5.4). | eleve.gerer, repartition.gerer, paiement.encaisser, impaye.consulter, absence.justifier, discipline.consulter, transfert.gerer | fiche_eleve, scolarite/modifier_eleve, scolarite/tuteurs, scolarite/tutelles, scolarite/creer_tuteur, scolarite/modifier_tuteur, scolarite/rattacher_tuteur, scolarite/detacher_tuteur, scolarite/designer_contact_principal, scolarite/regler_acces_portail, messages/modifier_coordonnees |
+| `eleves.fiche` Fiche de l'élève | Identité, tuteurs et contacts sur une page ; le reste (notes, absences, compte) en liens (§ 5.4). | eleve.gerer, repartition.gerer, paiement.encaisser, impaye.consulter, absence.justifier, discipline.consulter, transfert.gerer | fiche_eleve, eleves/contact, scolarite/modifier_eleve, scolarite/tuteurs, scolarite/tutelles, scolarite/creer_tuteur, scolarite/modifier_tuteur, scolarite/rattacher_tuteur, scolarite/detacher_tuteur, scolarite/designer_contact_principal, scolarite/regler_acces_portail, messages/modifier_coordonnees |
 | `eleves.inscrire` Inscrire un élève | Nom, prénom, date de naissance, classe, un tuteur : le reste est proposé. | eleve.gerer | scolarite/inscrire, scolarite/rechercher_doublons |
 | `eleves.importer` Importer une liste | Un fichier de la classe, contrôlé ligne par ligne avant d'être enregistré. | eleve.gerer | scolarite/controler_import, scolarite/importer_eleves |
 | `eleves.classes` Répartir dans les classes | Placer les inscrits (une proposition est faite), changer un élève de classe. | repartition.gerer | scolarite/proposer_repartition, scolarite/placer, scolarite/placer_plusieurs, scolarite/retirer_de_la_classe, scolarite/changer_de_classe |
 | `eleves.reinscrire` Réinscriptions | Les élèves de l'an passé, au niveau décidé, à cocher. | eleve.gerer | scolarite/proposer_reinscriptions, scolarite/reinscrire, reinscrire, reinscrire/apercu, reinscrire/confirmer, reinscrire/annuler |
 | `eleves.depart` Départs et exeats | Émettre un exeat, constater un départ, voir les absents de longue durée (§ 5.49). | transfert.gerer, eleve.gerer | departs, departs/chercher, departs/preparer, departs/partir, departs/voir, departs/annuler, departs/exeat, departs/dossier, scolarite/emettre_transfert, scolarite/annuler_transfert, scolarite/transferts, scolarite/dossier_de_transfert, scolarite/dossier_de_fin_d_annee, scolarite/quitter, scolarite/partis_sans_exeat |
-| `eleves.arrivee` Recevoir un élève transféré | Saisir le code de l'exeat : le dossier arrive, il reste à choisir la classe. | transfert.gerer | scolarite/recevoir_par_code, scolarite/recevoir_transfert, scolarite/recevoir_fin_d_annee, scolarite/transfert_recu |
+| `eleves.arrivee` Recevoir un élève transféré | Le fichier ou le code de l'exeat : l'élève arrive avec son dossier ; sa classe vient à la répartition (§ 5.50). | transfert.gerer | arrivees, arrivees/preparer, arrivees/par_code, arrivees/recevoir, arrivees/voir, arrivees/retirer, arrivees/vu, arrivees/reprendre, eleves/contact, scolarite/recevoir_par_code, scolarite/recevoir_transfert, scolarite/recevoir_fin_d_annee, scolarite/transfert_recu |
 | `eleves.doublons` Fiches en double | Deux fiches pour le même enfant : les fusionner, ou dire qu'elles sont différentes. | eleve.fusionner_local | scolarite/ecarter_doublon, scolarite/fusionner_eleves |
 | `eleves.portail` Comptes des parents | Rattacher le compte d'un parent à son enfant, ou en créer un en secours. | compte_portail.gerer | portail/rattachements, portail/rattacher_compte, portail/detacher_compte, portail/creer_compte |
 
@@ -682,6 +682,20 @@ classe qui manque) ne perd rien : la liste est là au retour, jusqu'à la décon
 
 Rien n'est choisi d'avance quand il y a deux réponses. Après une décision, on reste sur la liste de ceux qui attendent. Entre deux
 années, l'écran montre la dernière année close.
+
+### 5.50 Recevoir un élève transféré (`eleves.arrivee`, B50, D-110)
+| Geste | Où | Ce qu'il fait |
+|---|---|---|
+| « Recevoir un élève » | En haut | « Que remet la famille ? » : le fichier, le code et le nom, ou un papier (renvoi vers « Inscrire un élève »). |
+| L'aperçu | Dans la fenêtre | Qui, d'où, ce que le dossier apporte, ce qui ne comptera pas ; année, niveau, premier jour, contact. |
+| « C'est cet élève » | « Déjà dans l'école ? » | Le dossier rejoint l'élève déjà inscrit ; ni niveau ni date à donner. Une croix pour revenir. |
+| « Inscrire l'élève », « Ajouter le dossier » | En bas | Enregistre, puis ouvre sa fiche. |
+| « Ajouter un contact », « Choisir sa classe » | La fiche, dans l'ordre | Ce qui reste à faire. Le contact d'abord, sans lui pas de classe. |
+| « C'est vu », « Prendre le dossier de l'ancienne école » | La fiche, quand le contrôle a trouvé quelque chose | Quitte « À vérifier », ou remplace le dossier. « À revoir » le remet. |
+| « Retirer le dossier » | En bas à gauche de la fiche | Se confirme, et dit d'avance ce qui part. |
+
+Trois cartes : toutes les arrivées, à compléter, à vérifier. Le code est grisé, avec la raison, si l'école n'est pas reliée au cloud.
+Un même fichier choisi deux fois ouvre la fiche déjà reçue. La « Fiche de l'élève » gagne « Ajouter un contact » (section Tuteurs).
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

@@ -2446,3 +2446,28 @@ vide : un autre enfant).
 - Changement de classe (D21) : jamais dans la liste. Un élève revenu ne compte plus comme parti ; son ancien exeat reste visible.
 - `accueil` : la carte `partis_sans_exeat` compte les mêmes élèves que « À décider ».
 - `synchro::tirage` : `inscription.motif_sortie` retiré pour qui n'a pas la scolarité.
+## Phase 10, B50 — recevoir un élève transféré (`vues::arrivees`, D-110)
+`transfert.gerer` ; sinon `INTERDIT`. Noter un contact demande aussi `eleve.gerer`.
+| Route `/bureau/arrivees…` | Ce qu'elle fait |
+|---|---|
+| (rien) `{vue?}` ; `vue` : `{groupe?, classe?, texte?, page?}` | Les cartes (`toutes`, `a_completer`, `a_verifier`), les lignes, 25 par page ; `sans_code` dit pourquoi le code ne sert pas. |
+| `/preparer` `{dossier, annee?, le?}` | Le fichier lu (2 Mo au plus) : `FeuilleArrivee`, `empeche` s'il ne se reçoit pas, `deja` s'il l'est. Rien n'est écrit. |
+| `/par_code` `{code, nom, le?}` | Le dossier demandé au cloud, puis le même aperçu : `CODE_ET_NOM`, `PAS_D_INTERNET`, `EXEAT_INCONNU`. |
+| `/recevoir` `{demande, vue?}` | Inscrit, ou rejoint l'élève déjà là (`connu`) ; rend la liste, et `ouvrir`. |
+| `/voir` `{reception}` : `{exeat}` ou `{fin_annee}` | La fiche : ce qui reste à faire, notes, bulletins, absences, contrôle, `retirer`. |
+| `/retirer` `{reception, vue?}` | Le dossier part ; l'inscription aussi s'il l'avait créée. |
+| `/vu` `{exeat, vu, vue?}` ; `/reprendre` `{exeat, vue?}` | Le contrôle est vu ; ou le dossier de l'ancienne école, redemandé au cloud, remplace celui-ci. |
+| `/bureau/eleves/contact` `{inscription, tuteur}` | Une personne à appeler de plus (`eleve.gerer`) : la phrase à montrer ; `TUTEUR_DEJA_RATTACHE`. |
+
+- Fichier refusé : `DOSSIER_ILLISIBLE`, `DOSSIER_FORMAT_INCONNU` (logiciel plus récent), `DOSSIER_ABIME` (note au-dessus du barème, école
+  vide…), `TRANSFERT_MEME_ECOLE`, `DECISION_EN_ATTENTE`.
+- `scolarite::transferts::recevoir_exeat`, `recevoir_admission` (`Entree` : niveau, série, date, élève connu, contact) : un verrou par
+  dossier avant de chercher s'il est déjà reçu (`TRANSFERT_DEJA_RECU` pour le second poste). Exeat d'une année passée : `NIVEAU_A_CHOISIR`
+  sans niveau (sauf pour l'élève déjà inscrit cette année, qui garde le sien), notes non comptées ; d'une année à venir : `ANNEE_DIFFERENTE`. `ENTREE_AVANT_EXEAT`, `AUTRE_DOSSIER_RECU`.
+- `retirer_reception` : `RECEPTION_PAYEE`, `RECEPTION_COMMENCEE`, `ELEVE_PARTI` ; relu sous le verrou de l'inscription.
+- `remplacer_dossier` : `AUTRE_EXEAT` si ce n'est pas le même ; `noter_controle_vu`.
+- Notes d'une période, d'une matière ou d'un type que ce serveur ne connaît pas : gardées dans le dossier, pas comptées.
+- « Déjà fini ici » : un trimestre clos avant le dossier, ou terminé avant le premier jour de l'élève. Ses notes se lisent, sans bulletin
+  d'ici ; un bulletin fait après l'arrivée du dossier les contient. L'aperçu et la fiche le disent.
+- `controler_transferts` (cloud) : reprend l'accusé d'une réception retirée (`retires`).
+- `accueil` : la carte `dossiers_a_verifier`, « Dossiers à vérifier ».

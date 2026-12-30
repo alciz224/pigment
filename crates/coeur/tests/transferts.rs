@@ -19,60 +19,14 @@ use coeur::scolarite::transferts::{
     recevoir_fin_d_annee, recevoir_transfert, recu_de, transferts,
 };
 use coeur::scolarite::tuteurs::{DemandeTutelle, FicheTuteur, creer_tuteur, rattacher_tuteur};
+use commun::accueil::Accueil;
 use commun::notes::{Monde, c, code, eleve, evaluation, notee, noter, preparer};
 use commun::{cloturer_d_office, compter, decider_d_office, executer, id, refus};
 use domaine::enums::{DecisionFinAnnee, DemiJournee, LienTutelle, StatutInscription, TypeAbsence};
 use domaine::id::{AnneeScolaireId, InscriptionId};
 use sqlx::PgPool;
-use sqlx::postgres::PgPoolOptions;
 use time::Date;
 use time::macros::date;
-
-/// Une seconde base d'école, à côté de celle du test : supprimée par `fermer`.
-struct Accueil {
-    pool: PgPool,
-    nom: String,
-    admin: PgPool,
-}
-
-impl Accueil {
-    async fn ouvrir(voisine: &PgPool) -> Accueil {
-        let nom = format!("_sqlx_test_annexe_{}", id().simple());
-        executer(voisine, &format!("CREATE DATABASE {nom}")).await;
-        let options = voisine.connect_options().as_ref().clone().database(&nom);
-        let pool = PgPoolOptions::new()
-            .max_connections(6)
-            .connect_with(options)
-            .await
-            .expect("connexion à la base d'accueil");
-        Accueil {
-            pool,
-            nom,
-            admin: voisine.clone(),
-        }
-    }
-
-    /// Le nettoyage automatique de PostgreSQL (compte superutilisateur) peut être connecté un
-    /// instant à la base : le rôle de test ne peut pas le couper, on réessaie (E-070).
-    async fn fermer(self) {
-        self.pool.close().await;
-        let sql = format!("DROP DATABASE {} WITH (FORCE)", self.nom);
-        for essai in 1..=10 {
-            match sqlx::query(sqlx::AssertSqlSafe(sql.clone()))
-                .execute(&self.admin)
-                .await
-            {
-                Ok(_) => return,
-                Err(e)
-                    if essai < 10 && e.to_string().contains("permission denied to terminate") =>
-                {
-                    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
-                }
-                Err(e) => panic!("{sql} : {e}"),
-            }
-        }
-    }
-}
 
 async fn exeat(
     pool: &PgPool,
@@ -195,10 +149,16 @@ async fn exeat_dossier_et_reception(pool: PgPool) {
         "DOSSIER_FORMAT_INCONNU"
     );
     let mut mauvais = dossier.clone();
-    mauvais.annee = "2025-2026".into();
+    mauvais.annee = "2027-2028".into();
     assert_eq!(
         code(recevoir_transfert(&accueil.pool, &b.ctx, &reception(&b, &mauvais)).await),
         "ANNEE_DIFFERENTE"
+    );
+    // D'une année passée : il ne dit pas le niveau de celle-ci (D-110).
+    mauvais.annee = "2025-2026".into();
+    assert_eq!(
+        code(recevoir_transfert(&accueil.pool, &b.ctx, &reception(&b, &mauvais)).await),
+        "NIVEAU_A_CHOISIR"
     );
     let mut tot = reception(&b, &dossier);
     tot.date_entree = Some(date!(2026 - 11 - 09));

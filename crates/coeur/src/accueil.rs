@@ -264,6 +264,27 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
             );
         }
 
+        // Un dossier reçu qui n'est pas celui de l'ancienne école (D-046 point 2, D-110).
+        if a("transfert.gerer") {
+            let n = crate::vues::arrivees::a_verifier(&mut cx, ctx).await?;
+            carte(
+                "dossiers_a_verifier",
+                "Dossiers à vérifier",
+                n,
+                format!(
+                    "{} de celui de l'ancienne école.",
+                    accorder(
+                        n,
+                        "dossier reçu est différent",
+                        "dossiers reçus sont différents"
+                    )
+                ),
+                "eleves.arrivee",
+                Normale,
+                None,
+            );
+        }
+
         if a("evaluation.gerer_siennes") {
             let n = sqlx::query_scalar!(
                 // Celui qui doit la noter aujourd'hui : le correcteur désigné d'un examen

@@ -1310,3 +1310,22 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   et 1 024 pixels, avec les corrections d'écran faites entre-temps (le moteur n'a pas changé depuis les 761 tests).
 - Une photo sombre du parcours complet (`202-depart-exeat`) n'a ni croix ni boutons : 1 fenêtre sur 42. Reprise 91 fois sur les
   fenêtres de cet écran, tout y est à chaque fois : raté de la prise de vue, non reproduit, à surveiller sur un vrai poste.
+
+### Phase 10, B50 (2026-12-30, D-110) — recevoir un élève transféré
+- `coeur/tests/arrivees_ecran.rs` (16 tests) : un nouvel élève avec son dossier, puis tout retiré et reçu de nouveau ; le dossier qui
+  rejoint l'élève déjà là ; qui est proposé ; la même fiche reconnue ; les fichiers refusés ; l'exeat de l'an passé ; l'année à ouvrir ;
+  le dossier de fin d'année ; les droits ; ce qui retient l'élève ; le contrôle du cloud ; ce qui ne compte pas ; chercher ; deux
+  postes à la fois ; l'élève qui revient ; le bulletin fait avant ou après le dossier. `coeur/tests/transferts.rs` complété.
+- `synchro/tests/transferts.rs` : par le code, avec et sans Internet ; dossier différent, repris à l'ancienne école.
+- Parcours étape 38 quinquies : fichier, papier, élève déjà là, contact ajouté, dossier retiré. Clair, sombre, étroit. L'écran d'un écart avec
+  l'ancienne école est montré avec un contrôle du cloud posé par l'essai dans la base.
+- **La vraie application**, sous Linux, dans un écran virtuel (coquille inchangée) : connexion, écran, fenêtre du système pour choisir un
+  fichier, dossier lu, aperçu. Enregistrer n'a été fait que dans le navigateur. **Pas essayé sur un vrai
+  poste Windows.** C'est là qu'est apparue la phrase fausse de E-235.
+- Contre-épreuves : 61. Dix n'étaient pas vues d'abord : cinq essais visaient mal, cinq protections n'avaient pas d'essai (E-233) ; ajoutés.
+- École de 3 000 élèves, par la route, serveur non optimisé, 300 dossiers de 16 notes reçus : l'écran 24 ms, chercher 26 à 31 ms, ouvrir
+  15 ms, aperçu 21 à 30 ms, recevoir 67 à 97 ms par élève. « Aujourd'hui » : 0,57 s avant, 0,55 s après.
+- Ensemble : 779 tests, 0 échec ; format, clippy (moteur et coquille), essais Windows et Linux du serveur réussis. Le parcours complet du bureau
+  s'est arrêté deux fois avant de réussir (E-237, E-238). Après les 779 tests, deux phrases du moteur ont changé (E-235) : la suite de l'écran
+  (16) et le parcours complet ont été relancés et réussis, clair, sombre et 1 024 pixels.
+- 22 autres écrans ont changé d'une ligne (deux phrases pareilles dans une liste l'arrêtaient, E-231) : le parcours complet les a rejoués.

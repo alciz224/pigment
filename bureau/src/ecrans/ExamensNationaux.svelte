@@ -313,7 +313,7 @@
     {/if}
     {#if v.fait}<Fait texte={v.fait} de={v} />{/if}
     {#if v.a_regarder.length}
-      <ul class="avertissements reins-refus">{#each v.a_regarder as r (r)}<li><TriangleAlert size={17} /> {r}</li>{/each}</ul>
+      <ul class="avertissements reins-refus">{#each v.a_regarder as r}<li><TriangleAlert size={17} /> {r}</li>{/each}</ul>
     {/if}
     {#if refus && !apercu && !defait && !fiche}<Refus message={refus} />{/if}
     {#if v.suite && visibles.includes(v.suite.ecran)}
@@ -439,7 +439,7 @@
         <div><h1>{apercu.titre}</h1></div>
       </header>
       <div class="corps">
-        <ul class="cloture-savoir">{#each apercu.a_savoir as s (s)}<li>{s}</li>{/each}</ul>
+        <ul class="cloture-savoir">{#each apercu.a_savoir as s}<li>{s}</li>{/each}</ul>
         {@render champDate(apercu.date.min, apercu.date.max)}
         {#if apercu.serie}{@render champSerie(apercu.serie)}{/if}
         {@render boutons(apercu.bouton)}
@@ -483,8 +483,8 @@
           <Champ etiquette="N° de candidat" icone={Hash} bind:value={fiche.numero_candidat} autocomplete="off" />
           <Champ etiquette="Centre d'examen" icone={MapPin} bind:value={fiche.centre} list="nationaux-centres" autocomplete="off" />
         </div>
-        <datalist id="nationaux-mentions">{#each fiche.mentions as m (m)}<option value={m}></option>{/each}</datalist>
-        <datalist id="nationaux-centres">{#each fiche.centres as c (c)}<option value={c}></option>{/each}</datalist>
+        <datalist id="nationaux-mentions">{#each fiche.mentions as m}<option value={m}></option>{/each}</datalist>
+        <datalist id="nationaux-centres">{#each fiche.centres as c}<option value={c}></option>{/each}</datalist>
         {#if notes}
           <fieldset class="nationaux-notes">
             <legend>Notes par épreuve</legend>

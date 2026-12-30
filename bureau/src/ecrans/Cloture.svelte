@@ -150,7 +150,7 @@
           </div>
         </header>
         <div class="corps">
-          <ul class="cloture-savoir">{#each v.a_cloturer.a_savoir as s (s)}<li>{s}</li>{/each}</ul>
+          <ul class="cloture-savoir">{#each v.a_cloturer.a_savoir as s}<li>{s}</li>{/each}</ul>
           {#if refus}<Refus message={refus} />{/if}
           <div class="panneau-actions">
             <button class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Pas maintenant</button>
@@ -192,15 +192,15 @@
                 <span class="ev-texte">
                   <strong>{c.libelle}</strong>
                   {#if c.en_cours}<span class="absent-cours a-regler"><LockOpen size={15} /> {c.en_cours.phrase}</span>{/if}
-                  {#each c.manques as m (m)}<span class="absent-cours a-regler"><TriangleAlert size={15} /> {m}</span>{/each}
-                  {#each c.infos as i (i)}<span class="doux absent-quand"><Info size={15} /> {i}</span>{/each}
+                  {#each c.manques as m}<span class="absent-cours a-regler"><TriangleAlert size={15} /> {m}</span>{/each}
+                  {#each c.infos as i}<span class="doux absent-quand"><Info size={15} /> {i}</span>{/each}
                 </span>
                 <span class={["pastille", c.ton]}>{c.etat}</span>
               </div>
               {#if aRouvrir === c.classe}
                 <form class="panneau-suivi" onsubmit={(ev) => { ev.preventDefault(); rouvrir(); }}>
                   <h3>Rouvrir {c.libelle} ?</h3>
-                  <ul class="cloture-savoir">{#each v.rouvrir_a_savoir as s (s)}<li>{s}</li>{/each}</ul>
+                  <ul class="cloture-savoir">{#each v.rouvrir_a_savoir as s}<li>{s}</li>{/each}</ul>
                   <div>
                     <label for="motif-reouverture">Motif</label>
                     <input id="motif-reouverture" bind:value={motif} autocomplete="off" placeholder="Une note oubliée en mathématiques" />

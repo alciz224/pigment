@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT inscription_id AS \"inscription!\", rejoint AS \"rejoint!\" FROM transfert_recu\n            WHERE id = $1 AND ecole_id = $3 AND deleted_at IS NULL\n           UNION ALL\n           SELECT inscription_id, rejoint FROM admission_recue\n            WHERE id = $2 AND ecole_id = $3 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "inscription!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "rejoint!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "3dba0b711a8e6bf487301dc2f347aa05e4546a16a5d5a5f421ba9152e19e9c0f"
+}

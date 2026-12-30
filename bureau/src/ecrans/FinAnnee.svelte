@@ -220,7 +220,7 @@
           <div><h1>{v.a_confirmer.appel} ?</h1><p>{v.resume}</p></div>
         </header>
         <div class="corps">
-          <ul class="cloture-savoir">{#each v.a_confirmer.a_savoir as s (s)}<li>{s}</li>{/each}</ul>
+          <ul class="cloture-savoir">{#each v.a_confirmer.a_savoir as s}<li>{s}</li>{/each}</ul>
           {#if refus}<Refus message={refus} />{/if}
           <div class="panneau-actions">
             <button class="secondaire" disabled={envoi} onclick={fermer}><X size={16} /> Pas maintenant</button>
@@ -279,8 +279,8 @@
                 <span class="moyennes-rang">{l.rang ?? "—"}</span>
                 <span class="moyennes-nom">
                   <strong>{l.nom_affiche}</strong>
-                  {#each l.signaux as s (s)}<span class="absent-cours a-regler"><TriangleAlert size={14} /> {s}</span>{/each}
-                  {#each l.infos as i (i)}<span class="doux">{i}</span>{/each}
+                  {#each l.signaux as s}<span class="absent-cours a-regler"><TriangleAlert size={14} /> {s}</span>{/each}
+                  {#each l.infos as i}<span class="doux">{i}</span>{/each}
                 </span>
                 {#if l.etat}<span class={["pastille", l.ton, l.a_decider && "fin-proposee"]}>{l.etat}</span>{/if}
                 <span class="moyennes-valeur">{l.moyenne ?? "—"}</span>
