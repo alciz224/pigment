@@ -1,7 +1,8 @@
 //! Lire une classe telle que l'école l'écrit : « 7ème année A », « 7E A », « CP 1 », « Tle SM »,
 //! « 1ère année » (l'école primaire guinéenne compte aussi de la 1ère à la 6ème année
-//! **[HYPOTHÈSE]** : CP1 à CM2 ; la 13ème est la Terminale). Rend le code du niveau du
-//! référentiel, la série si elle est dite, et ce qui reste (la lettre de la classe).
+//! CP1 à CM2). **La 13ème année est toujours la Terminale** (D-108, porteur du projet). Rend le
+//! code du niveau du référentiel, la série si elle est dite, et ce qui reste (la lettre de la
+//! classe).
 
 use crate::texte::cle_de_comparaison;
 
@@ -41,6 +42,8 @@ const NOMS: &[(&str, &str)] = &[
     ("grandesection", "GS"),
     ("terminale", "TERMINALE"),
     ("terminal", "TERMINALE"),
+    ("treiziemeannee", "TERMINALE"),
+    ("treizieme", "TERMINALE"),
     ("term", "TERMINALE"),
     ("tle", "TERMINALE"),
     ("ter", "TERMINALE"),
@@ -88,8 +91,16 @@ pub fn lire_serie(texte: &str) -> Option<&'static str> {
     serie_en_tete(&t).filter(|(_, r)| r.is_empty()).map(|s| s.0)
 }
 
-/// « 7eme », « 7e », « 1ere », « 11 » : l'année, et la suite.
-fn annee_en_tete(t: &str) -> Option<(&'static str, &str)> {
+/// Comment un niveau est dit : « 13 », « 13ème », « Terminale ».
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Dit {
+    Chiffre,
+    Rang,
+    Nom,
+}
+
+/// « 7eme », « 7e », « 1ere », « 11 » : l'année, comment elle est dite, et la suite.
+fn annee_en_tete(t: &str) -> Option<(&'static str, Dit, &str)> {
     let chiffres = t.bytes().take_while(u8::is_ascii_digit).count().min(2);
     // « 71 » : la 7ème, classe 1. « 11 » : la 11ème.
     (1..=chiffres).rev().find_map(|n| {
@@ -100,35 +111,77 @@ fn annee_en_tete(t: &str) -> Option<(&'static str, &str)> {
             .iter()
             .find_map(|o| suite.strip_prefix(o));
         // Un chiffre nu de 1 à 6 ne dit pas une année du primaire.
+        let sans_annee = suite.strip_prefix("annee");
         let suite = match apres {
             Some(s) => s,
-            None if annee >= 7 => suite,
-            None => suite.strip_prefix("annee").map(|_| suite)?,
+            None if annee >= 7 || sans_annee.is_some() => suite,
+            None => return None,
         };
-        Some((niveau, suite.strip_prefix("annee").unwrap_or(suite)))
+        let dit = if apres.is_some() || sans_annee.is_some() {
+            Dit::Rang
+        } else {
+            Dit::Chiffre
+        };
+        Some((niveau, dit, suite.strip_prefix("annee").unwrap_or(suite)))
     })
+}
+
+fn niveau_en_tete(t: &str) -> Option<(&'static str, Dit, &str)> {
+    annee_en_tete(t).or_else(|| {
+        NOMS.iter()
+            .find_map(|(ecrit, code)| t.strip_prefix(ecrit).map(|s| (*code, Dit::Nom, s)))
+    })
+}
+
+/// La suite, sans le niveau redit de l'autre façon : « 13ème année (Terminale) SM », « Tle
+/// 13ème », « CM2 (6ème année) A ». « 7ème 7 » est la classe 7, « 7ème ter » la classe ter.
+/// `None` : elle dit une autre année (« 12ème et 13ème »), à la personne de choisir.
+fn sans_repetition<'a>(niveau: &str, dit: Dit, suite: &'a str) -> Option<&'a str> {
+    let lien = ["et", "ou"].iter().find_map(|m| suite.strip_prefix(m));
+    Some(match niveau_en_tete(lien.unwrap_or(suite)) {
+        Some((n, d, reste)) if n == niveau => {
+            if (d == Dit::Nom) != (dit == Dit::Nom) && suite != "ter" {
+                reste
+            } else {
+                suite
+            }
+        }
+        Some((n, Dit::Rang, _)) if ANNEES[6..].contains(&n) => return None,
+        _ => suite,
+    })
+}
+
+/// Un nom de classe qui dit « 13ème » ne va qu'à la Terminale.
+pub fn treizieme_ailleurs(nom: &str, niveau: &str) -> bool {
+    niveau != "TERMINALE"
+        && annee_en_tete(&serre(nom))
+            .is_some_and(|(n, dit, _)| n == "TERMINALE" && dit == Dit::Rang)
 }
 
 /// Comprend une classe ou un niveau ; `None` si le texte n'en commence pas par un.
 pub fn lire_classe(texte: &str) -> Option<ClasseEcrite> {
-    let t = serre(texte);
+    // « Terminales SM » : le mot entier, avant de retirer les espaces.
+    let mots: Vec<String> = cle_de_comparaison(texte)
+        .split(|c: char| !c.is_alphanumeric())
+        .map(|m| if m == "terminales" { "terminale" } else { m }.to_owned())
+        .collect();
+    let t = serre(&mots.concat());
     let t = t
         .strip_prefix("classede")
         .or_else(|| t.strip_prefix("classe"))
         .unwrap_or(&t);
-    let (niveau, suite) = annee_en_tete(t)
-        .or_else(|| {
-            NOMS.iter()
-                .find_map(|(ecrit, code)| t.strip_prefix(ecrit).map(|s| (*code, s)))
-        })
+    let (niveau, dit, suite) = niveau_en_tete(t)
         // « TSM », « TSE 2 » : la Terminale de cette série.
         .or_else(|| {
             t.strip_prefix('t')
                 .filter(|s| serie_en_tete(s).is_some())
-                .map(|s| ("TERMINALE", s))
+                .map(|s| ("TERMINALE", Dit::Nom, s))
         })?;
+    let suite = sans_repetition(niveau, dit, suite)?;
     let (serie, suite) = match serie_en_tete(suite) {
-        Some((s, suite)) if LYCEE.contains(&niveau) => (Some(s), suite),
+        Some((s, suite)) if LYCEE.contains(&niveau) => {
+            (Some(s), sans_repetition(niveau, dit, suite)?)
+        }
         _ => (None, suite),
     };
     Some(ClasseEcrite {
@@ -183,6 +236,72 @@ mod tests {
         }
         for t in ["", "A", "1", "3 B", "14ème", "0", "Remarques", "Tableau"] {
             assert_eq!(lu(t).map(|x| x.0), None, "{t}");
+        }
+    }
+
+    /// D-108 : la 13ème année est toujours la Terminale, de quelque façon qu'on l'écrive.
+    #[test]
+    fn la_13eme_est_toujours_la_terminale() {
+        for t in [
+            "13",
+            "13e",
+            "13è",
+            "13ème",
+            "13 ème",
+            "13EME",
+            "13ième",
+            "13°",
+            "13ème année",
+            "13ÈME ANNÉE",
+            "13 année",
+            "Classe de 13ème",
+            "Treizième année",
+            "Terminale (13ème année)",
+            "13ème année (Terminale)",
+            "13ème / Tle",
+            "Tle 13",
+            "Terminales",
+        ] {
+            assert_eq!(lu(t), Some(("TERMINALE", None, String::new())), "{t}");
+            for (serie, code) in [("SM", "SM"), ("Sciences Sociales", "SS"), ("SE", "SE")] {
+                for suite in ["", "A", "2"] {
+                    let t = format!("{t} {serie} {suite}");
+                    assert_eq!(
+                        lu(&t),
+                        Some(("TERMINALE", Some(code), suite.to_lowercase())),
+                        "{t}"
+                    );
+                }
+            }
+        }
+        assert_eq!(
+            lu("Tle SM 13ème"),
+            Some(("TERMINALE", Some("SM"), String::new()))
+        );
+        // Redire le niveau n'est pas nommer la classe ; un numéro ou « ter » la nomment.
+        for (t, niveau, suite) in [
+            ("CM2 (6ème année) A", "CM2", "a"),
+            ("6ème année CM2 B", "CM2", "b"),
+            ("7ème 7", "7E", "7"),
+            ("7ème ter", "7E", "ter"),
+            ("13ème ter", "TERMINALE", "ter"),
+            ("7ème 2ème groupe", "7E", "2emegroupe"),
+        ] {
+            assert_eq!(lu(t), Some((niveau, None, suite.to_owned())), "{t}");
+        }
+        // Deux années à la fois : la personne choisit.
+        assert_eq!(lu("12ème et 13ème"), None);
+        assert_eq!(lu("12ème-13ème"), None);
+
+        for (nom, niveau, ailleurs) in [
+            ("13ème SM", "12E", true),
+            ("13e année A", "7E", true),
+            ("13ème SM", "TERMINALE", false),
+            ("Terminale SM", "TERMINALE", false),
+            ("12ème SM", "12E", false),
+            ("7ème 13", "7E", false),
+        ] {
+            assert_eq!(treizieme_ailleurs(nom, niveau), ailleurs, "{nom} {niveau}");
         }
     }
 

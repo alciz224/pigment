@@ -855,7 +855,7 @@ fn placer<'a>(
             "CLASSE_AUTRE_NIVEAU",
             format!(
                 "la classe {} n'est pas au niveau {} : inscrit sans classe",
-                c.nom, n.code
+                c.nom, n.libelle
             ),
         ),
         (Some(c), _) => {
@@ -912,7 +912,7 @@ fn placer<'a>(
                 "OPTION_IGNOREE",
                 format!(
                     "le niveau {} n'a pas d'option : « {o} » est ignorée",
-                    n.code
+                    n.libelle
                 ),
             );
         } else {
@@ -927,7 +927,7 @@ fn placer<'a>(
             if t.serie.is_none() {
                 l.erreur(
                     "SERIE_INCONNUE",
-                    format!("option « {o} » inconnue pour le niveau {}", n.code),
+                    format!("option « {o} » inconnue pour le niveau {}", n.libelle),
                 );
             }
         }

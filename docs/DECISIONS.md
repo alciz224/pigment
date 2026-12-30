@@ -2522,7 +2522,7 @@ D-104. L'assistant lit ce qui existe et se coche seul ; il ne fait rien lui-mêm
    d'avant est finie.
 9. **Pas fait** : importer une liste d'élèves (écran suivant ; l'étape y mènera).
 
-## D-108 · 2026-12-30 · PROPOSÉE — l'écran « Importer une liste » (B48)
+## D-108 · 2026-12-30 · VALIDÉE (porteur du projet, 2026-12-30, avec le point 11) — l'écran « Importer une liste » (B48)
 Règles préalables (fiche écrite avant le code) : Q5, D-027 (contrôler puis importer, le fichier fait foi), D19, D20, D34, D63, D85, D94,
 D96, D97, D143, D146, D-008, D-018, D-064, D-065, D-104, D-107 point 9.
 1. **Le fichier tel que l'école l'a** **[AMÉLIORATION]** : Excel (.xlsx, .xls), LibreOffice (.ods) ou CSV ; un titre au-dessus du
@@ -2546,8 +2546,12 @@ D96, D97, D143, D146, D-008, D-018, D-064, D-065, D-104, D-107 point 9.
    fiche d'un élève déjà connu avant la liste ne s'efface pas. Les matricules ne resservent pas.
 8. **Où on y arrive** : le menu, « Inscrire un élève », et l'étape « Inscrire les élèves » de « Préparer l'année » quand l'école n'a
    pas encore d'année passée dans le système.
-9. **[HYPOTHÈSES]** : « 1ère année » à « 6ème année » = CP1 à CM2, « 13ème année » = Terminale ; un nom en capitales est le nom de
-   famille dans une colonne « Nom et prénom », sinon on suit l'ordre du titre ; le père ou la mère du fichier est aussi le contact
+9. **Lectures du fichier** (proposées comme hypothèses, validées) : « 1ère année » à « 6ème année » = CP1 à CM2 ; un nom en
+   capitales est le nom de famille dans une colonne « Nom et prénom », sinon on suit l'ordre du titre ; le père ou la mère du fichier est aussi le contact
    de l'élève s'il n'y a pas de tuteur.
 10. **Pas fait** : importer des enseignants ou des notes ; glisser le fichier dans la fenêtre (un bouton suffit) ; garder le fichier
     (l'école ne garde que son nom et la liste des élèves venus avec).
+11. **La 13ème année est toujours la Terminale** (remarque du porteur du projet à la validation : « 13ème doit toujours être
+    terminale »). Dans une liste, toute écriture la donne : « 13 », « 13e », « 13ème année SM », « Tle 13ème », « 13ème (Terminale)
+    SM ». Une classe d'un autre niveau ne peut pas s'appeler « 13ème… » (`TREIZIEME_HORS_TERMINALE`) ; une Terminale, si.
+    « 12ème et 13ème » dans une même case : la personne choisit.

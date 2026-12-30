@@ -696,9 +696,9 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait : « Importer une liste » (`eleves.importer`, B48) ; D-108 proposée. Le fichier tel que l'école l'a, corrigé sur place, élèves
+Fait : « Importer une liste » (`eleves.importer`, B48) ; D-108 validée (la 13ème est toujours la Terminale, E-219). Le fichier tel que l'école l'a, corrigé sur place, élèves
 connus repris, liste annulable (`vues/importer.rs`, `scolarite/import.rs`, `domaine/import.rs`, `domaine/niveau.rs` ; E-211 à E-218).
-745 tests. 46 écrans du catalogue sur 50 (92 %). Restent : `eleves.depart`, `arrivee`, `doublons`, `portail`.
+747 tests. 46 écrans du catalogue sur 50 (92 %). Restent : `eleves.depart`, `arrivee`, `doublons`, `portail`.
 Fait : « Préparer l'année » (`aujourdhui.rentree`, B47) ; D-107 validée. Étapes par chapitres, année suivante, étapes en
 attente, bon endroit et retour (`vues/rentree.rs`, E-203 à E-210). 722 tests. 45 écrans du catalogue sur 50 ; l'espace « Aujourd'hui » est
 complet.

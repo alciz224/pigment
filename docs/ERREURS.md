@@ -282,6 +282,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 156. Une lecture de fichier s'essaie avec un vrai fichier d'école : titre au-dessus, lignes vides, total en bas, plusieurs feuilles,
      deux informations dans une case.
 157. Une erreur corrigée se cherche aussi dans les copies du même code (`grep`) avant de la dire réglée.
+158. Un même niveau a deux noms (« 13ème » et « Terminale », « 6ème année » et « CM2 ») : essayer chacun, seul, ensemble, avec la série
+     et la lettre.
 
 ## Journal
 
@@ -1702,3 +1704,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : un essai de transfert échoue une fois dans la série complète (« permission denied to terminate process »).
 - Cause : la même que E-070, corrigée alors dans les essais de synchronisation seulement ; `transferts.rs` avait sa propre copie.
 - Correction : la même reprise. Parade : règle 157.
+
+### E-219 · 2026-12-30 · Métier · « 13ème » ne donnait pas la Terminale dans tous les cas
+- Symptôme : trouvé en vérifiant la remarque du porteur du projet : « 13ème année (Terminale) SM » ou « Tle 13ème SM » donnait la
+  Terminale sans sa série, avec une classe inconnue ; « Terminales SM » donnait la série SS ; une classe de 12ème pouvait
+  s'appeler « 13ème SM ».
+- Correction : `domaine::niveau` lit le niveau redit de l'autre façon ; le nom d'une classe est contrôlé (D-108, point 11).
+- Parade : règle 158.

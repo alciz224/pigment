@@ -16,6 +16,7 @@ use coeur::annee::programme::{
 use coeur::annee::{DemandeAnnee, ouvrir_annee};
 use coeur::etablissement::structure::ajouter_cycles;
 use coeur::evaluation::{DemandePonderation, ponderer};
+use coeur::scolarite::import::{DemandeImport, controler_import};
 use coeur::vues::classes::{
     ClasseLigne, DemandeOuvrir, EcranClasses, FeuilleVue, Onglet, VueClasses, creer, ecran_classes,
     enregistrer, modifier, reprendre, retirer,
@@ -933,4 +934,79 @@ async fn ligne_de_serie_et_classe_confiee_simultanees(pool: PgPool) {
             .await
             .expect("retirer");
     }
+}
+
+/// D-108 : la 13ème année est toujours la Terminale. Une classe d'un autre niveau ne prend pas ce
+/// nom, et une liste retrouve la Terminale de quelque façon qu'elle l'écrive.
+#[sqlx::test(migrations = false)]
+async fn la_13eme_est_toujours_la_terminale(pool: PgPool) {
+    let m = preparer(&pool).await;
+    lycee(&pool, &m).await;
+    let d = |niveau: &str, nom: &str| DemandeOuvrir {
+        niveau: niveau.into(),
+        serie: Some("SM".into()),
+        noms: vec![nom.into()],
+    };
+    let r = creer(&pool, &m.ctx, m.annee, &d("12E", "13ème SM A")).await;
+    assert_eq!(
+        r.as_ref().expect_err("refus").message_utilisateur(),
+        "« 13ème SM A » : la 13ème année est la Terminale. Choisir ce niveau, ou un autre nom."
+    );
+    assert_eq!(code(r), "TREIZIEME_HORS_TERMINALE");
+    creer(&pool, &m.ctx, m.annee, &d("TERMINALE", "13ème SM A"))
+        .await
+        .expect("la Terminale peut s'appeler 13ème");
+    let e = creer(&pool, &m.ctx, m.annee, &d("12E", "12ème SM A"))
+        .await
+        .expect("12ème");
+    let douzieme = ligne(&e, "12ème SM A").clone();
+    let modif = |nom: &str| ModificationClasse {
+        nom: nom.into(),
+        salle: None,
+        titulaire: None,
+    };
+    assert_eq!(
+        code(
+            modifier(
+                &pool,
+                &m.ctx,
+                m.annee,
+                douzieme.classe,
+                douzieme.version,
+                &modif("13e année SM")
+            )
+            .await
+        ),
+        "TREIZIEME_HORS_TERMINALE"
+    );
+
+    let ecrites = [
+        "13ème SM A",
+        "13e année SM A",
+        "Tle SM A",
+        "Terminale (13ème année) SM A",
+        "13 SM A",
+        "13ÈME ANNÉE Sciences Mathématiques A",
+    ];
+    let mut liste = String::from("Nom;Prénom;Sexe;Classe\n");
+    for (n, c) in ecrites.iter().enumerate() {
+        liste += &format!("Bah{n};Awa;F;{c}\n");
+    }
+    let r = controler_import(
+        &pool,
+        &m.ctx,
+        &DemandeImport {
+            nom_fichier: "terminale.csv".into(),
+            contenu: liste.into_bytes(),
+            ..DemandeImport::default()
+        },
+    )
+    .await
+    .expect("contrôle");
+    for (l, c) in r.lignes.iter().zip(ecrites) {
+        assert_eq!(l.niveau.as_deref(), Some("TERMINALE"), "{c}");
+        assert_eq!(l.serie.as_deref(), Some("SM"), "{c}");
+        assert_eq!(l.classe.as_deref(), Some("13ème SM A"), "{c}");
+    }
+    assert_eq!(r.lignes.len(), ecrites.len());
 }

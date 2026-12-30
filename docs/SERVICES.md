@@ -2416,7 +2416,7 @@ vide : un autre enfant).
 - **Lire** : xlsx, xls, ods reconnus à leur contenu, CSV (UTF-8 ou Windows-1252). Feuilles cachées et vides sautées. La ligne des
   titres se cherche dans les premières lignes. Refus : `FICHIER_TROP_GROS`, `FICHIER_ILLISIBLE`, `FICHIER_VIDE`,
   `COLONNES_ESSENTIELLES`, `FEUILLE_INCONNUE`, `LISTE_TROP_LONGUE` (5 000 élèves).
-- **Comprendre une classe** (`domaine::niveau`) : le niveau, la série, la lettre ; sinon le titre, la feuille ou le nom du fichier.
+- **Comprendre une classe** (`domaine::niveau`) : le niveau, la série, la lettre ; la 13ème est toujours la Terminale ; sinon le titre, la feuille ou le nom du fichier.
 - **Reconnaître** un élève qui a déjà une inscription dans l'école (D19) : `DEJA_INSCRIT`, `PARTI_CETTE_ANNEE`, `DEJA_CONNU` (la
   question), `REINSCRIPTION_BLOQUEE`. Deux lignes pour le même : `DOUBLON_DANS_LE_FICHIER`.
 - **Écrire** (`importer_eleves`) : une transaction, un point de reprise par ligne ; deux imports de la même année passent l'un après

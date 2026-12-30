@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use domaine::annee::Centiemes;
 use domaine::annee::{LigneDeProgramme, programme_de_la_classe};
 use domaine::id::{AnneeScolaireId, AttributionId, ClasseId, EnseignantId, ProgrammeId, SalleId};
+use domaine::niveau::treizieme_ailleurs;
 use domaine::valeurs::Texte;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -83,6 +84,21 @@ pub struct DemandeClasse {
     pub titulaire: Option<EnseignantId>,
 }
 
+/// La 13ème année est toujours la Terminale (D-108) : une classe d'un autre niveau ne peut pas
+/// porter ce nom.
+fn exiger_treizieme_en_terminale(nom: &Texte, niveau: &str) -> Result<(), Erreur> {
+    if treizieme_ailleurs(nom.as_str(), niveau) {
+        return Err(Erreur::validation(
+            "TREIZIEME_HORS_TERMINALE",
+            format!(
+                "« {} » : la 13ème année est la Terminale. Choisir ce niveau, ou un autre nom.",
+                nom.as_str()
+            ),
+        ));
+    }
+    Ok(())
+}
+
 pub async fn creer_classe(
     pool: &PgPool,
     ctx: &Contexte,
@@ -116,6 +132,7 @@ pub async fn creer_classes(
         let mut ids = Vec::with_capacity(demandes.len());
         for (d, nom) in demandes.iter().zip(&noms) {
             let n = niveau(&mut tx, &d.niveau).await?;
+            exiger_treizieme_en_terminale(nom, &d.niveau)?;
             exiger_cycle_propose(&mut tx, ctx, n.cycle_id).await?;
             if !calendrier_du_cycle(&mut tx, annee.0, n.cycle_id).await? {
                 return Err(Erreur::metier(
@@ -220,8 +237,9 @@ pub async fn modifier_classe(
         droits::de(&mut tx, ctx).await?.exiger("classe.gerer")?;
         exiger_salle(&mut tx, ctx, m.salle).await?;
         let avant = sqlx::query!(
-            "SELECT titulaire_id, maitre_unique FROM classe
-              WHERE id = $1 AND ecole_id = $2 AND deleted_at IS NULL FOR UPDATE",
+            "SELECT c.titulaire_id, c.maitre_unique, c.nom, n.code AS niveau
+               FROM classe c JOIN niveau n ON n.id = c.niveau_id
+              WHERE c.id = $1 AND c.ecole_id = $2 AND c.deleted_at IS NULL FOR UPDATE OF c",
             classe.0,
             ctx.ecole_id.0
         )
@@ -230,6 +248,9 @@ pub async fn modifier_classe(
         let change = avant
             .as_ref()
             .is_none_or(|a| a.titulaire_id != m.titulaire.map(|t| t.0));
+        if let Some(a) = avant.as_ref().filter(|a| a.nom != nom.as_str()) {
+            exiger_treizieme_en_terminale(&nom, &a.niveau)?;
+        }
         // Un titulaire parti n'empêche pas de renommer la classe ou de changer sa salle.
         if let Some(t) = m.titulaire.filter(|_| change) {
             exiger_enseignant_actif(&mut tx, ctx, t, "titulaire").await?;
