@@ -2499,7 +2499,7 @@ attend la liste officielle, on la recopie.
 12. **Pas fait** : importer la liste depuis un fichier ; message aux familles (D-048, point 8) ; relevé d'un élève venu d'une
     école hors de la plateforme (D-048, point 6).
 
-## D-107 · 2026-12-30 · PROPOSÉE — l'écran « Préparer l'année » (B47)
+## D-107 · 2026-12-30 · VALIDÉE (porteur du projet, 2026-12-30) — l'écran « Préparer l'année » (B47)
 Règles préalables (fiche écrite avant le code) : D-057 point 3, D90, D34, D96, D-008, D-018, D-044, D-056, D-080, D-089, D-090,
 D-104. L'assistant lit ce qui existe et se coche seul ; il ne fait rien lui-même et ne bloque rien (D-057, inchangé).
 1. **Des étapes dans l'ordre, par chapitres** : l'école, l'année, les classes, les enseignants, les frais, les élèves, la

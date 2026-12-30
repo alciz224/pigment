@@ -696,7 +696,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait : « Préparer l'année » (`aujourdhui.rentree`, B47) ; D-107 **à valider**. Étapes par chapitres, année suivante, étapes en
+Fait : « Préparer l'année » (`aujourdhui.rentree`, B47) ; D-107 validée. Étapes par chapitres, année suivante, étapes en
 attente, bon endroit et retour (`vues/rentree.rs`, E-203 à E-210). 722 tests. 45 écrans du catalogue sur 50 ; l'espace « Aujourd'hui » est
 complet. Restent : `eleves.importer` (l'étape « Inscrire les élèves » y mènera), `depart`, `arrivee`, `doublons`, `portail`.
 Fait : « Résultats des examens nationaux » (`notes.examens_nationaux`, B46) ; D-106 validée. Cocher les noms de la
