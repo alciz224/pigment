@@ -2470,7 +2470,7 @@ D-064, D-080, D-086, D-104. Les examens nationaux restent hors du système : on 
 13. **Pas fait** : l'anonymat des copies (écarté par la référence, § 19) ; imprimer le calendrier des épreuves ; les feuilles du
     correcteur sur les téléphones ; une feuille pour une classe ouverte après le lancement (l'écran le signale).
 
-## D-106 · 2026-12-29 · PROPOSÉE — l'écran « Résultats des examens nationaux » (B46)
+## D-106 · 2026-12-29 · VALIDÉE (porteur du projet, 2026-12-30) — l'écran « Résultats des examens nationaux » (B46)
 Règles préalables (fiche écrite avant le code) : D34, D107, D108, D111, D147, D-008, D-023, D-048, D-061, D-064, D-088, D-089,
 D-104. L'examen n'est pas de l'école (D-048) : aucun mot de candidature, de centre à choisir ni d'épreuve à organiser. On
 attend la liste officielle, on la recopie.

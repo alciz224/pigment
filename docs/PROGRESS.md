@@ -696,7 +696,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Fait : « Résultats des examens nationaux » (`notes.examens_nationaux`, B46) ; D-106 proposée, à valider. Cocher les noms de la
+Fait : « Résultats des examens nationaux » (`notes.examens_nationaux`, B46) ; D-106 validée. Cocher les noms de la
 liste officielle, non admis, relevé recopié, liste à afficher (`vues/examens_nationaux.rs`, `declarer_admis`,
 `declarer_non_admis`, `remettre_en_attente` ; E-196 à E-202). 717 tests. 44 écrans du catalogue sur 50 ; l'espace « Notes » est
 complet. Restent : `aujourdhui.rentree`, puis `eleves.importer`, `depart`, `arrivee`, `doublons`, `portail`.
