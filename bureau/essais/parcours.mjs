@@ -3039,7 +3039,7 @@ try {
   //     va se passer ; réunir, dire que ce sont deux enfants, comparer deux fiches qu'on choisit.
   //     Les six fiches sont arrangées pour l'essai.
   execFileSync("cargo", ["test", "-q", "-p", "coeur", "--test", "ecole_d_essai", "--", "--ignored", "des_fiches_en_double"], { cwd: "..", stdio: "pipe" });
-  await menu.getByRole("button", { name: "Élèves" }).click();
+  await menu.getByRole("button", { name: "Élèves", exact: true }).click();
   await menu.getByRole("button", { name: "Aujourd'hui" }).click();
   await page.locator('.carte[data-carte="fiches_en_double"]').click();
   const double = (nom) => page.locator(".depart-ligne", { hasText: nom });

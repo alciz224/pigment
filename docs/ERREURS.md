@@ -1876,3 +1876,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   vérification complète est arrêtée et relancée.
 - Cause : clippy pas lancé avant. Un paquet qui échoue empêche de voir les suivants.
 - Correction : `contains`, et une structure nommée. Parade : `cargo clippy --keep-going --all-targets` avant la vérification complète.
+
+### E-246 · 2026-12-30 · Essais · Le parcours court passait, le parcours complet s'arrêtait
+- Symptôme : `getByRole("button", { name: "Élèves" })` trouve deux boutons : dans le parcours complet, le menu « Élèves » est déjà déplié
+  et montre « Liste des élèves ». Dans le parcours court, il est replié.
+- Correction : `exact: true`. L'application n'était pas en cause. Parade : un nom court du menu se cherche toujours exactement.
