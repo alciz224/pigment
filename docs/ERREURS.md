@@ -300,6 +300,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 169. Quand un écran exige une étape (un contact avant la classe), une autre page de l'application permet de la faire à tout moment.
 170. Une phrase qui promet un effet (« ses notes comptent ») se vérifie jusqu'au document final (le bulletin), pas au calcul du milieu.
 171. Un écran terminé : chercher son nom dans tout `parcours.mjs` avant la vérification complète ; une étape ancienne peut compter dessus.
+172. Un service écrit avant une nouvelle table qui cite les mêmes lignes se rejoue avec elle : lister les clés étrangères vers ce qu'il déplace.
+173. Un geste qui déplace ou retire des lignes à l'école se vérifie jusqu'au cloud, par petits lots : le cloud a ses propres refus.
+174. Une phrase avec un nombre se lit avec 0, 1 et 2, verbe compris. Dans Svelte, un texte qui commence juste après `{#if}` perd son espace.
+175. Un geste définitif sur une fiche commune à plusieurs écoles a son propre contrôle au cloud : le droit de la modifier ne suffit pas.
 
 ## Journal
 
@@ -1827,3 +1831,42 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : la partie « arrivées » passe seule, et s'arrête dans le parcours complet : deux années y sont ouvertes, la phrase le dit.
 - Cause : l'essai court prépare une école plus simple. L'écran avait raison, l'essai avait tort.
 - Correction : l'essai accepte une ou deux années. C'est aussi ce décor qui a montré la phrase fausse sous le choix de l'année (E-235).
+
+### E-239 · 2026-12-30 · Métier · Réunir deux fiches échouait dès qu'un élève avait des frais
+- Symptôme : `frais_du_inscription_fk`, un message technique. Le service existait depuis la sous-étape S3 et ses 8 essais réussissaient.
+- Cause : écrit avant les frais, les sanctions, les transferts et les examens nationaux ; ses essais n'en avaient pas. En cherchant les autres
+  tables, trouvés aussi : une ligne en double avec des notes ou des absences ne pouvait jamais être mise de côté ; les sanctions, dossiers et
+  relevés y restaient accrochés ; le compte de la fiche disparue gardait son rattachement ; un ancien élève inscrit comme un nouveau aurait
+  dû l'inscription et la réinscription ; une paire dite différente ne revenait jamais, même après une correction.
+- Correction : `scolarite/fusion.rs` réécrit, migration `20270131090000`. Parade : règle 172.
+
+### E-240 · 2026-12-30 · Synchronisation · Le cloud refusait la fiche réunie
+- Symptôme : l'essai d'une réunion envoyée au cloud donne un refus « Cette fiche est connue d'autres écoles ». La fiche disparue y restait
+  vivante, avec son ancien nom.
+- Cause : le cloud n'accepte une fiche d'élève que de l'école où il est inscrit (D-055) ; une fiche réunie n'a plus d'inscription. Le défaut
+  datait du premier jour de la synchronisation : aucun essai n'envoyait une réunion.
+- Correction : elle reste modifiable par l'école qui l'a fait naître, tant qu'aucune autre n'y a inscrit l'élève. Parade : règle 173.
+
+### E-241 · 2026-12-30 · Écran · Quatre défauts vus sur les captures, pas par les essais
+- Symptôme : « disparaît avec 1 absence, qui ne compteront plus » ; « Fiche gardée » sans couleur (la classe `succes` n'existe pas pour une
+  pastille, c'est `bon`) ; un numéro de téléphone coupé en deux lignes ; « 2026-2027· 2026-0008 » (Svelte retire l'espace qui suit `{#if}`).
+- Correction : l'accord dans le moteur, avec le bon mot pour un seul ; le numéro à part ; les morceaux joints par le code. Aucun autre écran
+  n'avait l'espace perdu (cherché). Parade : règle 174.
+
+### E-242 · 2026-12-30 · Métier · Le même père saisi « Ba » puis « Bah » devenait deux contacts
+- Symptôme : vu sur la capture de deux fiches choisies à la main : le même numéro, deux orthographes ; réunir gardait les deux.
+- Correction : au même numéro, deux fois le père ou deux fois la mère est une seule personne. Un oncle au même numéro reste une autre
+  personne. Essai ajouté.
+
+### E-243 · 2026-12-30 · Essais · Des protections de la fusion sans essai, dont une depuis le premier jour
+- Symptôme : contre-épreuves : « inscrit dans une autre école », les fiches déjà réunies à rediriger, les homonymes à renuméroter, l'examen
+  national d'abord, la réduction à garder, le bon tarif, le matricule repris, la dette d'une année finie : les retirer ne faisait échouer
+  aucun essai.
+- Correction : essais ajoutés (`fiches_en_double.rs`, `doublons_ecran.rs`), contre-épreuves refaites. Parade : règle 168, déjà écrite.
+
+### E-244 · 2026-12-30 · Synchro · Le cloud laissait une école fermer la fiche d'un élève inscrit aussi dans une autre
+- Symptôme : trouvé par un essai écrit pour une contre-épreuve : l'enfant est inscrit dans deux écoles, la première ne le sait pas et
+  réunit sa fiche à une autre ; le cloud acceptait, et l'élève de la seconde école devenait « réuni » à une fiche qu'elle ne connaît pas.
+- Cause : le cloud demandait seulement « l'élève est-il inscrit dans cette école ? » : c'était encore vrai quand tout arrive en un lot.
+- Correction : une réunion est refusée au cloud si l'élève est inscrit ailleurs (`inscrit_ailleurs`) ; le reste passe. Essai dans les deux
+  ordres d'arrivée. Parade : règle 175.

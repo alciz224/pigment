@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE reduction SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n          WHERE deleted_at IS NULL AND frais_du_id = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6fc1afa064ffacf97a593a6771f74ea63354b393d9c01c2721f62ab71c2c9daa"
+}

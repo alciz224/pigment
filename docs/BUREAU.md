@@ -71,6 +71,7 @@
 | Importer une liste | Un fichier Excel ou CSV lu, corrigé sur place, puis inscrit ; annuler une liste (D-108). |
 | Départs et exeats | Ceux qui ne viennent plus, noter un départ, exeat à imprimer, dossier à enregistrer, annuler (D-109). |
 | Recevoir un élève transféré | Fichier, code ou papier, aperçu avant d'enregistrer, dossier qui rejoint l'élève déjà là, contrôle, retrait (D-110). |
+| Fiches en double | Deux fiches côte à côte, ce qui va se passer, réunir ou séparer, comparer deux fiches choisies (D-112). |
 | (les autres) | Leur titre, leur but, « Cet écran arrive bientôt ». |
 
 ## Lancer

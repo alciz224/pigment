@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT a.libelle FROM frais_du f\n             JOIN annee_scolaire s ON s.id = f.annee_scolaire_id JOIN annee a ON a.id = s.annee_id\n            WHERE f.eleve_id = ANY($1) AND f.ecole_id = $2 AND f.statut = 'actif'\n              AND f.deleted_at IS NULL AND s.statut = 'cloturee'\n              AND f.montant_initial\n                  > (SELECT coalesce(sum(r.montant), 0) FROM reduction r WHERE r.frais_du_id = f.id\n                        AND r.statut = 'active' AND r.deleted_at IS NULL)\n                  + (SELECT coalesce(sum(l.montant), 0) FROM paiement_ligne l\n                       JOIN paiement p ON p.id = l.paiement_id AND p.statut = 'valide'\n                      WHERE l.frais_du_id = f.id AND l.deleted_at IS NULL)\n            ORDER BY a.libelle",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e513cad380beb0aa42b04a22182d85b8d29ec85715060f9117e3cf50f5a34dd3"
+}

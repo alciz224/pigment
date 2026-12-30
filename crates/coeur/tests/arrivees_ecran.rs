@@ -1597,3 +1597,67 @@ async fn le_bulletin_avant_ou_apres_le_dossier(pool: PgPool) {
     );
     t.accueil.fermer().await;
 }
+
+/// B51, D-112 : reçue avec son dossier alors qu'elle était déjà inscrite ici. La fiche que
+/// l'autre école connaît reste, même plus récente ; la ligne d'ici, avec sa classe, garde le
+/// dossier et ses notes. Retirer ensuite le dossier ne la fait plus partir.
+#[sqlx::test(migrations = false)]
+async fn son_dossier_rejoint_sa_fiche_d_ici(pool: PgPool) {
+    use coeur::scolarite::fusion::{DemandeReunion, reunir_fiches};
+    let t = deux_ecoles(&pool).await;
+    let (p, m) = (t.pool(), &t.ici);
+    let locale = eleve(p, &m.ctx, m.annee, "Soumah", m.cm2a).await;
+    let f = feuille(p, m, &t.dossier).await;
+    let r = recu(p, m, &avec_mere(&f)).await.ouvrir.expect("sa fiche");
+    let eleve_de = |i: InscriptionId| {
+        let p = p.clone();
+        async move {
+            EleveId(
+                sqlx::query_scalar("SELECT eleve_id FROM inscription WHERE id = $1")
+                    .bind(i.0)
+                    .fetch_one(&p)
+                    .await
+                    .expect("élève"),
+            )
+        }
+    };
+    let locale_eleve = eleve_de(locale).await;
+    let d = DemandeReunion {
+        eleves: [locale_eleve, t.dossier.eleve.id],
+        choix: Default::default(),
+        malgre_ecart: false,
+    };
+    let x = reunir_fiches(p, &m.ctx, &d).await.expect("réunir");
+    assert_eq!(
+        x.eleve_garde, t.dossier.eleve.id,
+        "celle que Kankan connaît"
+    );
+    assert_eq!(
+        x.bilan.annees_en_double[0].gardee.classe.as_deref(),
+        Some("CM2 A")
+    );
+    assert_eq!(x.bilan.tuteurs_repris, ["Kadiatou Soumah"]);
+    assert_eq!(eleve_de(locale).await, t.dossier.eleve.id);
+    for table in ["note_recue", "absence_recue", "transfert_recu"] {
+        let n = compter(
+            p,
+            &format!(
+                "SELECT count(*) FROM {table} WHERE deleted_at IS NULL AND inscription_id = '{}'",
+                locale.0
+            ),
+        )
+        .await;
+        assert_eq!(n, 1, "{table}");
+    }
+    let v = fiche(p, m, r).await;
+    assert_eq!(v.matieres.len(), 1);
+    retirer(p, &m.ctx, &DemandeArrivees::default(), r)
+        .await
+        .expect("retirer");
+    let encore = format!(
+        "SELECT count(*) FROM inscription WHERE id = '{}' AND deleted_at IS NULL AND statut = 'inscrit'",
+        locale.0
+    );
+    assert_eq!(compter(p, &encore).await, 1);
+    t.accueil.fermer().await;
+}

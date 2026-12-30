@@ -285,6 +285,27 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
             );
         }
 
+        // Deux fiches qui se ressemblent (D94, D-112) : sans cette carte, personne n'irait voir.
+        if a("eleve.fusionner_local") {
+            let n = crate::vues::doublons::en_attente(&mut cx, ctx).await?;
+            carte(
+                "fiches_en_double",
+                "Fiches en double",
+                n,
+                format!(
+                    "{} : dire si c'est le même enfant.",
+                    if n > 1 {
+                        format!("{} paires de fiches se ressemblent", nombre(n))
+                    } else {
+                        "Deux fiches se ressemblent".to_owned()
+                    }
+                ),
+                "eleves.doublons",
+                Normale,
+                None,
+            );
+        }
+
         if a("evaluation.gerer_siennes") {
             let n = sqlx::query_scalar!(
                 // Celui qui doit la noter aujourd'hui : le correcteur désigné d'un examen

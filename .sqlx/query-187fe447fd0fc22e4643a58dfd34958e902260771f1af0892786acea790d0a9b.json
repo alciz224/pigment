@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (EXISTS (SELECT 1 FROM inscription\n                                        WHERE eleve_id = $1 AND ecole_id = $2)\n                           OR (EXISTS (SELECT 1 FROM origine_fiche\n                                        WHERE table_nom = 'eleve' AND ligne_id = $1\n                                          AND ecole_id = $2 AND deleted_at IS NULL)\n                               AND NOT EXISTS (SELECT 1 FROM inscription\n                                                WHERE eleve_id = $1 AND ecole_id <> $2))) AS \"a!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "a!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "187fe447fd0fc22e4643a58dfd34958e902260771f1af0892786acea790d0a9b"
+}

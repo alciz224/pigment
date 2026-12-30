@@ -5,7 +5,7 @@
 //! enfants différents mélange leurs notes. D'où la règle : le logiciel **propose**, une personne
 //! décide. Et le nom seul ne prouve rien : les homonymes sont courants (D87).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use time::Date;
 use uuid::Uuid;
@@ -26,6 +26,9 @@ pub struct Fiche {
     pub nom_mere: Option<String>,
     /// Attribué par le cloud seul ; tant qu'il est là, l'école ne fusionne pas (D92).
     pub matricule_national: Option<String>,
+    /// Une autre école a cette fiche sous le même identifiant : elle est arrivée avec un dossier,
+    /// ou repartie avec un exeat (D-112).
+    pub connue_ailleurs: bool,
     pub fusionnee: bool,
 }
 
@@ -46,27 +49,23 @@ fn concordent(a: Option<&str>, b: Option<&str>) -> bool {
     }
 }
 
-/// D94, D95bis : ce que deux fiches ont en commun, ou rien si elles ne se ressemblent pas.
-pub fn comparer(a: &Fiche, b: &Fiche) -> Option<Ressemblance> {
+/// Les éléments qui concordent, dans un ordre fixe ; rien si ce sont deux enfants : deux dates de
+/// naissance différentes tranchent (D95bis).
+fn concordances(a: &Fiche, b: &Fiche) -> Option<Vec<&'static str>> {
     if a.eleve == b.eleve || a.fusionnee || b.fusionnee {
         return None;
     }
-    if cle_de_comparaison(&a.nom) != cle_de_comparaison(&b.nom)
-        || cle_de_comparaison(&a.prenom) != cle_de_comparaison(&b.prenom)
-    {
-        return None;
+    let mut criteres = Vec::new();
+    for (champ, x, y) in [("nom", &a.nom, &b.nom), ("prenom", &a.prenom, &b.prenom)] {
+        if cle_de_comparaison(x) == cle_de_comparaison(y) {
+            criteres.push(champ);
+        }
     }
-    let mut criteres = vec!["nom", "prenom"];
-    let meme_naissance = match (a.date_naissance, b.date_naissance) {
-        // Deux dates différentes : deux enfants, la paire n'est jamais proposée.
+    match (a.date_naissance, b.date_naissance) {
         (Some(x), Some(y)) if x != y => return None,
-        (Some(_), Some(_)) => true,
-        _ => false,
-    };
-    if meme_naissance {
-        criteres.push("date_naissance");
+        (Some(_), Some(_)) => criteres.push("date_naissance"),
+        _ => {}
     }
-    let mut renfort = false;
     for (champ, x, y) in [
         ("lieu_naissance", &a.lieu_naissance, &b.lieu_naissance),
         ("nom_pere", &a.nom_pere, &b.nom_pere),
@@ -74,17 +73,27 @@ pub fn comparer(a: &Fiche, b: &Fiche) -> Option<Ressemblance> {
     ] {
         if concordent(x.as_deref(), y.as_deref()) {
             criteres.push(champ);
-            renfort = true;
         }
     }
-    if !meme_naissance && !renfort {
-        // Le nom seul : deux homonymes, très probablement. On se tait.
+    Some(criteres)
+}
+
+/// D94, D95bis : ce que deux fiches ont en commun, ou rien si elles ne se ressemblent pas.
+pub fn comparer(a: &Fiche, b: &Fiche) -> Option<Ressemblance> {
+    let criteres = concordances(a, b)?;
+    let a_ = |c: &str| criteres.iter().any(|x| *x == c);
+    if !a_("nom") || !a_("prenom") {
         return None;
     }
-    let niveau = if meme_naissance && renfort {
-        NiveauDoublon::QuasiCertain
-    } else {
-        NiveauDoublon::Possible
+    let meme_naissance = a_("date_naissance");
+    let renfort = ["lieu_naissance", "nom_pere", "nom_mere"]
+        .iter()
+        .any(|c| a_(c));
+    let niveau = match (meme_naissance, renfort) {
+        // Le nom seul : deux homonymes, très probablement. On se tait.
+        (false, false) => return None,
+        (true, true) => NiveauDoublon::QuasiCertain,
+        _ => NiveauDoublon::Possible,
     };
     Some(Ressemblance { niveau, criteres })
 }
@@ -94,11 +103,12 @@ pub fn paire_ordonnee(a: Uuid, b: Uuid) -> (Uuid, Uuid) {
     if a <= b { (a, b) } else { (b, a) }
 }
 
-/// Toutes les paires qui se ressemblent, sauf celles déjà tranchées. Seules les fiches de même
-/// nom et même prénom sont comparées entre elles.
+/// Toutes les paires qui se ressemblent. Seules les fiches de même nom et même prénom sont
+/// comparées entre elles. Une paire écartée ne revient que si l'état civil a changé et qu'un
+/// élément **de plus** concorde ; `ecartees` dit ce qui concordait quand elle l'a été (D-112).
 pub fn chercher_les_doublons(
     fiches: &[Fiche],
-    tranchees: &BTreeSet<(Uuid, Uuid)>,
+    ecartees: &BTreeMap<(Uuid, Uuid), Vec<String>>,
 ) -> Vec<(Uuid, Uuid, Ressemblance)> {
     let mut groupes: BTreeMap<(String, String), Vec<&Fiche>> = BTreeMap::new();
     for f in fiches.iter().filter(|f| !f.fusionnee) {
@@ -112,10 +122,11 @@ pub fn chercher_les_doublons(
         for (rang, a) in groupe.iter().enumerate() {
             for b in &groupe[rang + 1..] {
                 let paire = paire_ordonnee(a.eleve, b.eleve);
-                if tranchees.contains(&paire) {
-                    continue;
-                }
-                if let Some(r) = comparer(a, b) {
+                let Some(r) = comparer(a, b) else { continue };
+                let deja_vue = ecartees
+                    .get(&paire)
+                    .is_some_and(|vus| r.criteres.iter().all(|c| vus.iter().any(|v| v == c)));
+                if !deja_vue {
                     trouvees.push((paire.0, paire.1, r));
                 }
             }
@@ -132,11 +143,15 @@ fn refus(code: &'static str, message: &str) -> RefusScolarite {
     }
 }
 
-/// D92 : l'école réunit elle-même deux fiches qu'elle seule connaît.
+/// D92 : l'école réunit elle-même deux fiches qu'elle seule connaît. Si une autre école en
+/// connaît une, c'est celle-là qui reste ([`fiche_a_garder`]) ; si les deux sont connues ailleurs,
+/// l'une disparaîtrait sous les yeux d'une autre école (D-112). `a_la_main` : la personne a
+/// choisi les deux fiches elle-même (« Bah » et « Ba ») ; il faut alors qu'un élément concorde.
 pub fn peut_fusionner_sur_place(
     a: &Fiche,
     b: &Fiche,
     inscrit_ailleurs: bool,
+    a_la_main: bool,
 ) -> Result<(), RefusScolarite> {
     if a.eleve == b.eleve {
         return Err(refus("MEME_FICHE", "C'est deux fois la même fiche."));
@@ -159,7 +174,27 @@ pub fn peut_fusionner_sur_place(
             "Un de ces élèves est inscrit dans une autre école : le doublon sera traité à la synchronisation.",
         ));
     }
-    if comparer(a, b).is_none() {
+    if a.connue_ailleurs && b.connue_ailleurs {
+        return Err(refus(
+            "INSCRIT_AILLEURS",
+            "Une autre école connaît aussi chacune de ces deux fiches (dossier reçu ou exeat remis) : seul l'administrateur de la plateforme peut les réunir.",
+        ));
+    }
+    if let (Some(x), Some(y)) = (a.date_naissance, b.date_naissance)
+        && x != y
+    {
+        return Err(refus(
+            "FICHES_DIFFERENTES",
+            "Leurs dates de naissance sont différentes : ce sont deux enfants. Si l'une des deux est fausse, il faut d'abord la corriger.",
+        ));
+    }
+    let assez = if a_la_main {
+        // Le lieu ne dit rien à lui seul : toute l'école est née à Conakry.
+        concordances(a, b).is_some_and(|c| c.iter().any(|x| *x != "lieu_naissance"))
+    } else {
+        comparer(a, b).is_some()
+    };
+    if !assez {
         return Err(refus(
             "FICHES_DIFFERENTES",
             "Ces deux fiches ne se ressemblent pas assez pour être le même enfant : vérifier le nom, le prénom et la date de naissance.",
@@ -168,14 +203,15 @@ pub fn peut_fusionner_sur_place(
     Ok(())
 }
 
-/// La fiche qui survit : celle qui a le matricule national, sinon la plus ancienne (celle que
-/// citent les documents déjà imprimés). `creee_le` : tout ordre chronologique.
+/// La fiche qui survit : celle qui a le matricule national, sinon celle qu'une autre école
+/// connaît (D-112), sinon la plus ancienne (celle que citent les documents déjà imprimés).
+/// `creee_le` : tout ordre chronologique.
 pub fn fiche_a_garder<T: Ord>(a: &Fiche, creee_a: T, b: &Fiche, creee_b: T) -> Uuid {
-    match (&a.matricule_national, &b.matricule_national) {
-        (Some(_), None) => a.eleve,
-        (None, Some(_)) => b.eleve,
-        _ if (creee_a, a.eleve) <= (creee_b, b.eleve) => a.eleve,
-        _ => b.eleve,
+    let rang = |f: &Fiche| (f.matricule_national.is_none(), !f.connue_ailleurs);
+    if (rang(a), creee_a, a.eleve) <= (rang(b), creee_b, b.eleve) {
+        a.eleve
+    } else {
+        b.eleve
     }
 }
 
@@ -310,12 +346,27 @@ mod tests {
         for f in &mut fiches {
             f.date_naissance = Some(date!(2015 - 03 - 02));
         }
-        let trouvees = chercher_les_doublons(&fiches, &BTreeSet::new());
+        let trouvees = chercher_les_doublons(&fiches, &BTreeMap::new());
         assert_eq!(trouvees.len(), 1);
         assert_eq!((trouvees[0].0, trouvees[0].1), (y, x));
-        assert!(chercher_les_doublons(&fiches, &BTreeSet::from([(y, x)])).is_empty());
+        // Écartée : elle ne revient que si un élément de plus concorde.
+        let vus =
+            |c: &[&str]| BTreeMap::from([((y, x), c.iter().map(|c| (*c).to_owned()).collect())]);
+        let ecartee = vus(&["nom", "prenom", "date_naissance"]);
+        assert!(chercher_les_doublons(&fiches, &ecartee).is_empty());
+        for f in &mut fiches {
+            f.nom_pere = Some("Alpha".into());
+        }
+        assert_eq!(chercher_les_doublons(&fiches, &ecartee).len(), 1);
+        for f in &mut fiches {
+            (f.date_naissance, f.nom_pere) = (None, None);
+            f.nom_mere = Some("Fanta".into());
+        }
+        // Un élément de moins : rien de nouveau.
+        let ecartee = vus(&["nom", "prenom", "date_naissance", "nom_mere"]);
+        assert!(chercher_les_doublons(&fiches, &ecartee).is_empty());
         fiches[0].fusionnee = true;
-        assert!(chercher_les_doublons(&fiches, &BTreeSet::new()).is_empty());
+        assert!(chercher_les_doublons(&fiches, &BTreeMap::new()).is_empty());
     }
 
     #[test]
@@ -324,9 +375,9 @@ mod tests {
         let mut b = fiche(2, "Bah", "Mamadou");
         a.date_naissance = Some(date!(2015 - 03 - 02));
         b.date_naissance = a.date_naissance;
-        assert!(peut_fusionner_sur_place(&a, &b, false).is_ok());
+        assert!(peut_fusionner_sur_place(&a, &b, false, false).is_ok());
         let code = |a: &Fiche, b: &Fiche, ailleurs| {
-            peut_fusionner_sur_place(a, b, ailleurs)
+            peut_fusionner_sur_place(a, b, ailleurs, false)
                 .expect_err("refus")
                 .code
         };
@@ -341,6 +392,33 @@ mod tests {
         let mut d = b.clone();
         d.date_naissance = Some(date!(2016 - 01 - 01));
         assert_eq!(code(&a, &d, false), "FICHES_DIFFERENTES");
+        // Une autre école connaît l'une : on garde celle-là. Les deux : pas ici.
+        a.connue_ailleurs = true;
+        assert!(peut_fusionner_sur_place(&a, &b, false, false).is_ok());
+        b.connue_ailleurs = true;
+        assert_eq!(code(&a, &b, false), "INSCRIT_AILLEURS");
+    }
+
+    #[test]
+    fn deux_fiches_choisies_a_la_main() {
+        let mut a = fiche(1, "Bah", "Mamadou");
+        let mut b = fiche(2, "Ba", "Mamadou");
+        assert!(peut_fusionner_sur_place(&a, &b, false, false).is_err());
+        assert!(
+            peut_fusionner_sur_place(&a, &b, false, true).is_ok(),
+            "Bah et Ba"
+        );
+        // Deux dates différentes tranchent toujours ; il faut un élément en commun.
+        a.date_naissance = Some(date!(2015 - 03 - 02));
+        b.date_naissance = Some(date!(2015 - 03 - 12));
+        assert!(peut_fusionner_sur_place(&a, &b, false, true).is_err());
+        let mut c = fiche(3, "Camara", "Aïssatou");
+        a.lieu_naissance = Some("Conakry".into());
+        c.lieu_naissance = Some("Conakry".into());
+        assert!(
+            peut_fusionner_sur_place(&a, &c, false, true).is_err(),
+            "le lieu seul"
+        );
     }
 
     #[test]
@@ -349,10 +427,17 @@ mod tests {
         let mut b = fiche(2, "Bah", "Mamadou");
         assert_eq!(fiche_a_garder(&a, 20, &b, 10), b.eleve, "la plus ancienne");
         assert_eq!(fiche_a_garder(&a, 10, &b, 20), a.eleve);
-        b.matricule_national = Some("GN-1".into());
+        b.connue_ailleurs = true;
         assert_eq!(
             fiche_a_garder(&a, 10, &b, 20),
             b.eleve,
+            "connue d'une autre école"
+        );
+        let mut a = a;
+        a.matricule_national = Some("GN-1".into());
+        assert_eq!(
+            fiche_a_garder(&a, 20, &b, 10),
+            a.eleve,
             "le matricule national d'abord"
         );
     }

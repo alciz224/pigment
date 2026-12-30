@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (EXISTS (SELECT 1 FROM transfert_recu WHERE inscription_id = $1 AND deleted_at IS NULL)\n                   AND EXISTS (SELECT 1 FROM transfert_recu\n                                WHERE inscription_id = ANY($2) AND deleted_at IS NULL))\n               OR (EXISTS (SELECT 1 FROM admission_recue WHERE inscription_id = $1 AND deleted_at IS NULL)\n                   AND EXISTS (SELECT 1 FROM admission_recue\n                                WHERE inscription_id = ANY($2) AND deleted_at IS NULL)) AS \"deux!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "deux!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "7011de872c94cb79a93466fa9d88a3149736436372d2b094b96e7e8339442d1c"
+}

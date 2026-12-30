@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE frais_du SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n          WHERE deleted_at IS NULL AND id = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "834446322768c4ee2503b546b64f297cb6144118906dbe03d2a632ee73cd9902"
+}

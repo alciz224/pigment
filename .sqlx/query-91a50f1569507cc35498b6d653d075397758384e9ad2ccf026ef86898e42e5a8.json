@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE doublon_potentiel d SET deleted_at = now(), modifie_par = $4, appareil_id = $5\n              WHERE d.ecole_id = $1 AND d.statut = 'a_examiner' AND d.deleted_at IS NULL\n                AND NOT EXISTS (SELECT 1 FROM unnest($2::uuid[], $3::uuid[]) AS t (a, b)\n                                 WHERE t.a = d.eleve_a_id AND t.b = d.eleve_b_id)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "UuidArray",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "91a50f1569507cc35498b6d653d075397758384e9ad2ccf026ef86898e42e5a8"
+}

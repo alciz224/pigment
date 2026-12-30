@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE derogation_impaye x\n            SET statut = 'retiree', retiree_par = $3, retiree_le = now(),\n                modifie_par = $3, appareil_id = $4\n          WHERE x.eleve_id = $1 AND x.ecole_id = $5 AND x.statut = 'active' AND x.deleted_at IS NULL\n            AND EXISTS (SELECT 1 FROM derogation_impaye y\n                         WHERE y.eleve_id = $2 AND y.ecole_id = x.ecole_id AND y.statut = 'active'\n                           AND y.deleted_at IS NULL AND y.annee_scolaire_id = x.annee_scolaire_id\n                           AND y.consequence = x.consequence)\n        RETURNING x.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "derogation_impaye",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "18351332c11dd29ad2653cc7c0e2e76ebe1815cf792fd4cc02ed69997d2ddcf7"
+}

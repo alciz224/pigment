@@ -2587,7 +2587,7 @@ D-104.
 12. **Pas fait** : recevoir un élève transféré (écran suivant) ; un modèle d'exeat propre à chaque école ; prévenir la famille par
     message.
 
-## D-110 · 2026-12-30 · PROPOSÉE — l'écran « Recevoir un élève transféré » (B50)
+## D-110 · 2026-12-30 · VALIDÉE (porteur du projet, 2026-12-30) — l'écran « Recevoir un élève transféré » (B50)
 Règles préalables (fiche écrite avant le code) : D17, D25, D26, D33, D34, D96, D143, D-018, D-044, D-045, D-046, D-063, D-064, D-104, D-109.
 1. **Une question : « Que remet la famille ? »** Le fichier du dossier (clé USB, téléphone), le code de l'exeat (si l'école est reliée au
    cloud), ou un papier, ou rien encore. L'écran reconnaît seul un exeat et un dossier de fin d'année (D-046 point 5).
@@ -2631,3 +2631,32 @@ Rien n'est encore construit : les routes `/portail/…` du cloud existent (D-037
    partagé (T20 de la référence) ; l'ajout à l'écran d'accueil du téléphone. Les écrans parents et élèves de `my-tanstack-app` servent
    d'idées de présentation, pas de code (D-104).
 6. **Ordre proposé** : d'abord les deux derniers écrans du bureau ; « Comptes des parents » relie un parent à son enfant.
+
+## D-112 · 2026-12-30 · PROPOSÉE — l'écran « Fiches en double » (B51)
+Règles préalables (fiche écrite avant le code) : D33, D61, D66, D91 à D95bis, D-018, D-020, D-032, D-033, D-063, D-064, D-098, D-104, D-110.
+1. **Le logiciel propose, une personne décide** (D94). La liste montre les fiches au même nom avec un autre point commun, les presque
+   sûres d'abord. Une carte d'« Aujourd'hui » y mène **[AMÉLIORATION]** : sans elle, personne n'irait voir.
+2. **« Est-ce le même enfant ? »** Les deux fiches côte à côte : état civil, années, classes, notes, absences, contacts. Quand elles ne
+   disent pas la même chose, on choisit (D94).
+3. **Tout est dit avant de réunir** **[AMÉLIORATION]** : la place qui reste, ce qui disparaît, les frais, le matricule, les contacts, le
+   compte. L'aperçu fait la vraie réunion puis la défait : il ne peut pas se tromper. Aucun montant n'est montré.
+4. **Inscrit deux fois la même année : la ligne qui a le plus de notes reste** **[ADAPTATION de D-020]** (qui gardait d'abord celle qui a
+   une classe). Les notes et les absences de l'autre ligne partent avec elle et ne comptent plus. Ses sanctions, ses incidents, ses
+   dossiers reçus et ses contacts restent à l'enfant.
+5. **L'argent** : un frais ne se paie qu'une fois ; ce qui est payé reste payé. **Payé sur les deux fiches** : l'école ne les réunit pas
+   tout de suite, et l'écran dit quel reçu annuler et où l'encaisser de nouveau (un reçu ne bouge jamais, D66).
+6. **Un ancien élève inscrit comme un nouveau** : il doit la réinscription à la place de l'inscription (D-098), sauf s'il l'a déjà payée.
+7. **Deux fiches choisies à la main** **[ADAPTATION de D-020 : la fusion partait d'une paire proposée]** : « Ba » et « Bah » ne se
+   proposent pas, « Comparer deux fiches » permet de les réunir. Deux dates de naissance différentes l'empêchent toujours (D95bis).
+   Le même père ou la même mère au même numéro, écrit de deux façons, ne devient pas deux contacts.
+8. **« Ce sont deux enfants » est retenu** (D94). La paire ne revient que si une fiche a changé et qu'un élément de plus concorde
+   **[HYPOTHÈSE]**. On peut y revenir depuis la carte « Deux enfants », qui dit qui l'a décidé et quand.
+9. **Une fiche qu'une autre école connaît** (dossier reçu, exeat remis) est celle qui reste **[ADAPTATION de D92]** ; si les deux le sont,
+   l'école ne les réunit pas : c'est à l'administrateur de la plateforme. Même chose au cloud, si l'enfant est entre-temps inscrit dans
+   une autre école sans que celle-ci le sache.
+10. **L'ancien matricule mène encore à l'élève** **[AMÉLIORATION]** : une carte déjà imprimée le porte.
+11. **C'est définitif pour l'école** (D93) : l'écran le dit et demande confirmation. La trace garde tout ce qui a bougé, pour que
+    l'administrateur de la plateforme puisse défaire.
+12. **Qui** : `eleve.fusionner_local`.
+13. **Pas fait** : reprendre une à une les notes de la ligne qui disparaît ; corriger l'état civil d'un élève depuis sa fiche ; proposer
+    seul les noms proches ou inversés ; défaire une réunion, et réunir deux fiches de deux écoles, au cloud.

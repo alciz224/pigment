@@ -90,7 +90,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `eleves.reinscrire` Réinscriptions | Les élèves de l'an passé, au niveau décidé, à cocher. | eleve.gerer | scolarite/proposer_reinscriptions, scolarite/reinscrire, reinscrire, reinscrire/apercu, reinscrire/confirmer, reinscrire/annuler |
 | `eleves.depart` Départs et exeats | Émettre un exeat, constater un départ, voir les absents de longue durée (§ 5.49). | transfert.gerer, eleve.gerer | departs, departs/chercher, departs/preparer, departs/partir, departs/voir, departs/annuler, departs/exeat, departs/dossier, scolarite/emettre_transfert, scolarite/annuler_transfert, scolarite/transferts, scolarite/dossier_de_transfert, scolarite/dossier_de_fin_d_annee, scolarite/quitter, scolarite/partis_sans_exeat |
 | `eleves.arrivee` Recevoir un élève transféré | Le fichier ou le code de l'exeat : l'élève arrive avec son dossier ; sa classe vient à la répartition (§ 5.50). | transfert.gerer | arrivees, arrivees/preparer, arrivees/par_code, arrivees/recevoir, arrivees/voir, arrivees/retirer, arrivees/vu, arrivees/reprendre, eleves/contact, scolarite/recevoir_par_code, scolarite/recevoir_transfert, scolarite/recevoir_fin_d_annee, scolarite/transfert_recu |
-| `eleves.doublons` Fiches en double | Deux fiches pour le même enfant : les fusionner, ou dire qu'elles sont différentes. | eleve.fusionner_local | scolarite/ecarter_doublon, scolarite/fusionner_eleves |
+| `eleves.doublons` Fiches en double | Deux fiches pour le même enfant : les réunir, ou dire que ce sont deux enfants (§ 5.51). | eleve.fusionner_local | doublons, doublons/comparer, doublons/reunir, doublons/separer, trouver_eleves, scolarite/ecarter_doublon, scolarite/fusionner_eleves |
 | `eleves.portail` Comptes des parents | Rattacher le compte d'un parent à son enfant, ou en créer un en secours. | compte_portail.gerer | portail/rattachements, portail/rattacher_compte, portail/detacher_compte, portail/creer_compte |
 
 ### Appel (`appel`)
@@ -696,6 +696,18 @@ années, l'écran montre la dernière année close.
 
 Trois cartes : toutes les arrivées, à compléter, à vérifier. Le code est grisé, avec la raison, si l'école n'est pas reliée au cloud.
 Un même fichier choisi deux fois ouvre la fiche déjà reçue. La « Fiche de l'élève » gagne « Ajouter un contact » (section Tuteurs).
+
+### 5.51 Fiches en double (`eleves.doublons`, B51, D-112)
+| Geste | Où | Ce qu'il fait |
+|---|---|---|
+| Une ligne | La liste | « Est-ce le même enfant ? » : les deux fiches côte à côte, puis « Si vous les réunissez ». |
+| Choisir une valeur | Sur une ligne orange du tableau | Quand les deux fiches ne disent pas la même chose. |
+| « C'est le même enfant » | En bas | Demande confirmation, puis réunit. Absent si l'école ne peut pas, avec la raison. |
+| « Ce sont deux enfants » | En bas | La paire quitte la liste et va sous sa carte. |
+| « Comparer deux fiches » | En haut | On cherche les deux élèves soi-même : un nom écrit de deux façons. |
+
+Trois cartes : à regarder, réunies, deux enfants. La recherche accepte aussi un ancien matricule. Une ligne « Réunies » ouvre la fiche de
+l'élève. Après une réunion, ce qui reste à faire à la main (un compte à prévenir, des montants à vérifier) s'affiche sous le message.
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

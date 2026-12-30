@@ -3035,6 +3035,76 @@ try {
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   etape("arrivées : un dossier reçu, un autre qui rejoint l'élève déjà là, un contact ajouté, et retour en arrière");
 
+  // 38 sexies. « Fiches en double » (D-112) : la carte du jour, les deux fiches côte à côte, ce qui
+  //     va se passer ; réunir, dire que ce sont deux enfants, comparer deux fiches qu'on choisit.
+  //     Les six fiches sont arrangées pour l'essai.
+  execFileSync("cargo", ["test", "-q", "-p", "coeur", "--test", "ecole_d_essai", "--", "--ignored", "des_fiches_en_double"], { cwd: "..", stdio: "pipe" });
+  await menu.getByRole("button", { name: "Élèves" }).click();
+  await menu.getByRole("button", { name: "Aujourd'hui" }).click();
+  await page.locator('.carte[data-carte="fiches_en_double"]').click();
+  const double = (nom) => page.locator(".depart-ligne", { hasText: nom });
+  await double("TOURÉ Fatoumata").locator(".pastille", { hasText: "Presque sûr" }).waitFor();
+  await double("SOUMAH Ibrahima").locator(".pastille", { hasText: "Possible" }).waitFor();
+  assert.equal(await double("Oumou").count(), 0, "« Ba » et « Bah » ne se proposent pas");
+  await capture("227-doublons");
+  await double("TOURÉ Fatoumata").click();
+  await page.locator(".doublon-table").waitFor();
+  const [garde, perdu] = await page.locator(".doublon-table thead strong").allInnerTexts();
+  await page.locator(".doublon-suite .perdu", { hasText: "disparaît" }).waitFor();
+  await capture("228-doublon-comparer");
+  await page.locator(".doublon-suite li").last().scrollIntoViewIfNeeded();
+  await capture("229-doublon-suite");
+  await page.getByRole("button", { name: "C'est le même enfant" }).click();
+  await page.locator(".annulation", { hasText: "l'école ne peut plus les séparer elle-même" }).waitFor();
+  await capture("230-doublon-confirmer");
+  await page.getByRole("button", { name: "Revenir aux fiches" }).click();
+  await page.locator(".doublon-table").waitFor();
+  await page.getByRole("button", { name: "C'est le même enfant" }).click();
+  await page.getByRole("button", { name: "Réunir les deux fiches" }).click();
+  await page.locator(".bandeau-fait", { hasText: `TOURÉ Fatoumata n'a plus qu'une fiche, au matricule ${garde}.` }).waitFor();
+  assert.equal(await double("TOURÉ Fatoumata").count(), 0);
+  await capture("231-doublon-reuni");
+  //     Payé sur les deux fiches : la raison avant de cliquer, et rien à réunir.
+  await double("SOUMAH Ibrahima").click();
+  await page.locator(".depart-signal", { hasText: "est payé sur les deux fiches" }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "C'est le même enfant" }).count(), 0);
+  await page.locator(".depart-signal").scrollIntoViewIfNeeded();
+  await capture("232-doublon-paye-deux-fois");
+  await page.getByRole("button", { name: "Ce sont deux enfants" }).click();
+  await page.locator(".bandeau-fait", { hasText: "deux enfants différents" }).waitFor();
+  await page.locator(".carte-filtre", { hasText: "Deux enfants" }).click();
+  await double("SOUMAH Ibrahima").locator(".absent-quand", { hasText: "Dit aujourd'hui" }).waitFor();
+  await capture("233-doublons-differents");
+  await double("SOUMAH Ibrahima").click();
+  await page.locator(".depart-signal", { hasText: "que ce sont deux enfants différents" }).waitFor();
+  await page.keyboard.press("Escape");
+  //     « Ba » ou « Bah » : la personne choisit les deux fiches, puis le bon nom.
+  await page.getByRole("button", { name: "Comparer deux fiches" }).click();
+  await page.locator("#doublon-recherche").fill("oumou");
+  await page.locator(".ecrire-trouves button").first().waitFor();
+  await capture("234-doublon-choisir");
+  await page.locator(".ecrire-trouves button", { hasText: "BA Oumou" }).click();
+  await page.locator(".ecrire-eleve", { hasText: "BA Oumou" }).waitFor();
+  await page.locator("#doublon-recherche").fill("oumou");
+  await page.locator(".ecrire-trouves button", { hasText: "BAH Oumou" }).waitFor();
+  assert.equal(await page.locator(".ecrire-trouves button").count(), 1, "la première n'est plus proposée");
+  await page.locator(".ecrire-trouves button").click();
+  await page.getByRole("radio", { name: "Bah", exact: true }).check();
+  await capture("235-doublon-choix");
+  await page.getByRole("button", { name: "C'est le même enfant" }).click();
+  await page.getByRole("button", { name: "Réunir les deux fiches" }).click();
+  await page.locator(".bandeau-fait", { hasText: "BAH Oumou n'a plus qu'une fiche" }).waitFor();
+  //     Une carte déjà imprimée porte l'ancien matricule : il mène à la fiche qui reste.
+  await page.locator(".carte-filtre", { hasText: "Réunies" }).click();
+  await double("BAH Oumou").waitFor();
+  await capture("236-doublons-reunies");
+  await page.getByLabel("Chercher", { exact: true }).fill(perdu);
+  await page.locator(".pied-liste", { hasText: "1 paire" }).waitFor();
+  await double("TOURÉ Fatoumata").click();
+  await page.locator("main", { hasText: garde }).getByText("TOURÉ").first().waitFor();
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("fiches en double : deux fiches réunies, deux enfants dits différents, deux fiches choisies à la main");
+
   // 39. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();
   await menu.getByRole("button", { name: "Années scolaires" }).click();

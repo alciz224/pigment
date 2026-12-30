@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE echeance_eleve SET deleted_at = now(), modifie_par = $2, appareil_id = $3\n          WHERE deleted_at IS NULL AND frais_du_id = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "82dee62e88e31d7c427201c821c6f29cbe11f36d2a35fe3a5022027ac294c14d"
+}

@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE eleve\n            SET nom = $2, prenom = $3, nom_recherche = $4, sexe = $5, date_naissance = $6,\n                lieu_naissance = $7, nom_pere = $8, nom_mere = $9, utilisateur_id = $10,\n                modifie_par = $11, appareil_id = $12\n          WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Date",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8cb5d3f7f5b9aa7539abfe1acf1e7b174b3bb372a554905d503629b1e5b67d98"
+}

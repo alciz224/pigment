@@ -1425,3 +1425,14 @@ Migration `commun/20270130090000_arrivees.sql` :
 - `recu_fige()` : ce qui est reçu ne se modifie toujours pas ; seules la suppression logique entière et `vu_le` passent, et plus rien
   sur une ligne déjà retirée. Un dossier remplacé est une ligne nouvelle, l'ancienne reste.
 - Cloud : l'accusé d'une réception retirée est retiré à la passe suivante ; une nouvelle réception en écrit un nouveau.
+
+### Phase 10, B51 (2026-12-30, D-112)
+Migration `commun/20270131090000_fiches_en_double.sql` :
+- Quatre clés deviennent `DEFERRABLE INITIALLY IMMEDIATE` (`frais_du_inscription_fk`, `derogation_impaye_inscription_fk`,
+  `note_recue_transfert_fk`, `absence_recue_transfert_fk`) : leurs deux côtés changent dans la même réunion.
+- `outil_fusion()` : une réunion est en cours (réglage de la transaction). `outil_mis_de_cote(avant, apres)` : rien d'autre que
+  `deleted_at` et les colonnes de suivi ne change. Les déclencheurs des notes, bulletins, conduite, examens blancs, dérogations, relevés
+  et dossiers reçus n'acceptent rien de plus que cela, et seulement pendant une réunion.
+- `outil_annee_ouverte` : pendant une réunion, `inscription_id` peut aussi changer dans une année clôturée.
+- `eleve_connu_ailleurs(eleve, ecole)` : dossier reçu avec cet identifiant, ou exeat remis.
+- `frais_demande_a` : pas de réinscription à qui a déjà un frais d'inscription la même année.

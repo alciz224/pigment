@@ -2736,3 +2736,56 @@ export interface ListeEnCours {
     travail: boolean;
   } | null;
 }
+
+// --- Fiches en double (B51, D-112) --------------------------------------------------------
+export type GroupeDoublon = "a_trancher" | "reunies" | "differents";
+export interface LigneDoublon {
+  eleves: [string, string];
+  nom_affiche: string;
+  fiches: [string, string];
+  raison: string;
+  etat: string;
+  ton: string;
+  /** Réunies : la fiche qui reste, à ouvrir. */
+  fiche: string | null;
+}
+export interface EcranDoublons {
+  titre: string;
+  resume: string;
+  cartes: { groupe: GroupeDoublon; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  classes: ClasseFiltre[];
+  lignes: LigneDoublon[];
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  fait: string | null;
+  a_faire: string[];
+}
+export interface FicheComparee {
+  nom_affiche: string;
+  matricule: string | null;
+  creee: string;
+  parcours: string[];
+  contacts: { qui: string; telephone: string | null }[];
+}
+export interface ChampCompare {
+  code: string;
+  libelle: string;
+  valeurs: [string | null, string | null];
+  brutes: [string | null, string | null];
+  etat: "pareil" | "a_choisir" | "complete";
+}
+export interface FenetreDoublon {
+  eleves: [string, string];
+  titre: string;
+  phrase: string;
+  fiches: [FicheComparee, FicheComparee];
+  champs: ChampCompare[];
+  deja_ecarte: string | null;
+  suite: { texte: string; ton: "garde" | "perdu" | "attention" }[];
+  refus: string | null;
+  a_trancher: boolean;
+  definitif: string;
+}

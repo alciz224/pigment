@@ -994,3 +994,139 @@ async fn une_liste_importee_puis_annulee(pool: PgPool) {
     );
     cloud.fermer().await;
 }
+
+/// B51, D-112 : deux fiches réunies à l'école, des frais et une note déjà partis au cloud. Le
+/// cloud a les mêmes lignes à la fin, même reçues par petits lots : les clés qui vont par deux
+/// n'arrivent pas toujours dans le même.
+#[sqlx::test(migrations = false)]
+async fn une_reunion_de_fiches_arrive_entiere(pool: PgPool) {
+    use coeur::scolarite::fusion::{DemandeReunion, reunir_fiches};
+    use domaine::id::EleveId;
+    let m = notes::preparer(&pool).await;
+    notes::ouvrir_la_caisse(&pool, &m).await;
+    let a = notes::eleve(&pool, &m.ctx, m.annee, "Sylla", m.cm2a).await;
+    let b = notes::eleve(&pool, &m.ctx, m.annee, "Sylla", m.cm2b).await;
+    let e = notes::evaluation(&pool, &m.ctx, m.maths, "DEVOIR", date!(2026 - 10 - 15)).await;
+    notes::noter(&pool, &m.ctx, e, &[notes::notee(a, "12")]).await;
+    let cloud = Cloud::ouvrir(&pool).await;
+    synchroniser(&pool, de(&m), &cloud.pool, 50)
+        .await
+        .expect("synchro");
+    let eleve = |i: domaine::id::InscriptionId| {
+        let pool = pool.clone();
+        async move {
+            let id: Uuid = sqlx::query_scalar("SELECT eleve_id FROM inscription WHERE id = $1")
+                .bind(i.0)
+                .fetch_one(&pool)
+                .await
+                .expect("élève");
+            EleveId(id)
+        }
+    };
+    let d = DemandeReunion {
+        eleves: [eleve(a).await, eleve(b).await],
+        choix: Default::default(),
+        malgre_ecart: false,
+    };
+    reunir_fiches(&pool, &m.ctx, &d).await.expect("réunir");
+    let s = synchroniser(&pool, de(&m), &cloud.pool, 3)
+        .await
+        .expect("synchro");
+    assert!(s.rapport.refus.is_empty(), "{:?}", s.rapport.refus);
+    assert!(s.lots > 3, "{} lots", s.lots);
+    identiques(&pool, &cloud.pool).await;
+    assert_eq!(
+        compter(&cloud.pool, "SELECT count(*) FROM conflit_sync").await,
+        0
+    );
+    cloud.fermer().await;
+}
+
+/// Le cloud sait que l'enfant est aussi dans une autre école, et l'école ne le sait pas encore :
+/// sa fiche ne se ferme pas, que les années déplacées arrivent avant elle ou dans le même lot. Le
+/// reste de la réunion passe.
+#[sqlx::test(migrations = false)]
+async fn une_fiche_inscrite_ailleurs_ne_se_reunit_pas_au_cloud(pool: PgPool) {
+    use coeur::scolarite::fusion::{DemandeReunion, reunir_fiches};
+    use domaine::id::EleveId;
+    let m = notes::preparer(&pool).await;
+    let cloud = Cloud::ouvrir(&pool).await;
+    for (nom, lot) in [("Sylla", 50), ("Camara", 1)] {
+        let a = notes::eleve(&pool, &m.ctx, m.annee, nom, m.cm2a).await;
+        let b = notes::eleve(&pool, &m.ctx, m.annee, nom, m.cm2b).await;
+        synchroniser(&pool, de(&m), &cloud.pool, 50)
+            .await
+            .expect("synchro");
+        let mut tx = cloud.pool.begin().await.expect("transaction");
+        for sql in [
+            "SET LOCAL session_replication_role = replica".to_owned(),
+            format!(
+                "INSERT INTO inscription SELECT (jsonb_populate_record(i, jsonb_build_object(
+                    'id', gen_random_uuid(), 'ecole_id', gen_random_uuid()))).*
+                   FROM inscription i WHERE i.id = '{}'",
+                b.0
+            ),
+        ] {
+            sqlx::query(sqlx::AssertSqlSafe(sql))
+                .execute(&mut *tx)
+                .await
+                .expect("inscrit ailleurs");
+        }
+        tx.commit().await.expect("commit");
+        let mut eleves = Vec::new();
+        for i in [a, b] {
+            let id: Uuid = sqlx::query_scalar("SELECT eleve_id FROM inscription WHERE id = $1")
+                .bind(i.0)
+                .fetch_one(&pool)
+                .await
+                .expect("élève");
+            eleves.push(EleveId(id));
+        }
+        let d = DemandeReunion {
+            eleves: [eleves[0], eleves[1]],
+            choix: Default::default(),
+            malgre_ecart: false,
+        };
+        let f = reunir_fiches(&pool, &m.ctx, &d).await.expect("réunir");
+        assert_eq!(f.eleve_garde, eleves[0], "la plus ancienne");
+        let s = synchroniser(&pool, de(&m), &cloud.pool, lot)
+            .await
+            .expect("synchro");
+        // Par petits lots, la fiche accompagne plusieurs lignes : refusée à chaque fois.
+        let mut refus: Vec<_> = s.rapport.refus.iter().map(|r| (&*r.table, r.id)).collect();
+        refus.dedup();
+        assert_eq!(refus, [("eleve", eleves[1].0)], "{:?}", s.rapport.refus);
+        let vivante = format!(
+            "SELECT count(*) FROM eleve WHERE id = '{}' AND fusionnee_dans_id IS NULL",
+            eleves[1].0
+        );
+        assert_eq!(compter(&cloud.pool, &vivante).await, 1);
+        let ici = format!(
+            "SELECT count(*) FROM inscription WHERE ecole_id = '{}' AND eleve_id = ",
+            m.ctx.ecole_id.0
+        );
+        for (e, n) in [(eleves[0], 2), (eleves[1], 0)] {
+            assert_eq!(compter(&cloud.pool, &format!("{ici}'{}'", e.0)).await, n);
+        }
+        // Elle n'y a plus d'année : elle ne la renomme plus non plus, même si elle l'a fait naître.
+        let mut l = ligne_de(&cloud.pool, "eleve", &format!("id = '{}'", eleves[1].0)).await;
+        l.version += 9;
+        l.colonnes["version"] = l.version.into();
+        l.colonnes["nom"] = "Changé".into();
+        let depuis = synchro::dernier_recu(&cloud.pool, de(&m))
+            .await
+            .expect("état");
+        let paquet = Paquet {
+            emetteur: de(&m).id(),
+            sens: Sens::Montant,
+            depuis,
+            jusqu_a: depuis,
+            lignes: vec![l],
+        };
+        let r = appliquer(&cloud.pool, de(&m), &paquet)
+            .await
+            .expect("paquet");
+        assert_eq!((r.refus.len(), r.remplacees), (1, 0), "{r:?}");
+    }
+    cloud.fermer().await;
+}

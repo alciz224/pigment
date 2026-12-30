@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, u.prenom, u.nom FROM tutelle t JOIN tuteur u ON u.id = t.tuteur_id\n          WHERE t.inscription_id = $1 AND t.deleted_at IS NULL\n            AND NOT EXISTS (SELECT 1 FROM tutelle g JOIN tuteur v ON v.id = g.tuteur_id\n                             WHERE g.inscription_id = $2 AND g.deleted_at IS NULL\n                               AND (v.id = u.id\n                                    OR (v.telephone = u.telephone\n                                        AND (v.nom_recherche = u.nom_recherche\n                                             OR (g.lien = t.lien AND t.lien IN ('pere', 'mere'))))))\n          ORDER BY t.contact_principal DESC, t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tutelle",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a0e652d37fcadfa9896034cee73979ec209c9d2f79b95003e20e62fa77e77795"
+}

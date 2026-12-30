@@ -1,0 +1,101 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH d_ici AS (\n             SELECT e.id, e.nom_recherche FROM eleve e\n              WHERE e.deleted_at IS NULL AND e.fusionnee_dans_id IS NULL\n                AND ($2::text IS NULL OR e.nom_recherche = $2)\n                AND EXISTS (SELECT 1 FROM inscription i\n                             WHERE i.eleve_id = e.id AND i.ecole_id = $1 AND i.deleted_at IS NULL))\n         SELECT e.id, e.nom, e.prenom, e.date_naissance, e.lieu_naissance, e.nom_pere, e.nom_mere\n           FROM d_ici d JOIN eleve e ON e.id = d.id\n          WHERE $2::text IS NOT NULL\n             OR d.nom_recherche IN (SELECT nom_recherche FROM d_ici\n                                     GROUP BY nom_recherche HAVING count(*) > 1)\n          ORDER BY e.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date_naissance",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "date_naissance"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "lieu_naissance",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "lieu_naissance"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "nom_pere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_pere"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "nom_mere",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom_mere"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "b0712f7befc07e37cad74bc42ad77acc92bdafa78d5e7bb82e2903900d6e5b4b"
+}

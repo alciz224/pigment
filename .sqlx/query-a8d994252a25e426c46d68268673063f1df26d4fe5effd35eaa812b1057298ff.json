@@ -1,0 +1,61 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.statut, d.criteres, d.examine_le, u.prenom || ' ' || u.nom AS \"par?\"\n             FROM doublon_potentiel d LEFT JOIN utilisateur u ON u.id = d.examine_par\n            WHERE d.eleve_a_id = least($1::uuid, $2) AND d.eleve_b_id = greatest($1::uuid, $2)\n              AND d.ecole_id = $3 AND d.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "doublon_potentiel",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "criteres",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "doublon_potentiel",
+            "name": "criteres"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "examine_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "doublon_potentiel",
+            "name": "examine_le"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "par?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "a8d994252a25e426c46d68268673063f1df26d4fe5effd35eaa812b1057298ff"
+}

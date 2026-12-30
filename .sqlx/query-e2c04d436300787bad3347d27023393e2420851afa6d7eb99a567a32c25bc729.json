@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.eleve_a_id, d.eleve_b_id, d.examine_le AS \"le!\", u.prenom || ' ' || u.nom AS \"par!\"\n             FROM doublon_potentiel d\n             JOIN utilisateur u ON u.id = d.examine_par\n             JOIN eleve a ON a.id = d.eleve_a_id AND a.fusionnee_dans_id IS NULL AND a.deleted_at IS NULL\n             JOIN eleve b ON b.id = d.eleve_b_id AND b.fusionnee_dans_id IS NULL AND b.deleted_at IS NULL\n            WHERE d.ecole_id = $1 AND d.statut = 'ecarte' AND d.deleted_at IS NULL\n            ORDER BY d.examine_le DESC, d.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "eleve_a_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "doublon_potentiel",
+            "name": "eleve_a_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "eleve_b_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "doublon_potentiel",
+            "name": "eleve_b_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "le!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "doublon_potentiel",
+            "name": "examine_le"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "par!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "e2c04d436300787bad3347d27023393e2420851afa6d7eb99a567a32c25bc729"
+}

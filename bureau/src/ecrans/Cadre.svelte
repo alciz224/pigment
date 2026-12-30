@@ -48,6 +48,7 @@
   import AbsencesEnseignants from "./AbsencesEnseignants.svelte";
   import Departs from "./Departs.svelte";
   import Arrivees from "./Arrivees.svelte";
+  import Doublons from "./Doublons.svelte";
   import Dispenses from "./Dispenses.svelte";
   import Changements from "./Changements.svelte";
   import Indisponibilites from "./Indisponibilites.svelte";
@@ -301,6 +302,8 @@
       <Departs {lire} {ouvrir} {visibles} {sessionFinie} {pour} />
     {:else if courant === "eleves.arrivee"}
       <Arrivees {lire} {ouvrir} {visibles} {sessionFinie} />
+    {:else if courant === "eleves.doublons"}
+      <Doublons {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.reinscrire"}
       <Reinscrire {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.importer"}

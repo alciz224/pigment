@@ -356,42 +356,76 @@ Le logiciel **propose**, une personne décide : jamais de fusion automatique (D9
 
 #### `rechercher_doublons`
 - Compare les élèves de l'école (toutes années), écrit les paires nouvelles `a_examiner`, met à
-  jour le niveau d'une paire encore à examiner. Une paire **écartée** ou **fusionnée** ne revient
-  jamais. Deux recherches simultanées n'écrivent pas deux fois la même paire (index unique,
-  `ON CONFLICT`). Rend les paires à examiner, les quasi certaines d'abord.
+  jour le niveau d'une paire encore à examiner. Une paire **fusionnée** ne revient jamais ; une
+  paire **écartée**, seulement si l'état civil a changé et qu'un élément **de plus** concorde
+  (B51, D-112) : elle redevient `a_examiner`. Une paire à examiner qui ne se ressemble plus (date
+  corrigée, inscription annulée) est retirée. Deux recherches simultanées n'écrivent pas deux fois
+  la même paire (index unique, `ON CONFLICT`). Rend les paires à examiner, les quasi certaines
+  d'abord. Seules les fiches qui partagent leur nom complet sont lues (D-054).
+- `paires_a_trancher` : la même comparaison sans rien écrire, pour la carte d'« Aujourd'hui ».
 
 #### `ecarter_doublon`
 - Deux enfants différents : `ecarte`, avec qui et quand. Déjà tranchée : `DOUBLON_DEJA_TRANCHE`.
 
-#### `fusionner_eleves` (D92, D94, D95)
+#### `fusionner_eleves`, `reunir_fiches`, `essayer_reunion` (D92, D94, D95, D-020, D-112) — `scolarite::fusion`
+- `fusionner_eleves` part d'une paire proposée (`doublon`) ; `reunir_fiches` de deux fiches, proposées
+  ou **choisies à la main** **[ADAPTATION de D-020]** ; `essayer_reunion` fait tout, vérifie les
+  contraintes, puis défait tout : l'écran dit ce qui se passera, refus compris, sans rien écrire.
 - Possible sur place seulement si **aucune des deux fiches n'a de matricule national**
   (`MATRICULE_NATIONAL_PRESENT`, l'administrateur de la plateforme, D91) ni d'inscription dans
-  une autre école (`INSCRIT_AILLEURS`) ; fiches qui se ressemblent (`FICHES_DIFFERENTES`) ; pas
-  déjà fusionnées (`ELEVE_FUSIONNE`) ; deux fiches distinctes (`MEME_FICHE`).
-- Fiche gardée : celle qui a le matricule national, sinon la plus ancienne.
+  une autre école (`INSCRIT_AILLEURS`) ; pas les deux connues d'une autre école, par un dossier reçu
+  ou un exeat remis (`INSCRIT_AILLEURS`) **[ADAPTATION de D92]** ; dates de naissance pas
+  différentes, et fiches qui se ressemblent (`FICHES_DIFFERENTES`) : à la main, un élément commun
+  suffit, sauf le lieu seul ; pas déjà fusionnées (`ELEVE_FUSIONNE`) ; deux fiches distinctes
+  (`MEME_FICHE`). Une paire écartée ne se réunit qu'en le sachant (`malgre_ecart`).
+- Fiche gardée : celle qui a le matricule national, sinon celle qu'une autre école connaît sous cet
+  identifiant, sinon la plus ancienne.
 - État civil : ce que la personne choisit l'emporte ; sinon la valeur de la fiche gardée ; sinon
   celle de l'autre (un trou rempli vaut mieux qu'un trou).
-- Les inscriptions de la fiche fusionnée passent sur la fiche gardée (toutes les années).
-  **[VALIDÉE le 2026-12-20]** Si les deux fiches ont une inscription **en cours** la même année (année
-  clôturée comprise), une seule reste : celle qui a une classe, sinon la plus ancienne ; l'autre est marquée supprimée, ses
-  tuteurs absents de l'inscription gardée y sont recopiés (le contact principal seulement si la
-  gardée n'en a pas). Un départ suivi d'une réinscription reste de l'historique.
-- **[VALIDÉE le 2026-12-20]** Années clôturées : la base n'y accepte, pendant une fusion seulement
-  (`pigment.fusion`, local à la transaction), que le changement d'élève et la suppression
-  logique d'une inscription en double. Toute autre écriture reste refusée.
-- Matricule : celui de la fiche gardée reste ; sans matricule, elle prend celui de l'autre ; le
-  second est marqué supprimé, sa valeur dans la trace (D95).
-- Compte élève : celui de la fiche gardée reste ; l'autre est détaché et nommé dans la trace (D95).
-- La fiche fusionnée n'est jamais effacée : `fusionnee_dans_id` (D94). **[VALIDÉE le 2026-12-20]** Les
-  fiches déjà fusionnées dans celle qui disparaît sont redirigées vers la fiche gardée : jamais
-  de chaîne.
-- **[VALIDÉE le 2026-12-20]** La fusion part d'une paire proposée (`doublon`), avec les choix de la personne. Trace `fusion_eleve`
-  (valeurs choisies, éléments rattachés) ; la paire passe à `fusionne`.
-- Verrous : les deux fiches (`FOR UPDATE`, dans l'ordre des identifiants), puis les classes de
-  leurs inscriptions, puis les inscriptions. `inscrire` un élève connu verrouille sa fiche en
-  partage : une inscription simultanée attend la fusion, puis est refusée (`ELEVE_FUSIONNE`). La
-  base refuse aussi une inscription sur une fiche fusionnée.
-- L'annulation d'une fusion revient à l'administrateur de la plateforme (D93) : avec le cloud (T3).
+- Les inscriptions de la fiche fusionnée passent sur la fiche gardée (toutes les années). Deux
+  inscriptions **en cours** la même année (année clôturée comprise) : une seule reste, celle du
+  relevé d'examen national, sinon **celle qui a le plus de notes** **[ADAPTATION de D-020]**, sinon
+  celle qui a une classe, sinon la plus ancienne. L'autre est mise de côté (suppression logique)
+  avec toute sa chaîne de changements de classe (D33), ses notes, dispenses, absences, bulletins,
+  distinctions, conduite, décision, résultats d'examen blanc et tutelles.
+- Ce qui est **à l'enfant** passe sur la ligne gardée : incidents (une fois chacun), conseils,
+  sanctions, dossiers reçus avec leurs notes et absences, relevés, dérogations, frais ; et les tuteurs
+  qu'elle n'a pas (la même personne n'est pas reprise deux fois : même téléphone et même nom, ou
+  deux fois le père, deux fois la mère ; le contact principal seulement si la gardée n'en a pas).
+  Un dossier reçu sur chacune des deux lignes de la même année : `DEUX_DOSSIERS_RECUS`, retirer celui
+  qui est en trop dans « Recevoir un élève transféré », puis revenir.
+- **Frais** : un seul de chaque type par an (D61) : celui qui est payé, sinon celui qui a une
+  réduction, sinon celui de la ligne gardée, sinon le plus ancien. Payés tous les deux :
+  `FRAIS_PAYES_DEUX_FOIS`, avec le reçu à annuler et la fiche où l'encaisser de nouveau (un reçu ne
+  bouge jamais, D66). Un élève revenu qu'on avait inscrit comme un nouveau : son frais d'inscription,
+  ni payé ni réduit, laisse la place à la réinscription (D-098) ; payé, il reste et la
+  réinscription n'est pas demandée.
+- Même examen national, même dérogation des deux côtés : une fois. Matricule : celui de la fiche
+  gardée reste ; sans matricule, elle prend celui de l'autre ; le second est marqué supprimé, mais
+  `rechercher_eleves` trouve encore l'élève avec lui (D95). Compte élève : celui de la fiche gardée,
+  sinon l'autre, avec son rattachement ; l'écarté est détaché et nommé dans la trace (D95).
+- **[VALIDÉE le 2026-12-20]** Années clôturées : la base n'y accepte ces mouvements que pendant une
+  fusion (`pigment.fusion`, local à la transaction) : changer d'élève ou de ligne, ou **seulement**
+  mettre de côté (`outil_mis_de_cote` : rien d'autre que `deleted_at` ne change).
+- La fiche fusionnée n'est jamais effacée : `fusionnee_dans_id` (D94) ; celles déjà fusionnées dans
+  elle sont redirigées vers la fiche gardée : jamais de chaîne. Trace `fusion_eleve` : valeurs
+  choisies, tout ce qui a bougé table par table, et l'état civil des deux fiches juste avant, pour que
+  l'administrateur de la plateforme puisse défaire (D93, avec le cloud).
+- Verrous : les deux fiches (ordre des identifiants), la paire, les classes, les inscriptions, les
+  frais (ordre de la caisse). `inscrire` un élève connu verrouille sa fiche en partage : une
+  inscription simultanée attend la fusion, puis est refusée (`ELEVE_FUSIONNE`).
+- **Au cloud** : la fiche fusionnée, qui n'a plus d'inscription, reste modifiable par l'école qui l'a
+  fait naître tant qu'aucune autre n'y a inscrit l'élève (`a_l_ecole`, D-055).
+  Si l'élève est inscrit dans une autre école, que celle-ci ne connaît pas encore, le cloud refuse de
+  fermer sa fiche (`inscrit_ailleurs`) : les années de l'école passent, l'autre école garde son élève.
+
+#### L'écran « Fiches en double » (B51, D-112) — `vues::doublons`, `eleve.fusionner_local`
+- `ecran_doublons(vue)` : cherche, puis trois cartes (`a_trancher`, `reunies`, `differents`), classe,
+  texte (matricule, même ancien), pages. `comparer_fiches([a, b])` : les deux fiches, la gardée
+  d'abord, élément par élément (`pareil`, `a_choisir`, `complete`), leurs années, leurs contacts, et
+  la suite en phrases ou le refus. `reunir(vue, demande)`, `separer(vue, [a, b])` : le geste, puis la
+  liste relue.
+- `EleveTrouve` s'ouvre aussi à `eleve.fusionner_local` (`CHERCHEURS`).
 
 ### Clôture de l'année (complément de `cloturer_annee`)
 - Refusée tant qu'une inscription en cours n'est dans aucune classe (`INSCRIPTIONS_NON_REPARTIES`,

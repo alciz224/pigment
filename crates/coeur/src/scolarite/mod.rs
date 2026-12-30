@@ -12,6 +12,7 @@ pub(crate) mod annulation;
 pub mod changement;
 pub mod doublons;
 pub mod eleves;
+pub mod fusion;
 pub mod guichet;
 pub mod import;
 pub mod lecture;

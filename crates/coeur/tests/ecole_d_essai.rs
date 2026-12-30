@@ -424,3 +424,199 @@ async fn un_controle_simule() {
     .rows_affected();
     assert_eq!(n, 1);
 }
+
+/// B51 (D-112) : des enfants inscrits deux fois, **arrangés** pour l'écran « Fiches en double » :
+/// TOURÉ Fatoumata dans deux classes, une absence d'un côté et un paiement de l'autre ; SOUMAH
+/// Ibrahima payé sur ses deux fiches ; « Ba » et « Bah » Oumou, que la recherche ne propose pas.
+#[tokio::test]
+#[ignore = "pour scripts/essai-bureau.sh"]
+async fn des_fiches_en_double() {
+    use coeur::finances::caisse::{DemandePaiement, encaisser};
+    use coeur::finances::compte::compte;
+    use coeur::scolarite::eleves::{DemandeInscription, EleveAInscrire, EtatCivil, inscrire};
+    use coeur::scolarite::guichet::{TuteurSaisi, ajouter_contact};
+    use coeur::scolarite::repartition::placer_plusieurs;
+    use domaine::enums::{LienTutelle, Sexe};
+    use domaine::finances::Ligne;
+    use domaine::id::{AnneeScolaireId, AppareilId, ClasseId, EcoleId, UtilisateurId};
+    use time::macros::date;
+    use uuid::Uuid;
+    let adresse = std::env::var("PIGMENT_BASE_ESSAI").expect("PIGMENT_BASE_ESSAI");
+    let pool = base::ouvrir(&adresse, Serveur::Ecole).await.expect("base");
+    let (annee, ecole, direction, appareil): (Uuid, Uuid, Uuid, Uuid) = sqlx::query_as(
+        "SELECT s.id, s.ecole_id, s.modifie_par, s.appareil_id FROM annee_scolaire s
+           JOIN annee a ON a.id = s.annee_id WHERE a.code = '2026-2027'",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("année");
+    let ctx = coeur::contexte::Contexte {
+        utilisateur_id: UtilisateurId(direction),
+        ecole_id: EcoleId(ecole),
+        appareil_id: AppareilId(appareil),
+        geste: None,
+    };
+    let classes: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT c.id FROM classe c JOIN niveau n ON n.id = c.niveau_id
+          WHERE n.code = 'CM2' AND c.annee_scolaire_id = $1 AND c.deleted_at IS NULL
+          ORDER BY c.nom",
+    )
+    .bind(annee)
+    .fetch_all(&pool)
+    .await
+    .expect("classes");
+    let le = time::OffsetDateTime::now_utc().date();
+    let (fille, garcon) = (Sexe::Feminin, Sexe::Masculin);
+    // Nom, prénom, sexe, naissance, père, contact, classe, payé.
+    let fiches = [
+        (
+            "Touré",
+            "Fatoumata",
+            fille,
+            date!(2015 - 04 - 12),
+            Some("Mamadou Touré"),
+            ("Aminata", "622410011"),
+            0,
+            100_000,
+        ),
+        (
+            "Touré",
+            "Fatoumata",
+            fille,
+            date!(2015 - 04 - 12),
+            Some("Mamadou Touré"),
+            ("Mamadou", "622410012"),
+            1,
+            0,
+        ),
+        (
+            "Soumah",
+            "Ibrahima",
+            garcon,
+            date!(2014 - 11 - 30),
+            None,
+            ("Fodé", "622410021"),
+            0,
+            50_000,
+        ),
+        (
+            "Soumah",
+            "Ibrahima",
+            garcon,
+            date!(2014 - 11 - 30),
+            None,
+            ("Fodé", "622410021"),
+            0,
+            50_000,
+        ),
+        (
+            "Ba",
+            "Oumou",
+            fille,
+            date!(2015 - 08 - 05),
+            None,
+            ("Alpha", "622410031"),
+            0,
+            0,
+        ),
+        (
+            "Bah",
+            "Oumou",
+            fille,
+            date!(2015 - 08 - 05),
+            Some("Alpha Bah"),
+            ("Alpha", "622410031"),
+            0,
+            0,
+        ),
+    ];
+    for (rang, (nom, prenom, sexe, nee, pere, contact, classe, paye)) in
+        fiches.into_iter().enumerate()
+    {
+        let i = inscrire(
+            &pool,
+            &ctx,
+            &DemandeInscription {
+                annee: AnneeScolaireId(annee),
+                eleve: EleveAInscrire::Nouveau(EtatCivil {
+                    nom: nom.into(),
+                    prenom: prenom.into(),
+                    sexe,
+                    date_naissance: Some(nee),
+                    lieu_naissance: (rang % 2 == 0).then(|| "Conakry".into()),
+                    nom_pere: pere.map(str::to_owned),
+                    nom_mere: None,
+                }),
+                niveau: "CM2".into(),
+                serie: None,
+                date_entree: None,
+                redoublant: false,
+            },
+        )
+        .await
+        .expect("inscrire")
+        .inscription;
+        ajouter_contact(
+            &pool,
+            &ctx,
+            i,
+            &TuteurSaisi {
+                nom: nom.into(),
+                prenom: contact.0.into(),
+                telephone: Some(contact.1.into()),
+                lien: if contact.0 == "Aminata" {
+                    LienTutelle::Mere
+                } else {
+                    LienTutelle::Pere
+                },
+            },
+        )
+        .await
+        .expect("contact");
+        let c = classes.get(classe).copied().unwrap_or(classes[0]);
+        let b = placer_plusieurs(&pool, &ctx, &[(i, ClasseId(c))])
+            .await
+            .expect("placer");
+        assert!(b.refus.is_empty(), "{:?}", b.refus);
+        if rang == 1 {
+            sqlx::query(
+                "INSERT INTO absence (id, ecole_id, annee_scolaire_id, inscription_id, classe_id,
+                                      date, demi_journee, type, signalee_par, modifie_par,
+                                      appareil_id)
+                 SELECT gen_random_uuid(), ecole_id, annee_scolaire_id, id, classe_id,
+                        '2026-12-14', 'matin', 'absence', modifie_par, modifie_par, appareil_id
+                   FROM inscription WHERE id = $1",
+            )
+            .bind(i.0)
+            .execute(&pool)
+            .await
+            .expect("absence");
+        }
+        if paye > 0 {
+            let f = compte(&pool, &ctx, i, le).await.expect("compte").frais;
+            encaisser(
+                &pool,
+                &ctx,
+                &DemandePaiement {
+                    annee: AnneeScolaireId(annee),
+                    date: Some(le),
+                    montant: paye,
+                    mode: "ESPECES".into(),
+                    reference: None,
+                    payeur: format!("{} {nom}", contact.0),
+                    tuteur: None,
+                    lignes: vec![Ligne {
+                        frais: f
+                            .iter()
+                            .find(|f| f.montant_initial >= paye)
+                            .expect("un frais assez grand")
+                            .id,
+                        montant: paye,
+                    }],
+                },
+            )
+            .await
+            .expect("encaissé");
+        }
+    }
+}

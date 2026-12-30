@@ -1982,3 +1982,32 @@ button.rentree-etape:hover > svg { color: var(--lien); }
 .exeat-code strong { margin-left: 0.8rem; font-size: 1.3rem; letter-spacing: 0.06em; }
 .exeat-code p { margin: 0.5rem 0 0; font-size: 0.9rem; }
 .papier-exeat .papier-date { margin: 1.6rem 0 0; }
+
+/* Fiches en double (B51, D-112) : les deux fiches côte à côte, ligne par ligne. */
+.doublon-fiches { display: flex; flex-wrap: wrap; gap: 0.2rem 0; color: var(--doux); }
+.doublon-fiches span + span::before { content: "et"; margin: 0 0.5rem; color: var(--doux); }
+.doublon-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.doublon-table thead td { width: 9.8rem; }
+.doublon-table th, .doublon-table td { padding: 0.55rem 0.7rem; text-align: left; vertical-align: baseline; overflow-wrap: anywhere; }
+.doublon-table thead th { padding-top: 0; font-weight: 500; }
+.doublon-table thead th > * { display: block; width: fit-content; }
+.doublon-table thead strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.doublon-table thead .doux { font-size: 0.88rem; }
+.doublon-table thead .pastille { margin: 0.4rem 0 0; }
+.doublon-table tbody tr { border-top: 1px solid var(--trait); }
+.doublon-table tbody th { padding-left: 0; color: var(--doux); font-size: 0.9rem; font-weight: 500; }
+.doublon-table tbody td { font-weight: 550; }
+.doublon-table tbody td .doux { font-weight: 450; }
+.doublon-table .a_choisir { background: var(--attention-pale); }
+.doublon-table .a_choisir th { padding-left: 0.7rem; color: var(--attention); }
+.doublon-choix { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; font-weight: 450; }
+.doublon-choix.choisi { font-weight: 650; }
+.doublon-choix input { flex: none; width: 18px; height: 18px; margin: 0.12rem 0 0; accent-color: var(--primaire); }
+.doublon-ligne { display: block; font-weight: 450; font-size: 0.94rem; }
+.doublon-numero { display: block; color: var(--doux); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.doublon-ligne + .doublon-ligne { margin-top: 0.3rem; }
+.doublon-suite { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.doublon-suite li { display: flex; align-items: flex-start; gap: 0.6rem; }
+.doublon-suite li > svg { flex: none; margin-top: 0.12rem; color: var(--succes); }
+.doublon-suite .perdu > svg { color: var(--doux); }
+.doublon-suite .attention > svg { color: var(--attention); }

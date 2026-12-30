@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT eleve_a_id, eleve_b_id, criteres FROM doublon_potentiel\n          WHERE ecole_id = $1 AND statut = 'ecarte' AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "eleve_a_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "doublon_potentiel",
+            "name": "eleve_a_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "eleve_b_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "doublon_potentiel",
+            "name": "eleve_b_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "criteres",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "doublon_potentiel",
+            "name": "criteres"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "aab5b70e32212eb7e578becf2ac4786373c92bcb3f7ec2a12326827c031b7179"
+}

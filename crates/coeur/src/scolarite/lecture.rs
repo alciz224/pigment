@@ -138,6 +138,8 @@ pub const CHERCHEURS: &[&str] = &[
     "absence.justifier",
     "discipline.consulter",
     "transfert.gerer",
+    // D-112 : comparer deux fiches qu'on choisit soi-même.
+    "eleve.fusionner_local",
 ];
 
 pub(crate) async fn exiger_chercheur(cx: &mut PgConnection, ctx: &Contexte) -> Result<(), Erreur> {
@@ -166,7 +168,8 @@ pub struct EleveTrouve {
 }
 
 /// Les élèves **de l'école** dont le nom contient le texte (sans accents ni majuscules) ou dont
-/// le matricule est celui-là. Pour réinscrire un ancien élève sans créer de doublon.
+/// le matricule est celui-là, ou l'était avant de réunir deux fiches (une carte déjà imprimée,
+/// D-112). Pour réinscrire un ancien élève sans créer de doublon.
 pub async fn rechercher_eleves(
     pool: &PgPool,
     ctx: &Contexte,
@@ -206,7 +209,10 @@ pub async fn rechercher_eleves(
             WHERE e.deleted_at IS NULL AND e.fusionnee_dans_id IS NULL
               AND EXISTS (SELECT 1 FROM inscription i
                            WHERE i.eleve_id = e.id AND i.ecole_id = $1 AND i.deleted_at IS NULL)
-              AND (e.nom_recherche LIKE $2 OR lower(m.matricule) = lower($3))
+              AND (e.nom_recherche LIKE $2 OR lower(m.matricule) = lower($3)
+                   OR e.id IN (SELECT f.fusionnee_dans_id FROM eleve f
+                                 JOIN matricule_ecole x ON x.eleve_id = f.id AND x.ecole_id = $1
+                                WHERE lower(x.matricule) = lower($3)))
             ORDER BY e.nom_recherche, e.id
             LIMIT 50"#,
         ctx.ecole_id.0,

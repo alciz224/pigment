@@ -1,0 +1,118 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.annee_scolaire_id, i.created_at, c.nom AS \"classe?\", n.libelle AS niveau,\n                  y.libelle AS annee, s.statut <> 'cloturee' AS \"ouverte!\",\n                  ARRAY(SELECT inscriptions_de_la_chaine(i.id)) AS \"chaine!\",\n                  (SELECT count(*) FROM note x\n                    WHERE x.inscription_id IN (SELECT inscriptions_de_la_chaine(i.id))\n                      AND x.deleted_at IS NULL AND x.statut = 'notee') AS \"notes!\",\n                  EXISTS (SELECT 1 FROM releve_examen_national r\n                           WHERE r.inscription_id = i.id AND r.deleted_at IS NULL) AS \"examen!\"\n             FROM inscription i\n             JOIN annee_scolaire s ON s.id = i.annee_scolaire_id\n             JOIN annee y ON y.id = s.annee_id\n             JOIN niveau n ON n.id = i.niveau_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n            WHERE i.eleve_id IN ($1, $2) AND i.ecole_id = $3 AND i.statut = 'inscrit'\n              AND i.deleted_at IS NULL\n            ORDER BY s.date_debut, i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "niveau",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "ouverte!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "chaine!",
+        "type_info": "UuidArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "notes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "examen!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "2064c09f9a97b263f65af56fce20d07a9a3eaa0e6ab9b695f567ad02c5c94ac9"
+}

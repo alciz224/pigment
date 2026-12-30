@@ -82,18 +82,16 @@ pub(crate) async fn retenues(
     .collect())
 }
 
-/// Efface des inscriptions verrouillées et vérifiées, avec leurs frais, leurs échéances, leurs
-/// réductions et leurs tutelles. L'appelant renumérote les homonymes de leurs classes.
-pub(crate) async fn effacer(
+/// Efface des frais verrouillés que personne n'a payés, avec leurs échéances et leurs réductions.
+pub(crate) async fn effacer_frais(
     cx: &mut PgConnection,
     ctx: &Contexte,
-    inscriptions: &[Uuid],
+    frais: &[Uuid],
 ) -> Result<(), Erreur> {
     sqlx::query!(
         "UPDATE echeance_eleve SET deleted_at = now(), modifie_par = $2, appareil_id = $3
-          WHERE deleted_at IS NULL AND frais_du_id IN
-                (SELECT id FROM frais_du WHERE inscription_id = ANY($1))",
-        inscriptions,
+          WHERE deleted_at IS NULL AND frais_du_id = ANY($1)",
+        frais,
         ctx.utilisateur_id.0,
         ctx.appareil_id.0
     )
@@ -101,9 +99,8 @@ pub(crate) async fn effacer(
     .await?;
     sqlx::query!(
         "UPDATE reduction SET deleted_at = now(), modifie_par = $2, appareil_id = $3
-          WHERE deleted_at IS NULL AND frais_du_id IN
-                (SELECT id FROM frais_du WHERE inscription_id = ANY($1))",
-        inscriptions,
+          WHERE deleted_at IS NULL AND frais_du_id = ANY($1)",
+        frais,
         ctx.utilisateur_id.0,
         ctx.appareil_id.0
     )
@@ -111,13 +108,30 @@ pub(crate) async fn effacer(
     .await?;
     sqlx::query!(
         "UPDATE frais_du SET deleted_at = now(), modifie_par = $2, appareil_id = $3
-          WHERE deleted_at IS NULL AND inscription_id = ANY($1)",
-        inscriptions,
+          WHERE deleted_at IS NULL AND id = ANY($1)",
+        frais,
         ctx.utilisateur_id.0,
         ctx.appareil_id.0
     )
     .execute(&mut *cx)
     .await?;
+    Ok(())
+}
+
+/// Efface des inscriptions verrouillées et vérifiées, avec leurs frais, leurs échéances, leurs
+/// réductions et leurs tutelles. L'appelant renumérote les homonymes de leurs classes.
+pub(crate) async fn effacer(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    inscriptions: &[Uuid],
+) -> Result<(), Erreur> {
+    let frais = sqlx::query_scalar!(
+        "SELECT id FROM frais_du WHERE deleted_at IS NULL AND inscription_id = ANY($1)",
+        inscriptions
+    )
+    .fetch_all(&mut *cx)
+    .await?;
+    effacer_frais(cx, ctx, &frais).await?;
     sqlx::query!(
         "UPDATE tutelle SET deleted_at = now(), modifie_par = $2, appareil_id = $3
           WHERE deleted_at IS NULL AND inscription_id = ANY($1)",

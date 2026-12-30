@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.id FROM implication x\n          WHERE x.inscription_id = ANY($1) AND x.deleted_at IS NULL\n            AND EXISTS (SELECT 1 FROM implication y WHERE y.incident_id = x.incident_id\n                          AND y.inscription_id = $2 AND y.deleted_at IS NULL)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "implication",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0dd537ecad81122460bb9ff779c5d3c91fc50b4251c665167ab23df4ad16f2c4"
+}

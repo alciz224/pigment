@@ -1329,3 +1329,16 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   s'est arrêté deux fois avant de réussir (E-237, E-238). Après les 779 tests, deux phrases du moteur ont changé (E-235) : la suite de l'écran
   (16) et le parcours complet ont été relancés et réussis, clair, sombre et 1 024 pixels.
 - 22 autres écrans ont changé d'une ligne (deux phrases pareilles dans une liste l'arrêtaient, E-231) : le parcours complet les a rejoués.
+
+### Phase 10, B51 (2026-12-30, D-112) — fiches en double
+- `coeur/tests/fiches_en_double.rs` (21 tests) : frais une seule fois ; payés des deux côtés ; le bon tarif, la réduction et le matricule
+  gardés ; la réinscription à la place de l'inscription ; deux classes la même année ; trimestre clos et année fermée ; changement de
+  classe ; sanctions et incidents ; un seul compte ; relevé et dérogation ; à la main ; paire écartée qui revient ; aperçu qui n'écrit rien
+  (empreinte de toutes les tables) ; deux dossiers reçus ; autre école ; trois fiches ; homonymes ; réunir, encaisser, noter et écarter
+  à la fois. `coeur/tests/doublons_ecran.rs` (4 tests) : la liste et sa carte, les phrases avant et après, « deux enfants », deux fiches choisies.
+- `synchro/tests/synchro.rs` : une réunion arrive entière au cloud par lots de 3 ; une fiche inscrite aussi dans une autre école ne s'y
+  ferme pas, en un lot ou un par un, et l'école ne la renomme plus (E-244).
+- Parcours étape 38 sexies : réunir, payé sur les deux fiches, deux enfants, « Ba » et « Bah » choisies à la main, ancien matricule.
+- Contre-épreuves : 52 à l'école et 3 au cloud. Onze n'étaient pas vues d'abord (E-243) ; essais ajoutés, puis toutes vues.
+- École de 3 000 élèves, par la route, serveur non optimisé, 300 paires arrangées : première ouverture 105 ms, ensuite 117 à 122 ms, chercher
+  115 à 123 ms, comparer 15 à 57 ms, réunir 142 à 210 ms (la liste relue comprise). « Aujourd'hui » : 0,38 à 0,40 s avant, 0,36 à 0,37 s avec les 300 paires.

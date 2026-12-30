@@ -305,6 +305,18 @@ bureau! {
     "/bureau/departs/dossier" => departs_dossier { dossier: coeur::vues::departs::DossierVoulu }
         |p, c, d| coeur::vues::departs::dossier(&p, &c, &d.dossier);
     // B50 (D-110) : « Recevoir un élève transféré ».
+    "/bureau/doublons" => doublons_ecran {
+        vue: Option<coeur::vues::doublons::DemandeDoublons>,
+    } |p, c, d| coeur::vues::doublons::ecran_doublons(&p, &c, &d.vue.unwrap_or_default());
+    "/bureau/doublons/comparer" => doublons_comparer { eleves: [EleveId; 2] }
+        |p, c, d| coeur::vues::doublons::comparer_fiches(&p, &c, d.eleves);
+    "/bureau/doublons/reunir" => doublons_reunir {
+        vue: Option<coeur::vues::doublons::DemandeDoublons>,
+        demande: sc::fusion::DemandeReunion,
+    } |p, c, d| coeur::vues::doublons::reunir(&p, &c, &d.vue.unwrap_or_default(), &d.demande);
+    "/bureau/doublons/separer" => doublons_separer {
+        vue: Option<coeur::vues::doublons::DemandeDoublons>, eleves: [EleveId; 2],
+    } |p, c, d| coeur::vues::doublons::separer(&p, &c, &d.vue.unwrap_or_default(), d.eleves);
     "/bureau/arrivees" => arrivees_ecran {
         vue: Option<coeur::vues::arrivees::DemandeArrivees>,
     } |p, c, d| coeur::vues::arrivees::ecran_arrivees(&p, &c, &d.vue.unwrap_or_default());

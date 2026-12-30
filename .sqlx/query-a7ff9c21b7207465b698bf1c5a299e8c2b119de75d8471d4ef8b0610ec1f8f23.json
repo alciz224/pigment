@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE eleve SET fusionnee_dans_id = $2, utilisateur_id = NULL,\n                modifie_par = $3, appareil_id = $4\n          WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a7ff9c21b7207465b698bf1c5a299e8c2b119de75d8471d4ef8b0610ec1f8f23"
+}

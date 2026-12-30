@@ -19,6 +19,7 @@ pub mod construire;
 pub mod demandes_parents;
 pub mod departs;
 pub mod dispenses;
+pub mod doublons;
 pub mod droits_particuliers;
 pub mod ecole;
 pub mod ecrire_parents;

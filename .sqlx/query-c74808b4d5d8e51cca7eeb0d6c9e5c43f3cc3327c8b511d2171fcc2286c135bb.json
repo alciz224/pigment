@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE rattachement_compte\n            SET statut = 'detache', traite_le = coalesce(traite_le, now()),\n                modifie_par = $2, appareil_id = $3\n          WHERE id = ANY($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c74808b4d5d8e51cca7eeb0d6c9e5c43f3cc3327c8b511d2171fcc2286c135bb"
+}

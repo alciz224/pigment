@@ -190,8 +190,15 @@ async fn a_l_ecole(
         "eleve" => {
             let inscrit = annoncee
                 || sqlx::query_scalar!(
-                    r#"SELECT EXISTS (SELECT 1 FROM inscription
-                                   WHERE eleve_id = $1 AND ecole_id = $2) AS "a!""#,
+                    // Une fiche réunie à une autre n'a plus d'inscription (D-112) : elle reste à
+                    // l'école qui l'a fait naître, tant qu'aucune autre n'y a inscrit l'élève.
+                    r#"SELECT (EXISTS (SELECT 1 FROM inscription
+                                        WHERE eleve_id = $1 AND ecole_id = $2)
+                           OR (EXISTS (SELECT 1 FROM origine_fiche
+                                        WHERE table_nom = 'eleve' AND ligne_id = $1
+                                          AND ecole_id = $2 AND deleted_at IS NULL)
+                               AND NOT EXISTS (SELECT 1 FROM inscription
+                                                WHERE eleve_id = $1 AND ecole_id <> $2))) AS "a!""#,
                     id,
                     ecole.0
                 )
@@ -212,6 +219,22 @@ async fn a_l_ecole(
         }
         _ => true,
     })
+}
+
+/// Un élève inscrit aujourd'hui dans une autre école que celle-ci.
+async fn inscrit_ailleurs(
+    tx: &mut PgConnection,
+    ecole: EcoleId,
+    eleve: Uuid,
+) -> Result<bool, coeur::Erreur> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM inscription
+                           WHERE eleve_id = $1 AND ecole_id <> $2 AND deleted_at IS NULL) AS "a!""#,
+        eleve,
+        ecole.0
+    )
+    .fetch_one(&mut *tx)
+    .await?)
 }
 
 /// Un élève que cette école connaît : elle a fait naître sa fiche, ou il n'est inscrit
@@ -659,6 +682,25 @@ async fn recopier(
             "sens",
             "refusee",
             "Cette fiche est connue d'autres écoles : seule une école où elle est inscrite (ou affectée) la modifie.",
+        ));
+    }
+    // D-112 : réunir une fiche à une autre la ferme pour tout le monde. L'école ne sait pas
+    // toujours que l'élève est entre-temps inscrit ailleurs ; le cloud, si.
+    let reunie = |o: &serde_json::Value| {
+        o.get("fusionnee_dans_id")
+            .and_then(|v| v.as_str().map(str::to_owned))
+    };
+    if let Partenaire::Ecole(ecole) = regle.partenaire
+        && table == "eleve"
+        && let Some((_, locale)) = &existante
+        && reunie(&l.colonnes).is_some()
+        && reunie(&l.colonnes) != reunie(locale)
+        && inscrit_ailleurs(tx, ecole, l.id).await?
+    {
+        return Ok(refus(
+            "sens",
+            "refusee",
+            "Cet élève est aussi inscrit dans une autre école : sa fiche ne se réunit pas à une autre.",
         ));
     }
     if issue == Issue::Refuser {

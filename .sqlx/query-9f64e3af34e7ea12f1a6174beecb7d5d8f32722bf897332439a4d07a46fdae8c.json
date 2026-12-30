@@ -1,0 +1,140 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.eleve_id, d.inscription_id, d.annee_scolaire_id, d.type_frais_id,\n                  d.montant_initial, d.created_at, t.libelle, y.libelle AS annee,\n                  ARRAY(SELECT p.numero_recu FROM paiement_ligne l\n                          JOIN paiement p ON p.id = l.paiement_id AND p.statut = 'valide'\n                         WHERE l.frais_du_id = d.id AND l.deleted_at IS NULL\n                         ORDER BY p.numero_recu) AS \"recus!\",\n                  EXISTS (SELECT 1 FROM reduction r WHERE r.frais_du_id = d.id\n                            AND r.statut = 'active' AND r.deleted_at IS NULL) AS \"reduit!\"\n             FROM frais_du d\n             JOIN type_frais t ON t.id = d.type_frais_id\n             JOIN annee_scolaire s ON s.id = d.annee_scolaire_id\n             JOIN annee y ON y.id = s.annee_id\n            WHERE d.eleve_id IN ($1, $2) AND d.ecole_id = $3 AND d.statut = 'actif'\n              AND d.deleted_at IS NULL\n            ORDER BY s.date_debut, t.libelle, d.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "annee_scolaire_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "annee_scolaire_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "type_frais_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "type_frais_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "montant_initial",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "montant_initial"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_frais",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "recus!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "reduit!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "9f64e3af34e7ea12f1a6174beecb7d5d8f32722bf897332439a4d07a46fdae8c"
+}

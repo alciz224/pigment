@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id FROM frais_du d\n           JOIN type_frais t ON t.id = d.type_frais_id\n           JOIN annee_scolaire s ON s.id = d.annee_scolaire_id\n          WHERE d.eleve_id IN ($1, $2) AND d.ecole_id = $3 AND d.statut = 'actif'\n            AND d.deleted_at IS NULL AND s.statut <> 'cloturee' AND t.categorie = 'inscription'\n            AND frais_demande_a(t.id, t.categorie, d.ecole_id, d.eleve_id, d.annee_scolaire_id)\n            AND NOT EXISTS (SELECT 1 FROM paiement_ligne l\n                              JOIN paiement p ON p.id = l.paiement_id AND p.statut = 'valide'\n                             WHERE l.frais_du_id = d.id AND l.deleted_at IS NULL)\n            AND NOT EXISTS (SELECT 1 FROM reduction r WHERE r.frais_du_id = d.id\n                               AND r.statut = 'active' AND r.deleted_at IS NULL)\n          ORDER BY d.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "frais_du",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c566920f6b1cc1a249d55ea1aaeb39962722d3421c04131e4f676848cd6e8f6e"
+}

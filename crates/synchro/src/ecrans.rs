@@ -220,9 +220,13 @@ pub const ESPACES: &[Espace] = &[
             e(
                 "eleves.doublons",
                 "Fiches en double",
-                "Deux fiches pour le même enfant : les fusionner, ou dire qu'elles sont différentes.",
+                "Deux fiches pour le même enfant : les réunir, ou dire que ce sont deux enfants.",
                 &["eleve.fusionner_local"],
                 &[
+                    "/bureau/doublons",
+                    "/bureau/doublons/comparer",
+                    "/bureau/doublons/reunir",
+                    "/bureau/doublons/separer",
                     "/bureau/scolarite/ecarter_doublon",
                     "/bureau/scolarite/fusionner_eleves",
                 ],

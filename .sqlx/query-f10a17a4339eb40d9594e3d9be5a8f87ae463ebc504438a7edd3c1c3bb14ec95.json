@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.id, n.libelle FROM releve_examen_national x\n           JOIN examen_national n ON n.id = x.examen_national_id\n          WHERE x.eleve_id = $1 AND x.ecole_id = $3 AND x.deleted_at IS NULL\n            AND EXISTS (SELECT 1 FROM releve_examen_national y\n                         WHERE y.eleve_id = $2 AND y.examen_national_id = x.examen_national_id\n                           AND y.deleted_at IS NULL)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "releve_examen_national",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "examen_national",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "f10a17a4339eb40d9594e3d9be5a8f87ae463ebc504438a7edd3c1c3bb14ec95"
+}

@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH derniere AS (\n             SELECT DISTINCT ON (i.eleve_id) i.id, i.eleve_id FROM inscription i\n              WHERE i.eleve_id = ANY($1) AND i.ecole_id = $2 AND i.deleted_at IS NULL\n              ORDER BY i.eleve_id, (i.statut = 'inscrit') DESC, i.date_entree DESC, i.id DESC)\n         SELECT d.eleve_id, t.lien, u.nom, u.prenom, u.telephone\n           FROM derniere d JOIN tutelle t ON t.inscription_id = d.id AND t.deleted_at IS NULL\n           JOIN tuteur u ON u.id = t.tuteur_id\n          ORDER BY t.contact_principal DESC, u.nom, u.prenom, t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "lien",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tutelle",
+            "name": "lien"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "telephone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "b810a8f7704cd3625c219adccc7ed87cbfa4a15bf41fb983342a401480f48ab0"
+}
