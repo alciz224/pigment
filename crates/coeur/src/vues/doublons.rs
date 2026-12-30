@@ -96,8 +96,15 @@ struct FicheLue {
     cle: String,
     matricule: Option<String>,
     creee_le: OffsetDateTime,
-    /// L'inscription de sa dernière année, sa classe, et « CM2 A » ou « CM1 en 2025-2026 ».
-    derniere: Option<(InscriptionId, Option<(Uuid, String)>, String)>,
+    derniere: Option<DerniereAnnee>,
+}
+
+/// Sa dernière année à l'école.
+struct DerniereAnnee {
+    inscription: InscriptionId,
+    classe: Option<(Uuid, String)>,
+    /// « CM2 A » ou « CM1 en 2025-2026 ».
+    ou: String,
 }
 
 impl FicheLue {
@@ -109,7 +116,7 @@ impl FicheLue {
     fn detail(&self) -> String {
         [
             self.matricule.clone(),
-            self.derniere.as_ref().map(|d| d.2.clone()),
+            self.derniere.as_ref().map(|d| d.ou.clone()),
         ]
         .into_iter()
         .flatten()
@@ -164,7 +171,11 @@ async fn fiches(
                 Some(a) if !r.travail => format!("{ou} en {a}"),
                 _ => ou,
             };
-            (InscriptionId(i), r.classe_id.zip(r.classe.clone()), ou)
+            DerniereAnnee {
+                inscription: InscriptionId(i),
+                classe: r.classe_id.zip(r.classe.clone()),
+                ou,
+            }
         });
         Ok((
             r.id,
@@ -244,7 +255,7 @@ fn rang(
             .collect(),
         classes: [a, b]
             .iter()
-            .filter_map(|f| f.derniere.as_ref().and_then(|d| d.1.clone()))
+            .filter_map(|f| f.derniere.as_ref().and_then(|d| d.classe.clone()))
             .collect(),
         ligne: LigneDoublon {
             eleves: eleves.map(EleveId),
@@ -324,7 +335,7 @@ async fn reunies(cx: &mut PgConnection, ctx: &Contexte) -> Result<Vec<Rang>, Err
             r.ligne.fiche = lues
                 .get(&f.garde)
                 .and_then(|g| g.derniere.as_ref())
-                .map(|d| d.0);
+                .map(|d| d.inscription);
             r.ligne.nom_affiche = lues.get(&f.garde)?.nom_affiche();
             r.ligne.fiches[1] = if f.ancien.is_empty() {
                 "fiche sans matricule".into()

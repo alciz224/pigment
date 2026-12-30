@@ -81,7 +81,7 @@ fn concordances(a: &Fiche, b: &Fiche) -> Option<Vec<&'static str>> {
 /// D94, D95bis : ce que deux fiches ont en commun, ou rien si elles ne se ressemblent pas.
 pub fn comparer(a: &Fiche, b: &Fiche) -> Option<Ressemblance> {
     let criteres = concordances(a, b)?;
-    let a_ = |c: &str| criteres.iter().any(|x| *x == c);
+    let a_ = |c: &str| criteres.contains(&c);
     if !a_("nom") || !a_("prenom") {
         return None;
     }

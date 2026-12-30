@@ -1870,3 +1870,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : le cloud demandait seulement « l'élève est-il inscrit dans cette école ? » : c'était encore vrai quand tout arrive en un lot.
 - Correction : une réunion est refusée au cloud si l'élève est inscrit ailleurs (`inscrit_ailleurs`) ; le reste passe. Essai dans les deux
   ordres d'arrivée. Parade : règle 175.
+
+### E-245 · 2026-12-30 · Outils · Deux avertissements clippy trouvés seulement par la vérification complète
+- Symptôme : `manual_contains` (`domaine/src/doublons.rs`), puis `type_complexity` (`vues/doublons.rs`), que le premier cachait : la
+  vérification complète est arrêtée et relancée.
+- Cause : clippy pas lancé avant. Un paquet qui échoue empêche de voir les suivants.
+- Correction : `contains`, et une structure nommée. Parade : `cargo clippy --keep-going --all-targets` avant la vérification complète.
