@@ -4,7 +4,7 @@
   // inscrit tout le monde d'un geste. Rien n'est écrit avant.
   import { onMount, tick } from "svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
-  import type { ApercuAnnulationImport, EcranControle, EcranImport, GroupeImport, ImportFait, LigneImport, ReponseMeme } from "../lib/types";
+  import type { ApercuAnnulationImport, EcranControle, EcranImport, GroupeImport, ImportFait, LigneImport, ListeEnCours, ReponseMeme, ReponsesFeuille } from "../lib/types";
   import Refus from "../composants/Refus.svelte";
   import Fait from "../composants/Fait.svelte";
   import Fenetre from "../composants/Fenetre.svelte";
@@ -40,11 +40,13 @@
     ouvrir,
     visibles,
     sessionFinie,
+    enCours,
   }: {
     lire: <T>(chemin: string, corps?: object) => Promise<T | null>;
     ouvrir: (code: string) => void;
     visibles: string[];
     sessionFinie: () => void;
+    enCours: ListeEnCours;
   } = $props();
 
   // Avant le fichier
@@ -60,14 +62,10 @@
   let groupe: GroupeImport = "tous";
   let texte = $state("");
   let page = 1;
-  // Ce que la personne a répondu, feuille par feuille : une ligne 7 n'est pas la même partout.
-  interface Reponses {
-    places: Map<string, string>;
-    corrections: Map<string, { ligne: number; champ: string; valeur: string }>;
-    laissees: Set<number>;
-    memes: Map<number, string | null>;
-  }
-  let reponses = new Map<string, Reponses>();
+  // Ce que la personne a répondu, feuille par feuille ; `travail` : il y a de quoi perdre.
+  let reponses = new Map<string, ReponsesFeuille>();
+  let travail = false;
+  let fermeture = $state(false);
   let ouverte = $state<number | null>(null);
   let saisie = $state<Record<string, string>>({});
   let sexes = $state<Record<number, string>>({});
@@ -88,12 +86,22 @@
   const entendues = $derived(c?.reperes.filter((r) => !aChoisir.includes(r)) ?? []);
 
   onMount(() => {
-    accueil();
+    reprendreLaListe();
     return () => clearTimeout(minuterie);
   });
   const accueil = async (toutes = false) => (v = (await lire<EcranImport>("/bureau/importer_eleves", { toutes })) ?? v);
 
-  function ici(): Reponses {
+  // On revient d'un autre écran : la liste est là où on l'a laissée.
+  async function reprendreLaListe() {
+    if (enCours.fichier) {
+      ({ nom, contenu, feuille, reponses, travail } = enCours.fichier);
+      if (!(await controler())) enCours.fichier = null;
+    }
+    await accueil();
+  }
+  const garder = () => (enCours.fichier = { nom, contenu, feuille, reponses, travail });
+
+  function ici(): ReponsesFeuille {
     const cle = feuille ?? "";
     let r = reponses.get(cle);
     if (!r) {
@@ -149,6 +157,7 @@
     }
     c = e;
     feuille = e.feuille;
+    garder();
     page = e.page;
     groupe = e.cartes.find((x) => x.actif)?.groupe ?? "tous";
     sexes = {};
@@ -170,16 +179,17 @@
       return;
     }
     envoi = true;
-    const avant = { nom, contenu, feuille, reponses };
+    const avant = { nom, contenu, feuille, reponses, travail };
     try {
       contenu = Array.from(new Uint8Array(await f.arrayBuffer()));
       nom = f.name;
       feuille = null;
       reponses = new Map();
+      travail = false;
       vider();
       fait = null;
       const lu = await controler();
-      if (!lu && c) ({ nom, contenu, feuille, reponses } = avant);
+      if (!lu && c) ({ nom, contenu, feuille, reponses, travail } = avant);
       if (lu) window.scrollTo({ top: 0 });
     } catch {
       refus = "Ce fichier ne s'ouvre pas : le fermer dans Excel, puis le choisir à nouveau.";
@@ -204,7 +214,14 @@
     fait = null;
     window.scrollTo({ top: 0 });
   }
+  function fermer() {
+    if (travail) fermeture = true;
+    else quitter();
+  }
   function quitter() {
+    enCours.fichier = null;
+    fermeture = false;
+    travail = false;
     lecture++;
     charge = false;
     c = null;
@@ -249,10 +266,12 @@
     document.querySelector(".imp-panneau")?.scrollIntoView({ block: "nearest" });
   }
   function placer(repere: string, place: string) {
+    travail = true;
     ici().places.set(repere, place);
     controler();
   }
   function dire(l: LigneImport, champ: string, valeur: string) {
+    travail = true;
     ici().corrections.set(`${l.ligne} ${champ}`, { ligne: l.ligne, champ, valeur });
   }
   function direSexe(l: LigneImport, valeur: string) {
@@ -267,12 +286,14 @@
     controler();
   }
   function laisser(l: LigneImport) {
+    travail = true;
     const { laissees } = ici();
     if (!laissees.delete(l.ligne)) laissees.add(l.ligne);
     ouverte = null;
     controler();
   }
   function repondre(reponses: ReponseMeme[]) {
+    travail = true;
     for (const r of reponses) ici().memes.set(r.ligne, r.eleve);
     ouverte = null;
     controler();
@@ -300,6 +321,12 @@
     if (!r) return;
     confirme = false;
     fait = r;
+    // Il reste des lignes à corriger, ou une feuille : c'est là qu'on reviendra.
+    if (r.reste) garder();
+    else {
+      travail = false;
+      enCours.fichier = r.feuille_suivante ? { nom, contenu, feuille: r.feuille_suivante, reponses, travail } : null;
+    }
     window.scrollTo({ top: 0 });
   }
   async function revenir() {
@@ -383,7 +410,7 @@
           </select>
         </label>
       {/if}
-      <button class="secondaire" disabled={envoi} onclick={quitter}><X size={17} /> Fermer</button>
+      <button class="secondaire" disabled={envoi} onclick={fermer}><X size={17} /> Fermer</button>
     </div>
   </header>
 
@@ -561,6 +588,26 @@
     <button class="principal" disabled={envoi || charge || !c.confirmation} onclick={preparer}><UserPlus size={18} /> Inscrire…</button>
   </div>
 
+  {#if fermeture}
+    <Fenetre fermer={() => (fermeture = false)}>
+      <section class="formulaire" aria-label="Fermer la liste">
+        <header class="entete">
+          <span class="pastille-icone"><FileSpreadsheet size={24} /></span>
+          <div><h1>Fermer cette liste ?</h1></div>
+        </header>
+        <div class="corps">
+          <ul class="cloture-savoir">
+            <li>Les corrections pas encore inscrites se perdent.</li>
+            <li>Pour aller voir un autre écran, inutile de fermer : la liste reste telle quelle.</li>
+          </ul>
+          <div class="panneau-actions">
+            <button class="secondaire" onclick={() => (fermeture = false)}><PencilLine size={16} /> Continuer la liste</button>
+            <button class="principal danger" onclick={quitter}><X size={17} /> Fermer la liste</button>
+          </div>
+        </div>
+      </section>
+    </Fenetre>
+  {/if}
   {#if confirme && c.confirmation}
     <Fenetre fermer={() => (confirme = envoi)}>
       <section class="formulaire" aria-label="Confirmer l'import">

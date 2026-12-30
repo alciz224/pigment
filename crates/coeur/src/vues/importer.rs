@@ -121,10 +121,10 @@ pub async fn ecran_import(
         bloque: None,
         ouvrir: None,
         a_savoir: None,
-        formats: "Excel (.xlsx, .xls), LibreOffice (.ods) ou CSV, jusqu'à 5 Mo",
+        formats: "Excel (.xlsx, .xls), LibreOffice (.ods) ou CSV, jusqu'à 5\u{a0}Mo",
         extensions: ".xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.txt",
         taille_max: TAILLE_MAX,
-        trop_gros: "Ce fichier dépasse 5 Mo : retirer les images, ou n'en garder que la liste des élèves.",
+        trop_gros: "Ce fichier dépasse 5\u{a0}Mo : retirer les images, ou n'en garder que la liste des élèves.",
         colonnes: COLONNES
             .iter()
             .map(|(titre, exemple, obligatoire)| ColonneAttendue {
@@ -908,7 +908,7 @@ fn confirmation(
             j.libelle
         ),
         a_savoir,
-        arrivee: (le > j.debut).then(|| Arrivee {
+        arrivee: (le > j.debut).then_some(Arrivee {
             date: j.debut,
             debut: j.debut,
             fin: j.fin,

@@ -423,6 +423,8 @@ Le logiciel **propose**, une personne décide : jamais de fusion automatique (D9
 
 ### Sous-étape S4 — import des élèves (Q5, D-009 ; référence P7 `core/import_eleves.py`, `data/imports.py` ; D-027)
 
+> Repris et élargi en B48 (D-108, en fin de document) : fichiers acceptés, corrections, élèves déjà connus, annulation.
+
 Deux temps, **le même fichier envoyé deux fois** : le contrôle lit et juge sans rien écrire ;
 l'import relit et rejuge le fichier reçu (c'est lui qui fait foi), puis écrit.
 
@@ -2397,3 +2399,28 @@ L'une de `annee.gerer`, `classe.gerer`, `finance.parametrer`, `eleve.gerer` ; si
 - `restent_a_reinscrire(avant, annee)` : élèves prêts, et élèves qui attendent encore. Même compte pour l'étape et pour la carte
   « Réinscriptions ».
 - La carte `rentree` d'« Aujourd'hui » lit la même chose : une seule règle.
+
+## Phase 10, B48 — importer une liste (`vues::importer`, `scolarite::import`, D-108)
+`eleve.gerer` ; placer en classe demande `repartition.gerer`. La demande porte le fichier **et** tout ce que la personne a dit ; le
+moteur relit et rejuge tout à chaque fois, et ne garde rien entre deux appels.
+| Route `/bureau/importer_eleves…` | Ce qu'elle fait |
+|---|---|
+| (rien) `{toutes?}` | L'écran d'accueil : colonnes attendues, `bloque?` et où aller, les listes de l'année et celles qu'on peut annuler. |
+| `/controler` `{demande, vue?, le?}` | Lit, juge, n'écrit rien : feuilles, classes du fichier, colonnes, cartes, lignes, questions, confirmation. |
+| `/enregistrer` `{demande, arrivee?}` | Inscrit les lignes prêtes ; dit ce qui est fait, ce qui reste, la feuille suivante. |
+| `/apercu_annulation`, `/annuler` `{import}` | Qui serait retiré, qui reste et pourquoi ; puis le geste. |
+
+`DemandeImport` : `annee?`, `nom_fichier`, `contenu`, `feuille?`, `precisions [{repere, place}]` (une classe du fichier → une classe,
+ou un niveau sans classe), `corrections [{ligne, champ, valeur}]`, `laissees [ligne]`, `memes [{ligne, eleve?}]` (« c'est lui », ou
+vide : un autre enfant).
+- **Lire** : xlsx, xls, ods reconnus à leur contenu, CSV (UTF-8 ou Windows-1252). Feuilles cachées et vides sautées. La ligne des
+  titres se cherche dans les premières lignes. Refus : `FICHIER_TROP_GROS`, `FICHIER_ILLISIBLE`, `FICHIER_VIDE`,
+  `COLONNES_ESSENTIELLES`, `FEUILLE_INCONNUE`, `LISTE_TROP_LONGUE` (5 000 élèves).
+- **Comprendre une classe** (`domaine::niveau`) : le niveau, la série, la lettre ; sinon le titre, la feuille ou le nom du fichier.
+- **Reconnaître** un élève qui a déjà une inscription dans l'école (D19) : `DEJA_INSCRIT`, `PARTI_CETTE_ANNEE`, `DEJA_CONNU` (la
+  question), `REINSCRIPTION_BLOQUEE`. Deux lignes pour le même : `DOUBLON_DANS_LE_FICHIER`.
+- **Écrire** (`importer_eleves`) : une transaction, un point de reprise par ligne ; deux imports de la même année passent l'un après
+  l'autre. `import_liste` retient qui est venu avec.
+- **Annuler** (`annuler_import`) : verrous dans l'ordre classes, inscriptions, année, frais ; `scolarite::annulation` dit qui ne se
+  défait plus (la même règle que pour une réinscription, D-089). `IMPORT_COMMENCE` si personne ne peut être retiré.
+- `vues::rentree` : l'étape « Inscrire les élèves » ouvre cet écran quand l'école n'a pas d'année d'avant.

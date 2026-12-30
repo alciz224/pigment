@@ -2724,6 +2724,15 @@ try {
   await page.getByRole("button", { name: "Laisser de côté" }).click();
   await ligneDuFichier(16).getByText("Laissé de côté").waitFor();
   await page.locator(".reins-barre", { hasText: "9 élèves à inscrire sur 12" }).waitFor();
+  //     Fermer prévient ; aller voir un autre écran (créer une classe) ne perd rien.
+  await page.getByRole("button", { name: "Fermer", exact: true }).click();
+  await page.getByRole("heading", { name: "Fermer cette liste ?" }).waitFor();
+  await capture("194-importer-fermer");
+  await page.getByRole("button", { name: "Continuer la liste" }).click();
+  await menu.getByRole("button", { name: "Liste des élèves" }).click();
+  await page.locator(".reins-barre", { hasText: "à inscrire" }).waitFor({ state: "detached" });
+  await menu.getByRole("button", { name: "Importer une liste" }).click();
+  await page.locator(".reins-barre", { hasText: "9 élèves à inscrire sur 12" }).waitFor();
   await carteImport("De côté").click();
   await ligneDuFichier(14).getByText("En double").waitFor();
   await ligneDuFichier(8).getByText("Déjà inscrit").waitFor();
@@ -2741,7 +2750,11 @@ try {
   await page.getByRole("button", { name: "Inscrire…" }).click();
   await page.getByRole("button", { name: "Inscrire 2 élèves" }).click();
   await page.getByRole("heading", { name: "2 élèves inscrits en 2026-2027." }).waitFor();
-  await page.getByRole("button", { name: "Importer une autre liste" }).click();
+  //     Tout est inscrit : au retour, plus de liste en cours.
+  await menu.getByRole("button", { name: "Liste des élèves" }).click();
+  await page.getByRole("heading", { name: "2 élèves inscrits en 2026-2027." }).waitFor({ state: "detached" });
+  await menu.getByRole("button", { name: "Importer une liste" }).click();
+  await page.getByRole("heading", { name: "Importer une liste · 2026-2027" }).waitFor();
   //     Le même fichier relu : chacun est déjà inscrit, personne ne l'est deux fois.
   await page.locator('input[type="file"]').setInputFiles(new URL("nouveaux-eleves.xlsx", import.meta.url).pathname);
   await carteImport("De côté").waitFor();

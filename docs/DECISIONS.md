@@ -2521,3 +2521,33 @@ D-104. L'assistant lit ce qui existe et se coche seul ; il ne fait rien lui-mêm
    le facultatif n'est plus réclamé : la carte tombe à zéro. Elle n'est importante que si l'année n'a pas démarré et que celle
    d'avant est finie.
 9. **Pas fait** : importer une liste d'élèves (écran suivant ; l'étape y mènera).
+
+## D-108 · 2026-12-30 · PROPOSÉE — l'écran « Importer une liste » (B48)
+Règles préalables (fiche écrite avant le code) : Q5, D-027 (contrôler puis importer, le fichier fait foi), D19, D20, D34, D63, D85, D94,
+D96, D97, D143, D146, D-008, D-018, D-064, D-065, D-104, D-107 point 9.
+1. **Le fichier tel que l'école l'a** **[AMÉLIORATION]** : Excel (.xlsx, .xls), LibreOffice (.ods) ou CSV ; un titre au-dessus du
+   tableau, des lignes vides, une ligne « Total », le nom et le prénom dans une colonne, « 12 mars 2015 à Kindia », « 7ème
+   année A », deux téléphones dans une case. Une feuille par classe : on passe de l'une à l'autre. 5 Mo et 5 000 élèves au plus.
+2. **Rien n'est écrit avant la confirmation** (D-027). L'écran dit ce qu'il a compris : les classes du fichier et où elles vont, les
+   colonnes lues, chaque élève avec son numéro de ligne dans le fichier, ce qui manque d'abord.
+3. **On corrige sur place** **[AMÉLIORATION]** : une case, une classe pour toutes ses lignes, « Fille » ou « Garçon » d'un toucher ;
+   « Laisser de côté » pour une ligne. Seuls le nom, le prénom, le sexe et le niveau sont exigés ; le reste est signalé. Les
+   lignes à corriger n'empêchent pas d'inscrire les autres : on les reprendra avec le même fichier. Aller voir un autre écran ne
+   perd pas les corrections ; elles s'oublient à la déconnexion.
+4. **Un élève que l'école connaît garde sa fiche et son matricule** (D19, D85). Même nom et même date de naissance, ou même nom et
+   même matricule : c'est lui. Il manque une date : l'écran demande « Est-ce le même élève ? » (D94). Sa fiche se complète, sans
+   rien changer de ce qu'elle dit déjà. Au même niveau que l'an dernier, il redouble (D34). S'il doit de l'argent d'une année
+   passée et que l'école bloque la réinscription, c'est dit avant (D143). **Change D-027** : l'import créait une seconde fiche.
+5. **Relire le même fichier n'inscrit personne deux fois** : ceux qui y sont déjà sont mis de côté.
+6. **Classe facultative** (D96) : l'élève est placé si la classe existe, s'il a un contact (D146) et si la personne a le droit de
+   répartir ; sinon il est inscrit à son niveau, et c'est dit avant.
+7. **Annuler une liste** **[AMÉLIORATION]** : tant que rien n'est payé ni noté, on retire d'un geste ceux qu'elle a amenés, avec leurs
+   frais et leurs contacts. Celui qui a payé, qui a une note, une absence, un dossier, ou qui est parti reste, et il est nommé. La
+   fiche d'un élève déjà connu avant la liste ne s'efface pas. Les matricules ne resservent pas.
+8. **Où on y arrive** : le menu, « Inscrire un élève », et l'étape « Inscrire les élèves » de « Préparer l'année » quand l'école n'a
+   pas encore d'année passée dans le système.
+9. **[HYPOTHÈSES]** : « 1ère année » à « 6ème année » = CP1 à CM2, « 13ème année » = Terminale ; un nom en capitales est le nom de
+   famille dans une colonne « Nom et prénom », sinon on suit l'ordre du titre ; le père ou la mère du fichier est aussi le contact
+   de l'élève s'il n'y a pas de tuteur.
+10. **Pas fait** : importer des enseignants ou des notes ; glisser le fichier dans la fenêtre (un bouton suffit) ; garder le fichier
+    (l'école ne garde que son nom et la liste des élèves venus avec).

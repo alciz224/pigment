@@ -655,6 +655,21 @@ En haut, un choix d'année s'il y en a deux : celle qui court, celle qu'on prép
 leur fenêtre, dans « Années scolaires ». En haut de l'écran ouvert, « ← Préparer l'année » ramène à la liste, sur la même année ;
 le menu, lui, n'emporte pas ce retour. Une fois l'essentiel fait : « L'essentiel est fait. Le reste est facultatif. »
 
+### 5.48 Importer une liste (`eleves.importer`, B48, D-108)
+Trois temps, dans le même écran :
+1. **Choisir** : un bouton, les titres de colonnes attendus avec un exemple (en gras, l'essentiel ; « Copier les titres »), les
+   listes déjà importées avec « Annuler… ».
+2. **Vérifier** : le nom du fichier, la feuille, puis
+   - les classes du fichier qui demandent un choix, ouvertes ; celles qui sont reconnues et les colonnes lues, repliées ;
+   - les cartes Lus, À corriger, À vérifier, Prêts, De côté : elles filtrent, et une carte vide ne se montre pas ;
+   - les lignes, celles à corriger d'abord : numéro de ligne du fichier, nom, naissance et classe, contact, ce qui manque. « Fille »
+     et « Garçon » directement sur la ligne ; la ligne s'ouvre pour corriger, répondre à « Est-ce le même élève ? », laisser de côté ;
+   - en bas, toujours visible : « 9 élèves à inscrire sur 12 » et « Inscrire… ».
+3. **Confirmer**, puis lire ce qui est fait et la suite : feuille suivante, répartition, liste des élèves, une autre liste.
+
+Une correction refusée remet la case comme elle était. Aller voir un autre écran (créer la
+classe qui manque) ne perd rien : la liste est là au retour, jusqu'à la déconnexion. « Fermer » prévient s'il y a des corrections.
+
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les
 maquettes dessinées (couleurs, polices, icônes) se feront avec l'application elle-même.

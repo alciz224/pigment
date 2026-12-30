@@ -105,7 +105,7 @@ pub fn lire_fichier(nom: &str, contenu: &[u8]) -> Result<Vec<Feuille>, Erreur> {
     if contenu.len() > TAILLE_MAX {
         return Err(Erreur::validation(
             "FICHIER_TROP_GROS",
-            "Ce fichier dépasse 5 Mo : il ne ressemble pas à une liste d'élèves.",
+            "Ce fichier dépasse 5\u{a0}Mo : il ne ressemble pas à une liste d'élèves.",
         ));
     }
     let classeur =

@@ -1276,3 +1276,17 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Ensemble : 722 tests, 0 échec ; format, clippy, parcours du bureau (clair, sombre, 1 024 pixels), essais Windows et Linux
   réussis. Deux passages du parcours avaient échoué avant : un nom de variable pris deux fois, et l'étape 4 qui attendait encore
   « Cet écran arrive bientôt ». La coquille Tauri n'a pas changé.
+
+### Phase 10, B48 (2026-12-30, D-108) — importer une liste
+- `coeur/tests/importer_ecran.rs` (14 tests) : une vraie liste lue, corrigée, inscrite ; une feuille par classe ; élèves connus,
+  dette, liste sans dates ; laisser, chercher, filtrer ; annuler, sans toucher à l'ancienne fiche ; payer pendant qu'on annule ;
+  avant l'année et sans le droit ; refus au dernier moment. `import.rs` (8), `domaine` (`import`, `niveau`).
+- `synchro/tests/synchro.rs` : une liste importée puis annulée monte au cloud sans conflit.
+- Parcours étape 38 ter : un classeur de trois feuilles corrigé sur place, 9 puis 2 élèves inscrits, relu sans doubler, un aller et
+  retour vers un autre écran, tout annulé. Regardés avec des élèves ajoutés à la base : « Est-ce le même élève ? », un nom de
+  fichier long, un CSV sans sexe ni date.
+- Contre-épreuves : 25, une à une. Quatre n'étaient pas vues d'abord (E-217) : deux essais ajoutés, puis vues.
+- École de 3 000 élèves, par la route, serveur non optimisé : 50 élèves lus en 0,08 s, inscrits en 0,7 s, annulés en 0,15 s ;
+  3 000 élèves lus en 0,8 s, inscrits en 32 s, annulés en 2,3 s ; 5 001 élèves : refusé.
+- Ensemble : 745 tests, un échec dû à la suppression d'une base d'essai (E-218), corrigé, sa suite relancée et réussie ; format,
+  clippy, parcours du bureau (clair, sombre, 1 024 pixels), essais Windows et Linux réussis. La coquille Tauri n'a pas changé.

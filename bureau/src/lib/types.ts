@@ -2574,3 +2574,22 @@ export interface ApercuAnnulationImport {
   a_savoir: string[];
   bouton: string | null;
 }
+
+// Ce que la personne a répondu sur une feuille du fichier : une ligne 7 n'est pas la même partout.
+export interface ReponsesFeuille {
+  places: Map<string, string>;
+  corrections: Map<string, { ligne: number; champ: string; valeur: string }>;
+  laissees: Set<number>;
+  memes: Map<number, string | null>;
+}
+// La liste en cours, gardée quand on va voir un autre écran (créer une classe) ; elle s'oublie à
+// la déconnexion.
+export interface ListeEnCours {
+  fichier: {
+    nom: string;
+    contenu: number[];
+    feuille: string | null;
+    reponses: Map<string, ReponsesFeuille>;
+    travail: boolean;
+  } | null;
+}

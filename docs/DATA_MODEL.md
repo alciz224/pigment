@@ -1406,3 +1406,8 @@ Migration `commun/20270107090000_exploitation.sql` : index `journal_modification
 Migration `commun/20270108090000_performances.sql` : `inscriptions_de_la_chaine` estimée à
 2 lignes (`ROWS 2`) ; `outil_numeroter_journal` numérote sa propre ligne (par `numero`) au lieu
 de toutes celles de la transaction ; l'index `journal_modification_a_numeroter` disparaît.
+
+### Phase 10, B48 (2026-12-30, D-108)
+Migration `ecole/20270127090000_import_listes.sql`, tables du serveur d'école seulement, jamais envoyées au cloud :
+- `import_liste` (année, nom du fichier, feuille) : une liste importée ; le fichier lui-même n'est pas gardé.
+- `import_liste_eleve` (inscription, liste, `nouvel_eleve`) : qui est venu avec, et si sa fiche est née avec la liste.

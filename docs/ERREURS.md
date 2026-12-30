@@ -275,6 +275,13 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 151. Une phrase qui dit ce que fait un geste se vérifie dans le service, avec une date passée et une date à venir.
 152. Une même suite d'essais ne se lance pas deux fois à la fois : les deux prennent les mêmes bases et se gênent. Des suites
     différentes, oui.
+153. Un long travail à l'écran ne se perd ni en allant voir un autre écran, ni en fermant sans le savoir.
+154. Un refus qui résume (« rien à importer ») dit aussi la vraie raison, avec la première ligne en cause.
+155. Un essai de concurrence impose l'ordre (un verrou tenu, puis lâché) ; deux appels lancés ensemble ne tombent pas toujours au
+     mauvais moment.
+156. Une lecture de fichier s'essaie avec un vrai fichier d'école : titre au-dessus, lignes vides, total en bas, plusieurs feuilles,
+     deux informations dans une case.
+157. Une erreur corrigée se cherche aussi dans les copies du même code (`grep`) avant de la dire réglée.
 
 ## Journal
 
@@ -1658,3 +1665,40 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : trouvé en relisant : en mai, si l'année en cours n'a jamais été démarrée, « 2027-2028 » remontrait 2026-2027.
 - Cause : « pas d'année » voulait dire à la fois « celle qui vient » et « celle à ouvrir ».
 - Correction : la demande dit laquelle des deux (`QuelleAnnee`) ; essai ajouté.
+
+### E-211 · 2026-12-30 · Métier · L'import créait une seconde fiche à un élève connu
+- Symptôme : trouvé en écrivant la fiche des règles : une liste de la rentrée donnait une nouvelle fiche et un nouveau matricule à
+  chaque élève de l'an dernier (contraire à D85).
+- Correction : l'élève connu est retrouvé, sa fiche se complète ; dans le doute, la personne répond (D-108, point 4).
+
+### E-212 · 2026-12-30 · Import · De vraies listes étaient refusées ou mal lues
+- Symptôme : un titre au-dessus du tableau, le nom et le prénom ensemble, « 7ème année A », plusieurs feuilles : refus, ou première
+  feuille seule. Après une ligne vide, le numéro de ligne annoncé n'était plus celui du fichier.
+- Correction : lecture refaite (`domaine::import`, `domaine::niveau`). Parade : règle 156.
+
+### E-213 · 2026-12-30 · Import · Trois lectures fausses, vues en écrivant les essais
+- « 11ème » seul prenait la classe « 11E SM » ; « Total : 2 » était lu comme un élève ; une colonne « à » après « Né(e) le » était
+  ignorée. Corrigées, un essai chacune. Parade : règle 156.
+
+### E-214 · 2026-12-30 · Écran · « Aucun élève à importer » cachait la vraie raison
+- Symptôme : un élève refusé au dernier moment (dette, date) donnait une phrase générale.
+- Correction : la phrase cite la première ligne et son motif. Parade : règle 154.
+
+### E-215 · 2026-12-30 · Métier · « Connu » élargi à tort, puis ramené à D19
+- Symptôme : pour un essai, j'avais compté comme connus des élèves avec un matricule et sans aucune inscription.
+- Correction : retour à la règle validée (D19 : une inscription au moins).
+
+### E-216 · 2026-12-30 · Écran · Les corrections se perdaient en changeant d'écran
+- Symptôme : trouvé en écrivant la fiche de l'écran : aller créer la classe « CM2 C » dans « Classes » effaçait tout le travail ;
+  « Fermer » aussi, sans prévenir.
+- Correction : le cadre garde la liste en cours jusqu'à la déconnexion ; « Fermer » demande. Parade : règle 153.
+
+### E-217 · 2026-12-30 · Essais · Quatre protections de l'import n'étaient pas éprouvées
+- Symptôme : sans elles, aucun essai n'échouait : contact principal, élève connu écrit deux fois sans date, « un autre enfant »,
+  verrou des frais (l'essai lancé « en même temps » passait par chance).
+- Correction : deux essais ajoutés, puis les quatre vues. Parade : règle 155.
+
+### E-218 · 2026-12-30 · Essais · Une base annexe impossible à supprimer, encore
+- Symptôme : un essai de transfert échoue une fois dans la série complète (« permission denied to terminate process »).
+- Cause : la même que E-070, corrigée alors dans les essais de synchronisation seulement ; `transferts.rs` avait sa propre copie.
+- Correction : la même reprise. Parade : règle 157.

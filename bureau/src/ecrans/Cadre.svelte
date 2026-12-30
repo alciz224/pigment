@@ -3,7 +3,7 @@
   // suis, clair ou sombre, mon profil ; D-104), l'écran dessous.
   import { onMount } from "svelte";
   import { moteur, phrase, sessionFinie as finie } from "../lib/moteur";
-  import type { DepuisRentree, EcranVisible, EspaceVisible, EtapeRentree, Moi, QuelleAnnee } from "../lib/types";
+  import type { DepuisRentree, EcranVisible, EspaceVisible, EtapeRentree, ListeEnCours, Moi, QuelleAnnee } from "../lib/types";
   import Aujourdhui from "./Aujourdhui.svelte";
   import AVenir from "./AVenir.svelte";
   import AppelFaire from "./AppelFaire.svelte";
@@ -92,6 +92,8 @@
     ]);
   });
 
+  // La liste qu'on importe : aller créer une classe ne perd pas les corrections (D-108).
+  const listeEnCours: ListeEnCours = { fichier: null };
   // L'élève passé d'un écran à l'autre (de la fiche à la caisse) ; jamais affiché.
   let pour = $state<string | undefined>(undefined);
   // L'élève dont ouvrir la fiche (depuis les impayés) ; jamais affiché.
@@ -296,7 +298,7 @@
     {:else if courant === "eleves.reinscrire"}
       <Reinscrire {lire} {ouvrir} {visibles} {sessionFinie} />
     {:else if courant === "eleves.importer"}
-      <Importer {lire} {ouvrir} {visibles} {sessionFinie} />
+      <Importer {lire} {ouvrir} {visibles} {sessionFinie} enCours={listeEnCours} />
     {:else if courant === "eleves.inscrire"}
       <Inscrire {lire} {sessionFinie} {ouvrir} {visibles} />
     {:else if ecran}
