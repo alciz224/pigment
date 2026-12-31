@@ -161,7 +161,7 @@ jobs:
           Remove-Item 'C:\Program Files\PostgreSQL' -Recurse -Force -ErrorAction SilentlyContinue
           if (Test-Path 'C:\Program Files\PostgreSQL') { throw 'PostgreSQL est encore là' }
       - name: Double-clic sur « Installer Pigment »
-        timeout-minutes: 15
+        timeout-minutes: 12
         shell: powershell
         env:
           PIGMENT_SANS_PAUSE: "1"
@@ -214,7 +214,9 @@ jobs:
           Get-Content "$env:TEMP\pigment-installation.log" -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 60
           Get-ChildItem $env:TEMP -Filter '*install*.log' -ErrorAction SilentlyContinue | ForEach-Object { "--- $($_.FullName)"; Get-Content $_.FullName -Tail 40 }
           Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | ForEach-Object { "--- $($_.FullName)"; Get-Content $_.FullName -Tail 40 }
-          Get-Content C:\ProgramData\Pigment\journaux\ecole.log -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 40
+          Get-ChildItem C:\ProgramData\Pigment, 'C:\Program Files\Pigment' -Recurse -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Length) $($_.FullName)"; (& icacls $_.FullName)[0] }
+          Get-ChildItem C:\ProgramData\Pigment\journaux -ErrorAction SilentlyContinue | ForEach-Object { "--- $($_.FullName)"; Get-Content $_.FullName -Encoding utf8 -Tail 40 }
+          & 'C:\Program Files\Pigment\serveur-ecole.exe' --config C:\ProgramData\Pigment\ecole.env ordre-inconnu; "code $LASTEXITCODE"
           Get-ScheduledTask 'Pigment*' -ErrorAction SilentlyContinue | Get-ScheduledTaskInfo | Format-List
       - uses: actions/upload-artifact@v4
         if: always()

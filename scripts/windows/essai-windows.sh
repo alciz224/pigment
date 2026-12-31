@@ -81,4 +81,10 @@ for _ in $(seq 1 60); do
 done
 [ "$passes" = 1 ] || { echo "ÉCHEC : la synchronisation ne part pas toute seule"; exit 1; }
 kill "$pid"; wait "$pid" 2>/dev/null || true; pid=
+echo "--- un arrêt avant le journal laisse sa raison"
+mkdir -p "$racine/lance/journaux"
+(POSIXLY_CORRECT=1 timeout 6 pwsh -NoProfile -NonInteractive -File scripts/windows/lancer.ps1 -Binaire "$binaire" -Config "$racine/lance/absente.env" || true)
+grep -q "arrêté (code 2)" "$racine/lance/journaux/dernier-arret.log" && grep -q "absente.env" "$racine/lance/journaux/dernier-arret.log" \
+  || { cat "$racine/lance/journaux/dernier-arret.log"; echo "ÉCHEC : raison de l'arrêt perdue"; exit 1; }
+
 echo "ESSAI WINDOWS RÉUSSI (hors tâches planifiées, pare-feu et veille)"

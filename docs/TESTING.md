@@ -1400,3 +1400,12 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - À télécharger à la première visite : 40 Ko serrés pour le programme.
 - Ensemble : 849 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur, parcours complets du bureau et du portail réussis.
   **Pas essayé** : un vrai téléphone, iPhone (Safari), un vrai fournisseur de SMS, un relais HTTPS.
+
+### Phase 10, première installation et essai réel (2026-12-31, D-117)
+- `synchro/tests/installation.rs` (7 tests) : l'école, son directeur et le poste du serveur d'un coup ; ce qui manque se dit et rien n'est écrit ; le code
+  du directeur, refait tant que personne n'est entré ; l'ordinateur du serveur relié de nouveau (enseignant refusé, cinq mots de passe faux) ; rien depuis
+  le réseau, sans l'en-tête ou sous un autre nom ; deux créations à la fois ; le poste qui ne s'écrit pas ; le mot de passe choisi pendant qu'on refait le code.
+- `scripts/essai-premiere.sh` : une base vide, un vrai serveur, Chromium. Directeur présent, technicien seul (code perdu puis refait, deux fenêtres à la
+  fois), application réinstallée, puis les 59 entrées du menu dans une école vide : chacune s'ouvre, rien ne déborde, tout se lit.
+- Contre-épreuves : 9 protections retirées une à une, toutes vues.
+- `.github/workflows/installation.yml`, à chaque changement : une machine neuve de chaque système (`essai-reel.ps1`, `essai-reel.sh`).

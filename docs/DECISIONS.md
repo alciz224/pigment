@@ -2787,5 +2787,7 @@ Règles préalables (fiche écrite avant le code) : D81, D84, D148, D163, D166 d
 10. **Le mot de passe de PostgreSQL** est tiré au hasard et gardé près de la configuration, pour les administrateurs seuls. Il sert à relancer et à
     restaurer sans le demander. Un PostgreSQL installé par quelqu'un d'autre garde le sien, demandé une fois.
 11. **L'essai se fait sur de vraies machines neuves** (GitHub, à chaque changement) : Windows, avec la vraie application pilotée, et Linux.
-12. **Pas fait** : l'éditeur n'est pas signé, donc Windows prévient (« éditeur inconnu ») ; un certificat s'achète. Reprendre une école depuis le
+12. **Écart avec D-053, signalé** : elle citait aussi Debian 12 pour une école sous Linux. Il n'a que PostgreSQL 15, trop ancien ; l'installateur le
+    refusait déjà. Reste Ubuntu 24.04, le seul essayé.
+13. **Pas fait** : l'éditeur n'est pas signé, donc Windows prévient (« éditeur inconnu ») ; un certificat s'achète. Reprendre une école depuis le
     cloud reste une commande. Pas d'école de démonstration. L'essai sur un ordinateur d'école reste à faire.

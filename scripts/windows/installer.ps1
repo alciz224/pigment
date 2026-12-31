@@ -226,6 +226,12 @@ $repond = $false
 for ($essai = 0; $essai -lt 60 -and -not $repond; $essai++) {
   try { $repond = (Invoke-RestMethod -Uri "http://127.0.0.1:$port/sante" -TimeoutSec 5) -eq 'ok' } catch { Start-Sleep -Seconds 2 }
 }
-if (-not $repond) { throw "Le serveur ne répond pas : voir $(Join-Path $journaux "$Serveur.log")" }
+if (-not $repond) {
+  foreach ($j in "$Serveur.log", 'dernier-arret.log') {
+    $chemin = Join-Path $journaux $j
+    if (Test-Path $chemin) { Write-Host "--- $chemin"; Get-Content -Path $chemin -Encoding utf8 -Tail 15 | Write-Host } else { Write-Host "--- $chemin : absent" }
+  }
+  throw "Le serveur ne répond pas : voir $journaux"
+}
 Etape 'Le serveur répond.'
 Etape 'Fini. Suite : ouvrir Pigment sur cet ordinateur et créer l''école.'

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installe un serveur Pigment sur une machine Linux (Ubuntu 24.04 ou Debian 12) — D-053.
+# Installe un serveur Pigment sur une machine Linux (Ubuntu 24.04 ; il faut PostgreSQL 16) — D-053.
 #
 #   sudo ./scripts/installer.sh ecole <binaire serveur-ecole> [application Pigment_….deb]
 #   sudo ./scripts/installer.sh cloud <binaire serveur-cloud> [dossier du portail web construit]

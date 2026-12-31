@@ -6,7 +6,8 @@ Pour la personne qui prépare l'ordinateur de l'école, sans commande à taper. 
 ## Ce qu'il faut
 - Un ordinateur **Windows 10 ou 11** (64 bits) qui reste allumé pendant les cours : il garde les données de l'école.
 - Internet la première fois (environ 400 Mo). **Sans Internet** : télécharger ailleurs l'installateur de PostgreSQL 16 pour Windows
-  (site postgresql.org) et le poser dans le dossier Pigment, à côté des autres fichiers.
+  (site postgresql.org) et le poser dans le dossier Pigment, à côté des autres fichiers. Windows 11 a déjà tout le reste ; un Windows 10 doit être à
+  jour (il lui faut « WebView2 », que Windows installe seul).
 - Le dossier **Pigment**, sur une clé USB ou téléchargé. S'il arrive en `.zip`, l'extraire d'abord (clic droit, « Extraire tout »).
 
 ## Sur l'ordinateur principal
