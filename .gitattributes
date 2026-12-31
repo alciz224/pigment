@@ -1,2 +1,9 @@
+# Les migrations sont signées à la compilation : construites sous Windows, elles doivent être les mêmes
+# octet pour octet, sinon une école mise à jour refuserait de démarrer (D-117).
+*.sql text eol=lf
+*.json text eol=lf
+*.sh text eol=lf
+# PowerShell 5.1 : fins de ligne de Windows et marque d'encodage, gardées telles quelles.
+*.ps1 -text
 # cmd.exe exige ces fins de ligne.
 *.cmd text eol=crlf

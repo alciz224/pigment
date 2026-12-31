@@ -2,3 +2,8 @@
 # `scripts/sqlx-prepare.sh` les régénère (il fixe lui-même SQLX_OFFLINE=false). D-016.
 [env]
 SQLX_OFFLINE = "true"
+
+# Windows (D-117) : le programme n'a besoin de rien d'autre que Windows (pas de « Visual C++
+# redistribuable » à installer dans une école).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

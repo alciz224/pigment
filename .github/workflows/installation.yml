@@ -12,6 +12,8 @@ on:
       - "scripts/**"
       - "docs/INSTALLER.md"
       - "Cargo.lock"
+      - ".cargo/config.toml"
+      - ".gitattributes"
       - ".github/workflows/installation.yml"
   workflow_dispatch:
 permissions:
@@ -51,24 +53,35 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-  # Le serveur se construit depuis Linux, comme à la main (D-053).
   serveur:
-    runs-on: ubuntu-24.04
+    runs-on: windows-latest
     timeout-minutes: 40
     env:
       SQLX_OFFLINE: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-gnu
       - uses: Swatinem/rust-cache@v2
-      - run: sudo apt-get update -q && sudo apt-get install -y -q gcc-mingw-w64-x86-64
-      - run: ./scripts/windows/construire.sh
+        with:
+          cache-on-failure: true
+      - name: Des migrations identiques à celles de Linux
+        shell: pwsh
+        run: |
+          foreach ($f in Get-ChildItem migrations -Recurse -Filter *.sql) {
+            if ([IO.File]::ReadAllText($f.FullName).Contains("`r")) { throw "$($f.Name) : fins de ligne de Windows" }
+          }
+      - run: cargo build --release -p serveur-ecole
+      - name: Il démarre
+        shell: pwsh
+        run: |
+          $dit = & target/release/serveur-ecole.exe --config absente.env 2>&1
+          "$dit"
+          if ($LASTEXITCODE -ne 2) { throw "Code $LASTEXITCODE" }
+          exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: serveur
-          path: target/pigment-windows/
+          path: target/release/serveur-ecole.exe
           if-no-files-found: error
           retention-days: 3
 
@@ -77,19 +90,15 @@ jobs:
     needs: [application, serveur]
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: serveur
-          path: Pigment
-      - uses: actions/download-artifact@v4
-        with:
-          name: application
-          path: Pigment
-      - run: ls -la Pigment
+          path: programmes
+      - run: ./scripts/windows/construire.sh programmes/serveur/serveur-ecole.exe programmes/application/*-setup.exe && ls -la target/pigment-windows
       - uses: actions/upload-artifact@v4
         with:
           name: Pigment-windows
-          path: Pigment/
+          path: target/pigment-windows/
           if-no-files-found: error
           retention-days: 30
 
