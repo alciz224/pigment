@@ -34,6 +34,14 @@ foreach ($f in $config, (Join-Path $donnees 'postgres.env'), (Join-Path $donnees
   $qui = (Get-Acl $f).Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique
   Verifier "$(Split-Path -Leaf $f) : lisible par l'administrateur seul" (("$qui") -eq 'S-1-5-18 S-1-5-32-544') "$qui"
 }
+$secret = if ((Get-Content (Join-Path $donnees 'postgres.env') -Raw) -match '//postgres:([A-Za-z0-9]+)@') { $Matches[1] } else { throw 'mot de passe de postgres introuvable' }
+$traces = @(Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState", $env:TEMP -Recurse -File -Include '*.log', '*.txt' -ErrorAction SilentlyContinue |
+  Where-Object { Select-String -Path $_.FullName -SimpleMatch $secret -Quiet -ErrorAction SilentlyContinue })
+Verifier 'aucun journal ne garde le mot de passe de PostgreSQL' ($traces.Count -eq 0) "$($traces.FullName)"
+$url = (Get-Content $config -Encoding utf8 | Where-Object { $_ -like 'DATABASE_URL=*' }).Substring('DATABASE_URL='.Length)
+$psql = Join-Path ((Get-Content $config -Encoding utf8 | Where-Object { $_ -like 'PIGMENT_PG_BIN=*' }).Substring('PIGMENT_PG_BIN='.Length)) 'psql.exe'
+$code = & $psql -w -tAc 'SHOW server_encoding' $url
+Verifier 'la base garde tous les accents (UTF-8)' ("$code".Trim() -eq 'UTF8') "$code"
 $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1).IPAddress
 $dit = & curl.exe -s -X POST -H "X-Heure-Appareil: $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))" -d '{}' "http://${ip}:8080/bureau/installation"
 Verifier 'par le réseau, la première installation est refusée' ("$dit" -like '*SUR_LE_SERVEUR_SEULEMENT*') "$dit"

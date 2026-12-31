@@ -91,10 +91,11 @@ if (-not $PgBin) {
     # Écrit avant d'installer, et repris si l'installation s'est arrêtée en route : PostgreSQL
     # garderait le premier.
     $secretPostgres = if ((LireAdmin) -match '^postgres://postgres:([A-Za-z0-9]+)@') { $Matches[1] } else { Hasard 24 }
+    New-Item -ItemType File -Force -Path $fichierAdmin | Out-Null
+    Reserver $fichierAdmin
     Set-Content -Path $fichierAdmin -Encoding utf8 -Value @(
       '# Administrateur de PostgreSQL, tiré au hasard par installer.ps1 ; garder secret.',
       "ADMIN_URL=postgres://postgres:$secretPostgres@localhost:5432/postgres")
-    Reserver $fichierAdmin
     $options = "--mode unattended --unattendedmodeui none --superpassword $secretPostgres --servicepassword $secretPostgres --serverport 5432 --disable-components pgAdmin,stackbuilder"
     $pose = Get-ChildItem $PSScriptRoot -Filter 'postgresql-*-windows-x64.exe' | Sort-Object Name -Descending | Select-Object -First 1
     if ($pose) {
@@ -105,7 +106,12 @@ if (-not $PgBin) {
       Etape 'PostgreSQL se télécharge (environ 400 Mo) puis s''installe : laisser cette fenêtre ouverte.'
       & winget install --id PostgreSQL.PostgreSQL.16 --exact --source winget --silent --disable-interactivity `
         --accept-package-agreements --accept-source-agreements --override $options
-      if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL ne s''est pas installé. Vérifier Internet, ou poser son installateur (postgresql.org, version 16 pour Windows) à côté de ce programme, puis relancer.' }
+      $code = $LASTEXITCODE
+      # winget note ses commandes entières, donc ce mot de passe, dans son journal (E-276).
+      Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir", $env:TEMP -Filter '*.log' -File -ErrorAction SilentlyContinue |
+        Where-Object { Select-String -Path $_.FullName -SimpleMatch $secretPostgres -Quiet -ErrorAction SilentlyContinue } |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+      if ($code -ne 0) { throw 'PostgreSQL ne s''est pas installé. Vérifier Internet, ou poser son installateur (postgresql.org, version 16 pour Windows) à côté de ce programme, puis relancer.' }
     } else {
       throw 'PostgreSQL 16 manque. Poser son installateur (postgresql.org, version 16 pour Windows) à côté de ce programme, puis relancer.'
     }
@@ -161,14 +167,16 @@ if (Test-Path $configuration) {
     "PIGMENT_SAUVEGARDES=$sauvegardes",
     "PIGMENT_PG_BIN=$PgBin",
     'RUST_LOG=info'
-  ) | Set-Content -Path $configuration -Encoding utf8
-  Reserver $configuration
+  ) | Set-Content -Path "$configuration.neuf" -Encoding utf8
+  Reserver "$configuration.neuf"
+  # D'un coup : arrêtée au milieu, l'installation reprendrait une configuration incomplète.
+  Move-Item -Force "$configuration.neuf" $configuration
   Reserver $sauvegardes '(OI)(CI)'
   Etape "Configuration écrite : $configuration"
 }
 Admin 'GRANT SET ON PARAMETER session_replication_role TO pigment' | Out-Null
 if ((Admin "SELECT count(*) FROM pg_database WHERE datname = '$Base'") -ne '1') {
-  Admin "CREATE DATABASE $Base OWNER pigment" | Out-Null
+  Admin "CREATE DATABASE $Base OWNER pigment ENCODING 'UTF8' TEMPLATE template0" | Out-Null
   Etape "Base créée : $Base"
 }
 

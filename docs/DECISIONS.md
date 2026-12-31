@@ -1131,6 +1131,7 @@ jour, M9c la génération automatique.
    PostgreSQL 16 (installateur officiel). Le cloud reste sous Linux.
    - `serveur-ecole.exe` se construit depuis Linux (`scripts/windows/construire.sh`, cible
      `x86_64-pc-windows-gnu`) ; il ne dépend que de bibliothèques livrées avec Windows.
+     *(Révisé par D-117, point 13 : construit sous Windows.)*
    - Pas de service Windows : une **tâche planifiée** (au démarrage du PC, sans session ouverte,
      compte SYSTEM) lance `lancer.ps1`, qui relance le serveur s'il s'arrête (PostgreSQL pas
      encore prêt au démarrage, panne). Un vrai service Windows demanderait une dépendance de
@@ -2789,5 +2790,7 @@ Règles préalables (fiche écrite avant le code) : D81, D84, D148, D163, D166 d
 11. **L'essai se fait sur de vraies machines neuves** (GitHub, à chaque changement) : Windows, avec la vraie application pilotée, et Linux.
 12. **Écart avec D-053, signalé** : elle citait aussi Debian 12 pour une école sous Linux. Il n'a que PostgreSQL 15, trop ancien ; l'installateur le
     refusait déjà. Reste Ubuntu 24.04, le seul essayé.
-13. **Pas fait** : l'éditeur n'est pas signé, donc Windows prévient (« éditeur inconnu ») ; un certificat s'achète. Reprendre une école depuis le
+13. **Écart avec D-053, signalé** : le serveur Windows ne se construit plus depuis Linux. Lancé pour la première fois sur un vrai Windows, ce programme-là
+    s'arrêtait aussitôt (E-275). Il se construit maintenant sous Windows, comme l'application.
+14. **Pas fait** : l'éditeur n'est pas signé, donc Windows prévient (« éditeur inconnu ») ; un certificat s'achète. Reprendre une école depuis le
     cloud reste une commande. Pas d'école de démonstration. L'essai sur un ordinateur d'école reste à faire.

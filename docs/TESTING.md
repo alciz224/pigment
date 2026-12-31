@@ -1408,4 +1408,5 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - `scripts/essai-premiere.sh` : une base vide, un vrai serveur, Chromium. Directeur présent, technicien seul (code perdu puis refait, deux fenêtres à la
   fois), application réinstallée, puis les 59 entrées du menu dans une école vide : chacune s'ouvre, rien ne déborde, tout se lit.
 - Contre-épreuves : 9 protections retirées une à une, toutes vues.
+- `essai-windows.sh` et `essai-exploitation.sh` se partagent le compte PostgreSQL `pigment` : jamais les deux à la fois.
 - `.github/workflows/installation.yml`, à chaque changement : une machine neuve de chaque système (`essai-reel.ps1`, `essai-reel.sh`).

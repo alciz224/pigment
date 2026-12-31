@@ -22,7 +22,7 @@ existe=$(psql "$ADMIN_URL" -tAc "SELECT 1 FROM pg_database WHERE datname = '$neu
 # restauration se fait sous son nom (DATABASE_URL, celle de /etc/pigment/<serveur>.env) :
 # les tables sont à lui, comme avant.
 role="${PIGMENT_ROLE:-pigment}"
-psql "$ADMIN_URL" -qc "CREATE DATABASE $neuve OWNER $role"
+psql "$ADMIN_URL" -qc "CREATE DATABASE $neuve OWNER $role ENCODING 'UTF8' TEMPLATE template0"
 cible="${DATABASE_URL:-$ADMIN_URL}"
 cible="${cible%/*}/$neuve"
 

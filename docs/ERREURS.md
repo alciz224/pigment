@@ -327,6 +327,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 193. Réécrire un fichier par un script garde son droit d'exécution et ses fins de ligne : écrire dedans, jamais le remplacer par un neuf ; `scripts/test.sh` refuse un script non exécutable.
 194. Un outil de PostgreSQL reçoit ses options **avant** l'adresse, et `-w` : sous Windows (version 16), ce qui suit l'adresse est ignoré, et une question posée sans fenêtre bloque tout. `essai-windows.sh` reproduit ce comportement (`POSIXLY_CORRECT`).
 195. Un programme long dit chaque étape au moment où elle commence, et un essai long a une limite de temps et montre ce qui tournait : sans cela, un blocage ne se comprend pas.
+196. Un programme livré se construit et **se lance** sur le système où il servira. « Il compile » et « il marche sous Wine » ne prouvent rien pour un vrai Windows.
+197. Ce qui relance un programme garde la raison de son dernier arrêt : un arrêt avant l'ouverture du journal ne laisse sinon aucune trace.
 
 ## Journal
 
@@ -2071,3 +2073,19 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   est pas une. Il prenait « -v » pour le nom de la personne. La restauration avait le même défaut. L'essai local tournait sous Linux : il ne voyait rien.
 - Correction : options d'abord, et `-w` partout. Un mot de passe faux se dit. Essai : `essai-windows.sh` avec `POSIXLY_CORRECT`, qui échoue sans la
   correction, puis le vrai Windows de GitHub. Parade : règles 194 et 195.
+
+### E-275 · 2026-12-31 · Exploitation · Le serveur construit depuis Linux ne démarrait pas sur un vrai Windows
+- Symptôme : le serveur s'arrêtait avant d'écrire la première ligne de son journal, et le lanceur le relançait sans fin. Code `0xC0000005` (violation
+  d'accès), lu seulement après avoir appris au lanceur à garder la raison d'un arrêt.
+- Cause : non établie. Le programme était construit depuis Linux (`x86_64-pc-windows-gnu`, outils d'Ubuntu, Rust 1.101). Construit ici de la même
+  façon (Rust 1.97), il marche sous Wine ; un petit programme d'essai marche avec les deux. D-053 l'avait construit et vérifié ses dépendances, mais
+  jamais lancé sur un vrai Windows.
+- Correction : il se construit sous Windows, avec les outils de Microsoft, comme l'application, et la construction vérifie qu'il démarre.
+  Les migrations gardent leurs fins de ligne (`.gitattributes`) : autrement, une école mise à jour aurait refusé de démarrer.
+  Parade : règles 196 et 197.
+
+### E-276 · 2026-12-31 · Sécurité · Le mot de passe de PostgreSQL restait lisible dans un journal
+- Symptôme : vu en lisant le journal d'un essai : winget y écrit la commande entière, donc le mot de passe tiré au hasard.
+- Cause : il ne se donne à l'installateur de PostgreSQL que sur sa ligne de commande.
+- Correction : aussitôt PostgreSQL installé, tout journal qui le contient est supprimé. Les fichiers de mots de passe se ferment avant d'être remplis, et
+  une configuration s'écrit d'un coup. Essai : `essai-reel.ps1` cherche le mot de passe dans tous les journaux.

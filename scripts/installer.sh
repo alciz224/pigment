@@ -111,7 +111,7 @@ EOF
 fi
 admin "GRANT SET ON PARAMETER session_replication_role TO $role" >/dev/null
 if [ "$(admin "SELECT 1 FROM pg_database WHERE datname = '$base'")" != 1 ]; then
-  admin "CREATE DATABASE $base OWNER $role" >/dev/null
+  admin "CREATE DATABASE $base OWNER $role ENCODING 'UTF8' TEMPLATE template0" >/dev/null
   etape "Base créée : $base"
 fi
 

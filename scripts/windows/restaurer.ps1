@@ -50,7 +50,7 @@ if (-not $AdminUrl) {
 $existe = & $psql -w -tAc "SELECT count(*) FROM pg_database WHERE datname = '$Base'" $AdminUrl
 if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL ne répond pas, ou le mot de passe de « postgres » n''est pas le bon.' }
 if ("$existe".Trim() -ne '0') { throw "La base $Base existe déjà : choisir un autre nom." }
-& $psql -w -qc "CREATE DATABASE $Base OWNER pigment" $AdminUrl
+& $psql -w -qc "CREATE DATABASE $Base OWNER pigment ENCODING 'UTF8' TEMPLATE template0" $AdminUrl
 if ($LASTEXITCODE -ne 0) { throw 'Création de la base refusée.' }
 $cible = ($valeurs.DATABASE_URL -replace '/[^/]*$', '') + "/$Base"
 & $pgRestore -w --no-owner --exit-on-error "--dbname=$cible" $Fichier

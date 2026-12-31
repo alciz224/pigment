@@ -180,6 +180,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Installation en échec' }
           Write-Host "Durée : $([int]((Get-Date) - $debut).TotalSeconds) s"
       - name: Créer l'école dans la vraie application
+        timeout-minutes: 10
         shell: powershell
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
@@ -189,10 +190,26 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund --silent playwright
           $pigment = "$env:LOCALAPPDATA\Pigment\Pigment.exe"
+          New-Item -ItemType Directory -Force captures | Out-Null
+          # WebView2 peut ignorer la variable quand l'application tourne avec les droits
+          # d'administrateur, comme ici ; le réglage de la machine, lui, vaut toujours.
+          foreach ($r in 'HKLM', 'HKCU') {
+            $cle = "${r}:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item -Path $cle -Force | Out-Null
+            New-ItemProperty -Path $cle -Name 'Pigment.exe' -Value '--remote-debugging-port=9222' -Force | Out-Null
+          }
+          function Repond { for ($i = 0; $i -lt 20; $i++) { try { Invoke-RestMethod http://127.0.0.1:9222/json/version -TimeoutSec 2 | Out-Null; return $true } catch { Start-Sleep 1 } }; return $false }
           function Ouvrir {
             Start-Process $pigment
-            for ($i = 0; $i -lt 60; $i++) { try { Invoke-RestMethod http://127.0.0.1:9222/json/version -TimeoutSec 2 | Out-Null; return } catch { Start-Sleep 1 } }
-            throw 'La fenêtre de Pigment ne s''ouvre pas'
+            if (Repond) { return }
+            Photo 'ecran-sans-inspection'
+            Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' } | ForEach-Object { Write-Host $_.CommandLine }
+            Write-Host 'Deuxieme essai : sans les droits d''administrateur'
+            Get-Process Pigment -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
+            & runas.exe /trustlevel:0x20000 "$pigment"
+            if (Repond) { return }
+            Photo 'ecran-sans-inspection-2'
+            throw 'Impossible de se brancher sur Pigment'
           }
           function Photo([string] $nom) {
             Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -213,6 +230,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Photo 'ecran-echec'; throw 'Retour en échec' }
           Photo 'ecran-2-dernier-ecran'
       - name: Pannes, sauvegarde, mise à jour
+        timeout-minutes: 12
         shell: powershell
         run: ./scripts/windows/essai-reel.ps1 -Kit $env:KIT
       - name: Ce que la machine garde en cas d'échec
