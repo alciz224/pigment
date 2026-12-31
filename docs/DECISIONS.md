@@ -2767,3 +2767,25 @@ D-102, D-103, D-104, D-111, D-114, D-115.
 10. **Une année close n'attend plus rien** : ni « à expliquer », ni « en attente », ni bouton ; une demande restée sans réponse le dit.
 11. **L'élève n'a ni messages ni demandes** (D131) : « Tes parents écrivent à l'école, depuis leur compte. »
 12. **Pas fait, exprès** : répondre à un message, tout marquer lu, joindre une photo, écrire à un enseignant.
+
+## D-117 · 2026-12-31 · PROPOSÉE — installer une école sans aucune commande, et l'essayer sur un vrai Windows
+Règles préalables (fiche écrite avant le code) : D81, D84, D148, D163, D166 de la référence ; D-008, D-012, D-041, D-053, D-059, D-093, D-096, D-097.
+1. **Un double-clic installe tout** **[AMÉLIORATION]** : « Installer Pigment » pose PostgreSQL s'il manque, le serveur, puis l'application, qui
+   s'ouvre. Avant, il fallait un terminal, un fichier à écrire et une longue clé à recopier. Les commandes marchent toujours (D-041).
+2. **L'école se crée dans l'application, en deux temps** : l'école (nom, publique ou privée, enseignement, cycles), puis la personne qui dirige.
+   Sans Internet. Le lieu, les salles et l'année viennent après, dans « Préparer l'année ».
+3. **Un technicien peut installer pour le directeur** (D84) : « Cette personne n'est pas là » donne un code à remettre en main propre, montré une
+   fois. **Perdu avant d'avoir servi, il se refait** **[AMÉLIORATION]**, tant que personne n'est jamais entré ; après, plus personne ne peut.
+4. **L'ordinateur du serveur se relie tout seul.** L'application y garde sa clé, sans la montrer (D-097). Réinstallée, elle se relie avec la
+   première connexion d'une personne qui gère les postes. Les autres ordinateurs prennent toujours un code court.
+5. **Seulement depuis l'ordinateur du serveur** : créer l'école, refaire le code ou relier sans code est refusé à tout autre appareil du réseau, et à
+   un site web ouvert sur cet ordinateur. Cinq mots de passe faux ferment la porte (D-041).
+6. **Tout ou rien** : l'école, son directeur et son premier poste naissent ensemble. Deux fenêtres à la fois : une seule école, l'autre se connecte.
+7. **[HYPOTHÈSE]** Au moins un cycle pour commencer ; « Général » choisi d'avance ; le poste s'appelle « Poste du serveur ».
+8. **[AMÉLIORATION]** Un numéro de téléphone mal tapé est refusé : il servirait à se connecter, et personne ne le retrouverait.
+9. **Relancer l'installation met à jour**, sous Windows comme sous Linux : le programme change, les données et les réglages restent.
+10. **Le mot de passe de PostgreSQL** est tiré au hasard et gardé près de la configuration, pour les administrateurs seuls. Il sert à relancer et à
+    restaurer sans le demander. Un PostgreSQL installé par quelqu'un d'autre garde le sien, demandé une fois.
+11. **L'essai se fait sur de vraies machines neuves** (GitHub, à chaque changement) : Windows, avec la vraie application pilotée, et Linux.
+12. **Pas fait** : l'éditeur n'est pas signé, donc Windows prévient (« éditeur inconnu ») ; un certificat s'achète. Reprendre une école depuis le
+    cloud reste une commande. Pas d'école de démonstration. L'essai sur un ordinateur d'école reste à faire.

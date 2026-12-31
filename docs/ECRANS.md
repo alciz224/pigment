@@ -429,6 +429,12 @@ Cinq cartes de filtre ; recherche et classe ; une ligne par élève en retard (m
 reste, pastilles, dérogations) ; Encaisser, Écrire au tuteur, Accorder une dérogation, Fiche ;
 le choix de l'année montre les arriérés.
 
+### 5.51 La première fois (hors du menu, D-117)
+Sur l'ordinateur du serveur, l'application s'ouvre sur « Créer votre école ». Temps 1 : le nom, publique ou privée, l'enseignement, les cycles en
+cartes à cocher. Temps 2 : prénom, nom, téléphone, mot de passe deux fois ; ou « Cette personne n'est pas là », puis le code en grand et « C'est
+noté ». Revenir ne perd rien. L'école créée, la personne est déjà dans « Aujourd'hui ». L'application réinstallée ouvre la connexion, avec « Première
+fois sur cet ordinateur : une personne de la direction se connecte d'abord ». Ailleurs, « Relier ce poste » demande l'adresse et le code court.
+
 ### 5.36 Postes et téléphones (`reglages.appareils`, B38, D-097)
 S'il y en a, d'abord les notes à trancher : sur le téléphone, ici, deux boutons et une confirmation. « Ajouter un
 poste ou un téléphone… » : la sorte et le nom ; puis l'adresse et le code en grand, avec l'image à scanner pour un

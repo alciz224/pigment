@@ -324,6 +324,7 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
      protection pour voir l'essai échouer.
 191. Un état qui attend quelqu'un (« à expliquer », « en attente ») se relit pour une année close : plus personne ne répond, il ne promet plus rien.
 192. Un refus peut faire disparaître le formulaire qui l'a reçu : la raison doit rester à l'écran, et l'essai regarde ce qui s'affiche **après** le refus.
+193. Réécrire un fichier par un script garde son droit d'exécution et ses fins de ligne : écrire dedans, jamais le remplacer par un neuf ; `scripts/test.sh` refuse un script non exécutable.
 
 ## Journal
 
@@ -2045,3 +2046,13 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : contre-épreuves. Retirées, tous les essais passaient : une explication refusée qui redevient « à expliquer », « Voir les plus anciens »
   quand il n'y a rien de plus, un retard proposé à l'explication, « l'école a votre nouveau numéro » alors qu'il a encore changé.
 - Correction : essais complétés dans `portail_courrier.rs` ; toutes les protections sont vues.
+
+### E-271 · 2026-12-31 · Outil · Trois scripts avaient perdu leur droit d'exécution
+- Symptôme : la première construction du dossier Windows sur GitHub s'arrête, « Permission denied » ; ici, `installer.sh` refusait aussi de se lancer.
+- Cause : l'outil de correction écrivait un nouveau fichier puis le mettait à la place de l'ancien ; le nouveau n'avait pas les droits de l'ancien.
+- Correction : écrire dans le fichier lui-même, fins de ligne gardées ; `scripts/test.sh` le contrôle. Parade : règle 193.
+
+### E-272 · 2026-12-31 · Interface · « Déjà installé », et plus rien à faire
+- Symptôme : vu sur une capture. Deux fenêtres créent l'école en même temps : la seconde restait sur son formulaire, avec un refus et un bouton qui ne
+  pouvait plus servir. Même impasse si la réponse du serveur se perd en route.
+- Correction : ce refus mène à la connexion, sa phrase en haut. Essai : `premiere.mjs`, deux fenêtres.

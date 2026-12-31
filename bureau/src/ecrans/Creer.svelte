@@ -2,7 +2,7 @@
   // La première fois, sur l'ordinateur du serveur : créer l'école (D-117). Deux temps courts :
   // l'école, puis la personne qui la dirige. Le moteur donne les choix et dit ce qui ne va pas.
   import { tick, untrack } from "svelte";
-  import { moteur, phrase } from "../lib/moteur";
+  import { codeRefus, moteur, phrase } from "../lib/moteur";
   import type { EcoleCreee, Installation } from "../lib/types";
   import Formulaire from "../composants/Formulaire.svelte";
   import CodeDirecteur from "../composants/CodeDirecteur.svelte";
@@ -25,7 +25,7 @@
     /** L'école est créée et la personne connectée. */
     entre: () => void;
     /** L'école est créée ; quelqu'un se connecte. */
-    connexion: () => void;
+    connexion: (dit?: string) => void;
     relier: () => void;
   } = $props();
 
@@ -69,13 +69,15 @@
         directeur_mot_de_passe: absent ? null : motDePasse,
       });
     } catch (e) {
+      // Créée depuis une autre fenêtre, ou réponse perdue en route : il reste à se connecter.
+      if (codeRefus(e) === "DEJA_INSTALLE") return connexion(phrase(e));
       refus = phrase(e);
       envoi = false;
       return;
     }
     if (!creee.remise) {
       // L'école existe : si l'entrée échoue, la connexion ordinaire prend le relais.
-      await moteur.connecter(directeur.identifiant, motDePasse).then(entre, connexion);
+      await moteur.connecter(directeur.identifiant, motDePasse).then(entre, () => connexion());
     }
     envoi = false;
   }
@@ -88,7 +90,7 @@
 </script>
 
 {#if creee?.remise}
-  <CodeDirecteur titre={creee.phrase} remise={creee.remise} fait={connexion} />
+  <CodeDirecteur titre={creee.phrase} remise={creee.remise} fait={() => connexion()} />
 {:else}
   <Formulaire
     icone={temps === 1 ? School : UserRound}

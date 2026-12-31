@@ -106,6 +106,19 @@ try {
     await entrer();
     etape("déconnexion, puis connexion ordinaire");
   } else if (scenario === "code") {
+    // Une autre fenêtre, ouverte au même moment : elle arrivera trop tard.
+    const autre = url && (await (await navigateur.newContext({ locale: "fr-FR" })).newPage());
+    if (autre) {
+      await autre.goto(url);
+      await autre.getByLabel("Nom de l'école").fill("Une autre école");
+      await autre.getByRole("button", { name: "Publique" }).click();
+      await autre.getByRole("checkbox", { name: /Lycée/ }).check();
+      await autre.getByRole("button", { name: "Continuer" }).click();
+      await autre.getByLabel("Prénom").fill("Aïssata");
+      await autre.getByLabel("Nom", { exact: true }).fill("Diallo");
+      await autre.getByLabel("Téléphone").fill("622 00 02 22");
+      await autre.getByRole("checkbox", { name: /n'est pas là/ }).check();
+    }
     await l_ecole();
     await page.getByLabel("Téléphone").fill("622 00 01 11");
     await page.getByRole("checkbox", { name: /n'est pas là/ }).check();
@@ -116,6 +129,13 @@ try {
     const premier = (await page.locator(".personnel-code").innerText()).trim();
     assert.match(premier, /^[A-Z0-9]{4} [A-Z0-9]{4}$/);
     await capture("code");
+    if (autre) {
+      await autre.getByRole("button", { name: "Créer l'école" }).click();
+      await autre.getByRole("heading", { name: "Première connexion" }).waitFor();
+      await autre.getByText("Ce serveur est déjà installé").waitFor();
+      await autre.close();
+      etape("l'école créée entre-temps par une autre fenêtre : il reste à se connecter");
+    }
     await bouton("C'est noté").click();
     await titre("Première connexion").waitFor();
     assert.equal(await page.getByLabel("Identifiant").inputValue(), "622 00 01 11", "le numéro est déjà là");

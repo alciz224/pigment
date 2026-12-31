@@ -48,7 +48,8 @@
   }
 
   /** Après un changement (école créée, poste relié, première entrée), on relit où l'on en est. */
-  async function seConnecter() {
+  async function seConnecter(dit = "") {
+    message = dit;
     relie = (await moteur.poste().catch(() => null)) !== null;
     installation = await moteur.installation().catch(() => null);
     etape = "connexion";
@@ -65,7 +66,7 @@
 {#if etape === "creer" && installation}
   <Creer {installation} entre={entrer} connexion={seConnecter} relier={() => (etape = "poste")} />
 {:else if etape === "poste"}
-  <Poste fait={seConnecter} retour={relie || installation ? commencer : null} />
+  <Poste fait={() => seConnecter()} retour={relie || installation ? commencer : null} />
 {:else if etape === "connexion"}
   <Connexion {message} {relie} {installation} connecte={entrer} relier={() => (etape = "poste")} />
 {:else if etape === "travail"}

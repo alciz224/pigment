@@ -503,7 +503,7 @@ button.alerte-fiche:hover { border-color: var(--primaire); }
 }
 .bascule button.actif { border-color: var(--primaire); background: var(--primaire-doux); color: var(--lien); box-shadow: 0 0 0 1px var(--primaire); }
 .case { display: flex; align-items: center; gap: 0.55rem; min-height: 32px; font-weight: 550; color: var(--texte); cursor: pointer; }
-.case input { width: 18px; height: 18px; accent-color: var(--primaire); }
+.case input { flex: none; width: 18px; height: 18px; accent-color: var(--primaire); }
 .case span { display: inline-flex; align-items: center; gap: 0.35rem; }
 .semblables { border: 1px solid var(--attention-trait); background: var(--attention-clair); border-radius: var(--rayon); padding: 0.7rem 0.9rem; display: flex; flex-direction: column; gap: 0.55rem; }
 .semblables-titre { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-weight: 650; color: var(--attention); font-size: 0.92rem; }

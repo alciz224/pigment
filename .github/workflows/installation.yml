@@ -108,6 +108,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
+          cache-on-failure: true
           workspaces: |
             .
             bureau/src-tauri
@@ -135,6 +136,9 @@ jobs:
     needs: dossier
     runs-on: windows-latest
     timeout-minutes: 45
+    env:
+      # Ici, et pas dans les commandes : PowerShell 5.1 y lirait mal les accents (E-273).
+      KIT: "C:\\Clé de l'école\\Pigment Windows"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -144,7 +148,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Pigment-windows
-          path: "C:/Clé de l'école/Pigment Windows"
+          path: ${{ env.KIT }}
       - name: Un ordinateur neuf (sans le PostgreSQL de GitHub)
         shell: powershell
         run: |
@@ -162,7 +166,7 @@ jobs:
           PIGMENT_SANS_PAUSE: "1"
         run: |
           $debut = Get-Date
-          & cmd.exe /c "`"C:\Clé de l'école\Pigment Windows\Installer Pigment.cmd`" -SansOuvrir"
+          & cmd.exe /c "`"$env:KIT\Installer Pigment.cmd`" -SansOuvrir"
           if ($LASTEXITCODE -ne 0) { throw 'Installation en échec' }
           Write-Host "Durée : $([int]((Get-Date) - $debut).TotalSeconds) s"
       - name: Créer l'école dans la vraie application
@@ -200,7 +204,7 @@ jobs:
           Photo 'ecran-2-dernier-ecran'
       - name: Pannes, sauvegarde, mise à jour
         shell: powershell
-        run: ./scripts/windows/essai-reel.ps1 -Kit "C:\Clé de l'école\Pigment Windows"
+        run: ./scripts/windows/essai-reel.ps1 -Kit $env:KIT
       - name: Ce que la machine garde en cas d'échec
         if: failure()
         shell: powershell

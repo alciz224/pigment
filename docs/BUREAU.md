@@ -5,7 +5,8 @@
 ## Ce qu'il y a dedans
 - `src-tauri/` : la coquille en Rust (Tauri 2). Elle garde la clé du poste (fichier
   `poste.json` dans le dossier de configuration de l'application) et le jeton de session (en
-  mémoire), et transmet les appels `POST /bureau/...` au serveur de l'école. Six commandes :
+  mémoire), et transmet les appels `POST /bureau/...` au serveur de l'école. Ses commandes :
+  `installation`, `creer_ecole`, `relier_ici`, `nouveau_code` (la première fois, D-117 ; toujours vers cet ordinateur),
   `poste`, `configurer_poste`, `connecter`, `appeler`, `deconnecter`, et `enregistrer_fichier`, qui ouvre la fenêtre
   « Enregistrer sous » du système (D-109).
 - `src/` : les écrans (Svelte 5, TypeScript). `lib/moteur.ts` est le seul chemin vers le
@@ -15,12 +16,14 @@
 - `src/composants/` : ce qui sert à plusieurs écrans (fenêtre, onglets, barre, « c'est fait », initiales), décrit dans
   `docs/ECRANS.md` § 5.44.
 - `essais/parcours.mjs` : le parcours dans un vrai navigateur (Playwright de la machine).
+- `essais/premiere.mjs` : la première installation, puis chaque écran dans une école vide ; le même essai pilote la vraie application sous Windows.
 
 ## Écrans faits
 | Écran | Ce qu'il fait |
 |---|---|
-| Relier le poste | Une fois par poste : adresse du serveur, clé du poste. |
-| Connexion | Identifiant et mot de passe ; le refus du moteur tel quel. |
+| Créer votre école | La première fois, sur l'ordinateur du serveur : l'école, puis la personne qui dirige, présente ou non (D-117). |
+| Relier le poste | Une fois par poste : adresse du serveur, code du poste. L'ordinateur du serveur se relie seul (D-117). |
+| Connexion | Identifiant et mot de passe ; le refus du moteur tel quel ; première connexion avec un code. |
 | Cadre | Le menu donné par le moteur (`/bureau/ecrans`) et le nom de l'école ; en haut, où l'on est, clair ou sombre, le profil avec « Se déconnecter » (D-104). |
 | Aujourd'hui | Les cartes du moteur (`/bureau/aujourdhui`) ; une carte ouvre son écran. |
 | Faire l'appel | Les classes du jour (`/bureau/classes_a_appeler`), puis la feuille : tous présents, toucher les absents et les retards, enregistrer (D-060). |
@@ -86,5 +89,7 @@
 - `scripts/essai-bureau.sh` : petite école (`crates/coeur/tests/ecole_d_essai.rs`), poste inscrit,
   serveur, interface, parcours (dont un vrai appel).
   Deuxième argument facultatif : un dossier où écrire les captures.
+- `scripts/essai-premiere.sh` : un ordinateur neuf, l'école créée depuis l'application (D-117).
+- `.github/workflows/installation.yml` : l'installation et l'application sur un Windows neuf et un Linux neuf.
 - `npm run verifier` (types et avertissements Svelte, aucun toléré).
 - Coquille : `cd bureau/src-tauri && cargo clippy --all-targets -- -D warnings && cargo test`.

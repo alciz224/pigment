@@ -1575,6 +1575,17 @@ avant le corps. Erreurs `{code, message}` : 422 règle, 403 permission, 404, 409
 | `portail` | `demandes_recues` (`toutes` facultatif), `prendre_en_charge`, `traiter_demande`, `rattachements`, `rattacher_compte`, `detacher_compte`, `creer_compte` (`creer_compte_portail_secours`) |
 | `scolarite` | `inscriptions` (`classe` ou `non_reparties` facultatifs), `rechercher_eleves`, `tuteurs`, `tutelles`, `inscrire`, `modifier_eleve`, `quitter`, `changer_de_classe`, `rechercher_doublons`, `ecarter_doublon`, `fusionner_eleves`, `controler_import`, `importer_eleves`, `proposer_reinscriptions`, `reinscrire`, `placer`, `placer_plusieurs` (`placements: [[inscription, classe]]`), `retirer_de_la_classe`, `proposer_repartition`, `effectifs`, `creer_tuteur`, `modifier_tuteur`, `rattacher_tuteur`, `designer_contact_principal`, `regler_acces_portail`, `detacher_tuteur` |
 
+**Première installation (D-117, `synchro::installation`, `coeur::vues::premiere`)** : quatre routes sans session, `/bureau/installation` et
+`/creer`, `/relier`, `/nouveau_code` dessous. Elles ne répondent qu'à l'ordinateur du serveur : adresse de l'appelant en boucle locale, nom demandé
+(`Host`) `127.0.0.1`, `localhost` ou `[::1]`, en-tête `X-Heure-Appareil` ; sinon `SUR_LE_SERVEUR_SEULEMENT` (422).
+
+| Route | Fait | Refus |
+|---|---|---|
+| `installation` | l'état (`a_creer`, `directeur_attendu`, `installe`), les choix de l'écran, la personne attendue | — |
+| `installation/creer` | `DemandeInstallation` : école, directeur, appareil serveur, poste « Poste du serveur » et sa clé, une transaction ; rend `{cle, phrase, remise}` | `CYCLE_MANQUANT`, `CYCLE_INCONNU`, `FORMAT_INVALIDE`, `MOT_DE_PASSE_TROP_COURT`, `DEJA_INSTALLE` |
+| `installation/relier` | `{identifiant, mot_de_passe}` d'une personne qui a `appareil.gerer` : un poste de plus, prochain numéro (D148), premier nom libre | `IDENTIFIANTS_INCORRECTS`, `TROP_D_ESSAIS` (429), `INTERDIT` (403) |
+| `installation/nouveau_code` | un autre code pour le premier directeur, tant qu'aucun compte n'a de mot de passe | `CODE_DEJA_SERVI` |
+
 Commandes du serveur : `serveur-ecole installer <fichier.json>` (première installation,
 code d'activation du directeur s'il n'a pas de mot de passe) et
 `serveur-ecole inscrire-poste <identifiant> <code> <nom>` (mot de passe sur l'entrée

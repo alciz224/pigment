@@ -89,7 +89,7 @@ fn demande() -> Value {
 #[sqlx::test(migrations = false)]
 async fn l_ecole_se_cree_depuis_l_application(pool: PgPool) {
     migrer(&pool, Serveur::Ecole).await;
-    coeur::referentiels::charger_si_vide(&mut *pool.acquire().await.expect("connexion"))
+    coeur::referentiels::charger_si_vide(&mut pool.acquire().await.expect("connexion"))
         .await
         .expect("référentiels");
     let b = Essai::demarrer(&pool, false).await;
