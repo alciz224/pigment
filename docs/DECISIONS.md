@@ -2661,7 +2661,7 @@ Règles préalables (fiche écrite avant le code) : D33, D61, D66, D91 à D95bis
 13. **Pas fait** : reprendre une à une les notes de la ligne qui disparaît ; corriger l'état civil d'un élève depuis sa fiche ; proposer
     seul les noms proches ou inversés ; défaire une réunion, et réunir deux fiches de deux écoles, au cloud.
 
-## D-113 · 2026-12-31 · PROPOSÉE — l'écran « Comptes des parents » (B52)
+## D-113 · 2026-12-31 · VALIDÉE (porteur du projet) — l'écran « Comptes des parents » (B52)
 Règles préalables (fiche écrite avant le code) : D35, D72 à D77, D84, D-034, D-055, D-063, D-064, D-094, D-095, D-102, D-104, D-111 ; T19 de la référence.
 1. **Une liste de personnes, pas de codes.** Les parents des élèves présents cette année, puis les élèves. Pour chacun : compte relié,
    sans compte, en attente du cloud, à recommencer (code refusé).

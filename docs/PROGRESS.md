@@ -696,7 +696,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-D-113 à valider. Ensuite, essayer le portail sur un vrai téléphone et le bureau sur un vrai poste Windows. Avant de brancher un fournisseur de SMS : limiter les demandes de code par adresse Internet (D-114 point 11).
+En cours : préparer l'essai réel, c'est-à-dire essayer le portail sur un vrai téléphone et le bureau sur un vrai poste Windows. Avant de brancher un fournisseur de SMS : limiter les demandes de code par adresse Internet (D-114 point 11).
 Fait : le portail, troisième tranche, les messages et les demandes (`portail/courrier.rs`, `portail/ecrire.rs`, `portail/src/ecrans/Ecrire.svelte`) ;
 D-116 validée. Lire les messages de l'école, expliquer une absence, écrire, changer de numéro, contester une sanction, suivre la réponse, retirer ;
 rien ne part deux fois quand le réseau coupe (E-266 à E-270). 849 tests.
@@ -706,7 +706,7 @@ tant que le portail est ouvert (E-262 à E-265). 840 tests.
 Fait : le portail web des familles, première tranche (`portail/`, `docs/PORTAIL.md`, `portail/accueil.rs`, `synchro/site.rs`) ; D-114 validée.
 Entrer avec le papier de l'école, accueil des enfants, code à montrer à l'école, session de passage sur un appareil partagé ; le papier de B52 donne
 l'adresse et un dessin à scanner (E-255 à E-260). 834 tests.
-Fait : « Comptes des parents » (`eleves.portail`, B52) ; D-113 proposée. Relier le compte d'un parent, en ouvrir un avec un code imprimé,
+Fait : « Comptes des parents » (`eleves.portail`, B52) ; D-113 validée. Relier le compte d'un parent, en ouvrir un avec un code imprimé,
 remettre un nouveau code, choisir qui voit l'enfant ; le mot de passe choisi en ligne tient (`vues/comptes_parents.rs`,
 `portail/rattachement.rs`, `synchro/reception.rs` ; E-249 à E-254). 820 tests. **50 écrans du catalogue sur 50 : l'application du bureau est
 dessinée en entier.** Reste à l'essayer sur un vrai poste Windows et dans une vraie école.
