@@ -37,7 +37,7 @@ foreach ($f in $config, (Join-Path $donnees 'postgres.env'), (Join-Path $donnees
 $secret = if ((Get-Content (Join-Path $donnees 'postgres.env') -Raw) -match '//postgres:([A-Za-z0-9]+)@') { $Matches[1] } else { throw 'mot de passe de postgres introuvable' }
 $traces = @(Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState", $env:TEMP -Recurse -File -Include '*.log', '*.txt' -ErrorAction SilentlyContinue |
   Where-Object { Select-String -Path $_.FullName -SimpleMatch $secret -Quiet -ErrorAction SilentlyContinue })
-Verifier 'aucun journal ne garde le mot de passe de PostgreSQL' ($traces.Count -eq 0) "$($traces.FullName)"
+Verifier 'aucun journal ne garde le mot de passe de PostgreSQL' ($traces.Count -eq 0) (($traces | ForEach-Object { $_.FullName }) -join ', ')
 $url = (Get-Content $config -Encoding utf8 | Where-Object { $_ -like 'DATABASE_URL=*' }).Substring('DATABASE_URL='.Length)
 $psql = Join-Path ((Get-Content $config -Encoding utf8 | Where-Object { $_ -like 'PIGMENT_PG_BIN=*' }).Substring('PIGMENT_PG_BIN='.Length)) 'psql.exe'
 $code = & $psql -w -tAc 'SHOW server_encoding' $url
