@@ -533,11 +533,11 @@ button.alerte-fiche:hover { border-color: var(--primaire); }
 }
 @media (max-width: 1250px) { .cartes-filtre { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .carte-filtre { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; padding: 0.85rem 0.95rem; border-radius: var(--rayon); border: 1px solid var(--trait); cursor: pointer; background: var(--surface); text-align: left; color: var(--texte); transition: border-color 0.15s, background 0.15s; }
-.cartes-filtre > li { display: grid; }
+.cartes-filtre > li { display: grid; grid-template-columns: minmax(0, 1fr); }
 .carte-filtre:hover { border-color: var(--primaire-trait); }
 .carte-filtre-tete { display: flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 600; color: var(--doux); }
 .carte-filtre-nombre { font-size: 1.5rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.carte-filtre-detail { font-size: 0.78rem; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.carte-filtre-detail { font-size: 0.78rem; line-height: 1.35; color: var(--doux); max-width: 100%; }
 .carte-filtre.attention .carte-filtre-tete, .carte-filtre.attention .carte-filtre-nombre { color: var(--attention); }
 .carte-filtre.alerte .carte-filtre-tete, .carte-filtre.alerte .carte-filtre-nombre { color: var(--alerte); }
 .carte-filtre.bon .carte-filtre-tete { color: var(--succes); }
@@ -2014,6 +2014,7 @@ button.rentree-etape:hover > svg { color: var(--lien); }
 
 /* « Comptes des parents » (B52, D-113). */
 .comptes-cartes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1150px) { .comptes-cartes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .depart-ligne .compte-enfants { overflow-wrap: anywhere; }
 .compte-etat { display: grid; justify-items: start; gap: 0.35rem; }
 .compte-etat .pastille { margin: 0 0 0.2rem; }

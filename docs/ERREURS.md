@@ -308,6 +308,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 177. Une ligne que deux serveurs écrivent (le compte d'une famille) : dire, colonne par colonne, qui a raison, et l'essayer avec une vieille copie renvoyée.
 178. Un refus se vérifie sur le service, pas sur l'écran qui le relit : l'écran refuse aussi, et cache un service qui aurait écrit.
 179. Le type d'un écran (`types.ts`) se copie d'une vraie réponse du moteur, surtout pour une énumération à contenu ; le vérificateur ne voit pas l'écart.
+180. Un défaut vu à l'œil sur un écran se cherche ensuite par l'essai sur tous les écrans, avant de le corriger à un seul endroit.
+181. Une phrase qui cite deux choses les range par leur nom, jamais par leur identifiant. Un essai qui échoue une fois sur dix dit vrai : chercher la cause, ne pas relancer.
 
 ## Journal
 
@@ -1919,3 +1921,19 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : `FicheCompte` écrit de mémoire dans `types.ts` (`{ tuteur }`) ; le moteur rend `{ cible, id }`.
 - Correction : le type suit la réponse. Le parcours affiche maintenant les erreurs de la page quand il échoue, et les données arrangées
   qui échouent disent pourquoi (`arranger`). Parade : règle 179.
+
+### E-253 · 2026-12-31 · Bureau · Les cartes de filtre se touchaient à 1 024 pixels
+- Symptôme : vu en regardant les captures de la petite fenêtre : la carte « En attente » collée à « À recommencer », la dernière un peu
+  dehors. Le parcours était pourtant réussi.
+- Cause : la petite phrase d'une carte n'allait jamais à la ligne et poussait la carte hors de sa place. L'essai ne regardait que la page et
+  les boîtes qui coupent leur contenu.
+- Correction : l'essai mesure chaque carte dans sa place, sur tous les écrans (il échoue bien quand on retire la correction). Il a trouvé le
+  même défaut dans « Postes et téléphones » et « Départs et exeats ». La phrase va maintenant à la ligne, partout ; et cinq cartes passent à
+  trois par ligne sous 1 150 pixels dans « Comptes des parents ». Parade : règle 180.
+
+### E-254 · 2026-12-31 · Emploi du temps · Un conflit citait les deux classes dans un ordre changeant
+- Symptôme : le parcours complet, réussi plusieurs fois, a échoué sur « attendu(e) en CM2 B et en CM2 A » au lieu de « CM2 A et en CM2 B ».
+- Cause : l'ordre des deux séances suivait leur identifiant ; quand une semaine est reprise, les identifiants naissent au même instant et
+  leur ordre est au hasard.
+- Correction : les classes sont citées par ordre de nom (enseignant et salle), avec un essai où CM2 B est placée d'abord.
+  Parade : règle 181.

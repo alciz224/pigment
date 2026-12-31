@@ -1344,3 +1344,18 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   115 à 123 ms, comparer 15 à 57 ms, réunir 142 à 210 ms (la liste relue comprise). « Aujourd'hui » : 0,38 à 0,40 s avant, 0,36 à 0,37 s avec les 300 paires.
 - Ensemble : 808 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur réussis. Le parcours complet du bureau a échoué
   deux fois avant de réussir (E-246, E-247 : le parcours, pas l'application) ; réussi ensuite, en clair, en sombre et à 1 024 pixels.
+
+### Phase 10, B52 (2026-12-31, D-113) — comptes des parents
+- `coeur/tests/comptes_parents_ecran.rs` (6 tests) : ouvrir, imprimer, un nouveau code ; détacher et reprendre ; un code refusé puis
+  recommencé ou laissé ; le parent qui travaille à l'école ; droits de chaque geste, directement sur les services, avec « rien d'écrit » ;
+  deux secrétaires en même temps, deux parents au même téléphone. `domaine` : nom de connexion, à qui l'on remet un code.
+- `synchro/tests/portail.rs` (2 de plus) : code remis, activé en ligne, vieille copie renvoyée, nom corrigé trois fois, deux codes de suite ;
+  une école voisine ne prend pas la main. `synchro/tests/transferts.rs` (1 de plus) : le compte de l'élève suit sa fiche.
+- Parcours étape 38 septies : code refusé, code du téléphone, compte de l'école, code imprimé, enfant caché puis montré, nouveau code,
+  détacher, élèves.
+- Contre-épreuves : 37. Six n'étaient pas vues d'abord : essais renforcés, puis vues. Une septième (`COMPTE_DEJA_LIE` avant d'écrire) ne
+  l'est pas, parce que l'unicité en base donne la même réponse.
+- École de 3 000 élèves, par la route, serveur non optimisé : la liste 62 à 66 ms sans compte, 117 à 131 ms avec 1 500 comptes et 300 refus
+  arrangés ; chercher 79 à 93 ms ; ouvrir un compte 174 à 202 ms. « Aujourd'hui » : 0,45 à 0,49 s avant, 0,39 à 0,41 s après.
+- Ensemble : 819 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur réussis ;
+  parcours complet du bureau : relancé après E-253 et E-254, résultat à inscrire.

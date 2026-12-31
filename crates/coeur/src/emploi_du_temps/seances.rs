@@ -116,6 +116,12 @@ pub(crate) async fn analyser(cx: &mut PgConnection, version: Uuid) -> Result<Ana
     for p in paires {
         let q = quand(p.jour, p.debut, p.fin);
         let seances = vec![SeanceId(p.a), SeanceId(p.b)];
+        // Toujours dans le même ordre : une semaine reprise mélange celui des séances.
+        let (une, autre) = if p.classe_b < p.classe_a {
+            (&p.classe_b, &p.classe_a)
+        } else {
+            (&p.classe_a, &p.classe_b)
+        };
         let mut ajouter = |nature, libelle: String| {
             a.bloquants.push(Conflit {
                 nature,
@@ -136,8 +142,8 @@ pub(crate) async fn analyser(cx: &mut PgConnection, version: Uuid) -> Result<Ana
             ajouter(
                 NatureConflit::Enseignant,
                 format!(
-                    "{q} : {} est attendu(e) en {} et en {}",
-                    p.enseignant, p.classe_a, p.classe_b
+                    "{q} : {} est attendu(e) en {une} et en {autre}",
+                    p.enseignant
                 ),
             );
         }
@@ -145,10 +151,8 @@ pub(crate) async fn analyser(cx: &mut PgConnection, version: Uuid) -> Result<Ana
             ajouter(
                 NatureConflit::Salle,
                 format!(
-                    "{q} : la salle {} sert à {} et à {}",
-                    p.salle.as_deref().unwrap_or("?"),
-                    p.classe_a,
-                    p.classe_b
+                    "{q} : la salle {} sert à {une} et à {autre}",
+                    p.salle.as_deref().unwrap_or("?")
                 ),
             );
         }

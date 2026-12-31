@@ -240,6 +240,39 @@ async fn horaires_de_l_ecole(pool: PgPool) {
     assert_eq!(reprises[0].creneaux[0].heure_debut, time!(8:00));
 }
 
+/// E-254 : la phrase d'un conflit ne dépend pas de la séance placée en premier.
+#[sqlx::test(migrations = false)]
+async fn les_classes_d_un_conflit_dans_le_meme_ordre(pool: PgPool) {
+    let m = preparer(&pool).await;
+    horaires(&pool, &m).await;
+    let v1 = version(&pool, &m, "Semaine type").await;
+    let lundi8 = place(&pool, 1, "08:00").await;
+    let p_maths = sqlx::query_scalar("SELECT programme_id FROM attribution WHERE id = $1")
+        .bind(m.maths.0)
+        .fetch_one(&pool)
+        .await
+        .expect("programme");
+    let maths_b = attribuer(
+        &pool,
+        &m.ctx,
+        m.cm2b,
+        domaine::id::ProgrammeId(p_maths),
+        m.fiche_prof,
+    )
+    .await
+    .expect("maths de CM2 B");
+    placer_seance(&pool, &m.ctx, v1, maths_b, &lundi8)
+        .await
+        .expect("CM2 B d'abord");
+    let p = placer_seance(&pool, &m.ctx, v1, m.maths, &lundi8)
+        .await
+        .expect("puis CM2 A");
+    assert_eq!(
+        p.conflits[0].libelle,
+        "lundi 08:00–09:00 : Sylla Fanta est attendu(e) en CM2 A et en CM2 B"
+    );
+}
+
 #[sqlx::test(migrations = false)]
 async fn semaine_type_conflits_et_publication(pool: PgPool) {
     let m = preparer(&pool).await;

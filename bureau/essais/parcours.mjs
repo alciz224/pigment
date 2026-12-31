@@ -114,7 +114,9 @@ const boitesTropPleines = () => {
     if (s.textOverflow === "ellipsis" || !el.checkVisibility()) continue;
     const boite = s.overflowX !== "visible" || s.borderRightWidth !== "0px" || s.backgroundColor !== "rgba(0, 0, 0, 0)";
     const trop = el.scrollWidth - el.clientWidth;
-    if (boite && trop > 1) trouves.push(`${el.tagName.toLowerCase()}.${el.className} de ${trop} px`);
+    // Une carte plus large que sa place touche sa voisine (E-253).
+    const enRang = el.matches("ul > li") && el.parentElement.className.includes("cartes");
+    if ((boite || enRang) && trop > 1) trouves.push(`${el.tagName.toLowerCase()}.${el.className} de ${trop} px`);
   }
   return trouves;
 };
