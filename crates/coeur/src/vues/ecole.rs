@@ -209,6 +209,40 @@ async fn lire_regions(cx: &mut PgConnection) -> Result<Vec<Region>, Erreur> {
     Ok(regions)
 }
 
+/// « Petite section à Grande section ».
+pub(super) fn etendue(premier: Option<String>, dernier: Option<String>) -> Option<String> {
+    match (premier, dernier) {
+        (Some(p), Some(d)) if p != d => Some(format!("{p} à {d}")),
+        (p, _) => p,
+    }
+}
+
+pub(super) fn statuts() -> Vec<Choix<StatutJuridique>> {
+    vec![
+        Choix {
+            valeur: StatutJuridique::Public,
+            libelle: "Publique",
+        },
+        Choix {
+            valeur: StatutJuridique::Prive,
+            libelle: "Privée",
+        },
+    ]
+}
+
+pub(super) fn enseignements() -> Vec<Choix<TypeEnseignement>> {
+    vec![
+        Choix {
+            valeur: TypeEnseignement::General,
+            libelle: "Général",
+        },
+        Choix {
+            valeur: TypeEnseignement::FrancoArabe,
+            libelle: "Franco-arabe",
+        },
+    ]
+}
+
 async fn lire_cycles(
     cx: &mut PgConnection,
     ctx: &Contexte,
@@ -251,11 +285,7 @@ async fn lire_cycles(
         .into_iter()
         .map(|c| {
             let mut detail = Vec::new();
-            match (c.premier, c.dernier) {
-                (Some(p), Some(d)) if p != d => detail.push(format!("{p} à {d}")),
-                (Some(p), _) => detail.push(p),
-                _ => {}
-            }
+            detail.extend(etendue(c.premier, c.dernier));
             if let Some((_, an)) = annee.filter(|_| c.offert && (c.classes > 0 || c.eleves > 0)) {
                 detail.push(format!(
                     "{}, {} en {an}",
@@ -533,26 +563,8 @@ pub async fn ecran_ecole(pool: &PgPool, ctx: &Contexte) -> Result<EcranEcole, Er
         lieu,
         localite: e.localite,
         peut_situer,
-        statuts: vec![
-            Choix {
-                valeur: StatutJuridique::Public,
-                libelle: "Publique",
-            },
-            Choix {
-                valeur: StatutJuridique::Prive,
-                libelle: "Privée",
-            },
-        ],
-        enseignements: vec![
-            Choix {
-                valeur: TypeEnseignement::General,
-                libelle: "Général",
-            },
-            Choix {
-                valeur: TypeEnseignement::FrancoArabe,
-                libelle: "Franco-arabe",
-            },
-        ],
+        statuts: statuts(),
+        enseignements: enseignements(),
         nom_a_savoir: "Le nom paraît sur les bulletins, les reçus et les messages, même réimprimés. Les numéros de reçu déjà donnés ne changent pas.",
         regions,
         cycles,

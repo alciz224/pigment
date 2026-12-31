@@ -52,6 +52,38 @@ struct Etat {
 
 type Partage = Mutex<Etat>;
 
+/// Le serveur de l'école, quand c'est cet ordinateur (D-117) ; le port de l'installateur.
+const SERVEUR_ICI: &str = "http://127.0.0.1:8080";
+
+impl Etat {
+    /// Garde la clé : tout de suite en mémoire, puis sur le disque pour les fois suivantes.
+    fn garder(&mut self, poste: Poste) -> Result<(), Refus> {
+        let texte =
+            serde_json::to_string(&poste).map_err(|_| Refus::local("POSTE", "Clé illisible."))?;
+        self.poste = Some(poste);
+        self.jeton = None;
+        if let Some(dossier) = self.fichier.parent() {
+            let _ = std::fs::create_dir_all(dossier);
+        }
+        std::fs::write(&self.fichier, texte).map_err(|_| {
+            Refus::local(
+                "POSTE_NON_ENREGISTRE",
+                "Impossible d'enregistrer la clé sur ce poste.",
+            )
+        })
+    }
+}
+
+/// L'adresse désigne cet ordinateur.
+fn est_ici(adresse: &str) -> bool {
+    let sans = adresse
+        .trim_start_matches("http://")
+        .trim_start_matches("https://");
+    ["127.0.0.1", "localhost", "[::1]"]
+        .iter()
+        .any(|h| sans == *h || sans.strip_prefix(h).is_some_and(|r| r.starts_with(':')))
+}
+
 fn heure() -> String {
     time::OffsetDateTime::now_utc()
         .format(&time::format_description::well_known::Rfc3339)
@@ -146,22 +178,91 @@ async fn configurer_poste(
             .ok_or_else(|| Refus::local("POSTE", "Réponse inattendue du serveur."))?
             .to_owned();
     }
-    let poste = Poste { adresse, cle };
-    let mut e = etat.lock().await;
-    let texte =
-        serde_json::to_string(&poste).map_err(|_| Refus::local("POSTE", "Clé illisible."))?;
-    if let Some(dossier) = e.fichier.parent() {
-        let _ = std::fs::create_dir_all(dossier);
-    }
-    std::fs::write(&e.fichier, texte).map_err(|_| {
-        Refus::local(
-            "POSTE_NON_ENREGISTRE",
-            "Impossible d'enregistrer la clé sur ce poste.",
-        )
-    })?;
-    e.poste = Some(poste);
-    e.jeton = None;
-    Ok(())
+    etat.lock().await.garder(Poste { adresse, cle })
+}
+
+/// Un appel aux routes de la première installation : cet ordinateur seulement (D-117).
+async fn installer_ici(
+    client: &reqwest::Client,
+    chemin: &str,
+    corps: &Value,
+) -> Result<Value, Refus> {
+    reponse(
+        client
+            .post(format!("{SERVEUR_ICI}/bureau/installation{chemin}"))
+            .header("X-Heure-Appareil", heure())
+            .json(corps)
+            .send()
+            .await,
+    )
+    .await
+}
+
+/// Où en est l'école sur cet ordinateur ; rien si le serveur est ailleurs, ou pas encore prêt.
+#[tauri::command]
+async fn installation(etat: State<'_, Partage>) -> Result<Option<Value>, Refus> {
+    let client = {
+        let e = etat.lock().await;
+        if e.poste.as_ref().is_some_and(|p| !est_ici(&p.adresse)) {
+            return Ok(None);
+        }
+        e.client.clone()
+    };
+    let rien = serde_json::json!({});
+    let essai = installer_ici(&client, "", &rien);
+    // Un serveur qui traîne ne retient pas l'ouverture de l'application.
+    Ok(
+        match tokio::time::timeout(std::time::Duration::from_secs(5), essai).await {
+            Ok(Ok(v)) => Some(v),
+            _ => None,
+        },
+    )
+}
+
+/// La clé du nouveau poste sort de la réponse : l'écran ne la voit pas.
+async fn garder_la_cle(etat: &Partage, mut r: Value) -> Result<(Value, Result<(), Refus>), Refus> {
+    let cle = r
+        .as_object_mut()
+        .and_then(|o| o.remove("cle"))
+        .and_then(|c| c.as_str().map(str::to_owned))
+        .ok_or_else(|| Refus::local("POSTE", "Réponse inattendue du serveur."))?;
+    let garde = etat.lock().await.garder(Poste {
+        adresse: SERVEUR_ICI.to_owned(),
+        cle,
+    });
+    Ok((r, garde))
+}
+
+/// Crée l'école sur cet ordinateur et y relie ce poste (D-117). La clé pas écrite sur le disque
+/// ne fait pas échouer : l'école existe, et ce poste se reliera de nouveau par un mot de passe.
+#[tauri::command]
+async fn creer_ecole(etat: State<'_, Partage>, demande: Value) -> Result<Value, Refus> {
+    let client = etat.lock().await.client.clone();
+    let r = installer_ici(&client, "/creer", &demande).await?;
+    Ok(garder_la_cle(&etat, r).await?.0)
+}
+
+/// Relie ce poste, qui est le serveur, avec le mot de passe d'une personne qui gère les postes.
+#[tauri::command]
+async fn relier_ici(
+    etat: State<'_, Partage>,
+    identifiant: String,
+    mot_de_passe: String,
+) -> Result<(), Refus> {
+    let client = etat.lock().await.client.clone();
+    let demande = serde_json::json!({
+        "identifiant": identifiant.trim(),
+        "mot_de_passe": mot_de_passe,
+    });
+    let r = installer_ici(&client, "/relier", &demande).await?;
+    garder_la_cle(&etat, r).await?.1
+}
+
+/// Un autre code pour le premier directeur, tant que personne n'est jamais entré.
+#[tauri::command]
+async fn nouveau_code(etat: State<'_, Partage>) -> Result<Value, Refus> {
+    let client = etat.lock().await.client.clone();
+    installer_ici(&client, "/nouveau_code", &serde_json::json!({})).await
 }
 
 #[tauri::command]
@@ -218,7 +319,8 @@ async fn appeler(etat: State<'_, Partage>, chemin: String, corps: Value) -> Resu
             .poste
             .as_ref()
             .map(|p| p.adresse.clone())
-            .unwrap_or_default();
+            // Le premier mot de passe du directeur se choisit aussi avant que ce poste soit relié.
+            .unwrap_or_else(|| SERVEUR_ICI.to_owned());
         (e.client.clone(), adresse, e.jeton.clone())
     };
     let mut demande = client
@@ -319,6 +421,9 @@ pub fn lancer() {
                 .ok()
                 .and_then(|t| serde_json::from_str(&t).ok());
             let client = reqwest::Client::builder()
+                // Le serveur est sur le réseau de l'école : jamais par un relais d'Internet réglé
+                // dans Windows, qui ne le connaît pas.
+                .no_proxy()
                 // Un serveur éteint se voit vite ; un long travail (clôturer une période, tous
                 // les bulletins d'une grosse école) a le temps de finir (E-126).
                 .connect_timeout(std::time::Duration::from_secs(10))
@@ -335,6 +440,10 @@ pub fn lancer() {
         .invoke_handler(tauri::generate_handler![
             poste,
             configurer_poste,
+            installation,
+            creer_ecole,
+            relier_ici,
+            nouveau_code,
             connecter,
             appeler,
             enregistrer_fichier,
@@ -360,6 +469,16 @@ mod tests {
         );
         assert!(adresse_normale("").is_err());
         assert!(adresse_normale("192.168 .1.10").is_err());
+    }
+
+    #[test]
+    fn cet_ordinateur_ou_un_autre() {
+        assert!(est_ici(SERVEUR_ICI));
+        assert!(est_ici("http://localhost:8080"));
+        assert!(est_ici("http://127.0.0.1"));
+        assert!(!est_ici("http://192.168.1.10:8080"));
+        assert!(!est_ici("http://localhost.ecole.gn:8080"));
+        assert!(!est_ici("http://127.0.0.15:8080"));
     }
 
     #[test]

@@ -2853,3 +2853,33 @@ export interface EcranComptes {
   remise: RemiseCompte | null;
   bloque: string | null;
 }
+
+// --- La première installation (D-117) ---------------------------------------------------------
+export interface Installation {
+  etat: "a_creer" | "directeur_attendu" | "installe";
+  ecole: string | null;
+  statuts: { valeur: string; libelle: string }[];
+  enseignements: { valeur: string; libelle: string }[];
+  cycles: { cycle: string; libelle: string; detail: string }[];
+  directeur: { nom_affiche: string; identifiant: string; phrase: string } | null;
+}
+export interface NouvelleEcole {
+  nom_ecole: string;
+  statut_juridique: string;
+  type_enseignement: string;
+  cycles: string[];
+  directeur_nom: string;
+  directeur_prenom: string;
+  directeur_identifiant: string;
+  directeur_mot_de_passe: string | null;
+}
+export interface RemiseDirecteur {
+  nom_affiche: string;
+  identifiant: string;
+  code: string;
+  phrase: string;
+}
+export interface EcoleCreee {
+  phrase: string;
+  remise: RemiseDirecteur | null;
+}

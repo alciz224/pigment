@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.code, c.libelle,\n                  (SELECT n.libelle FROM niveau n WHERE n.cycle_id = c.id AND n.actif AND n.deleted_at IS NULL\n                    ORDER BY n.ordre LIMIT 1) AS premier,\n                  (SELECT n.libelle FROM niveau n WHERE n.cycle_id = c.id AND n.actif AND n.deleted_at IS NULL\n                    ORDER BY n.ordre DESC LIMIT 1) AS dernier\n             FROM cycle c WHERE c.actif AND c.deleted_at IS NULL ORDER BY c.ordre",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cycle",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "premier",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "dernier",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "af7933e443584dc3bbb7d4236d479c5aee36fde1778a78f00bac5d7051d7456e"
+}

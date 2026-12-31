@@ -22,6 +22,7 @@ pub mod extraction;
 pub mod fichier;
 pub mod geste;
 pub mod http;
+pub mod installation;
 pub mod liaison;
 pub mod passe;
 pub mod portail;

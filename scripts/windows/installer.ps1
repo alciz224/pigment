@@ -3,12 +3,15 @@
   Installe le serveur Pigment d'une école sur un PC Windows 10 ou 11 (D-053, D-054).
 
 .DESCRIPTION
-  À lancer dans PowerShell « en tant qu'administrateur », PostgreSQL 16 déjà installé
-  (installateur officiel, ou : winget install PostgreSQL.PostgreSQL.16) :
+  Lancé par « Installer Pigment.cmd » (un double-clic, D-117). À la main, dans PowerShell « en
+  tant qu'administrateur » :
 
-    powershell -ExecutionPolicy Bypass -File installer.ps1 -Binaire .\serveur-ecole.exe
+    powershell -ExecutionPolicy Bypass -File installer.ps1
 
-  Fait, sans rien écraser de ce qui existe (relançable) :
+  Fait, sans rien écraser de ce qui existe (relançable, aussi pour une mise à jour) :
+    0. PostgreSQL 16 s'il manque : l'installateur officiel posé à côté de ce script (clé USB, sans
+       Internet), sinon téléchargé par winget. Son mot de passe est tiré au hasard et gardé dans
+       C:\ProgramData\Pigment\postgres.env ; s'il était déjà installé, il est demandé ;
     1. le rôle `pigment` (mot de passe tiré au hasard), son droit de mode réplique
        (réception d'une synchronisation, D-024 point 4) et la base `pigment_ecole` ;
     2. le binaire dans C:\Program Files\Pigment, la configuration dans
@@ -23,7 +26,8 @@
 #>
 [CmdletBinding()]
 param(
-  [Parameter(Mandatory = $true)] [string] $Binaire,
+  # Vide : serveur-ecole.exe, à côté de ce script.
+  [string] $Binaire = '',
   [ValidateSet('ecole')] [string] $Serveur = 'ecole',
   # Le dossier bin de PostgreSQL ; vide : cherché dans C:\Program Files\PostgreSQL\<version>\bin.
   [string] $PgBin = '',
@@ -32,7 +36,9 @@ param(
   [string] $Base = 'pigment_ecole',
   [string] $Ecoute = '0.0.0.0:8080',
   [string] $Racine = '',
-  [switch] $SansWindows
+  [switch] $SansWindows,
+  # Où écrire ce qui s'est passé, pour qui a lancé l'installation sans voir cette fenêtre.
+  [string] $Journal = ''
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -42,6 +48,8 @@ function Chemin([string] $windows) {
   return $windows
 }
 
+if ($Journal) { Start-Transcript -Path $Journal -Force | Out-Null }
+if (-not $Binaire) { $Binaire = Join-Path $PSScriptRoot 'serveur-ecole.exe' }
 if (-not (Test-Path $Binaire)) { throw "Binaire introuvable : $Binaire" }
 if (-not $SansWindows) {
   $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
@@ -49,13 +57,54 @@ if (-not $SansWindows) {
   if (-not $admin) { throw 'Lancer PowerShell « en tant qu''administrateur ».' }
 }
 
+# Un mot de passe que personne n'a à retenir.
+function Hasard([int] $longueur) {
+  $octets = New-Object byte[] (2 * $longueur)
+  [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($octets)
+  return ([Convert]::ToBase64String($octets) -replace '[^A-Za-z0-9]', '').Substring(0, $longueur)
+}
+# Lisible par SYSTEM et les administrateurs seuls.
+function Reserver([string] $chemin, [string] $heritage = '') {
+  if ($SansWindows) { return }
+  & icacls $chemin /inheritance:r /grant:r "*S-1-5-18:${heritage}F" "*S-1-5-32-544:${heritage}F" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Droits refusés sur $chemin" }
+}
+$donnees = Chemin 'C:\ProgramData\Pigment'
+$fichierAdmin = Join-Path $donnees 'postgres.env'
+New-Item -ItemType Directory -Force -Path $donnees | Out-Null
+
 # PostgreSQL --------------------------------------------------------------------------------
-if (-not $PgBin) {
-  $trouve = Get-ChildItem 'C:\Program Files\PostgreSQL' -Directory -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -match '^\d+$' -and [int]$_.Name -ge 16 } |
+function ChercherPostgres {
+  Get-ChildItem 'C:\Program Files\PostgreSQL' -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -match '^\d+$' -and [int]$_.Name -ge 16 -and (Test-Path (Join-Path $_.FullName 'bin\psql.exe')) } |
     Sort-Object { [int]$_.Name } -Descending | Select-Object -First 1
+}
+if (-not $PgBin) {
+  $trouve = ChercherPostgres
   if (-not $trouve) {
-    throw 'PostgreSQL 16 introuvable. L''installer d''abord : winget install PostgreSQL.PostgreSQL.16 (ou l''installateur de postgresql.org), puis relancer.'
+    # Écrit avant d'installer : un mot de passe perdu en route obligerait à tout reprendre.
+    $secretPostgres = Hasard 24
+    Set-Content -Path $fichierAdmin -Encoding utf8 -Value @(
+      '# Administrateur de PostgreSQL, tiré au hasard par installer.ps1 ; garder secret.',
+      "ADMIN_URL=postgres://postgres:$secretPostgres@localhost:5432/postgres")
+    Reserver $fichierAdmin
+    $options = "--mode unattended --unattendedmodeui none --superpassword $secretPostgres --servicepassword $secretPostgres --serverport 5432 --disable-components pgAdmin,stackbuilder"
+    $pose = Get-ChildItem $PSScriptRoot -Filter 'postgresql-*-windows-x64.exe' | Sort-Object Name -Descending | Select-Object -First 1
+    if ($pose) {
+      Etape "PostgreSQL s'installe depuis $($pose.Name) : quelques minutes."
+      $p = Start-Process -FilePath $pose.FullName -ArgumentList $options -Wait -PassThru
+      if ($p.ExitCode -ne 0) { throw "L'installation de PostgreSQL a échoué (code $($p.ExitCode))." }
+    } elseif (Get-Command winget -ErrorAction SilentlyContinue) {
+      Etape 'PostgreSQL se télécharge (environ 350 Mo) puis s''installe : laisser cette fenêtre ouverte.'
+      & winget install --id PostgreSQL.PostgreSQL.16 --exact --source winget --silent --disable-interactivity `
+        --accept-package-agreements --accept-source-agreements --override $options
+      if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL ne s''est pas installé. Vérifier Internet, ou poser son installateur (postgresql.org, version 16 pour Windows) à côté de ce programme, puis relancer.' }
+    } else {
+      throw 'PostgreSQL 16 manque. Poser son installateur (postgresql.org, version 16 pour Windows) à côté de ce programme, puis relancer.'
+    }
+    $trouve = ChercherPostgres
+    if (-not $trouve) { throw 'PostgreSQL s''est installé, mais il est introuvable dans C:\Program Files\PostgreSQL.' }
+    Etape "PostgreSQL $($trouve.Name) installé."
   }
   $PgBin = Join-Path $trouve.FullName 'bin'
 }
@@ -64,6 +113,10 @@ $exe = if ($PSVersionTable.PSEdition -eq 'Core' -and -not $IsWindows) { '' } els
 $psql = Join-Path $PgBin "psql$exe"
 if (-not (Test-Path $psql)) { throw "psql introuvable dans $PgBin" }
 
+if (-not $AdminUrl -and (Test-Path $fichierAdmin)) {
+  $ligne = Get-Content -Path $fichierAdmin -Encoding utf8 | Where-Object { $_ -like 'ADMIN_URL=*' } | Select-Object -First 1
+  if ($ligne) { $AdminUrl = $ligne.Substring('ADMIN_URL='.Length).Trim() }
+}
 if (-not $AdminUrl) {
   $secret = Read-Host 'Mot de passe de l''utilisateur « postgres » (choisi à l''installation de PostgreSQL)' -AsSecureString
   $clair = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret))
@@ -71,24 +124,21 @@ if (-not $AdminUrl) {
 }
 function Admin([string] $sql) {
   $r = & $psql $AdminUrl -v ON_ERROR_STOP=1 -tAc $sql
-  if ($LASTEXITCODE -ne 0) { throw "PostgreSQL a refusé : $sql" }
+  if ($LASTEXITCODE -ne 0) { throw "PostgreSQL a refusé : $($sql -replace "PASSWORD '[^']*'", "PASSWORD '…'")" }
   return "$r".Trim()
 }
 $version = [int](Admin 'SHOW server_version_num') / 10000
 if ($version -lt 16) { throw "PostgreSQL $version : il faut la version 16 au moins." }
 
 # Rôle, droit, base, configuration --------------------------------------------------------
-$donnees = Chemin 'C:\ProgramData\Pigment'
 $configuration = Join-Path $donnees "$Serveur.env"
 $journaux = Join-Path $donnees 'journaux'
 $sauvegardes = Join-Path $donnees 'sauvegardes'
-New-Item -ItemType Directory -Force -Path $donnees, $journaux, $sauvegardes | Out-Null
+New-Item -ItemType Directory -Force -Path $journaux, $sauvegardes | Out-Null
 if (Test-Path $configuration) {
   Etape "Configuration existante gardée : $configuration"
 } else {
-  $octets = New-Object byte[] 24
-  [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($octets)
-  $motDePasse = ([Convert]::ToBase64String($octets) -replace '[^A-Za-z0-9]', '').Substring(0, 24)
+  $motDePasse = Hasard 24
   if ((Admin "SELECT count(*) FROM pg_roles WHERE rolname = 'pigment'") -eq '1') {
     Admin "ALTER ROLE pigment WITH LOGIN PASSWORD '$motDePasse'" | Out-Null
   } else {
@@ -104,10 +154,8 @@ if (Test-Path $configuration) {
     "PIGMENT_PG_BIN=$PgBin",
     'RUST_LOG=info'
   ) | Set-Content -Path $configuration -Encoding utf8
-  if (-not $SansWindows) {
-    & icacls $configuration /inheritance:r /grant:r 'SYSTEM:F' '*S-1-5-32-544:F' | Out-Null
-    & icacls $sauvegardes /inheritance:r /grant:r 'SYSTEM:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
-  }
+  Reserver $configuration
+  Reserver $sauvegardes '(OI)(CI)'
   Etape "Configuration écrite : $configuration"
 }
 Admin 'GRANT SET ON PARAMETER session_replication_role TO pigment' | Out-Null
@@ -120,6 +168,12 @@ if ((Admin "SELECT count(*) FROM pg_database WHERE datname = '$Base'") -ne '1') 
 $programme = Chemin 'C:\Program Files\Pigment'
 New-Item -ItemType Directory -Force -Path $programme | Out-Null
 $cible = Join-Path $programme "serveur-$Serveur$exe"
+if (-not $SansWindows) {
+  # Mise à jour : Windows ne remplace pas un programme qui tourne.
+  Get-ScheduledTask -TaskName 'Pigment école' -ErrorAction SilentlyContinue | Stop-ScheduledTask
+  Get-Process -Name "serveur-$Serveur" -ErrorAction SilentlyContinue | Stop-Process -Force
+  Start-Sleep -Seconds 1
+}
 Copy-Item -Force $Binaire $cible
 Copy-Item -Force (Join-Path $PSScriptRoot 'sauvegarder.ps1'), (Join-Path $PSScriptRoot 'restaurer.ps1'), (Join-Path $PSScriptRoot 'lancer.ps1') $programme
 
@@ -159,11 +213,11 @@ Etape "Pare-feu : port $port ouvert sur le réseau privé (le Wi-Fi de l'école 
 & powercfg /change hibernate-timeout-ac 0
 Etape 'Veille désactivée sur secteur.'
 
-Start-Sleep -Seconds 5
-try {
-  $sante = Invoke-RestMethod -Uri "http://localhost:$port/sante" -TimeoutSec 20
-  Etape "Le serveur répond : $sante"
-} catch {
-  Write-Warning "Le serveur ne répond pas encore : voir $(Join-Path $journaux "$Serveur.log")"
+# La première fois, le serveur prépare sa base : quelques secondes, plus sur un PC lent.
+$repond = $false
+for ($essai = 0; $essai -lt 60 -and -not $repond; $essai++) {
+  try { $repond = (Invoke-RestMethod -Uri "http://127.0.0.1:$port/sante" -TimeoutSec 5) -eq 'ok' } catch { Start-Sleep -Seconds 2 }
 }
-Etape 'Fini. Suite : serveur-ecole.exe --config <configuration> installer <fichier.json> (D-041).'
+if (-not $repond) { throw "Le serveur ne répond pas : voir $(Join-Path $journaux "$Serveur.log")" }
+Etape 'Le serveur répond.'
+Etape 'Fini. Suite : ouvrir Pigment sur cet ordinateur et créer l''école.'

@@ -44,7 +44,7 @@ use time::{Date, OffsetDateTime};
 use crate::extraction::Corps;
 use crate::http::{ErreurHttp, session_de};
 
-fn lire_corps<T: serde::de::DeserializeOwned>(corps: &Bytes) -> Result<T, ErreurHttp> {
+pub(crate) fn lire_corps<T: serde::de::DeserializeOwned>(corps: &Bytes) -> Result<T, ErreurHttp> {
     let texte: &[u8] = if corps.iter().all(u8::is_ascii_whitespace) {
         b"{}"
     } else {
@@ -108,12 +108,16 @@ macro_rules! bureau {
         pub fn routeur_bureau(pool: PgPool) -> Router {
             Router::new()
                 .route("/bureau/compte/activer", post(activer_compte))
+                .merge(crate::installation::routes())
                 $( .route($chemin, post($nom)) )*
                 .with_state(pool)
         }
 
         /// Les chemins servis, pour la documentation et les tests.
-        pub const CHEMINS: &[&str] = &["/bureau/compte/activer", $($chemin),*];
+        pub const CHEMINS: &[&str] = &[
+            "/bureau/compte/activer", "/bureau/installation", "/bureau/installation/creer",
+            "/bureau/installation/relier", "/bureau/installation/nouveau_code", $($chemin),*
+        ];
     };
 }
 

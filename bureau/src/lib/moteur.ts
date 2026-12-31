@@ -2,6 +2,8 @@
 // le jeton ; dans un navigateur (essais, captures), un relais Vite mène au même serveur.
 // Aucune règle ici : on envoie, on montre la réponse ou le refus.
 
+import type { EcoleCreee, Installation, NouvelleEcole, RemiseDirecteur } from "./types";
+
 export interface Refus {
   code: string;
   message: string;
@@ -16,6 +18,13 @@ export interface PosteVu {
 interface Transport {
   poste(): Promise<PosteVu | null>;
   configurerPoste(adresse: string, code: string): Promise<void>;
+  /** Où en est l'école sur cet ordinateur (D-117) ; rien si le serveur est ailleurs, ou pas encore prêt. */
+  installation(): Promise<Installation | null>;
+  /** Crée l'école et relie ce poste. */
+  creerEcole(demande: NouvelleEcole): Promise<EcoleCreee>;
+  /** Relie ce poste, qui est le serveur. */
+  relierIci(identifiant: string, motDePasse: string): Promise<void>;
+  nouveauCode(): Promise<RemiseDirecteur>;
   connecter(identifiant: string, motDePasse: string): Promise<void>;
   appeler<T>(chemin: string, corps: object): Promise<T>;
   /** Enregistre un fichier là où la personne le choisit ; son nom, ou rien si elle renonce. */
@@ -53,6 +62,10 @@ async function invoquer<T>(commande: string, args: Record<string, unknown> = {})
 const tauri: Transport = {
   poste: () => invoquer("poste"),
   configurerPoste: (adresse, code) => invoquer("configurer_poste", { adresse, code }),
+  installation: () => invoquer("installation"),
+  creerEcole: (demande) => invoquer("creer_ecole", { demande }),
+  relierIci: (identifiant, motDePasse) => invoquer("relier_ici", { identifiant, motDePasse }),
+  nouveauCode: () => invoquer("nouveau_code"),
   connecter: (identifiant, motDePasse) =>
     invoquer("connecter", { identifiant, motDePasse }),
   appeler: (chemin, corps) => invoquer("appeler", { chemin, corps }),
@@ -114,6 +127,20 @@ const navigateur: Transport = {
     }
     localStorage.setItem(CLE, JSON.stringify({ adresse: adresse.trim(), cle }));
   },
+  installation: () => envoyer<Installation>("POST", "/bureau/installation", {}).catch(() => null),
+  async creerEcole(demande) {
+    const { cle, ...r } = await envoyer<EcoleCreee & { cle: string }>("POST", "/bureau/installation/creer", demande);
+    localStorage.setItem(CLE, JSON.stringify({ adresse: "127.0.0.1:8080", cle }));
+    return r;
+  },
+  async relierIci(identifiant, motDePasse) {
+    const { cle } = await envoyer<{ cle: string }>("POST", "/bureau/installation/relier", {
+      identifiant: identifiant.trim(),
+      mot_de_passe: motDePasse,
+    });
+    localStorage.setItem(CLE, JSON.stringify({ adresse: "127.0.0.1:8080", cle }));
+  },
+  nouveauCode: () => envoyer("POST", "/bureau/installation/nouveau_code", {}),
   async connecter(identifiant, motDePasse) {
     const p = JSON.parse(localStorage.getItem(CLE) ?? "{}");
     const s = await envoyer<{ jeton: string }>("POST", "/appareil/session", {

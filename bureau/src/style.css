@@ -1946,3 +1946,15 @@ button.rentree-etape:hover > svg { color: var(--lien); }
 .compte-papier-codes > svg { flex: none; width: 9.5rem; height: 9.5rem; background: #fff; fill: #000; }
 .compte-papier-codes .compte-adresse { letter-spacing: 0; overflow-wrap: anywhere; }
 .papier-compte ol { margin: 1.4rem 0; padding-left: 1.4rem; line-height: 1.7; }
+
+/* Créer l'école (D-117) */
+.creer-paire { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.1rem 0.6rem; }
+.creer-choix { display: grid; gap: 0.4rem; justify-items: start; }
+.creer-cycles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; border: 0; }
+.creer-cycles legend { margin-bottom: 0.4rem; padding: 0; }
+.creer-cycle { display: flex; align-items: center; gap: 0.75rem; min-height: 50px; padding: 0.45rem 0.75rem; border: 1px solid var(--trait); border-radius: var(--rayon); background: var(--champ); cursor: pointer; }
+.creer-cycle.choisi { border-color: var(--primaire); background: var(--primaire-doux); }
+.creer-cycle input { flex: none; width: 18px; height: 18px; accent-color: var(--primaire); }
+.creer-cycle span { display: grid; }
+.creer-cycle small { color: var(--doux); font-size: 0.88rem; }
+.creer-code { display: grid; gap: 0.4rem; justify-items: center; padding: 1.1rem; border: 1px solid var(--primaire-trait); border-radius: var(--rayon); background: var(--primaire-pale); }

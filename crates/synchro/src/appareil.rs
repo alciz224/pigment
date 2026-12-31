@@ -41,12 +41,7 @@ pub async fn inscrire_poste(
     code: &str,
     nom: &str,
 ) -> Result<AppareilInscrit, Erreur> {
-    let utilisateur = connexion_gardee(pool, identifiant, mot_de_passe).await?;
-    let ctx = {
-        let mut cx = pool.acquire().await?;
-        let (_, serveur) = contexte::installation(&mut cx).await?;
-        Contexte::ouvrir_ecole(&mut cx, utilisateur, serveur).await?
-    };
+    let ctx = depuis_le_serveur(pool, identifiant, mot_de_passe).await?;
     inscrire_appareil(
         pool,
         &ctx,
@@ -59,30 +54,51 @@ pub async fn inscrire_poste(
     .await
 }
 
+/// Une personne reconnue sur le serveur lui-même, sans poste encore relié.
+pub(crate) async fn depuis_le_serveur(
+    pool: &PgPool,
+    identifiant: &str,
+    mot_de_passe: &str,
+) -> Result<Contexte, Erreur> {
+    let utilisateur = connexion_gardee(pool, identifiant, mot_de_passe).await?;
+    let mut cx = pool.acquire().await?;
+    let (_, serveur) = contexte::installation(&mut cx).await?;
+    Contexte::ouvrir_ecole(&mut cx, utilisateur, serveur).await
+}
+
 /// Inscrit un appareil et lui donne sa clé, dans la même transaction — `appareil.gerer`.
 pub async fn inscrire_appareil(
     pool: &PgPool,
     ctx: &Contexte,
     d: &DemandeAppareil,
 ) -> Result<AppareilInscrit, Erreur> {
+    rejouer!(async {
+        let mut tx = pool.begin().await?;
+        let a = inscrire_appareil_dans(&mut tx, ctx, d).await?;
+        tx.commit().await?;
+        Ok(a)
+    })
+    .await
+}
+
+/// [`inscrire_appareil`] dans une transaction ouverte (D-117 : le premier poste naît avec l'école).
+pub(crate) async fn inscrire_appareil_dans(
+    tx: &mut PgConnection,
+    ctx: &Contexte,
+    d: &DemandeAppareil,
+) -> Result<AppareilInscrit, Erreur> {
     let cle = tirer()?;
     let code = CodeAppareil::nouveau(&d.code)?;
-    let appareil = rejouer!(async {
-        let mut tx = pool.begin().await?;
-        let id = enregistrer_appareil_dans(&mut tx, ctx, d).await?;
-        sqlx::query!(
-            "INSERT INTO cle_appareil (appareil_id, empreinte) VALUES ($1, $2)",
-            id.0,
-            empreinte(&cle)
-        )
-        .execute(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        Ok(id)
-    })
+    let id = enregistrer_appareil_dans(&mut *tx, ctx, d).await?;
+    sqlx::query!(
+        "INSERT INTO cle_appareil (appareil_id, empreinte) VALUES ($1, $2)",
+        id.0,
+        empreinte(&cle)
+    )
+    .execute(&mut *tx)
     .await?;
     Ok(AppareilInscrit {
-        appareil,
+        appareil: id,
         code: code.as_str().to_owned(),
         cle,
         ecole: ctx.ecole_id,

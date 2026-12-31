@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { moteur, phrase } from "../lib/moteur";
+  import type { Installation, RemiseDirecteur } from "../lib/types";
   import Formulaire from "../composants/Formulaire.svelte";
+  import CodeDirecteur from "../composants/CodeDirecteur.svelte";
   import Champ from "../composants/Champ.svelte";
   import Refus from "../composants/Refus.svelte";
   import GraduationCap from "@lucide/svelte/icons/graduation-cap";
@@ -11,16 +14,28 @@
 
   let {
     message = "",
+    relie,
+    installation,
     connecte,
     relier,
-  }: { message?: string; connecte: () => void; relier: () => void } = $props();
+  }: {
+    message?: string;
+    /** Ce poste a sa clé ; sinon c'est le serveur, et il se relie avec la première connexion (D-117). */
+    relie: boolean;
+    installation: Installation | null;
+    connecte: () => void;
+    relier: () => void;
+  } = $props();
 
-  let identifiant = $state("");
+  // Le premier directeur n'est jamais entré : son numéro est déjà là, il a un code à la main.
+  const attendu = $derived(installation?.directeur ?? null);
+  let remise = $state<RemiseDirecteur | null>(null);
+  let identifiant = $state(untrack(() => installation?.directeur?.identifiant ?? ""));
   let motDePasse = $state("");
   let refus = $state("");
   let envoi = $state(false);
   // Première connexion : le code remis par l'école, puis un mot de passe à soi (D84).
-  let premiere = $state(false);
+  let premiere = $state(untrack(() => !!installation?.directeur));
   let code = $state("");
   let nouveau = $state("");
   let encore = $state("");
@@ -42,6 +57,10 @@
         premiere = false;
         code = nouveau = encore = "";
       }
+      if (!relie) {
+        await moteur.relierIci(identifiant, motDePasse);
+        relie = true;
+      }
       await moteur.connecter(identifiant, motDePasse);
       motDePasse = "";
       connecte();
@@ -51,7 +70,23 @@
       envoi = false;
     }
   }
+
+  async function refaireLeCode() {
+    refus = "";
+    envoi = true;
+    try {
+      remise = await moteur.nouveauCode();
+    } catch (err) {
+      refus = phrase(err);
+    } finally {
+      envoi = false;
+    }
+  }
 </script>
+
+{#if remise}
+  <CodeDirecteur titre="Un autre code" {remise} fait={() => (remise = null)} />
+{:else}
 
 <Formulaire
   icone={GraduationCap}
@@ -62,6 +97,11 @@
   onsubmit={entrer}
 >
   {#if message}<p class="info"><Info size={18} /><span>{message}</span></p>{/if}
+  {#if premiere && attendu}
+    <p class="info"><Info size={18} /><span>{attendu.phrase}</span></p>
+  {:else if !relie}
+    <p class="info"><Info size={18} /><span>Première fois sur cet ordinateur : une personne de la direction se connecte d'abord.</span></p>
+  {/if}
   <!-- svelte-ignore a11y_autofocus -->
   <Champ
     etiquette="Identifiant (votre numéro de téléphone)"
@@ -91,5 +131,7 @@
     {envoi ? "Un instant…" : "Entrer"}
   </button>
   <button type="button" class="lien" onclick={() => changer(!premiere)}>{premiere ? "J'ai déjà un mot de passe" : "J'ai un code : première connexion"}</button>
-  <button type="button" class="lien" onclick={relier}>Relier ce poste à nouveau</button>
+  {#if premiere && attendu}<button type="button" class="lien" disabled={envoi} onclick={refaireLeCode}>Le code est perdu : en faire un autre</button>{/if}
+  <button type="button" class="lien" onclick={relier}>{relie ? "Relier ce poste à nouveau" : "Relier ce poste avec un code"}</button>
 </Formulaire>
+{/if}

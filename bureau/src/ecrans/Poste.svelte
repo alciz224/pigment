@@ -10,18 +10,16 @@
   import Server from "@lucide/svelte/icons/server";
   import KeyRound from "@lucide/svelte/icons/key-round";
 
-  let { fait }: { fait: () => void } = $props();
-  let dejaRelie = $state(false);
+  let { fait, retour }: { fait: () => void; retour: (() => void) | null } = $props();
   let adresse = $state("");
   let code = $state("");
   let refus = $state("");
   let envoi = $state(false);
 
-  // Déjà relié : l'adresse connue est reprise, et l'on peut revenir.
+  // Déjà relié : l'adresse connue est reprise.
   onMount(async () => {
     const p = await moteur.poste().catch(() => null);
     if (p && !adresse) adresse = p.adresse;
-    dejaRelie = p !== null;
   });
 
   async function relier(e: SubmitEvent) {
@@ -66,5 +64,5 @@
   <button type="submit" class="principal" disabled={envoi}>
     {envoi ? "Un instant…" : "Relier le poste"}
   </button>
-  {#if dejaRelie}<button type="button" class="lien" onclick={fait}>Revenir à la connexion</button>{/if}
+  {#if retour}<button type="button" class="lien" onclick={retour}>Revenir</button>{/if}
 </Formulaire>

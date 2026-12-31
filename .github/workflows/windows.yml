@@ -1,0 +1,162 @@
+# Windows (D-059, D-117) : le dossier à donner à une école (« Pigment-windows »), puis son essai sur
+# un Windows neuf : double-clic, école créée dans la vraie application, pannes, sauvegarde, mise à jour.
+name: Windows — dossier d'installation et essai réel
+on:
+  push:
+    paths:
+      - "bureau/**"
+      - "crates/**"
+      - "migrations/**"
+      - "referentiels/**"
+      - "scripts/windows/**"
+      - "docs/INSTALLER.md"
+      - "Cargo.lock"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  application:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: bureau
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: bureau/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bureau/src-tauri
+      - run: npm ci
+      - run: npm run verifier
+      - name: Coquille (tests)
+        working-directory: bureau/src-tauri
+        run: cargo test
+      - name: Installateur NSIS
+        run: npm run tauri -- build --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: application
+          path: bureau/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  # Le serveur se construit depuis Linux, comme à la main (D-053).
+  dossier:
+    needs: application
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      SQLX_OFFLINE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update -q && sudo apt-get install -y -q gcc-mingw-w64-x86-64
+      - uses: actions/download-artifact@v4
+        with:
+          name: application
+          path: application
+      - run: ./scripts/windows/construire.sh application/*.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pigment-windows
+          path: target/pigment-windows/
+          if-no-files-found: error
+          retention-days: 30
+
+  essai:
+    needs: dossier
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Un dossier comme on en trouve sur une clé USB : des espaces et des accents.
+      - uses: actions/download-artifact@v4
+        with:
+          name: Pigment-windows
+          path: "C:/Clé de l'école/Pigment Windows"
+      - name: Un ordinateur neuf (sans le PostgreSQL de GitHub)
+        shell: powershell
+        run: |
+          Get-ComputerInfo | Select-Object WindowsProductName, OsVersion, OsLanguage | Format-List
+          Get-ChildItem 'C:\Program Files\PostgreSQL' -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+            $u = Join-Path $_.FullName 'uninstall-postgresql.exe'
+            if (Test-Path $u) { Start-Process $u -ArgumentList '--mode unattended' -Wait }
+          }
+          Get-Service 'postgresql*' -ErrorAction SilentlyContinue | ForEach-Object { Stop-Service $_ -Force; sc.exe delete $_.Name }
+          Remove-Item 'C:\Program Files\PostgreSQL' -Recurse -Force -ErrorAction SilentlyContinue
+          if (Test-Path 'C:\Program Files\PostgreSQL') { throw 'PostgreSQL est encore là' }
+      - name: Double-clic sur « Installer Pigment »
+        shell: powershell
+        env:
+          PIGMENT_SANS_PAUSE: "1"
+        run: |
+          $debut = Get-Date
+          & cmd.exe /c "`"C:\Clé de l'école\Pigment Windows\Installer Pigment.cmd`" -SansOuvrir"
+          if ($LASTEXITCODE -ne 0) { throw 'Installation en échec' }
+          Write-Host "Durée : $([int]((Get-Date) - $debut).TotalSeconds) s"
+      - name: Créer l'école dans la vraie application
+        shell: powershell
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222"
+          PIGMENT_CDP: http://127.0.0.1:9222
+          PIGMENT_CAPTURES: captures
+        run: |
+          npm install --no-save --no-audit --no-fund --silent playwright
+          $pigment = "$env:LOCALAPPDATA\Pigment\Pigment.exe"
+          function Ouvrir {
+            Start-Process $pigment
+            for ($i = 0; $i -lt 60; $i++) { try { Invoke-RestMethod http://127.0.0.1:9222/json/version -TimeoutSec 2 | Out-Null; return } catch { Start-Sleep 1 } }
+            throw 'La fenêtre de Pigment ne s''ouvre pas'
+          }
+          function Photo([string] $nom) {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $e = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $image = New-Object Drawing.Bitmap $e.Width, $e.Height
+            [Drawing.Graphics]::FromImage($image).CopyFromScreen($e.Location, [Drawing.Point]::Empty, $e.Size)
+            $image.Save((Join-Path (Resolve-Path captures) "$nom.png"))
+          }
+          Ouvrir
+          $env:PIGMENT_SCENARIO = 'directeur'; node bureau/essais/premiere.mjs
+          if ($LASTEXITCODE -ne 0) { Photo 'ecran-echec'; throw 'Création de l''école en échec' }
+          Photo 'ecran-1-ecole-creee'
+          # L'application réinstallée : ce poste a perdu sa clé.
+          Get-Process Pigment | Stop-Process -Force; Start-Sleep 2
+          Remove-Item "$env:APPDATA\gn.pigment.bureau\poste.json"
+          Ouvrir
+          $env:PIGMENT_SCENARIO = 'retour'; node bureau/essais/premiere.mjs
+          if ($LASTEXITCODE -ne 0) { Photo 'ecran-echec'; throw 'Retour en échec' }
+          Photo 'ecran-2-dernier-ecran'
+      - name: Pannes, sauvegarde, mise à jour
+        shell: powershell
+        run: ./scripts/windows/essai-reel.ps1 -Kit "C:\Clé de l'école\Pigment Windows"
+      - name: Ce que la machine garde en cas d'échec
+        if: failure()
+        shell: powershell
+        run: |
+          Get-Content "$env:TEMP\pigment-installation.log" -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 60
+          Get-Content C:\ProgramData\Pigment\journaux\ecole.log -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 40
+          Get-ScheduledTask 'Pigment*' -ErrorAction SilentlyContinue | Get-ScheduledTaskInfo | Format-List
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-windows
+          path: captures/
+          if-no-files-found: ignore
+          retention-days: 14

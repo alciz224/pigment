@@ -15,6 +15,8 @@ cargo build -q -p serveur-ecole
 ./scripts/windows/essai-windows.sh target/debug/serveur-ecole
 # D-059 : l'application du bureau, de bout en bout dans un navigateur, contre un vrai serveur.
 ./scripts/essai-bureau.sh target/debug/serveur-ecole
+# D-117 : un ordinateur neuf, l'école créée depuis l'application, sans commande.
+./scripts/essai-premiere.sh target/debug/serveur-ecole
 # D-114 : le portail web des familles, servi par un cloud installé pour de vrai, à la taille d'un téléphone.
 ./scripts/essai-portail.sh
 # La coquille Tauri (hors espace de travail) : seulement si les bibliothèques graphiques sont là.

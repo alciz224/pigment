@@ -50,9 +50,16 @@ const fn e(
     }
 }
 
-/// Les routes qui ne sont pas d'un écran : l'activation d'un compte (avant toute session) et le
-/// menu lui-même.
-pub const HORS_ECRANS: &[&str] = &["/bureau/compte/activer", "/bureau/ecrans"];
+/// Les routes qui ne sont pas d'un écran du menu : avant toute session, la première installation
+/// (D-117) et l'activation d'un compte ; et le menu lui-même.
+pub const HORS_ECRANS: &[&str] = &[
+    "/bureau/installation",
+    "/bureau/installation/creer",
+    "/bureau/installation/relier",
+    "/bureau/installation/nouveau_code",
+    "/bureau/compte/activer",
+    "/bureau/ecrans",
+];
 
 /// Le menu, dans l'ordre d'affichage.
 pub const ESPACES: &[Espace] = &[

@@ -1,0 +1,67 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id, u.nom, u.prenom, u.identifiant\n           FROM installation i\n           JOIN affectation a ON a.ecole_id = i.ecole_id AND a.actif AND a.deleted_at IS NULL\n           JOIN role r ON r.id = a.role_id AND r.code = 'directeur'\n           JOIN utilisateur u ON u.id = a.utilisateur_id AND u.actif AND u.deleted_at IS NULL\n          WHERE NOT EXISTS (SELECT 1 FROM utilisateur p WHERE p.mot_de_passe_hash IS NOT NULL)\n          ORDER BY u.id LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "identifiant",
+        "type_info": {
+          "Custom": {
+            "name": "citext",
+            "kind": "Simple"
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "identifiant"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "0fddbe0453fa92895e779af0a693e8332e3270b3138dab9830ab72aa0446fa95"
+}

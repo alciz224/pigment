@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installe un serveur Pigment sur une machine Linux (Ubuntu 24.04 ou Debian 12) — D-053.
 #
-#   sudo ./scripts/installer.sh ecole <binaire serveur-ecole>
+#   sudo ./scripts/installer.sh ecole <binaire serveur-ecole> [application Pigment_….deb]
 #   sudo ./scripts/installer.sh cloud <binaire serveur-cloud> [dossier du portail web construit]
 #
 # Fait, sans rien écraser de ce qui existe déjà (relançable) :
@@ -10,7 +10,8 @@
 #      (réception d'une synchronisation, D-024 point 4) ; la base `pigment_<serveur>` ;
 #   3. le binaire dans /usr/local/bin, la configuration dans /etc/pigment/<serveur>.env
 #      (lisible par root et le service seulement) ; pour le cloud, le portail web des familles
-#      (`portail/dist`, D-114) dans /usr/local/share/pigment/portail ;
+#      (`portail/dist`, D-114) dans /usr/local/share/pigment/portail ; pour l'école, l'application
+#      du bureau si on donne son paquet : elle s'ouvre sur « Créer votre école » (D-117) ;
 #   4. le service systemd `pigment-<serveur>` (migrations appliquées au démarrage, ménage
 #      chaque heure) et la sauvegarde quotidienne (`pigment-sauvegarde-<serveur>.timer`).
 #
@@ -27,13 +28,20 @@ set -euo pipefail
 
 serveur="${1:-}"
 binaire="${2:-}"
-portail="${3:-}"
+portail=
+application=
+if [ "$serveur" = ecole ]; then application="${3:-}"; else portail="${3:-}"; fi
 case "$serveur" in
   ecole|cloud) ;;
-  *) echo "Usage : $0 ecole|cloud <binaire> [portail]" >&2; exit 2 ;;
+  *) echo "Usage : $0 ecole <binaire> [application.deb] | cloud <binaire> [portail]" >&2; exit 2 ;;
 esac
+if [ -n "$application" ]; then
+  case "$application" in
+    *.deb) [ -f "$application" ] || { echo "Application introuvable : $application" >&2; exit 2; } ;;
+    *) echo "L'application du bureau est un paquet .deb : $application (le portail web des familles, lui, est servi par le cloud)." >&2; exit 2 ;;
+  esac
+fi
 if [ -n "$portail" ]; then
-  [ "$serveur" = cloud ] || { echo "Le portail web des familles est servi par le cloud, pas par l'école." >&2; exit 2; }
   [ -f "$portail/index.html" ] || { echo "Portail web introuvable (pas d'index.html) : $portail" >&2; exit 2; }
 fi
 [ -x "$binaire" ] || { echo "Binaire introuvable ou non exécutable : $binaire" >&2; exit 2; }
@@ -177,4 +185,17 @@ if [ -z "${PIGMENT_SANS_SYSTEMD:-}" ] && command -v systemctl >/dev/null 2>&1; t
 else
   etape "Services écrits sans être activés (PIGMENT_SANS_SYSTEMD)"
 fi
-etape "Fini. Suite pour une école : serveur-ecole installer <fichier.json> (D-041)."
+if [ -n "$application" ]; then
+  # apt installe aussi ce dont elle a besoin ; il veut un chemin, pas un nom de paquet.
+  if [ -n "$racine" ]; then
+    etape "Application laissée de côté (PIGMENT_RACINE)"
+  else
+    apt-get install -y -q "$(realpath "$application")"
+    etape "Application installée : « Pigment » dans le menu"
+  fi
+fi
+if [ "$serveur" = ecole ]; then
+  etape "Fini. Suite : ouvrir Pigment sur cet ordinateur et créer l'école."
+else
+  etape "Fini."
+fi

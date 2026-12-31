@@ -90,6 +90,8 @@ try {
   await page.goto(url);
 
   // 1. Relier le poste : sans code, une phrase ; un mauvais code ; puis la clé de l'installation.
+  // L'ordinateur du serveur propose d'abord la connexion (D-117, essais/premiere.mjs).
+  await page.getByRole("button", { name: "Relier ce poste avec un code" }).click();
   await page.getByRole("heading", { name: "Relier ce poste à l'école" }).waitFor();
   await page.getByLabel("Adresse du serveur de l'école").fill("192.168.1.10:8080");
   await capture("1-relier-le-poste");
@@ -1151,6 +1153,7 @@ try {
   const adresseMontree = page.locator(".appareil-adresse").innerText();
   const second = await (await navigateur.newContext({ viewport: { width: 1280, height: 800 }, locale: "fr-FR" })).newPage();
   await second.goto(url);
+  await second.getByRole("button", { name: "Relier ce poste avec un code" }).click();
   const adresseDonnee = (await adresseMontree).trim();
   assert.match(adresseDonnee, /^\d+\.\d+\.\d+\.\d+:18090$/);
   assert.ok(!adresseDonnee.startsWith("127."), "une adresse que les autres postes peuvent joindre");

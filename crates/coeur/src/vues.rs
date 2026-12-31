@@ -42,6 +42,7 @@ pub mod ma_caisse;
 pub mod messages_automatiques;
 pub mod moyennes;
 pub mod personnel;
+pub mod premiere;
 pub mod publication;
 pub mod regles_conduite;
 pub mod reinscrire;

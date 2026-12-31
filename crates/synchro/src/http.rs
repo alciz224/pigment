@@ -227,7 +227,7 @@ async fn depot_fichier(State(pool): State<PgPool>, Lu(f): Lu<Fichier>) -> Result
 /// L'en-tête qui porte l'heure de l'appareil (D174).
 pub const HEURE_APPAREIL: &str = "x-heure-appareil";
 
-fn heure_appareil(en_tetes: &HeaderMap) -> Result<time::OffsetDateTime, ErreurHttp> {
+pub(crate) fn heure_appareil(en_tetes: &HeaderMap) -> Result<time::OffsetDateTime, ErreurHttp> {
     en_tetes
         .get(HEURE_APPAREIL)
         .and_then(|v| v.to_str().ok())

@@ -690,7 +690,7 @@ fn remise(appareil: &str, nom: &str, genre: Genre, code: &str) -> Remise {
 }
 
 /// Le prochain code libre : « P02 », « T14 ». Un code ne ressert jamais, même retiré (D148).
-async fn prochain_code(
+pub(crate) async fn prochain_code(
     cx: &mut PgConnection,
     ctx: &Contexte,
     lettre: char,

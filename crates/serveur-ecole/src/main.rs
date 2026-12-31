@@ -126,7 +126,9 @@ async fn demarrer(config: &Configuration, arguments: Vec<String>) -> Result<(), 
         synchro::postes::noter_ecoute(a);
     }
     tracing::info!(%adresse, "serveur démarré");
-    axum::serve(ecoute, routes)
+    // L'adresse de qui appelle : la première installation ne se fait que d'ici (D-117).
+    let service = routes.into_make_service_with_connect_info::<std::net::SocketAddr>();
+    axum::serve(ecoute, service)
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
         })

@@ -9,7 +9,8 @@
   La base en service n'est jamais touchée. La base neuve appartient au rôle de l'application
   et la restauration se fait sous son nom (les tables sont à lui, comme avant). Pour basculer :
   remplacer le nom de la base à la fin de DATABASE_URL dans la configuration, puis redémarrer
-  la tâche « Pigment école ». Le mot de passe de « postgres » est demandé (ou -AdminUrl).
+  la tâche « Pigment école ». Le mot de passe de « postgres » est demandé s'il n'est pas dans
+  postgres.env (ou -AdminUrl).
 #>
 [CmdletBinding()]
 param(
@@ -33,6 +34,12 @@ if (-not (Test-Path $Fichier)) { throw "Introuvable : $Fichier" }
 $exe = if ($PSVersionTable.PSEdition -eq 'Core' -and -not $IsWindows) { '' } else { '.exe' }
 $psql = Join-Path $valeurs.PIGMENT_PG_BIN "psql$exe"
 $pgRestore = Join-Path $valeurs.PIGMENT_PG_BIN "pg_restore$exe"
+# PostgreSQL installé par Pigment : son mot de passe est à côté de la configuration.
+$fichierAdmin = Join-Path (Split-Path -Parent $Config) 'postgres.env'
+if (-not $AdminUrl -and (Test-Path $fichierAdmin)) {
+  $ligne = Get-Content -Path $fichierAdmin -Encoding utf8 | Where-Object { $_ -like 'ADMIN_URL=*' } | Select-Object -First 1
+  if ($ligne) { $AdminUrl = $ligne.Substring('ADMIN_URL='.Length).Trim() }
+}
 if (-not $AdminUrl) {
   $secret = Read-Host 'Mot de passe de l''utilisateur « postgres »' -AsSecureString
   $clair = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret))

@@ -288,6 +288,15 @@ async fn chaque_route_repond(pool: PgPool) {
             assert_eq!((s, e["code"].as_str()), (422, Some("CORPS_INVALIDE")));
             continue;
         }
+        // La première installation n'a pas de session, mais ne répond qu'au serveur lui-même
+        // (D-117, tests/installation.rs) ; ici, l'adresse de l'appelant est inconnue.
+        if chemin.starts_with("/bureau/installation") {
+            assert_eq!(
+                (s, e["code"].as_str()),
+                (422, Some("SUR_LE_SERVEUR_SEULEMENT"))
+            );
+            continue;
+        }
         assert_eq!(s, 401, "{chemin} sans session : {e}");
         let (s, e) = b.appel(Some(&jeton), chemin, serde_json::json!({})).await;
         // Sans liaison, il n'y a rien à lancer : la route a répondu.
