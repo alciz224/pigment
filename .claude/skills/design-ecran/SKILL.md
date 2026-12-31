@@ -99,7 +99,8 @@ refus, données. Les quatre sont dessinés et essayés.
 3. **Regarder chaque capture** (outil Read) avec cette grille : charte respectée, une icône
    par élément, rien de technique, nombres groupés, alignements, air, lisible à 1280×800 et à 1 024 pixels, en clair et en sombre.
 4. Pour l'école réaliste : la base `pigment_grosse_ecole` (3 000 élèves, `scripts/mesurer.sh`).
-5. Envoyer les captures avec `SendUserFile` en disant clairement : **« captures de
+5. Passer `/design-ux-ui-match` : l'écran à côté de son modèle et d'un écran validé du même genre.
+6. Envoyer les captures avec `SendUserFile` en disant clairement : **« captures de
    l'application réelle »** ou **« maquette »** — jamais d'ambiguïté.
 
 ## 7. Clôturer
