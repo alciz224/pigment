@@ -37,7 +37,7 @@ New-Item -ItemType Directory -Force -Path $dossier | Out-Null
 
 $fichier = Join-Path $dossier ("pigment-$base-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.dump')
 $partiel = "$fichier.partiel"
-& $pgDump --format=custom --compress=6 --no-owner "--file=$partiel" $url
+& $pgDump -w --format=custom --compress=6 --no-owner "--file=$partiel" $url
 if ($LASTEXITCODE -ne 0) { throw 'pg_dump a échoué.' }
 & $pgRestore --list $partiel | Out-Null
 if ($LASTEXITCODE -ne 0) { Remove-Item $partiel; throw 'La sauvegarde ne se relit pas.' }

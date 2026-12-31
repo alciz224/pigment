@@ -72,6 +72,12 @@ function Reserver([string] $chemin, [string] $heritage = '') {
 $donnees = Chemin 'C:\ProgramData\Pigment'
 $fichierAdmin = Join-Path $donnees 'postgres.env'
 New-Item -ItemType Directory -Force -Path $donnees | Out-Null
+function LireAdmin {
+  if (-not (Test-Path $fichierAdmin)) { return '' }
+  $ligne = Get-Content -Path $fichierAdmin -Encoding utf8 | Where-Object { $_ -like 'ADMIN_URL=*' } | Select-Object -First 1
+  if ($ligne) { return $ligne.Substring('ADMIN_URL='.Length).Trim() }
+  return ''
+}
 
 # PostgreSQL --------------------------------------------------------------------------------
 function ChercherPostgres {
@@ -82,8 +88,9 @@ function ChercherPostgres {
 if (-not $PgBin) {
   $trouve = ChercherPostgres
   if (-not $trouve) {
-    # Écrit avant d'installer : un mot de passe perdu en route obligerait à tout reprendre.
-    $secretPostgres = Hasard 24
+    # Écrit avant d'installer, et repris si l'installation s'est arrêtée en route : PostgreSQL
+    # garderait le premier.
+    $secretPostgres = if ((LireAdmin) -match '^postgres://postgres:([A-Za-z0-9]+)@') { $Matches[1] } else { Hasard 24 }
     Set-Content -Path $fichierAdmin -Encoding utf8 -Value @(
       '# Administrateur de PostgreSQL, tiré au hasard par installer.ps1 ; garder secret.',
       "ADMIN_URL=postgres://postgres:$secretPostgres@localhost:5432/postgres")
@@ -95,7 +102,7 @@ if (-not $PgBin) {
       $p = Start-Process -FilePath $pose.FullName -ArgumentList $options -Wait -PassThru
       if ($p.ExitCode -ne 0) { throw "L'installation de PostgreSQL a échoué (code $($p.ExitCode))." }
     } elseif (Get-Command winget -ErrorAction SilentlyContinue) {
-      Etape 'PostgreSQL se télécharge (environ 350 Mo) puis s''installe : laisser cette fenêtre ouverte.'
+      Etape 'PostgreSQL se télécharge (environ 400 Mo) puis s''installe : laisser cette fenêtre ouverte.'
       & winget install --id PostgreSQL.PostgreSQL.16 --exact --source winget --silent --disable-interactivity `
         --accept-package-agreements --accept-source-agreements --override $options
       if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL ne s''est pas installé. Vérifier Internet, ou poser son installateur (postgresql.org, version 16 pour Windows) à côté de ce programme, puis relancer.' }
@@ -113,21 +120,22 @@ $exe = if ($PSVersionTable.PSEdition -eq 'Core' -and -not $IsWindows) { '' } els
 $psql = Join-Path $PgBin "psql$exe"
 if (-not (Test-Path $psql)) { throw "psql introuvable dans $PgBin" }
 
-if (-not $AdminUrl -and (Test-Path $fichierAdmin)) {
-  $ligne = Get-Content -Path $fichierAdmin -Encoding utf8 | Where-Object { $_ -like 'ADMIN_URL=*' } | Select-Object -First 1
-  if ($ligne) { $AdminUrl = $ligne.Substring('ADMIN_URL='.Length).Trim() }
-}
+if (-not $AdminUrl) { $AdminUrl = LireAdmin }
 if (-not $AdminUrl) {
   $secret = Read-Host 'Mot de passe de l''utilisateur « postgres » (choisi à l''installation de PostgreSQL)' -AsSecureString
   $clair = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret))
   $AdminUrl = 'postgres://postgres:' + [uri]::EscapeDataString($clair) + '@localhost:5432/postgres'
 }
 function Admin([string] $sql) {
-  $r = & $psql $AdminUrl -v ON_ERROR_STOP=1 -tAc $sql
+  # Les options d'abord : après l'adresse, PostgreSQL 16 sous Windows ne les lit pas (E-274). Et
+  # jamais de question (`-w`) : personne ne la verrait.
+  $r = & $psql -w -v ON_ERROR_STOP=1 -tAc $sql $AdminUrl
   if ($LASTEXITCODE -ne 0) { throw "PostgreSQL a refusé : $($sql -replace "PASSWORD '[^']*'", "PASSWORD '…'")" }
   return "$r".Trim()
 }
-$version = [int](Admin 'SHOW server_version_num') / 10000
+try { $version = [int](Admin 'SHOW server_version_num') / 10000 } catch {
+  throw 'PostgreSQL ne répond pas, ou le mot de passe de « postgres » n''est pas le bon. Relancer pour le redonner.'
+}
 if ($version -lt 16) { throw "PostgreSQL $version : il faut la version 16 au moins." }
 
 # Rôle, droit, base, configuration --------------------------------------------------------

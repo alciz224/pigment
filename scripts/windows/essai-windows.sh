@@ -30,7 +30,9 @@ nettoyer() {
 trap nettoyer EXIT
 nettoyer; racine=$(mktemp -d)
 admin "CREATE ROLE pigment_admin_essai SUPERUSER LOGIN PASSWORD 'essai'" >/dev/null
-ps() { pwsh -NoProfile -NonInteractive -File "$@"; }
+# POSIXLY_CORRECT : les outils de PostgreSQL 16 lisent leurs options comme sous Windows, où une
+# option écrite après l'adresse est ignorée (E-274).
+ps() { POSIXLY_CORRECT=1 pwsh -NoProfile -NonInteractive -File "$@"; }
 
 echo "--- installation (PowerShell)"
 ps scripts/windows/installer.ps1 -Binaire "$binaire" -PgBin "$pgbin" -AdminUrl "$admin_url" \

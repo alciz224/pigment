@@ -46,21 +46,23 @@ if (-not $AdminUrl) {
   $AdminUrl = 'postgres://postgres:' + [uri]::EscapeDataString($clair) + '@localhost:5432/postgres'
 }
 
-$existe = & $psql $AdminUrl -tAc "SELECT count(*) FROM pg_database WHERE datname = '$Base'"
+# Les options avant l'adresse, et jamais de question (`-w`) : voir installer.ps1 (E-274).
+$existe = & $psql -w -tAc "SELECT count(*) FROM pg_database WHERE datname = '$Base'" $AdminUrl
+if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL ne répond pas, ou le mot de passe de « postgres » n''est pas le bon.' }
 if ("$existe".Trim() -ne '0') { throw "La base $Base existe déjà : choisir un autre nom." }
-& $psql $AdminUrl -qc "CREATE DATABASE $Base OWNER pigment"
+& $psql -w -qc "CREATE DATABASE $Base OWNER pigment" $AdminUrl
 if ($LASTEXITCODE -ne 0) { throw 'Création de la base refusée.' }
 $cible = ($valeurs.DATABASE_URL -replace '/[^/]*$', '') + "/$Base"
-& $pgRestore --no-owner --exit-on-error "--dbname=$cible" $Fichier
+& $pgRestore -w --no-owner --exit-on-error "--dbname=$cible" $Fichier
 if ($LASTEXITCODE -ne 0) { throw 'La restauration a échoué : la base neuve reste à examiner ou à supprimer.' }
 
-$migrations = & $psql $cible -tAc 'SELECT count(*) FROM _sqlx_migrations WHERE success'
+$migrations = & $psql -w -tAc 'SELECT count(*) FROM _sqlx_migrations WHERE success' $cible
 $compte = @'
 SELECT coalesce(sum((xpath('/row/n/text()',
        query_to_xml(format('SELECT count(*) AS n FROM %I.%I', schemaname, relname),
                     false, true, '')))[1]::text::bigint), 0)
   FROM pg_stat_user_tables
 '@
-$lignes = & $psql $cible -tAc $compte
+$lignes = & $psql -w -tAc $compte $cible
 Write-Host "Restaurée : $Base — $("$migrations".Trim()) migrations, $("$lignes".Trim()) lignes."
 Write-Host "Pour basculer : mettre /$Base à la fin de DATABASE_URL dans $Config, puis redémarrer la tâche « Pigment école »."

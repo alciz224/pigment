@@ -325,6 +325,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 191. Un état qui attend quelqu'un (« à expliquer », « en attente ») se relit pour une année close : plus personne ne répond, il ne promet plus rien.
 192. Un refus peut faire disparaître le formulaire qui l'a reçu : la raison doit rester à l'écran, et l'essai regarde ce qui s'affiche **après** le refus.
 193. Réécrire un fichier par un script garde son droit d'exécution et ses fins de ligne : écrire dedans, jamais le remplacer par un neuf ; `scripts/test.sh` refuse un script non exécutable.
+194. Un outil de PostgreSQL reçoit ses options **avant** l'adresse, et `-w` : sous Windows (version 16), ce qui suit l'adresse est ignoré, et une question posée sans fenêtre bloque tout. `essai-windows.sh` reproduit ce comportement (`POSIXLY_CORRECT`).
+195. Un programme long dit chaque étape au moment où elle commence, et un essai long a une limite de temps et montre ce qui tournait : sans cela, un blocage ne se comprend pas.
 
 ## Journal
 
@@ -2056,3 +2058,16 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : vu sur une capture. Deux fenêtres créent l'école en même temps : la seconde restait sur son formulaire, avec un refus et un bouton qui ne
   pouvait plus servir. Même impasse si la réponse du serveur se perd en route.
 - Correction : ce refus mène à la connexion, sa phrase en haut. Essai : `premiere.mjs`, deux fenêtres.
+
+### E-273 · 2026-12-31 · Test · L'essai réel lisait mal « Clé de l'école »
+- Symptôme : sur le vrai Windows, « The system cannot find the path specified » avant même de commencer.
+- Cause : PowerShell 5.1 lit un script sans marque d'encodage comme du texte d'Europe de l'Ouest ; les commandes écrites dans le fichier de GitHub n'en
+  ont pas. Les scripts du dossier Pigment, eux, la portent déjà.
+- Correction : le chemin passe par une variable d'environnement.
+
+### E-274 · 2026-12-31 · Exploitation · Sous un vrai Windows, l'installation s'arrêtait sans rien dire
+- Symptôme : PostgreSQL installé en une minute, puis plus rien, sans fin. `psql` attendait un mot de passe que personne ne voyait.
+- Cause : `psql <adresse> -v … -c …`. Sous Linux, les options se lisent où qu'elles soient ; sous Windows, PostgreSQL 16 s'arrête au premier mot qui n'en
+  est pas une. Il prenait « -v » pour le nom de la personne. La restauration avait le même défaut. L'essai local tournait sous Linux : il ne voyait rien.
+- Correction : options d'abord, et `-w` partout. Un mot de passe faux se dit. Essai : `essai-windows.sh` avec `POSIXLY_CORRECT`, qui échoue sans la
+  correction, puis le vrai Windows de GitHub. Parade : règles 194 et 195.
