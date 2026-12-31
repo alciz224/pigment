@@ -2632,7 +2632,7 @@ Rien n'est encore construit : les routes `/portail/…` du cloud existent (D-037
    d'idées de présentation, pas de code (D-104).
 6. **Ordre proposé** : d'abord les deux derniers écrans du bureau ; « Comptes des parents » relie un parent à son enfant.
 
-## D-112 · 2026-12-30 · PROPOSÉE — l'écran « Fiches en double » (B51)
+## D-112 · 2026-12-30 · VALIDÉE (porteur du projet, 2026-12-31) — l'écran « Fiches en double » (B51)
 Règles préalables (fiche écrite avant le code) : D33, D61, D66, D91 à D95bis, D-018, D-020, D-032, D-033, D-063, D-064, D-098, D-104, D-110.
 1. **Le logiciel propose, une personne décide** (D94). La liste montre les fiches au même nom avec un autre point commun, les presque
    sûres d'abord. Une carte d'« Aujourd'hui » y mène **[AMÉLIORATION]** : sans elle, personne n'irait voir.
