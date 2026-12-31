@@ -1,0 +1,191 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.ecole_id, i.eleve_id, e.nom, e.prenom, s.nom AS ecole, a.libelle AS annee,\n                  n.libelle AS niveau, c.nom AS \"classe?\", i.suffixe_homonyme, i.statut,\n                  y.statut AS statut_annee, y.date_debut, y.date_fin,\n                  (e.utilisateur_id IS NOT DISTINCT FROM $1) AS \"eleve!\"\n             FROM inscription i\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN ecole s ON s.id = i.ecole_id\n             JOIN annee_scolaire y ON y.id = i.annee_scolaire_id\n             JOIN annee a ON a.id = y.annee_id\n             JOIN niveau n ON n.id = i.niveau_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n            WHERE i.deleted_at IS NULL\n              AND (e.utilisateur_id = $1\n                   OR EXISTS (SELECT 1 FROM tutelle t JOIN tuteur u ON u.id = t.tuteur_id\n                               WHERE t.inscription_id = i.id AND t.acces_portail\n                                 AND t.deleted_at IS NULL AND u.deleted_at IS NULL\n                                 AND u.utilisateur_id = $1))\n            ORDER BY y.date_debut DESC, i.date_entree DESC, e.nom, e.prenom, i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ecole_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "ecole_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "eleve_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "eleve_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "ecole",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "niveau",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "niveau",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "classe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "statut_annee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "date_debut",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "date_fin",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "eleve!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "e09413da6e8a48303286adb48a1ca9cb66fa805eb9e40dd78e352bfc51aa7a22"
+}

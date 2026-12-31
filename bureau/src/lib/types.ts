@@ -2822,6 +2822,7 @@ export interface PapierCompte {
   ecole: string;
   titre: string;
   pour: string | null;
+  portail: { adresse: string; dessin: { cote: number; trace: string } | null } | null;
   etapes: string[];
   garde: string;
   remis: string;

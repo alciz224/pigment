@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.nom FROM tuteur t JOIN ecole o ON o.id = t.ecole_id\n          WHERE t.utilisateur_id = $1 AND t.deleted_at IS NULL ORDER BY o.nom, o.id LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ecole",
+            "name": "nom"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4b449f5669d01f2a93cf0cf0325637076acdd350d942ce67f1a8a397b6bef4f1"
+}

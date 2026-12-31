@@ -16,6 +16,7 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
+import { boitesTropPleines, textesIllisibles } from "./lisible.mjs";
 
 // Playwright est celui de la machine (installé globalement), pas une dépendance du projet.
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -46,54 +47,8 @@ const erreurs = [];
 page.on("pageerror", (e) => erreurs.push(e.message));
 // Rien ne doit élargir la page : un texte trop long passe à la ligne (E-177).
 const debordements = [];
-// Chaque texte se lit, en clair comme en sombre (D-104) : contraste d'au moins 4,5, ou 3 pour un
-// grand titre. Un bouton éteint et le logo ne comptent pas.
+// Chaque texte se lit, en clair comme en sombre (D-104) : voir `lisible.mjs`.
 const illisibles = new Set();
-const textesIllisibles = () => {
-  const couleur = (c) => {
-    const n = c.match(/[\d.]+/g).map(Number);
-    return { c: n.slice(0, 3), a: n[3] ?? 1 };
-  };
-  const sur = ({ c, a }, fond) => c.map((v, i) => v * a + fond[i] * (1 - a));
-  const lumiere = (c) => {
-    const [r, v, b] = c.map((x) => (x / 255 <= 0.04045 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * v + 0.0722 * b;
-  };
-  const contraste = (a, b) => {
-    const [x, y] = [lumiere(a), lumiere(b)].sort((m, n) => n - m);
-    return (x + 0.05) / (y + 0.05);
-  };
-  const trouves = [];
-  const mesurer = (el, encre, texte) => {
-    const chemin = [];
-    for (let e = el; e; e = e.parentElement) chemin.unshift(getComputedStyle(e));
-    const poser = (i, fond) => {
-      const b = sur(couleur(chemin[i].backgroundColor), fond);
-      const r = i === chemin.length - 1 ? [b, sur(couleur(encre), b)] : poser(i + 1, b);
-      const o = Number(chemin[i].opacity);
-      return o < 1 ? r.map((c) => sur({ c, a: o }, fond)) : r;
-    };
-    const [fond, lettre] = poser(0, [255, 255, 255]);
-    const s = getComputedStyle(el);
-    const taille = parseFloat(s.fontSize);
-    const grand = taille >= 24 || (taille >= 18.66 && Number(s.fontWeight) >= 700);
-    const k = contraste(fond, lettre);
-    if (k < (grand ? 3 : 4.5)) trouves.push(`${el.tagName.toLowerCase()}.${el.className} « ${texte.trim().slice(0, 30)} » ${k.toFixed(2)}`);
-  };
-  for (const el of document.body.querySelectorAll("*")) {
-    if (el.closest(":disabled, .logo, .cache, option, svg, script")) continue;
-    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-    if (el.matches("input, textarea, select")) {
-      if (el.matches("[type=checkbox], [type=radio]")) continue;
-      if (el.value) mesurer(el, getComputedStyle(el).color, el.value);
-      else if (el.placeholder) mesurer(el, getComputedStyle(el, "::placeholder").color, el.placeholder);
-      continue;
-    }
-    const texte = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join("");
-    if (texte.trim()) mesurer(el, getComputedStyle(el).color, texte);
-  }
-  return trouves;
-};
 // Ce qui vient d'être fait se voit aussi quand on a descendu la page (règle 133).
 const faitVisible = async (ou) => {
   await page.setViewportSize({ width: 1280, height: 420 });
@@ -101,24 +56,6 @@ const faitVisible = async (ou) => {
   const [bas, place] = [await page.evaluate(() => window.scrollY), await page.locator(".bandeau-fait").boundingBox()];
   assert.ok(bas > 150 && place.y >= 56 && place.y < 200, `ce qui vient d'être fait reste visible : ${ou} (${bas}, ${place?.y})`);
   await page.setViewportSize({ width: 1280, height: 800 });
-};
-// Une carte ne coupe pas son contenu et ne le laisse pas sortir : une colonne cachée à droite
-// ne se verrait pas autrement. Un texte fini par « … » est voulu.
-const boitesTropPleines = () => {
-  const trouves = [];
-  // Dans une carte, « c'est fait » ne suivrait pas la page et couvrirait la ligne d'après (E-184).
-  if (document.querySelector(".feuille .bandeau-fait")) trouves.push("bandeau-fait dans une carte");
-  for (const el of document.querySelectorAll("#app *")) {
-    if (el.closest(".cache, svg, option") || el.matches("input, select, textarea") || !el.clientWidth) continue;
-    const s = getComputedStyle(el);
-    if (s.textOverflow === "ellipsis" || !el.checkVisibility()) continue;
-    const boite = s.overflowX !== "visible" || s.borderRightWidth !== "0px" || s.backgroundColor !== "rgba(0, 0, 0, 0)";
-    const trop = el.scrollWidth - el.clientWidth;
-    // Une carte plus large que sa place touche sa voisine (E-253).
-    const enRang = el.matches("ul > li") && el.parentElement.className.includes("cartes");
-    if ((boite || enRang) && trop > 1) trouves.push(`${el.tagName.toLowerCase()}.${el.className} de ${trop} px`);
-  }
-  return trouves;
 };
 const capture = async (nom) => {
   // À la taille de tous les jours, puis à la plus petite fenêtre permise (tauri.conf.json).
@@ -3185,6 +3122,10 @@ try {
   await page.evaluate(() => (window.print = () => {}));
   await laFiche.getByRole("button", { name: "Imprimer" }).click();
   await page.locator(".papier-compte", { hasText: premierCode }).waitFor({ state: "attached" });
+  //     Où aller : l'adresse du portail, à taper ou à scanner (D-114).
+  const papierDuCompte = page.locator(".papier-compte");
+  await papierDuCompte.locator(".compte-adresse", { hasText: new URL(process.env.PIGMENT_CLOUD).host }).waitFor({ state: "attached" });
+  assert.equal(await papierDuCompte.locator("svg path").count(), 1, "le dessin à scanner");
   await page.emulateMedia({ media: "print" });
   assert.equal(await laFiche.isVisible(), false, "seule la feuille s'imprime");
   await capture("245-compte-imprime");

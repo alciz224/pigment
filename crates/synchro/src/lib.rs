@@ -28,6 +28,7 @@ pub mod portail;
 pub mod postes;
 mod reception;
 pub mod restauration;
+pub mod site;
 pub mod tirage;
 pub mod transferts;
 

@@ -182,6 +182,8 @@ async fn ouvrir_un_compte_puis_un_nouveau_code(pool: PgPool) {
     assert_eq!(r.identifiant, format!("kaloum{chiffres:04}-622000211"));
     assert_eq!(r.papier.ecole, "Groupe scolaire Kaloum");
     assert_eq!(r.papier.pour, None, "aucun enfant ouvert");
+    assert_eq!(r.papier.portail, None, "pas encore d'adresse");
+    assert_eq!(r.papier.etapes[0], "Ouvrir le portail des parents.");
     assert!(
         r.papier
             .remis
@@ -297,6 +299,51 @@ async fn ouvrir_un_compte_puis_un_nouveau_code(pool: PgPool) {
         )
         .await,
         2
+    );
+}
+
+/// D-114 : reliée au cloud, l'école dit où aller ; le dessin porte l'adresse et le nom, jamais
+/// le code.
+#[sqlx::test(migrations = false)]
+async fn le_papier_dit_ou_aller(pool: PgPool) {
+    let m = preparer(&pool).await;
+    executer(
+        &pool,
+        &format!(
+            "INSERT INTO liaison_cloud (adresse, cle, liee_par) VALUES ('https://familles.example/', '{}', '{}')",
+            "a".repeat(64),
+            m.ctx.utilisateur_id.0
+        ),
+    )
+    .await;
+    let f = mere(&pool, m.eleves[0]).await;
+    let e = cp::ouvrir(
+        &pool,
+        &m.ctx,
+        &VueComptes::default(),
+        FicheCompte::Tuteur(f),
+        true,
+        maintenant(),
+    )
+    .await
+    .expect("ouvrir");
+    let r = e.remise.expect("remise");
+    let p = r.papier.portail.expect("où aller");
+    assert_eq!(p.adresse, "familles.example");
+    assert_eq!(
+        p.dessin,
+        coeur::dessin::dessiner(&format!("https://familles.example/#nom={}", r.identifiant))
+    );
+    assert!(p.dessin.is_some());
+    assert!(
+        r.papier.etapes[0].contains("familles.example"),
+        "{:?}",
+        r.papier.etapes
+    );
+    assert!(
+        r.papier.remis.ends_with("réessayer le lendemain."),
+        "{}",
+        r.papier.remis
     );
 }
 

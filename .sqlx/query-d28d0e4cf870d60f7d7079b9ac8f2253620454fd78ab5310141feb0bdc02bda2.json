@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT identifiant FROM utilisateur\n          WHERE regexp_replace(lower(identifiant), '[^a-z0-9]', '', 'g')\n                = regexp_replace(lower($1), '[^a-z0-9]', '', 'g')\n            AND deleted_at IS NULL\n          ORDER BY identifiant <> $1 LIMIT 2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "identifiant",
+        "type_info": {
+          "Custom": {
+            "name": "citext",
+            "kind": "Simple"
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "identifiant"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d28d0e4cf870d60f7d7079b9ac8f2253620454fd78ab5310141feb0bdc02bda2"
+}

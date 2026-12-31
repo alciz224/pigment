@@ -1,98 +1,5 @@
-/* Charte du bureau (skill design-ecran, D-104) : le thème « Academic Blue » du projet
-   my-tanstack-app, clair et sombre. Couleurs pleines, bordures fines, titres simples ; pas de
-   dégradé (le logo seul), pas de reflet, l'ombre seulement pour ce qui flotte.
-   Variables seulement : une couleur = un sens. Les teintes sont celles du modèle, écrites en
-   hexadécimal (le WebView des Windows 7 et 8 ne lit pas oklch) ; un texte en couleur prend une
-   teinte un peu plus foncée que le modèle, pour rester lisible (4,5:1).
-   Polices du système : l'application marche sans Internet. */
-:root, .papier {
-  color-scheme: light;
-  --primaire: #1d44a3;
-  --primaire-fonce: #193a8c;
-  --sur-primaire: #ffffff;
-  --lien: #1d44a3;
-  --primaire-pale: #f0f5ff;
-  --primaire-doux: #e3ebfb;
-  --primaire-trait: #b4c5ea;
-  --fond: #f5f9ff;
-  --surface: #ffffff;
-  --creux: #eef2f9;
-  --creux-pale: #f6f8fc;
-  --champ: #f5f9ff;
-  --texte: #0b0f18;
-  --doux: #505561;
-  --trait: #e1e5eb;
-  --eteint: #b9c0cc;
-  --info: #006b77;
-  --info-clair: #e0f0f2;
-  --info-trait: #a6d4d9;
-  --succes: #006b47;
-  --succes-clair: #e0f7f0;
-  --succes-trait: #a6e8d4;
-  --attention: #8a4b00;
-  --attention-clair: #fcf3e5;
-  --attention-pale: #fefaf4;
-  --attention-trait: #f7dcb4;
-  --attention-plein: #a85a00;
-  --alerte: #b91522;
-  --alerte-clair: #fee7ea;
-  --alerte-pale: #fff6f7;
-  --alerte-trait: #fdb8c2;
-  --alerte-plein: #c81927;
-  --alerte-fonce: #a8121f;
-  --fille: #9d174d;
-  --fille-clair: #fce7f3;
-  /* Les familles de matières (lib/matieres.ts), en r v b pour les voiler : ces cinq teintes se
-     distinguent deux à deux, daltoniens compris (vérifié), et ne disent jamais une alerte. */
-  --m-calcul: 59 130 246;
-  --m-langue: 77 140 15;
-  --m-sciences: 16 179 163;
-  --m-etrangere: 91 52 201;
-  --m-monde: 184 50 128;
-  --m-autre: 100 116 139;
-  --m-voile: 0.1;
-}
-/* Le sombre ne vaut qu'à l'écran : ce qu'on imprime reste toujours sur fond blanc. */
-@media screen {
-  :root.sombre {
-    color-scheme: dark;
-    --primaire: #3667dd;
-    --primaire-fonce: #2d59c4;
-    --lien: #82aafc;
-    --primaire-pale: #1c2333;
-    --primaire-doux: #202c48;
-    --primaire-trait: #35508f;
-    --fond: #0b0f18;
-    --surface: #1a1f29;
-    --creux: #2e333d;
-    --creux-pale: #232832;
-    --champ: #10141d;
-    --texte: #f5f9ff;
-    --doux: #a9b0bd;
-    --trait: #343a45;
-    --eteint: #565d6a;
-    --info: #4fd0dd;
-    --info-clair: #163641;
-    --info-trait: #115460;
-    --succes: #4fdcab;
-    --succes-clair: #1e3a3b;
-    --succes-trait: #245f52;
-    --attention: #ecbd66;
-    --attention-clair: #39352f;
-    --attention-pale: #25262a;
-    --attention-trait: #625337;
-    --alerte: #ff8a85;
-    --alerte-clair: #3c2930;
-    --alerte-pale: #28232c;
-    --alerte-trait: #6a353a;
-    --fille: #f4a3c8;
-    --fille-clair: #3f2638;
-    --m-calcul: 74 141 240;
-    --m-etrangere: 109 73 221;
-    --m-monde: 201 66 142;
-    --m-voile: 0.18;
-  }
-}
+/* Le style du bureau (skill design-ecran, D-104) ; les couleurs sont dans theme.css. */
+@import "./theme.css";
 :root {
   --rayon: 8px;
   --rayon-grand: 12px;
@@ -2034,4 +1941,8 @@ button.rentree-etape:hover > svg { color: var(--lien); }
 .compte-aide { display: flex; gap: 0.5rem; margin: 0; }
 .compte-aide > svg { flex: none; margin-top: 0.15rem; }
 .papier-compte .exeat-code + .exeat-code { margin-top: 0.6rem; }
+.compte-papier-codes { display: flex; align-items: center; gap: 1.2rem; }
+.compte-papier-codes > div { flex: 1; min-width: 0; }
+.compte-papier-codes > svg { flex: none; width: 9.5rem; height: 9.5rem; background: #fff; fill: #000; }
+.compte-papier-codes .compte-adresse { letter-spacing: 0; overflow-wrap: anywhere; }
 .papier-compte ol { margin: 1.4rem 0; padding-left: 1.4rem; line-height: 1.7; }

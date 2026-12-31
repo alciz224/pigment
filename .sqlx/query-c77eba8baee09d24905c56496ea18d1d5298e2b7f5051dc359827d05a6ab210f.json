@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT adresse FROM liaison_cloud",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "adresse",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "liaison_cloud",
+            "name": "adresse"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c77eba8baee09d24905c56496ea18d1d5298e2b7f5051dc359827d05a6ab210f"
+}

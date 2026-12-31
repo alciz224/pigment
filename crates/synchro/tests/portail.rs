@@ -1324,7 +1324,7 @@ async fn le_code_remis_par_l_ecole_et_le_mot_de_passe_de_la_famille(pool: PgPool
     comptes::activer_compte_portail(cloud, &remis.identifiant, &remis.code, "motdepasse1")
         .await
         .expect("activer");
-    let session = se_connecter(cloud, &remis.identifiant, "motdepasse1")
+    let session = se_connecter(cloud, &remis.identifiant, "motdepasse1", false)
         .await
         .expect("session");
 

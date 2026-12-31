@@ -29,6 +29,10 @@ pub const LONGUEUR_CODE_VERIFICATION: usize = 6;
 /// **[HYPOTHÈSE]** Une session de portail dure 30 jours, comme celle d'un appareil (D-026) :
 /// un parent ne se reconnecte pas chaque semaine sur un téléphone partagé de la famille.
 pub const DUREE_SESSION_PORTAIL: Duration = Duration::days(30);
+/// **[HYPOTHÈSE]** Une session que la personne n'a pas demandé de garder (poste partagé) se ferme
+/// après 30 minutes sans rien faire, et au plus tard après 12 heures (D-114, point 3).
+pub const DUREE_SESSION_DE_PASSAGE: Duration = Duration::hours(12);
+pub const REPOS_SESSION_DE_PASSAGE: Duration = Duration::minutes(30);
 /// **[AMÉLIORATION]** 5 mots de passe faux en 15 minutes ferment la porte de cet identifiant
 /// jusqu'à la fin de la fenêtre (essai de mots de passe au hasard).
 pub const ECHECS_PERMIS: i64 = 5;

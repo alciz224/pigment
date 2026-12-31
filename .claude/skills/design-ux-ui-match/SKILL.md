@@ -33,7 +33,7 @@ Le modèle a des choses que le porteur du projet ou son responsable refusent, ou
 - dégradés, reflets, cartes qui se soulèvent, animations d'entrée, y compris `hover-lift` et `btn-shine`, que son propre guide
   conseille : c'est le « look IA » (E-178) ;
 - bouton FR/EN, menu « ⋮ » qui cache les actions, formulaire en étapes, message qui disparaît seul, anneau en graphique ;
-- couleurs `oklch` : chez nous en hexadécimal, dans les variables de `style.css` (vieux postes).
+- couleurs `oklch` : chez nous en hexadécimal, dans les variables de `bureau/src/theme.css` (vieux postes).
 
 ## 3. La grille
 Une ligne par point, remplie en regardant les deux écrans : **pareil**, **voulu** (avec la décision citée) ou **à corriger**.

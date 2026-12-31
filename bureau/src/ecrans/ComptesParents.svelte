@@ -429,8 +429,16 @@
         <h2>{p.titre}</h2>
       </header>
       {#if p.pour}<p class="exeat-texte">{p.pour}</p>{/if}
-      <div class="exeat-code"><span>Nom de connexion</span><strong>{r.identifiant}</strong></div>
-      <div class="exeat-code"><span>Code</span><strong>{r.code}</strong></div>
+      <div class="compte-papier-codes">
+        {#if p.portail?.dessin}
+          <svg viewBox="0 0 {p.portail.dessin.cote} {p.portail.dessin.cote}" shape-rendering="crispEdges"><path d={p.portail.dessin.trace} /></svg>
+        {/if}
+        <div>
+          {#if p.portail}<div class="exeat-code"><span>Adresse</span><strong class="compte-adresse">{p.portail.adresse}</strong></div>{/if}
+          <div class="exeat-code"><span>Nom de connexion</span><strong>{r.identifiant}</strong></div>
+          <div class="exeat-code"><span>Code</span><strong>{r.code}</strong></div>
+        </div>
+      </div>
       <ol>{#each p.etapes as x}<li>{x}</li>{/each}</ol>
       <p>{p.garde}</p>
       <p class="papier-date">{p.remis}</p>

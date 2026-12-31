@@ -36,9 +36,9 @@ des oublis) passent avant le dessin.
 - Ce qui n'est pas dans les données n'est pas inventé : un champ manque → le demander au moteur
   (nouvelle lecture), pas le calculer dans l'écran.
 
-## 2. La charte (`bureau/src/style.css`, D-104)
+## 2. La charte (`bureau/src/theme.css`, D-104)
 Le thème du projet `alciz224/my-tanstack-app`, en clair et en sombre. **Une couleur ne s'écrit que
-dans les variables en tête de `style.css`** (règle 130) ; en ajouter une = donner son clair et son
+dans les variables de `bureau/src/theme.css`** (règle 130), partagées avec le portail ; en ajouter une = donner son clair et son
 sombre, en hexadécimal (ni `oklch`, ni `color-mix` : vieux postes Windows).
 
 | Besoin | Variables |

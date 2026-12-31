@@ -11,6 +11,7 @@ use std::sync::OnceLock;
 use coeur::acces::appareils::{DemandeAppareil, enregistrer_appareil_dans, revoquer_appareil};
 use coeur::acces::droits;
 use coeur::contexte::Contexte;
+use coeur::dessin::{Dessin, dessiner};
 use coeur::evaluation::notes::LigneNote;
 use coeur::{Erreur, rejouer, securite, vues};
 use domaine::connexion::{ALPHABET_CODE_NEUF, normaliser_code_activation};
@@ -139,13 +140,6 @@ pub struct LigneAppareil {
     pub peut_retirer: bool,
     /// Ce que retirer veut dire, à lire avant de confirmer.
     pub retirer: &'static str,
-}
-
-/// Le dessin d'un code à scanner : des carrés dans une grille de `cote` cases, marge comprise.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Dessin {
-    pub cote: usize,
-    pub trace: String,
 }
 
 /// Le code à recopier ou à scanner sur l'appareil : montré une fois.
@@ -661,19 +655,6 @@ async fn donner_code(cx: &mut PgConnection, appareil: Uuid) -> Result<String, Er
     Ok(code)
 }
 
-fn dessiner(texte: &str) -> Option<Dessin> {
-    let q = qrcode::QrCode::new(texte.as_bytes()).ok()?;
-    let n = q.width();
-    let trace = q
-        .to_colors()
-        .iter()
-        .enumerate()
-        .filter(|(_, c)| **c == qrcode::Color::Dark)
-        .map(|(i, _)| format!("M{} {}h1v1h-1z", i % n + 2, i / n + 2))
-        .collect();
-    Some(Dessin { cote: n + 4, trace })
-}
-
 fn remise(appareil: &str, nom: &str, genre: Genre, code: &str) -> Remise {
     let adresse = adresse();
     let lisible = format!("{} {}", &code[..4], &code[4..]);
@@ -986,11 +967,5 @@ mod tests {
         if let Some(a) = vue("0.0.0.0:8080") {
             assert!(a.ends_with(":8080") && !a.starts_with("0.") && !a.starts_with("127."));
         }
-    }
-
-    #[test]
-    fn le_dessin_tient_dans_sa_grille() {
-        let d = dessiner("pigment:192.168.1.10:8080/ABCD2345").expect("dessin");
-        assert!(d.cote >= 25 && d.trace.starts_with("M2 2h1"));
     }
 }

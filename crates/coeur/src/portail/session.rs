@@ -1,14 +1,19 @@
 //! Sessions des portails au cloud (D-037) : le jeton n'est montré qu'à l'ouverture et
 //! n'est gardé qu'en empreinte ; 5 mots de passe faux en 15 minutes ferment la porte.
+//! Une session **de passage** (poste partagé) se ferme seule ; une session **gardée**, sur le
+//! téléphone de la personne, dure 30 jours (D-114, point 3).
 
 use domaine::connexion::Identifiant;
 use domaine::id::UtilisateurId;
-use domaine::portail::{DUREE_SESSION_PORTAIL, ECHECS_PERMIS, FENETRE_ECHECS};
+use domaine::portail::{
+    DUREE_SESSION_DE_PASSAGE, DUREE_SESSION_PORTAIL, ECHECS_PERMIS, FENETRE_ECHECS,
+    REPOS_SESSION_DE_PASSAGE,
+};
 use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use super::comptes::se_connecter_portail;
+use super::comptes::{activer_compte_portail, se_connecter_portail};
 use crate::{Erreur, securite};
 
 /// Une session ouverte : le jeton n'est montré qu'ici.
@@ -18,6 +23,10 @@ pub struct SessionPortail {
     #[serde(with = "time::serde::rfc3339")]
     pub expire_le: OffsetDateTime,
     pub utilisateur: UtilisateurId,
+    /// La personne a demandé de rester connectée sur ce téléphone.
+    pub gardee: bool,
+    /// Sinon : après combien de minutes sans rien faire elle se ferme.
+    pub repos_minutes: Option<i64>,
 }
 
 fn secondes(d: time::Duration) -> i64 {
@@ -51,33 +60,91 @@ async fn noter(cx: &mut PgConnection, identifiant: &str, reussie: bool) -> Resul
     Ok(())
 }
 
+/// Le compte que la personne désigne. **[AMÉLIORATION]** Le nom de connexion d'un papier
+/// (« gskipe-622000211 ») se recopie sur un téléphone, qui met une majuscule ou une espace : on
+/// le retrouve quand même, si un seul compte lui ressemble. Rien ne dit s'il existe.
+async fn designer(pool: &PgPool, saisi: &str) -> Result<Option<String>, Erreur> {
+    let Ok(identifiant) = Identifiant::nouveau(saisi) else {
+        return Ok(None);
+    };
+    if !matches!(identifiant, Identifiant::Libre(_)) {
+        return Ok(Some(identifiant.as_str().to_owned()));
+    }
+    let proches = sqlx::query_scalar!(
+        "SELECT identifiant FROM utilisateur
+          WHERE regexp_replace(lower(identifiant), '[^a-z0-9]', '', 'g')
+                = regexp_replace(lower($1), '[^a-z0-9]', '', 'g')
+            AND deleted_at IS NULL
+          ORDER BY identifiant <> $1 LIMIT 2",
+        identifiant.as_str()
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(Some(match proches.as_slice() {
+        [seul] => seul.clone(),
+        _ => identifiant.as_str().to_owned(),
+    }))
+}
+
+/// La porte est-elle fermée à cet identifiant (trop d'échecs) ?
+async fn exiger_porte_ouverte(pool: &PgPool, cle: &str, sinon: &str) -> Result<(), Erreur> {
+    let mut cx = pool.acquire().await?;
+    if echecs(&mut cx, cle).await? >= ECHECS_PERMIS {
+        return Err(Erreur::metier(
+            "TROP_D_ESSAIS",
+            format!(
+                "Trop d'essais faux : réessayer dans {} minutes{sinon}.",
+                FENETRE_ECHECS.whole_minutes()
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// Le code remis par l'école, puis la personne est connectée d'emblée. **[AMÉLIORATION]** Un
+/// code faux compte comme un mot de passe faux : on n'essaie pas des codes au hasard.
+pub async fn activer_et_ouvrir(
+    pool: &PgPool,
+    identifiant: &str,
+    code: &str,
+    mot_de_passe: &str,
+    garder: bool,
+) -> Result<SessionPortail, Erreur> {
+    let cle = designer(pool, identifiant).await?;
+    let identifiant = cle.as_deref().unwrap_or(identifiant);
+    if let Some(cle) = &cle {
+        exiger_porte_ouverte(pool, cle, ", ou demander un nouveau code à l'école").await?;
+    }
+    if let Err(e) = activer_compte_portail(pool, identifiant, code, mot_de_passe).await {
+        if let Some(cle) = &cle
+            && matches!(
+                e.code(),
+                "CODE_ACTIVATION_INCORRECT" | "AUCUN_COMPTE_A_ACTIVER"
+            )
+        {
+            noter(&mut *pool.acquire().await?, cle, false).await?;
+        }
+        return Err(e);
+    }
+    ouvrir_session(pool, identifiant, mot_de_passe, garder).await
+}
+
 /// Se connecter à son portail. Un identifiant mal écrit est refusé comme un mauvais mot de
 /// passe, sans rien noter.
 pub async fn ouvrir_session(
     pool: &PgPool,
     identifiant: &str,
     mot_de_passe: &str,
+    garder: bool,
 ) -> Result<SessionPortail, Erreur> {
-    let Ok(cle) = Identifiant::nouveau(identifiant) else {
+    let Some(cle) = designer(pool, identifiant).await? else {
         return Err(se_connecter_portail(pool, identifiant, mot_de_passe)
             .await
             .err()
             .unwrap_or_else(|| Erreur::Introuvable { entite: "compte" }));
     };
-    let cle = cle.as_str().to_owned();
-    {
-        let mut cx = pool.acquire().await?;
-        if echecs(&mut cx, &cle).await? >= ECHECS_PERMIS {
-            return Err(Erreur::metier(
-                "TROP_D_ESSAIS",
-                format!(
-                    "Trop de mots de passe faux : réessayer dans {} minutes, ou demander un code (mot de passe oublié).",
-                    FENETRE_ECHECS.whole_minutes()
-                ),
-            ));
-        }
-    }
-    let utilisateur = match se_connecter_portail(pool, identifiant, mot_de_passe).await {
+    exiger_porte_ouverte(pool, &cle, ", ou demander un code (mot de passe oublié)").await?;
+    let utilisateur = match se_connecter_portail(pool, &cle, mot_de_passe).await {
         Ok(u) => u,
         Err(e) => {
             // L'échec est noté hors de toute transaction : il reste, même si on s'arrête là.
@@ -90,14 +157,20 @@ pub async fn ouvrir_session(
     let jeton = securite::jeton()?;
     let mut tx = pool.begin().await?;
     noter(&mut tx, &cle, true).await?;
+    let duree = if garder {
+        DUREE_SESSION_PORTAIL
+    } else {
+        DUREE_SESSION_DE_PASSAGE
+    };
     let expire_le = sqlx::query_scalar!(
-        "INSERT INTO session_portail (id, utilisateur_id, empreinte, expire_le, modifie_par)
-         VALUES ($1, $2, $3, now() + $4::bigint * interval '1 second', $2)
+        "INSERT INTO session_portail (id, utilisateur_id, empreinte, expire_le, gardee, modifie_par)
+         VALUES ($1, $2, $3, now() + $4::bigint * interval '1 second', $5, $2)
          RETURNING expire_le",
         Uuid::now_v7(),
         utilisateur.0,
         securite::empreinte(&jeton),
-        secondes(DUREE_SESSION_PORTAIL)
+        secondes(duree),
+        garder
     )
     .fetch_one(&mut *tx)
     .await?;
@@ -106,6 +179,8 @@ pub async fn ouvrir_session(
         jeton,
         expire_le,
         utilisateur,
+        gardee: garder,
+        repos_minutes: (!garder).then(|| REPOS_SESSION_DE_PASSAGE.whole_minutes()),
     })
 }
 
@@ -116,15 +191,18 @@ fn session_invalide() -> Erreur {
     )
 }
 
-/// Le compte d'un jeton : session ouverte, non expirée, compte actif.
+/// Le compte d'un jeton : session ouverte, non expirée, pas restée trop longtemps sans rien
+/// faire si elle est de passage, compte actif.
 pub async fn reconnaitre(pool: &PgPool, jeton: &str) -> Result<UtilisateurId, Erreur> {
     let u = sqlx::query_scalar!(
         "UPDATE session_portail s SET vue_le = now()
            FROM utilisateur u
           WHERE s.empreinte = $1 AND s.fermee_le IS NULL AND s.expire_le > now()
+            AND (s.gardee OR s.vue_le > now() - $2::bigint * interval '1 second')
             AND u.id = s.utilisateur_id AND u.actif AND u.deleted_at IS NULL
           RETURNING s.utilisateur_id",
-        securite::empreinte(jeton)
+        securite::empreinte(jeton),
+        secondes(REPOS_SESSION_DE_PASSAGE)
     )
     .fetch_optional(pool)
     .await?

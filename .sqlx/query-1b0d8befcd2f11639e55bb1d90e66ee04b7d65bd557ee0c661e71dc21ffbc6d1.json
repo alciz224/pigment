@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO session_portail (id, utilisateur_id, empreinte, expire_le, modifie_par)\n         VALUES ($1, $2, $3, now() + $4::bigint * interval '1 second', $2)\n         RETURNING expire_le",
+  "query": "INSERT INTO session_portail (id, utilisateur_id, empreinte, expire_le, gardee, modifie_par)\n         VALUES ($1, $2, $3, now() + $4::bigint * interval '1 second', $5, $2)\n         RETURNING expire_le",
   "describe": {
     "columns": [
       {
@@ -20,12 +20,13 @@
         "Uuid",
         "Uuid",
         "Text",
-        "Int8"
+        "Int8",
+        "Bool"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "a264c2e356b13970cdbd18cf030470e660cf1fce3cf27102d6be7c1879f42bc0"
+  "hash": "1b0d8befcd2f11639e55bb1d90e66ee04b7d65bd557ee0c661e71dc21ffbc6d1"
 }

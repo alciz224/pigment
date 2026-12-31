@@ -1,0 +1,23 @@
+{
+  "name": "pigment-portail",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Portail web des parents et des élèves (D-111, D-114) : écrans seulement, aucune règle métier.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "verifier": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+  },
+  "dependencies": {
+    "@lucide/svelte": "1.96.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@tsconfig/svelte": "5.0.9",
+    "svelte": "5.63.0",
+    "svelte-check": "4.8.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.6"
+  }
+}

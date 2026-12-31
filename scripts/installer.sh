@@ -2,14 +2,15 @@
 # Installe un serveur Pigment sur une machine Linux (Ubuntu 24.04 ou Debian 12) — D-053.
 #
 #   sudo ./scripts/installer.sh ecole <binaire serveur-ecole>
-#   sudo ./scripts/installer.sh cloud <binaire serveur-cloud>
+#   sudo ./scripts/installer.sh cloud <binaire serveur-cloud> [dossier du portail web construit]
 #
 # Fait, sans rien écraser de ce qui existe déjà (relançable) :
 #   1. PostgreSQL 16 (paquet de la distribution) s'il manque, démarré ;
 #   2. le rôle `pigment` avec un mot de passe tiré au hasard, et son droit de mode réplique
 #      (réception d'une synchronisation, D-024 point 4) ; la base `pigment_<serveur>` ;
 #   3. le binaire dans /usr/local/bin, la configuration dans /etc/pigment/<serveur>.env
-#      (lisible par root et le service seulement) ;
+#      (lisible par root et le service seulement) ; pour le cloud, le portail web des familles
+#      (`portail/dist`, D-114) dans /usr/local/share/pigment/portail ;
 #   4. le service systemd `pigment-<serveur>` (migrations appliquées au démarrage, ménage
 #      chaque heure) et la sauvegarde quotidienne (`pigment-sauvegarde-<serveur>.timer`).
 #
@@ -26,10 +27,15 @@ set -euo pipefail
 
 serveur="${1:-}"
 binaire="${2:-}"
+portail="${3:-}"
 case "$serveur" in
   ecole|cloud) ;;
-  *) echo "Usage : $0 ecole|cloud <binaire>" >&2; exit 2 ;;
+  *) echo "Usage : $0 ecole|cloud <binaire> [portail]" >&2; exit 2 ;;
 esac
+if [ -n "$portail" ]; then
+  [ "$serveur" = cloud ] || { echo "Le portail web des familles est servi par le cloud, pas par l'école." >&2; exit 2; }
+  [ -f "$portail/index.html" ] || { echo "Portail web introuvable (pas d'index.html) : $portail" >&2; exit 2; }
+fi
 [ -x "$binaire" ] || { echo "Binaire introuvable ou non exécutable : $binaire" >&2; exit 2; }
 
 racine="${PIGMENT_RACINE:-}"
@@ -106,6 +112,18 @@ mkdir -p "$racine/usr/local/bin" "$racine/usr/local/lib/pigment" "$racine$sauveg
 install -m 0755 "$binaire" "$racine/usr/local/bin/serveur-$serveur"
 install -m 0755 "$ici/sauvegarder.sh" "$ici/restaurer.sh" "$racine/usr/local/lib/pigment/"
 chmod 0700 "$racine$sauvegardes"
+if [ -n "$portail" ]; then
+  # Copié à côté, puis mis à la place : jamais un portail à moitié copié. Lu au démarrage.
+  dossier=/usr/local/share/pigment/portail
+  mkdir -p "$racine$(dirname "$dossier")"
+  rm -rf "$racine$dossier.nouveau"
+  cp -R "$portail" "$racine$dossier.nouveau"
+  chmod -R a+rX "$racine$dossier.nouveau"
+  rm -rf "$racine$dossier"
+  mv "$racine$dossier.nouveau" "$racine$dossier"
+  grep -q '^PORTAIL_DOSSIER=' "$configuration" || echo "PORTAIL_DOSSIER=$dossier" >> "$configuration"
+  etape "Portail web des familles : $dossier"
+fi
 
 # 4. Services ------------------------------------------------------------------------------
 unites="$racine/etc/systemd/system"

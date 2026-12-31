@@ -1486,6 +1486,18 @@ Avec `Authorization: Bearer <jeton>` : `DELETE /portail/session`, `GET /portail/
 (`{inscription, objet: {type, …}, contenu}`), `DELETE /portail/demandes/{id}`.
 Les erreurs rendent `{code, message}` (D-037 point 8).
 
+**Depuis D-114** : `GET /portail/accueil` ; `garder` (faux par défaut) dans la connexion, la confirmation et l'activation ; la session rend
+`gardee` et `repos_minutes` ; un code envoyé rend aussi `phrase` ; le code de liaison rend `phrase` et `dessin`. Toutes les réponses de
+`/portail/…` sont `no-store`. À la racine, le portail web lui-même (`PORTAIL_DOSSIER`, `synchro::site`).
+
+- `accueil(utilisateur, maintenant)` (`portail::accueil`) : la personne et une carte par élève suivi, tout en phrases. Mêmes droits que les
+  lectures de P2, revérifiés par chacune (D75, D79). Une carte par élève, celle de l'année qui court à cette date ; sinon la dernière finie ;
+  sinon la prochaine. Un élève parti ou une année finie ne gardent que les frais (D-033). Une demi-journée manquée compte une fois, même
+  avec un appel à chaque cours.
+- `ouvrir_session(…, garder)`, `activer_et_ouvrir` : session gardée 30 jours, ou de passage (12 heures, 30 minutes sans rien faire). Un code
+  d'activation faux compte dans les 5 essais. Le nom de connexion se retrouve sans tenir compte des majuscules, espaces et tirets, si un seul
+  compte lui ressemble.
+
 ### Routes du bureau (serveur d'école, D-041)
 Le poste du bureau est un appareil inscrit (`type = poste`) : `POST /appareil/session`
 (`{cle, identifiant, mot_de_passe}`, en-tête `X-Heure-Appareil`), puis chaque appel avec

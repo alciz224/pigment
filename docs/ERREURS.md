@@ -238,7 +238,7 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 128. Une personne peut être désignée par deux fiches (compte, enseignant) reliées après coup : ses listes en montrent une.
 129. Un texte libre passe à la ligne (jamais `white-space: nowrap` sur ce qu'une personne a écrit) ; le parcours vérifie à
      chaque capture que la page ne déborde pas à droite.
-130. Une couleur s'écrit une seule fois, dans les variables de `style.css`, avec son clair et son sombre ; jamais dans une
+130. Une couleur s'écrit une seule fois, dans les variables de `bureau/src/theme.css`, avec son clair et son sombre ; jamais dans une
      règle ni dans un écran. Pour dire « annulé » ou « éteint », du gris, pas de transparence : le texte doit se lire. Le
      parcours mesure le contraste de chaque texte.
 131. Avant de nommer une classe de style, chercher si le nom existe déjà : la seconde règle abîme l'écran de la première, et
@@ -310,6 +310,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 179. Le type d'un écran (`types.ts`) se copie d'une vraie réponse du moteur, surtout pour une énumération à contenu ; le vérificateur ne voit pas l'écart.
 180. Un défaut vu à l'œil sur un écran se cherche ensuite par l'essai sur tous les écrans, avant de le corriger à un seul endroit.
 181. Une phrase qui cite deux choses les range par leur nom, jamais par leur identifiant. Un essai qui échoue une fois sur dix dit vrai : chercher la cause, ne pas relancer.
+182. Tout ce qui se devine (mot de passe, code reçu, code imprimé) passe par la même garde contre les essais répétés : chercher les autres portes quand on en ferme une.
+183. Un état que l'école change à la main (année « démarrée ») peut être oublié : quand une date dit la même chose, c'est elle qui parle à la famille.
+184. Une réponse qui parle d'une personne ne se garde pas sur le disque du navigateur : `no-store`, essayé sur la réponse elle-même.
 
 ## Journal
 
@@ -1937,3 +1940,17 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   leur ordre est au hasard.
 - Correction : les classes sont citées par ordre de nom (enseignant et salle), avec un essai où CM2 B est placée d'abord.
   Parade : règle 181.
+
+### E-255 · 2026-12-31 · Portail · Le code d'activation d'une famille se devinait sans limite
+- Symptôme : trouvé en relisant avant d'écrire le portail. Les 5 essais en 15 minutes protégeaient le mot de passe, pas « J'ai un code ».
+- Correction : `activer_et_ouvrir` passe par la même garde ; changer les majuscules du nom ne redonne pas d'essais. Essai par HTTP.
+  Parade : règle 182.
+
+### E-256 · 2026-12-31 · Portail · Le navigateur d'un poste partagé pouvait garder les réponses du cloud
+- Symptôme : trouvé en relisant : rien n'interdisait au navigateur d'écrire sur son disque les notes et les frais d'une famille.
+- Correction : `Cache-Control: no-store` sur toutes les réponses de `/portail/…`, refus compris. Parade : règle 184.
+
+### E-257 · 2026-12-31 · Portail · « L'année n'a pas commencé », en novembre
+- Symptôme : l'essai de l'accueil montrait une carte vide : l'école d'essai fait l'appel et note sans avoir démarré son année.
+- Cause : l'accueil ne regardait que le statut de l'année. Une vraie école peut oublier ce bouton.
+- Correction : `court` : les dates de l'année décident aussi. Parade : règle 183.

@@ -1,7 +1,8 @@
 //! Serveur cloud : global, toutes les écoles.
 //!
 //! Sans argument : sert la route de santé, les routes de synchronisation (T3, D-025) et
-//! celles des portails parent et élève (`/portail/…`, D-037).
+//! celles des portails parent et élève (`/portail/…`, D-037). `PORTAIL_DOSSIER` : le portail
+//! web construit (`portail/dist`), servi à la racine de la même adresse (D-114).
 //! Avec une commande : outil de l'opérateur de la plateforme (T15) :
 //!   serveur-cloud declarer-ecole "<nom>"          → clé de liaison, montrée une fois
 //!   serveur-cloud remplacer-cle <liaison>         → nouvelle clé, l'ancienne révoquée
@@ -136,6 +137,17 @@ async fn demarrer(config: &Configuration, arguments: Vec<String>) -> Result<(), 
             synchro::portail::expediteur_simule(),
         ))
         .merge(synchro::http::routeur_cloud(pool));
+    let routes = match config.valeur("PORTAIL_DOSSIER") {
+        Some(dossier) => {
+            let site = synchro::site::routeur_site(std::path::Path::new(&dossier))?;
+            tracing::info!(%dossier, "portail web servi");
+            routes.merge(site)
+        }
+        None => {
+            tracing::warn!("PORTAIL_DOSSIER absent : le portail web n'est pas servi");
+            routes
+        }
+    };
     // Route inconnue, méthode non permise : refus en français, comme les autres.
     let routes = synchro::extraction::completer(routes);
     let ecoute = tokio::net::TcpListener::bind(&adresse)

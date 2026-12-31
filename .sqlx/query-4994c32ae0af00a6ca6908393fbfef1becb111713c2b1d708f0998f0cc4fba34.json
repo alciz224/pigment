@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE session_portail s SET vue_le = now()\n           FROM utilisateur u\n          WHERE s.empreinte = $1 AND s.fermee_le IS NULL AND s.expire_le > now()\n            AND (s.gardee OR s.vue_le > now() - $2::bigint * interval '1 second')\n            AND u.id = s.utilisateur_id AND u.actif AND u.deleted_at IS NULL\n          RETURNING s.utilisateur_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "utilisateur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "session_portail",
+            "name": "utilisateur_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4994c32ae0af00a6ca6908393fbfef1becb111713c2b1d708f0998f0cc4fba34"
+}

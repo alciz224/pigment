@@ -113,6 +113,25 @@ async fn identifiant_libre(cx: &mut PgConnection, identifiant: &str) -> Result<(
     Ok(())
 }
 
+/// Ce qu'on dit d'un code envoyé (D-114). `ou` : le canal et la destination **masquée** ; sans
+/// elle (mot de passe oublié), la phrase ne dit pas si le compte existe (D79).
+pub fn phrase_du_code(ou: Option<(CanalCode, &str)>) -> String {
+    let minutes = DUREE_CODE_VERIFICATION.whole_minutes();
+    match ou {
+        Some((canal, destination)) => format!(
+            "Un code à {LONGUEUR_CODE_VERIFICATION} chiffres est parti par {} au {destination}. Il marche {minutes} minutes.",
+            match canal {
+                CanalCode::Sms => "SMS",
+                CanalCode::Email => "e-mail",
+            }
+        )
+        .replace("par e-mail au", "par e-mail à"),
+        None => format!(
+            "Si ce compte a un téléphone ou un e-mail vérifié, un code à {LONGUEUR_CODE_VERIFICATION} chiffres vient d'y partir. Il marche {minutes} minutes."
+        ),
+    }
+}
+
 /// D84 : la demande d'un compte. Le compte n'existera qu'avec le bon code.
 pub async fn demander_compte(pool: &PgPool, d: &DemandeInscription) -> Result<CodeEmis, Erreur> {
     let compte = NouveauCompte::verifier(&d.nom, &d.prenom, &d.identifiant)?;
@@ -516,6 +535,8 @@ pub struct CodeLiaison {
     /// À dicter ou recopier (« K7Q2-M9XD ») : vérifié par le cloud à la synchronisation.
     pub court: String,
     pub expire_le: OffsetDateTime,
+    /// « Valable jusqu'au jeudi 07/01/2027. Un nouveau code remplace celui-ci. »
+    pub phrase: String,
 }
 
 /// La graine de signature de la plateforme ; créée au premier besoin, avec sa clé publique
@@ -605,6 +626,10 @@ pub async fn code_de_liaison(
             qr: ecrire_qr(utilisateur.0, expire, &signature),
             court: format!("{}-{}", &court[..4], &court[4..]),
             expire_le,
+            phrase: format!(
+                "Valable jusqu'au {}. Un nouveau code remplace celui-ci.",
+                crate::vues::jour(expire_le.date())
+            ),
         })
     })
     .await

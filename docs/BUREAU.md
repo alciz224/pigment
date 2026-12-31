@@ -10,7 +10,7 @@
   « Enregistrer sous » du système (D-109).
 - `src/` : les écrans (Svelte 5, TypeScript). `lib/moteur.ts` est le seul chemin vers le
   moteur : dans Tauri il passe par la coquille, dans un navigateur par le relais de Vite.
-- `src/style.css` : tout le style et toutes les couleurs, en clair et en sombre (D-104) ; `lib/theme.ts` : le choix clair ou
+- `src/theme.css` : toutes les couleurs, en clair et en sombre (D-104), partagées avec le portail web (D-114) ; `src/style.css` : le style ; `lib/theme.ts` : le choix clair ou
   sombre du poste ; `lib/matieres.ts` : la couleur d'une matière.
 - `src/composants/` : ce qui sert à plusieurs écrans (fenêtre, onglets, barre, « c'est fait », initiales), décrit dans
   `docs/ECRANS.md` § 5.44.

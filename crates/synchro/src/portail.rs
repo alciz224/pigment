@@ -10,13 +10,16 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use axum::http::{HeaderMap, header};
+use axum::http::{HeaderMap, HeaderValue, header};
+use axum::response::Response;
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 
 use crate::extraction::{Json as Lu, Path, Query};
 use coeur::Erreur;
+use coeur::dessin::{Dessin, dessiner};
 use coeur::messages::boites::{self, BoiteDeReception};
+use coeur::portail::accueil::{self, AccueilPortail};
 use coeur::portail::comptes::{self, CanalCode, CodeEmis, CodeLiaison, DemandeInscription};
 use coeur::portail::demandes::{self, DemandeEnvoyee, DemandesDuParent, NouvelleDemande};
 use coeur::portail::lecture::{
@@ -103,6 +106,7 @@ pub fn routeur_portail(pool: PgPool, expediteur: Expediteur) -> Router {
             post(ouvrir_session).delete(fermer_session),
         )
         .route("/portail/code-liaison", get(code_de_liaison))
+        .route("/portail/accueil", get(accueil_du_portail))
         .route("/portail/enfants", get(enfants))
         .route("/portail/inscriptions/{id}/notes", get(notes))
         .route("/portail/inscriptions/{id}/bulletins", get(bulletins))
@@ -122,7 +126,15 @@ pub fn routeur_portail(pool: PgPool, expediteur: Expediteur) -> Router {
         .route("/portail/demandes/{id}", delete(retirer_demande))
         .route("/portail/messages", get(boite))
         .route("/portail/messages/{id}/lu", post(lire_message))
+        // T20 : le navigateur d'un poste partagé ne garde aucune réponse sur son disque.
+        .layer(axum::middleware::map_response(ne_rien_garder))
         .with_state(Etat { pool, expediteur })
+}
+
+async fn ne_rien_garder(mut r: Response) -> Response {
+    r.headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    r
 }
 
 fn jeton(en_tetes: &HeaderMap) -> Result<&str, ErreurHttp> {
@@ -163,14 +175,18 @@ pub struct CodeEnvoye {
     pub demande: Option<Uuid>,
     pub canal: Option<CanalCode>,
     pub destination: Option<String>,
+    /// Ce qu'on dit à la personne (D-114).
+    pub phrase: String,
 }
 
 fn envoye(e: &Etat, c: &CodeEmis) -> CodeEnvoye {
     (e.expediteur)(c);
+    let destination = masquer(&c.destination);
     CodeEnvoye {
         demande: Some(c.demande.0),
         canal: Some(c.canal),
-        destination: Some(masquer(&c.destination)),
+        phrase: comptes::phrase_du_code(Some((c.canal, &destination))),
+        destination: Some(destination),
     }
 }
 
@@ -190,7 +206,7 @@ async fn confirmer_compte(
 ) -> Resultat<SessionPortail> {
     comptes::confirmer_compte(&e.pool, DemandeCodeId(d.demande), &d.code).await?;
     Ok(Json(
-        session::ouvrir_session(&e.pool, &d.identifiant, &d.mot_de_passe).await?,
+        session::ouvrir_session(&e.pool, &d.identifiant, &d.mot_de_passe, d.garder).await?,
     ))
 }
 
@@ -200,6 +216,9 @@ pub struct DemandeConfirmation {
     pub code: String,
     pub identifiant: String,
     pub mot_de_passe: String,
+    /// « C'est mon téléphone : rester connecté » (D-114, point 3) ; non par défaut.
+    #[serde(default)]
+    pub garder: bool,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -207,6 +226,9 @@ pub struct DemandeActivation {
     pub identifiant: String,
     pub code: String,
     pub mot_de_passe: String,
+    /// « C'est mon téléphone : rester connecté » (D-114, point 3) ; non par défaut.
+    #[serde(default)]
+    pub garder: bool,
 }
 
 /// Le compte créé en secours par l'école s'active avec le code remis en main propre.
@@ -214,9 +236,9 @@ async fn activer_compte(
     State(e): State<Etat>,
     Lu(d): Lu<DemandeActivation>,
 ) -> Resultat<SessionPortail> {
-    comptes::activer_compte_portail(&e.pool, &d.identifiant, &d.code, &d.mot_de_passe).await?;
     Ok(Json(
-        session::ouvrir_session(&e.pool, &d.identifiant, &d.mot_de_passe).await?,
+        session::activer_et_ouvrir(&e.pool, &d.identifiant, &d.code, &d.mot_de_passe, d.garder)
+            .await?,
     ))
 }
 
@@ -229,21 +251,19 @@ pub struct DemandeOubli {
 
 /// La réponse est la même que l'identifiant existe ou non (D79) : rien n'est trahi.
 async fn code_mot_de_passe(State(e): State<Etat>, Lu(d): Lu<DemandeOubli>) -> Resultat<CodeEnvoye> {
-    match comptes::demander_code_mot_de_passe(&e.pool, &d.identifiant, d.canal).await? {
-        Some(c) => {
+    let demande = comptes::demander_code_mot_de_passe(&e.pool, &d.identifiant, d.canal)
+        .await?
+        .map(|c| {
             (e.expediteur)(&c);
-            Ok(Json(CodeEnvoye {
-                demande: Some(c.demande.0),
-                canal: None,
-                destination: None,
-            }))
-        }
-        None => Ok(Json(CodeEnvoye {
-            demande: Some(Uuid::now_v7()),
-            canal: None,
-            destination: None,
-        })),
-    }
+            c.demande.0
+        })
+        .unwrap_or_else(Uuid::now_v7);
+    Ok(Json(CodeEnvoye {
+        demande: Some(demande),
+        canal: None,
+        destination: None,
+        phrase: comptes::phrase_du_code(None),
+    }))
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -273,6 +293,9 @@ async fn changer_mot_de_passe(
 pub struct DemandeConnexion {
     pub identifiant: String,
     pub mot_de_passe: String,
+    /// « C'est mon téléphone : rester connecté » (D-114, point 3) ; non par défaut.
+    #[serde(default)]
+    pub garder: bool,
 }
 
 async fn ouvrir_session(
@@ -280,7 +303,7 @@ async fn ouvrir_session(
     Lu(d): Lu<DemandeConnexion>,
 ) -> Resultat<SessionPortail> {
     Ok(Json(
-        session::ouvrir_session(&e.pool, &d.identifiant, &d.mot_de_passe).await?,
+        session::ouvrir_session(&e.pool, &d.identifiant, &d.mot_de_passe, d.garder).await?,
     ))
 }
 
@@ -289,9 +312,21 @@ async fn fermer_session(State(e): State<Etat>, en_tetes: HeaderMap) -> Resultat<
     Ok(Json(()))
 }
 
-async fn code_de_liaison(State(e): State<Etat>, en_tetes: HeaderMap) -> Resultat<CodeLiaison> {
+/// Le code à montrer au secrétariat, et son dessin à scanner.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct CodeAMontrer {
+    #[serde(flatten)]
+    pub code: CodeLiaison,
+    pub dessin: Option<Dessin>,
+}
+
+async fn code_de_liaison(State(e): State<Etat>, en_tetes: HeaderMap) -> Resultat<CodeAMontrer> {
     let u = qui(&e, &en_tetes).await?;
-    Ok(Json(comptes::code_de_liaison(&e.pool, u).await?))
+    let code = comptes::code_de_liaison(&e.pool, u).await?;
+    Ok(Json(CodeAMontrer {
+        dessin: dessiner(&code.qr),
+        code,
+    }))
 }
 
 // --- Lectures ---------------------------------------------------------------------------------
@@ -299,6 +334,16 @@ async fn code_de_liaison(State(e): State<Etat>, en_tetes: HeaderMap) -> Resultat
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct ALaDate {
     pub le: Option<String>,
+}
+
+async fn accueil_du_portail(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+) -> Resultat<AccueilPortail> {
+    let u = qui(&e, &en_tetes).await?;
+    Ok(Json(
+        accueil::accueil(&e.pool, u, OffsetDateTime::now_utc()).await?,
+    ))
 }
 
 async fn enfants(State(e): State<Etat>, en_tetes: HeaderMap) -> Resultat<Vec<InscriptionVisible>> {

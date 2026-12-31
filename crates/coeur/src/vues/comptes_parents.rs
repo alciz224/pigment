@@ -27,6 +27,7 @@ use crate::acces::personnel::CodeRemis;
 use crate::accueil::{annee_de_travail, nombre};
 use crate::assiduite::date_fr;
 use crate::contexte::Contexte;
+use crate::dessin::{Dessin, dessiner};
 use crate::portail::rattachement::{self as r, DemandeRattachement, FicheCompte};
 use crate::scolarite::tuteurs::regler_acces_portail;
 
@@ -154,9 +155,21 @@ pub struct PapierCompte {
     pub titre: &'static str,
     /// « Pour suivre : BAH Mariama (CM2 A) ».
     pub pour: Option<String>,
+    /// Où aller ; rien tant que l'école n'est pas reliée au cloud (D-114, point 6).
+    pub portail: Option<AdressePortail>,
     pub etapes: Vec<String>,
     pub garde: &'static str,
     pub remis: String,
+}
+
+/// Le portail, sur le papier : à taper, ou à scanner.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct AdressePortail {
+    /// « familles.exemple.gn », comme on la tape.
+    pub adresse: String,
+    /// L'adresse et le nom de connexion, jamais le code : la feuille perdue ne suffit pas à
+    /// entrer d'un geste, et rien de secret ne reste dans l'historique du téléphone.
+    pub dessin: Option<Dessin>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -1175,6 +1188,17 @@ async fn remise(
     )
     .fetch_one(pool)
     .await?;
+    let cloud = sqlx::query_scalar!("SELECT adresse FROM liaison_cloud")
+        .fetch_optional(pool)
+        .await?;
+    let portail = cloud.map(|a| {
+        let a = a.trim_end_matches('/');
+        AdressePortail {
+            adresse: a.split_once("://").map_or(a, |(_, reste)| reste).to_owned(),
+            // Après le « # », le nom ne part pas sur le réseau : seule la page le lit.
+            dessin: dessiner(&format!("{a}/#nom={}", c.identifiant)),
+        }
+    });
     let parent = matches!(l.fiche, FicheCompte::Tuteur(_));
     let vus: Vec<String> = l
         .enfants
@@ -1212,21 +1236,23 @@ async fn remise(
                 "Ton compte d'élève"
             },
             pour: (!vus.is_empty()).then(|| format!("Pour suivre : {}", vus.join(", "))),
-            etapes: if parent {
-                [
-                    "Sur le portail des parents, choisir « J'ai un code ».",
-                    "Écrire le nom de connexion et le code ci-dessus.",
-                    "Choisir un mot de passe, et le garder pour vous.",
-                ]
-            } else {
-                [
-                    "Sur le portail des élèves, choisir « J'ai un code ».",
-                    "Écrire le nom de connexion et le code ci-dessus.",
-                    "Choisir un mot de passe, et le garder pour toi.",
-                ]
-            }
-            .map(str::to_owned)
-            .to_vec(),
+            etapes: vec![
+                match &portail {
+                    Some(p) => format!(
+                        "Scanner le dessin avec le téléphone, ou écrire l'adresse {} dans son navigateur Internet.",
+                        p.adresse
+                    ),
+                    None if parent => "Ouvrir le portail des parents.".to_owned(),
+                    None => "Ouvrir le portail des élèves.".to_owned(),
+                },
+                "Choisir « J'ai un code », puis écrire le nom de connexion et le code ci-dessus."
+                    .to_owned(),
+                format!(
+                    "Choisir un mot de passe, et le garder pour {}.",
+                    if parent { "vous" } else { "toi" }
+                ),
+            ],
+            portail,
             garde: "Ce code ne sert qu'une fois. En cas d'oubli, le secrétariat en remet un autre.",
             remis: format!(
                 "Remis le {} par {}. {pour_la_famille}",

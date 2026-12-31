@@ -11,7 +11,8 @@ use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
 use domaine::enums::{
-    Consequence, DemiJournee, StatutAbsence, StatutNote, StatutPaiement, TypeAbsence,
+    Consequence, DemiJournee, StatutAbsence, StatutAnnee, StatutInscription, StatutNote,
+    StatutPaiement, TypeAbsence,
 };
 use domaine::id::{EcoleId, EleveId, InscriptionId, UtilisateurId};
 use domaine::{annee::Centiemes, droits::permissions_effectives};
@@ -65,8 +66,14 @@ pub struct InscriptionVisible {
     pub eleve: EleveId,
     pub nom: String,
     pub prenom: String,
+    /// Le numéro d'un homonyme dans la classe (D88).
+    pub suffixe: Option<i16>,
     pub ecole: String,
     pub annee: String,
+    pub statut_annee: StatutAnnee,
+    pub annee_du: Date,
+    pub annee_au: Date,
+    pub statut: StatutInscription,
     pub niveau: String,
     pub classe: Option<String>,
     pub lien: Lien,
@@ -217,7 +224,8 @@ pub async fn enfants(
     compte_actif(&mut cx, utilisateur).await?;
     let lignes = sqlx::query!(
         r#"SELECT i.id, i.ecole_id, i.eleve_id, e.nom, e.prenom, s.nom AS ecole, a.libelle AS annee,
-                  n.libelle AS niveau, c.nom AS "classe?",
+                  n.libelle AS niveau, c.nom AS "classe?", i.suffixe_homonyme, i.statut,
+                  y.statut AS statut_annee, y.date_debut, y.date_fin,
                   (e.utilisateur_id IS NOT DISTINCT FROM $1) AS "eleve!"
              FROM inscription i
              JOIN eleve e ON e.id = i.eleve_id
@@ -259,8 +267,13 @@ pub async fn enfants(
             eleve: l.eleve_id.into(),
             nom: l.nom,
             prenom: l.prenom,
+            suffixe: l.suffixe_homonyme,
             ecole: l.ecole,
             annee: l.annee,
+            statut_annee: l.statut_annee.parse()?,
+            annee_du: l.date_debut,
+            annee_au: l.date_fin,
+            statut: l.statut.parse()?,
             niveau: l.niveau,
             classe: l.classe,
             lien,
@@ -715,6 +728,74 @@ pub struct SemainePortail {
     pub jours: Vec<JourPortail>,
 }
 
+/// Une journée de la classe : jour sans cours, ou ses séances et leurs changements.
+async fn jour_de_classe(
+    cx: &mut PgConnection,
+    annee: Uuid,
+    classe: Option<Uuid>,
+    date: Date,
+) -> Result<JourPortail, Erreur> {
+    let Some(c) = classe else {
+        return Ok(JourPortail {
+            date,
+            sans_cours: None,
+            seances: Vec::new(),
+        });
+    };
+    let sans_cours = sqlx::query_scalar!(
+        r#"SELECT CASE WHEN pas_de_cours($1, $2, 'apres_midi') IS NOT NULL
+                       THEN pas_de_cours($1, $2, 'matin') END AS libelle"#,
+        c,
+        date
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    let filtre = crate::emploi_du_temps::jour::Filtre {
+        classe: Some(c),
+        enseignant: None,
+        salle: None,
+    };
+    Ok(JourPortail {
+        date,
+        sans_cours,
+        seances: crate::emploi_du_temps::jour::jour_de(cx, annee, date, &filtre).await?,
+    })
+}
+
+/// Le jour `le` de la classe, ou rien si aucun cours n'est prévu autour (pas d'emploi du temps) :
+/// un parent ne lit pas « pas de cours » d'une école qui n'a pas publié le sien.
+pub(crate) async fn journee(
+    pool: &PgPool,
+    utilisateur: UtilisateurId,
+    inscription: InscriptionId,
+    le: Date,
+) -> Result<Option<JourPortail>, Erreur> {
+    let mut cx = pool.acquire().await?;
+    let a = acces(&mut cx, utilisateur, inscription, EMPLOI_DU_TEMPS).await?;
+    let classe = sqlx::query_scalar!(
+        "SELECT classe_id FROM inscription WHERE id = $1",
+        a.inscription
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    let jour = jour_de_classe(&mut cx, a.annee, classe, le).await?;
+    if jour.sans_cours.is_some() || !jour.seances.is_empty() {
+        return Ok(Some(jour));
+    }
+    // Une séance par semaine suffit : elle tombe à trois jours au plus, avant ou après.
+    for n in (-3..=3).filter(|n| *n != 0) {
+        let autre = le + time::Duration::days(n);
+        if !jour_de_classe(&mut cx, a.annee, classe, autre)
+            .await?
+            .seances
+            .is_empty()
+        {
+            return Ok(Some(jour));
+        }
+    }
+    Ok(None)
+}
+
 /// La semaine (du lundi au dimanche) qui contient cette date, pour la classe de l'élève : les
 /// séances annulées, remplacées ou déplacées y sont marquées (D105).
 pub async fn emploi_du_temps(
@@ -736,33 +817,7 @@ pub async fn emploi_du_temps(
     let mut jours = Vec::with_capacity(7);
     for n in 0..7 {
         let date = du + time::Duration::days(n);
-        let (sans_cours, seances) = match classe {
-            None => (None, Vec::new()),
-            Some(c) => {
-                let ferme = sqlx::query_scalar!(
-                    r#"SELECT CASE WHEN pas_de_cours($1, $2, 'apres_midi') IS NOT NULL
-                                   THEN pas_de_cours($1, $2, 'matin') END AS libelle"#,
-                    c,
-                    date
-                )
-                .fetch_one(&mut *cx)
-                .await?;
-                let filtre = crate::emploi_du_temps::jour::Filtre {
-                    classe: Some(c),
-                    enseignant: None,
-                    salle: None,
-                };
-                (
-                    ferme,
-                    crate::emploi_du_temps::jour::jour_de(&mut cx, a.annee, date, &filtre).await?,
-                )
-            }
-        };
-        jours.push(JourPortail {
-            date,
-            sans_cours,
-            seances,
-        });
+        jours.push(jour_de_classe(&mut cx, a.annee, classe, date).await?);
     }
     Ok(SemainePortail {
         du,

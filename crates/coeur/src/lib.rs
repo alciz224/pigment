@@ -9,6 +9,7 @@ pub mod annee;
 pub mod assiduite;
 pub mod base;
 pub mod contexte;
+pub mod dessin;
 pub mod discipline;
 pub mod emploi_du_temps;
 pub mod erreur;

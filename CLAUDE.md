@@ -25,6 +25,8 @@ migrations ; requêtes vérifiées à la compilation, cache `.sqlx/`, D-016), To
 - `api` : Axum, frontière HTTP mince.
 - `bureau/` : l'application desktop (Tauri 2 + Svelte 5, D-059), écrans seulement, aucune règle
   métier ; elle suit `docs/ECRANS.md`. Téléphones : Flutter (D-035).
+- `portail/` : le portail web des familles (Svelte 5, D-111, D-114), servi par `serveur-cloud` ; écrans
+  seulement (`docs/PORTAIL.md`). L'administration ne se refait pas sur le web.
 Pas d'abstraction (trait de repository, etc.) sans besoin réel.
 
 ## Règles non négociables

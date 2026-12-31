@@ -652,3 +652,259 @@ async fn les_refus_de_lecture_sont_en_francais(pool: PgPool) {
     let v: Value = r.json().await.expect("réponse");
     assert_eq!(v["code"], "IDENTIFIANTS_INCORRECTS");
 }
+
+// --- D-114 : le portail web ---------------------------------------------------------------------
+
+/// Un compte ouvert à l'école, son code remis, arrivé au cloud.
+async fn compte_remis(b: &Banc, pool: &PgPool) -> (String, String) {
+    let t: Uuid = sqlx::query_scalar("SELECT tuteur_id FROM tutelle WHERE inscription_id = $1")
+        .bind(b.m.eleves[0].0)
+        .fetch_one(pool)
+        .await
+        .expect("tutelle");
+    let c = coeur::portail::rattachement::creer_compte_portail_secours(
+        pool,
+        &b.m.ctx,
+        FicheCompte::Tuteur(TuteurId(t)),
+        "Bah",
+        "Mariama",
+        "kaloum-622000701",
+    )
+    .await
+    .expect("compte");
+    sync(pool).await;
+    (
+        "kaloum-622000701".to_owned(),
+        c.code_activation.expect("code"),
+    )
+}
+
+/// « J'ai un code » : le nom de connexion tapé avec une majuscule et une espace passe quand même,
+/// l'accueil répond en phrases, et le navigateur ne garde aucune réponse sur son disque (T20).
+#[sqlx::test(migrations = false)]
+async fn j_ai_un_code_puis_l_accueil(pool: PgPool) {
+    let b = ouvrir(&pool).await;
+    let (_, code) = compte_remis(&b, &pool).await;
+    let (s, r) = b
+        .poster(
+            "/portail/compte/activation",
+            json!({"identifiant": "Kaloum 622000701 ", "code": code.to_lowercase(),
+                   "mot_de_passe": "motdepasse1", "garder": true}),
+            None,
+        )
+        .await;
+    assert_eq!(s, 200, "{r}");
+    assert_eq!(
+        (&r["gardee"], &r["repos_minutes"]),
+        (&json!(true), &Value::Null)
+    );
+    let jeton = r["jeton"].as_str().expect("jeton").to_owned();
+    let (s, a) = b.lire("/portail/accueil", Some(&jeton)).await;
+    assert_eq!(s, 200, "{a}");
+    assert_eq!(a["bonjour"], "Bonjour Mariama");
+    assert_eq!(a["phrase"], "Vous suivez 1 enfant.");
+    assert_eq!(a["eleves"][0]["classe"], "CM2 A · 2026-2027");
+    assert!(
+        a["eleves"][0]["fraicheur"]
+            .as_str()
+            .is_some_and(|f| f.starts_with("À jour : aujourd'hui à ")),
+        "{a}"
+    );
+    // Rien de technique : ni l'école, ni le compte par leur identifiant.
+    let texte = a.to_string();
+    assert!(!texte.contains(&b.m.ctx.ecole_id.0.to_string()), "{texte}");
+
+    for (chemin, jeton) in [
+        ("/portail/accueil", Some(jeton.as_str())),
+        ("/portail/enfants", None),
+    ] {
+        let mut d = b.http.get(b.url(chemin));
+        if let Some(j) = jeton {
+            d = d.bearer_auth(j);
+        }
+        let r = d.send().await.expect("requête");
+        assert_eq!(
+            r.headers()
+                .get("cache-control")
+                .and_then(|v| v.to_str().ok()),
+            Some("no-store"),
+            "{chemin} ({})",
+            r.status()
+        );
+    }
+    assert_eq!(b.lire("/portail/accueil", None).await.0, 401);
+    // Le même nom, tapé autrement, avec le mot de passe choisi.
+    let (s, r) = b
+        .poster(
+            "/portail/session",
+            json!({"identifiant": "KALOUM-622000701", "mot_de_passe": "motdepasse1"}),
+            None,
+        )
+        .await;
+    assert_eq!(s, 200, "{r}");
+    b.cloud.fermer().await;
+}
+
+/// Des codes essayés au hasard ferment la porte comme des mots de passe faux ; changer la casse
+/// du nom ne redonne pas d'essais.
+#[sqlx::test(migrations = false)]
+async fn on_n_essaie_pas_des_codes_au_hasard(pool: PgPool) {
+    let b = ouvrir(&pool).await;
+    let (nom, code) = compte_remis(&b, &pool).await;
+    let essayer = |identifiant: String, code: String| {
+        let b = &b;
+        async move {
+            b.poster(
+                "/portail/compte/activation",
+                json!({"identifiant": identifiant, "code": code, "mot_de_passe": "motdepasse1"}),
+                None,
+            )
+            .await
+        }
+    };
+    for n in 0..5 {
+        let ecrit = if n % 2 == 0 {
+            nom.to_uppercase()
+        } else {
+            nom.clone()
+        };
+        let (s, r) = essayer(ecrit, format!("AAAAAAA{n}")).await;
+        assert_eq!(
+            (s, r["code"].as_str()),
+            (422, Some("CODE_ACTIVATION_INCORRECT")),
+            "{r}"
+        );
+    }
+    let (s, r) = essayer(nom.clone(), code.clone()).await;
+    assert_eq!((s, r["code"].as_str()), (429, Some("TROP_D_ESSAIS")), "{r}");
+    // La porte se rouvre après un quart d'heure ; le bon code vaut toujours.
+    commun::executer(
+        &b.cloud.pool,
+        "UPDATE tentative_connexion SET le = le - interval '16 minutes'",
+    )
+    .await;
+    let (s, r) = essayer(nom, code).await;
+    assert_eq!(s, 200, "{r}");
+    b.cloud.fermer().await;
+}
+
+/// Sur un poste partagé, une session se ferme après 30 minutes sans rien faire ; chaque lecture
+/// repousse la fin. Celle d'un téléphone à soi dure.
+#[sqlx::test(migrations = false)]
+async fn une_session_de_passage_se_ferme_seule(pool: PgPool) {
+    let b = ouvrir(&pool).await;
+    let (nom, code) = compte_remis(&b, &pool).await;
+    let (_, passage) = b
+        .poster(
+            "/portail/compte/activation",
+            json!({"identifiant": nom, "code": code, "mot_de_passe": "motdepasse1"}),
+            None,
+        )
+        .await;
+    assert_eq!(
+        (&passage["gardee"], &passage["repos_minutes"]),
+        (&json!(false), &json!(30))
+    );
+    let (_, gardee) = b
+        .poster(
+            "/portail/session",
+            json!({"identifiant": nom, "mot_de_passe": "motdepasse1", "garder": true}),
+            None,
+        )
+        .await;
+    let (passage, gardee) = (
+        passage["jeton"].as_str().expect("jeton").to_owned(),
+        gardee["jeton"].as_str().expect("jeton").to_owned(),
+    );
+    let vieillir = |minutes: i64| {
+        let cloud = b.cloud.pool.clone();
+        async move {
+            commun::executer(
+                &cloud,
+                &format!(
+                    "UPDATE session_portail SET vue_le = vue_le - interval '{minutes} minutes'"
+                ),
+            )
+            .await;
+        }
+    };
+    for _ in 0..2 {
+        vieillir(20).await;
+        assert_eq!(b.lire("/portail/accueil", Some(&passage)).await.0, 200);
+        assert_eq!(b.lire("/portail/accueil", Some(&gardee)).await.0, 200);
+    }
+    vieillir(31).await;
+    assert_eq!(b.lire("/portail/accueil", Some(&passage)).await.0, 401);
+    assert_eq!(b.lire("/portail/accueil", Some(&gardee)).await.0, 200);
+    // Jamais plus de 12 heures, même en lisant sans cesse ; 30 jours pour l'autre.
+    let durees: Vec<i64> = sqlx::query_scalar(
+        "SELECT (extract(epoch FROM expire_le - ouverte_le) / 3600)::int8 FROM session_portail ORDER BY 1",
+    )
+    .fetch_all(&b.cloud.pool)
+    .await
+    .expect("durées");
+    assert_eq!(durees, [12, 720]);
+    b.cloud.fermer().await;
+}
+
+/// La phrase d'un code envoyé dit où, sans montrer le numéro ; celle d'un mot de passe oublié est
+/// la même que le compte existe ou non. Le code de liaison vient avec son dessin.
+#[sqlx::test(migrations = false)]
+async fn les_phrases_des_codes(pool: PgPool) {
+    let b = ouvrir(&pool).await;
+    let creer = |identifiant: &'static str| json!({"nom": "Bah", "prenom": "Mariama", "identifiant": identifiant, "mot_de_passe": "motdepasse1"});
+    let (_, r) = b
+        .poster("/portail/compte", creer("mariama@example.org"), None)
+        .await;
+    assert_eq!(
+        r["phrase"],
+        "Un code à 6 chiffres est parti par e-mail à m•••@example.org. Il marche 30 minutes."
+    );
+    let (_, r) = b.poster("/portail/compte", creer("622000701"), None).await;
+    assert_eq!(
+        r["phrase"],
+        "Un code à 6 chiffres est parti par SMS au +224 6•• •• •• 01. Il marche 30 minutes."
+    );
+    let (_, session) = b
+        .poster(
+            "/portail/compte/confirmation",
+            json!({"demande": r["demande"], "code": b.dernier_code(), "identifiant": "622000701",
+                   "mot_de_passe": "motdepasse1"}),
+            None,
+        )
+        .await;
+    let oubli = |identifiant: &'static str| json!({ "identifiant": identifiant });
+    let (s1, r1) = b
+        .poster("/portail/mot-de-passe/code", oubli("622000701"), None)
+        .await;
+    let (s2, r2) = b
+        .poster("/portail/mot-de-passe/code", oubli("622999999"), None)
+        .await;
+    assert_eq!((s1, &r1["phrase"]), (s2, &r2["phrase"]));
+    assert!(
+        r1["phrase"]
+            .as_str()
+            .is_some_and(|p| p.starts_with("Si ce compte a un téléphone"))
+    );
+
+    let jeton = session["jeton"].as_str().expect("jeton");
+    let (_, c) = b.lire("/portail/code-liaison", Some(jeton)).await;
+    assert!(
+        c["phrase"]
+            .as_str()
+            .is_some_and(|p| p.starts_with("Valable jusqu'au ")),
+        "{c}"
+    );
+    assert!(c["dessin"]["cote"].as_u64().is_some_and(|n| n > 20), "{c}");
+    assert!(
+        c["dessin"]["trace"]
+            .as_str()
+            .is_some_and(|t| t.starts_with('M')),
+        "{c}"
+    );
+    // Un compte neuf, relié à rien : l'accueil dit quoi faire.
+    let (_, a) = b.lire("/portail/accueil", Some(jeton)).await;
+    assert_eq!(a["eleves"], json!([]));
+    assert_eq!(a["relier"]["titre"], "Relier mon compte à l'école");
+    b.cloud.fermer().await;
+}

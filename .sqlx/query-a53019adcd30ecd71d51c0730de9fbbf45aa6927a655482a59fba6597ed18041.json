@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT CASE WHEN pas_de_cours($1, $2, 'apres_midi') IS NOT NULL\n                                   THEN pas_de_cours($1, $2, 'matin') END AS libelle",
+  "query": "SELECT CASE WHEN pas_de_cours($1, $2, 'apres_midi') IS NOT NULL\n                       THEN pas_de_cours($1, $2, 'matin') END AS libelle",
   "describe": {
     "columns": [
       {
@@ -20,5 +20,5 @@
       null
     ]
   },
-  "hash": "f315974f23ad8c77d071be1b431ceb1a7082748d9956d5510f2c8e418d852112"
+  "hash": "a53019adcd30ecd71d51c0730de9fbbf45aa6927a655482a59fba6597ed18041"
 }

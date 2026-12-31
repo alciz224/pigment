@@ -2683,4 +2683,34 @@ Règles préalables (fiche écrite avant le code) : D35, D72 à D77, D84, D-034,
 9. **Détacher** enlève le compte de la fiche ; il reste à la personne. Ouvrir de nouveau reprend le compte que l'école avait ouvert.
 10. **Le compte d'un élève transféré suit sa fiche** (D35) : l'école d'accueil, qui ne le connaît pas, ne le retire pas au cloud.
 11. **Qui** : `compte_portail.gerer` (direction, secrétariat, administrateur de l'école).
-12. **Pas fait** : le portail lui-même (D-111). Le papier ne donne donc pas encore d'adresse ; elle s'y ajoutera avec lui.
+12. **Le papier** donnait le nom et le code, sans adresse, faute de portail ; l'adresse et le dessin à scanner s'y ajoutent avec D-114.
+
+## D-114 · 2026-12-31 · PROPOSÉE — le portail web des familles, première tranche
+Règles préalables (fiche écrite avant le code) : D35, D68, D72 à D79, D84, D96, D-008, D-018, D-037, D-040, D-053, D-104, D-111, D-113 ; T10, T19,
+T20 et T21 de la référence. Dossier `portail/` ; détail dans `docs/PORTAIL.md`.
+1. **Pour les familles seulement.** Aucun écran de l'administration n'est refait sur le web. Première tranche : entrer (compte de l'école
+   ou compte créé soi-même), mot de passe oublié, accueil des enfants, code à montrer à l'école.
+2. **Servi par le cloud lui-même** (T21), à la même adresse que ses routes : rien chez un tiers, rien à régler. **À la racine**, pas sous
+   `/familles/` **[ADAPTATION de T21]** : l'adresse se dicte et se tape sur un téléphone.
+3. **Sur un appareil partagé, rien n'est gardé** (T20). La session finit quand on quitte la page, et après 30 minutes sans rien faire, 12 heures
+   au plus **[HYPOTHÈSE]**. **Écart avec T20, signalé** **[AMÉLIORATION]** : la case « Rester connecté sur cet appareil », jamais cochée d'avance
+   dans un navigateur, garde la session 30 jours (D-037). Sans elle, un parent retaperait son mot de passe à chaque visite.
+4. **L'accueil** : une carte par enfant, tous ses enfants et toutes ses écoles ensemble (D72). Les cours du jour, la dernière note, les absences,
+   les frais : ce que l'école permet (D75), en phrases écrites par le moteur. Jamais de rouge : une famille n'est pas en faute.
+5. **La fraîcheur est dite** (D77, T10) : « À jour : hier à 17:40 ». Une école muette depuis plus de 7 jours se voit en ambre **[HYPOTHÈSE]**.
+   Le portail ne marche qu'avec Internet : il ne montre pas de vieilles données comme si elles étaient neuves.
+6. **Le papier de l'école donne l'adresse et un dessin à scanner** **[AMÉLIORATION]** (D-113 point 12). Le dessin ouvre « J'ai un code », nom de
+   connexion déjà écrit ; jamais le code : il se recopie. Le nom tapé avec une majuscule ou une espace passe quand même **[AMÉLIORATION]**.
+7. **Un code d'activation faux compte comme un mot de passe faux** **[AMÉLIORATION]** : 5 en 15 minutes ferment la porte. Avant, on pouvait en
+   essayer autant qu'on voulait.
+8. **L'année se reconnaît à ses dates** **[AMÉLIORATION]** : une école qui a oublié « Démarrer l'année » mais fait l'appel montre quand même les
+   cours, les notes et les absences à ses familles.
+9. **Le même thème que le bureau** (D-104) : les couleurs sont dans `bureau/src/theme.css`, partagées. Le portail suit le réglage clair ou sombre du
+   téléphone. Ses quelques composants sont à lui : une colonne, des cibles pour le doigt.
+10. **Dépendances** : aucune nouvelle. Svelte, Vite, Lucide et TypeScript aux versions du bureau. `qrcode` passe de `synchro` à `coeur`, qui
+    dessine aussi pour le papier.
+11. **SMS et e-mails sont encore simulés** (D-040) : « Créer mon compte » et « Mot de passe oublié » attendent un vrai fournisseur. D'ici là, une
+    famille entre par le papier de l'école. **Avant de brancher un fournisseur**, limiter les demandes de code par adresse Internet : sinon un
+    robot ferait partir des SMS payants.
+12. **Pas fait** : le détail d'un enfant (notes, bulletins, emploi du temps, absences à expliquer, reçus, discipline, examens), les messages, les
+    demandes. L'accueil n'a pas de porte vers ces écrans tant qu'ils n'existent pas.

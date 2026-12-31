@@ -1249,7 +1249,8 @@ traitement d'une demande (statut, réponse).
 
 ### Routes des portails (2026-12-22, D-037)
 - `session_portail` (cloud, locale) : compte, empreinte du jeton, ouverte, expire, vue,
-  fermée le.
+  fermée le ; `gardee` (D-114) : sur un appareil à soi, ou de passage.
+- Index `utilisateur_nom_de_connexion` (cloud, D-114) : le nom de connexion sans majuscules, espaces ni tirets.
 - `tentative_connexion` (cloud, locale) : identifiant normalisé, réussie ou non, date ;
   sert la garde des 5 essais en 15 minutes.
 
