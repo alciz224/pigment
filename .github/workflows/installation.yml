@@ -1,6 +1,7 @@
-# Windows (D-059, D-117) : le dossier à donner à une école (« Pigment-windows »), puis son essai sur
-# un Windows neuf : double-clic, école créée dans la vraie application, pannes, sauvegarde, mise à jour.
-name: Windows — dossier d'installation et essai réel
+# D-059, D-117 : le dossier à donner à une école (« Pigment-windows »), puis son essai sur un
+# Windows neuf : double-clic, école créée dans la vraie application, pannes, sauvegarde, mise à jour.
+# Le même essai sous Linux, sans la vraie application pilotée (D-053 : les deux systèmes).
+name: Installation réelle — Windows et Linux
 on:
   push:
     paths:
@@ -8,15 +9,15 @@ on:
       - "crates/**"
       - "migrations/**"
       - "referentiels/**"
-      - "scripts/windows/**"
+      - "scripts/**"
       - "docs/INSTALLER.md"
       - "Cargo.lock"
-      - ".github/workflows/windows.yml"
+      - ".github/workflows/installation.yml"
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: windows-${{ github.ref }}
+  group: installation-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   application:
@@ -51,8 +52,7 @@ jobs:
           retention-days: 3
 
   # Le serveur se construit depuis Linux, comme à la main (D-053).
-  dossier:
-    needs: application
+  serveur:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -64,19 +64,74 @@ jobs:
           targets: x86_64-pc-windows-gnu
       - uses: Swatinem/rust-cache@v2
       - run: sudo apt-get update -q && sudo apt-get install -y -q gcc-mingw-w64-x86-64
+      - run: ./scripts/windows/construire.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: serveur
+          path: target/pigment-windows/
+          if-no-files-found: error
+          retention-days: 3
+
+  # Un dossier complet, celui qu'on met sur une clé USB.
+  dossier:
+    needs: [application, serveur]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: serveur
+          path: Pigment
       - uses: actions/download-artifact@v4
         with:
           name: application
-          path: application
-      - run: ./scripts/windows/construire.sh application/*.exe
+          path: Pigment
+      - run: ls -la Pigment
       - uses: actions/upload-artifact@v4
         with:
           name: Pigment-windows
-          path: target/pigment-windows/
+          path: Pigment/
           if-no-files-found: error
           retention-days: 30
 
-  essai:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SQLX_OFFLINE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: bureau/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            bureau/src-tauri
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libwebkit2gtk-4.1-dev librsvg2-dev xvfb xdotool
+      - run: cargo build --release -p serveur-ecole
+      - run: npm ci && npm run tauri -- build --bundles deb
+        working-directory: bureau
+      - name: Une machine neuve (sans le PostgreSQL de GitHub)
+        run: |
+          sudo apt-get purge -y -q 'postgresql*' >/dev/null
+          sudo rm -rf /var/lib/postgresql /etc/postgresql
+      - run: sudo ./scripts/essai-reel.sh target/release/serveur-ecole bureau/src-tauri/target/release/bundle/deb/*.deb
+      - name: L'application s'ouvre
+        run: |
+          xvfb-run -a bash -c '/usr/bin/Pigment & sleep 12; xdotool search --name Pigment getwindowname %@ && kill -0 $!'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pigment-linux
+          path: |
+            target/release/serveur-ecole
+            bureau/src-tauri/target/release/bundle/deb/*.deb
+          retention-days: 30
+
+  windows:
     needs: dossier
     runs-on: windows-latest
     timeout-minutes: 45

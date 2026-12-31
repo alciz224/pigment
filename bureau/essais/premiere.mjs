@@ -1,7 +1,7 @@
 // La première fois (D-117) : un ordinateur neuf, le serveur installé, personne encore. L'école se
 // crée depuis l'application, sans commande ni clé à recopier ; puis chaque écran du menu s'ouvre.
 // Le même parcours sert dans un navigateur (scripts/essai-premiere.sh) et dans la vraie
-// application sous Windows (.github/workflows/essai-windows.yml).
+// application sous Windows (.github/workflows/installation.yml).
 //
 //   PIGMENT_URL       l'interface (vite preview), ou bien
 //   PIGMENT_CDP       la vraie application : l'adresse d'inspection de sa fenêtre (WebView2)

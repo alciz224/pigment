@@ -5,11 +5,14 @@
 //! **l'ordinateur du serveur lui-même** ([`Ici`]) : quelqu'un sur le Wi-Fi de l'école ne peut
 //! ni créer l'école à la place du directeur, ni relier son ordinateur. L'en-tête
 //! `X-Heure-Appareil`, exigé comme ailleurs, empêche aussi une page web ouverte sur ce poste
-//! d'appeler ces routes (un en-tête à soi demande au serveur une permission qu'il ne donne pas).
+//! d'appeler ces routes (un en-tête à soi demande au serveur une permission qu'il ne donne pas) ;
+//! et le nom demandé est celui de cet ordinateur : un site qui ferait pointer son propre nom vers
+//! lui n'y gagne rien.
 
 use std::net::SocketAddr;
 
 use axum::extract::{ConnectInfo, FromRequestParts, State};
+use axum::http::header;
 use axum::http::request::Parts;
 use axum::routing::post;
 use axum::{Json, Router};
@@ -130,14 +133,26 @@ impl<S: Send + Sync> FromRequestParts<S> for Ici {
 
     async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, ErreurHttp> {
         heure_appareil(&parts.headers)?;
-        match parts.extensions.get::<ConnectInfo<SocketAddr>>() {
-            Some(ConnectInfo(a)) if a.ip().to_canonical().is_loopback() => Ok(Ici),
+        let adresse = parts.extensions.get::<ConnectInfo<SocketAddr>>();
+        match adresse {
+            Some(ConnectInfo(a)) if a.ip().to_canonical().is_loopback() && nom_d_ici(parts) => {
+                Ok(Ici)
+            }
             _ => Err(ErreurHttp(Erreur::metier(
                 "SUR_LE_SERVEUR_SEULEMENT",
                 "Cela se fait sur l'ordinateur du serveur de l'école.",
             ))),
         }
     }
+}
+
+fn nom_d_ici(parts: &Parts) -> bool {
+    let hote = parts
+        .headers
+        .get(header::HOST)
+        .and_then(|h| h.to_str().ok());
+    hote.and_then(|h| h.parse::<axum::http::uri::Authority>().ok())
+        .is_some_and(|a| matches!(a.host(), "127.0.0.1" | "localhost" | "[::1]"))
 }
 
 type Reponse<T> = Result<Json<T>, ErreurHttp>;

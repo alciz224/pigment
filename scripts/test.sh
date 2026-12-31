@@ -2,6 +2,7 @@
 # Lance toute la vérification : PostgreSQL prêt, formatage, clippy, cache SQLx, tests.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if stat -c '%A %n' scripts/*.sh scripts/windows/*.sh | grep -v '^-rwx'; then echo "Script sans droit d'exécution (chmod +x)"; exit 1; fi
 ./scripts/dev-db.sh
 set -a; . ./.env; set +a
 cargo fmt --all --check

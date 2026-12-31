@@ -181,6 +181,13 @@ EOF
 if [ -z "${PIGMENT_SANS_SYSTEMD:-}" ] && command -v systemctl >/dev/null 2>&1; then
   systemctl daemon-reload
   systemctl enable --now "pigment-$serveur.service" "pigment-sauvegarde-$serveur.timer"
+  # Mise à jour : le service tournait déjà avec l'ancien programme.
+  systemctl restart "pigment-$serveur.service"
+  ecoute="${ADRESSE_ECOUTE:-$ecoute}"
+  port="${ecoute##*:}"
+  repond=
+  for _ in $(seq 1 60); do curl -sf "http://127.0.0.1:$port/sante" >/dev/null 2>&1 && { repond=1; break; }; sleep 1; done
+  [ -n "$repond" ] || { echo "Le serveur ne répond pas : journalctl -u pigment-$serveur" >&2; exit 1; }
   etape "Services actifs : pigment-$serveur, pigment-sauvegarde-$serveur.timer"
 else
   etape "Services écrits sans être activés (PIGMENT_SANS_SYSTEMD)"

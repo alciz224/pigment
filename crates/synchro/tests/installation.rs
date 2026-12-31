@@ -281,6 +281,18 @@ async fn seulement_depuis_le_serveur(pool: PgPool) {
         .await
         .expect("envoi");
     assert_eq!(r.status().as_u16(), 422);
+    // Un site web dont le nom pointerait vers cet ordinateur.
+    let r = ici
+        .client
+        .post(format!("{}/bureau/installation/creer", ici.adresse))
+        .header("X-Heure-Appareil", heure())
+        .header("Host", "un-site.example:8080")
+        .json(&demande())
+        .send()
+        .await
+        .expect("envoi");
+    let r: Value = r.json().await.expect("json");
+    assert_eq!(r["code"], "SUR_LE_SERVEUR_SEULEMENT");
     assert_eq!(compter(&pool, "SELECT count(*) FROM ecole").await, 0);
 }
 
@@ -299,4 +311,59 @@ async fn deux_creations_a_la_fois(pool: PgPool) {
     assert_eq!(compter(&pool, "SELECT count(*) FROM ecole").await, 1);
     assert_eq!(compter(&pool, "SELECT count(*) FROM appareil").await, 2);
     assert_eq!(compter(&pool, "SELECT count(*) FROM utilisateur").await, 1);
+}
+
+/// Le poste ne s'écrit pas : l'école non plus. On recommence, et tout passe.
+#[sqlx::test(migrations = false)]
+async fn tout_ou_rien(pool: PgPool) {
+    migrer(&pool, Serveur::Ecole).await;
+    for sql in [
+        "CREATE FUNCTION panne() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'panne'; END $$",
+        "CREATE TRIGGER panne BEFORE INSERT ON cle_appareil FOR EACH ROW EXECUTE FUNCTION panne()",
+    ] {
+        sqlx::query(sql).execute(&pool).await.expect("panne");
+    }
+    let b = Essai::demarrer(&pool, false).await;
+    let (s, r) = b.appel("/bureau/installation/creer", demande()).await;
+    assert_eq!((s, r["code"].as_str()), (409, Some("INTEGRITE")), "{r}");
+    assert_eq!(compter(&pool, "SELECT count(*) FROM ecole").await, 0);
+    assert_eq!(b.installation().await["etat"], "a_creer");
+    sqlx::query("DROP TRIGGER panne ON cle_appareil")
+        .execute(&pool)
+        .await
+        .expect("réparé");
+    let (s, r) = b.appel("/bureau/installation/creer", demande()).await;
+    assert_eq!(s, 200, "{r}");
+}
+
+/// Le directeur retrouve son papier et entre pendant qu'on lui refait un code : son mot de passe gagne.
+#[sqlx::test(migrations = false)]
+async fn le_mot_de_passe_choisi_gagne(pool: PgPool) {
+    migrer(&pool, Serveur::Ecole).await;
+    let b = Essai::demarrer(&pool, false).await;
+    let mut d = demande();
+    d["directeur_mot_de_passe"] = Value::Null;
+    let (s, r) = b.appel("/bureau/installation/creer", d).await;
+    assert_eq!(s, 200, "{r}");
+    let mut tx = pool.begin().await.expect("transaction");
+    sqlx::query("UPDATE utilisateur SET mot_de_passe_hash = 'choisi', code_activation_hash = NULL")
+        .execute(&mut *tx)
+        .await
+        .expect("mot de passe");
+    let (r, ()) = tokio::join!(
+        b.appel("/bureau/installation/nouveau_code", json!({})),
+        async {
+            tokio::time::sleep(std::time::Duration::from_millis(700)).await;
+            tx.commit().await.expect("commit");
+        }
+    );
+    assert_eq!((r.0, r.1["code"].as_str()), (422, Some("CODE_DEJA_SERVI")));
+    assert_eq!(
+        compter(
+            &pool,
+            "SELECT count(*) FROM utilisateur WHERE code_activation_hash IS NOT NULL"
+        )
+        .await,
+        0
+    );
 }

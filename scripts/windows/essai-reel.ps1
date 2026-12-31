@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
   L'essai sur un vrai Windows (D-117) : ce que « Installer Pigment.cmd » a laissé sur la machine.
-  Lancé par .github/workflows/windows.yml ; il arrête et relance le serveur : jamais dans une école.
+  Lancé par .github/workflows/installation.yml ; il arrête et relance le serveur : jamais dans une école.
 #>
 [CmdletBinding()]
 param([Parameter(Mandatory = $true)] [string] $Kit)
