@@ -161,6 +161,7 @@ jobs:
           Remove-Item 'C:\Program Files\PostgreSQL' -Recurse -Force -ErrorAction SilentlyContinue
           if (Test-Path 'C:\Program Files\PostgreSQL') { throw 'PostgreSQL est encore là' }
       - name: Double-clic sur « Installer Pigment »
+        timeout-minutes: 15
         shell: powershell
         env:
           PIGMENT_SANS_PAUSE: "1"
@@ -209,7 +210,10 @@ jobs:
         if: failure()
         shell: powershell
         run: |
+          Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'pigment|postgres|winget|msiexec|vcredist' } | Select-Object ProcessId, ParentProcessId, CreationDate, CommandLine | Format-List | Out-String -Width 400
           Get-Content "$env:TEMP\pigment-installation.log" -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 60
+          Get-ChildItem $env:TEMP -Filter '*install*.log' -ErrorAction SilentlyContinue | ForEach-Object { "--- $($_.FullName)"; Get-Content $_.FullName -Tail 40 }
+          Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | ForEach-Object { "--- $($_.FullName)"; Get-Content $_.FullName -Tail 40 }
           Get-Content C:\ProgramData\Pigment\journaux\ecole.log -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 40
           Get-ScheduledTask 'Pigment*' -ErrorAction SilentlyContinue | Get-ScheduledTaskInfo | Format-List
       - uses: actions/upload-artifact@v4

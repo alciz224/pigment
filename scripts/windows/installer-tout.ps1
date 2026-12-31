@@ -24,20 +24,31 @@ $journal = Join-Path $env:TEMP 'pigment-installation.log'
 Remove-Item $journal -ErrorAction SilentlyContinue
 $options = "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'installer.ps1')`" -Journal `"$journal`""
 try {
-  $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList $options
+  $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -PassThru -ArgumentList $options
+  # Sans quoi Windows oublie comment il s'est terminé.
+  $null = $p.Handle
 } catch {
   throw 'Windows n''a pas donné l''autorisation. Recommencer et répondre « Oui », ou demander à la personne qui gère cet ordinateur.'
 }
-if (Test-Path $journal) {
-  Get-Content $journal -Encoding utf8 | Where-Object { $_ -like '==>*' } | ForEach-Object { Write-Host "  $_" }
-}
+# On suit l'autre fenêtre : chaque étape se dit ici, avec l'heure. On n'attend qu'elle, et pas ce
+# qu'elle a lancé (`-Wait` attendrait aussi PostgreSQL, qui ne s'arrête jamais).
+$dites = 0
+do {
+  $fini = $p.HasExited
+  $etapes = @()
+  if (Test-Path $journal) {
+    try { $etapes = @(Get-Content $journal -Encoding utf8 -ErrorAction Stop | Where-Object { $_ -like '==>*' }) } catch { $etapes = @() }
+  }
+  for (; $dites -lt $etapes.Count; $dites++) { Write-Host "  $(Get-Date -Format 'HH:mm')  $($etapes[$dites].Substring(4))" }
+  if (-not $fini) { Start-Sleep -Seconds 1 }
+} until ($fini)
 if ($p.ExitCode -ne 0) {
   Write-Host ''
   if (Test-Path $journal) { Get-Content $journal -Encoding utf8 | Select-Object -Last 25 | Write-Host }
   throw "Le serveur ne s'est pas installé. Tout est écrit dans $journal"
 }
 
-Write-Host '  ==> L''application s''installe.'
+Write-Host "  $(Get-Date -Format 'HH:mm')  L'application s'installe."
 Get-Process -Name 'Pigment' -ErrorAction SilentlyContinue | Stop-Process -Force
 $p = Start-Process -FilePath $application.FullName -ArgumentList '/S' -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw "L'application ne s'est pas installée (code $($p.ExitCode))." }
