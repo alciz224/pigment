@@ -313,6 +313,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 182. Tout ce qui se devine (mot de passe, code reçu, code imprimé) passe par la même garde contre les essais répétés : chercher les autres portes quand on en ferme une.
 183. Un état que l'école change à la main (année « démarrée ») peut être oublié : quand une date dit la même chose, c'est elle qui parle à la famille.
 184. Une réponse qui parle d'une personne ne se garde pas sur le disque du navigateur : `no-store`, essayé sur la réponse elle-même.
+185. Un écran ne promet pas ce que le serveur ne fait pas encore (un SMS simulé) : le serveur le dit, l'écran le cache, et le serveur refuse aussi.
+186. Avant une longue vérification, regarder la place libre (`df -h /`) : `target/` et les bases `_sqlx_test_annexe_…` grossissent à chaque essai.
+187. Un message de refus parle de ce qui vient d'être envoyé : il s'efface dès qu'on corrige.
 
 ## Journal
 
@@ -1954,3 +1957,20 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : l'essai de l'accueil montrait une carte vide : l'école d'essai fait l'appel et note sans avoir démarré son année.
 - Cause : l'accueil ne regardait que le statut de l'année. Une vraie école peut oublier ce bouton.
 - Correction : `court` : les dates de l'année décident aussi. Parade : règle 183.
+
+### E-258 · 2026-12-31 · Portail · « Un code est parti par SMS », alors que rien ne partait
+- Symptôme : trouvé en relisant le portail fini : sans fournisseur (D-040), le cloud écrivait l'envoi dans son journal et l'écran promettait
+  un SMS. Un parent aurait attendu un code qui n'arrive jamais.
+- Correction : `GET /portail/ouverture` ; le cloud refuse ces demandes tant qu'il n'envoie rien, et le portail envoie vers le secrétariat.
+  Parade : règle 185.
+
+### E-259 · 2026-12-31 · Essais · Disque plein au milieu d'une contre-épreuve
+- Symptôme : « No space left on device » en compilant deux lots de protections retirées ; les sources ont bien été remises en place.
+- Cause : 42 Go de vieilles compilations dans `target/`, et 168 bases « annexe » (le cloud ou la seconde école d'un essai) : `sqlx::test` ne les
+  connaît pas, un essai qui échoue ou qui oublie `fermer()` les laisse.
+- Correction : compilations incrémentales, vieux binaires et bases « annexe » retirés ; les deux lots relancés. Parade : règle 186.
+
+### E-260 · 2026-12-31 · Portail · Un refus restait affiché après la correction
+- Symptôme : vu en regardant une capture : « 8 caractères au moins » sous un mot de passe de douze.
+- Correction : le refus s'efface dès qu'on écrit (`Entree.svelte`, donc sur tous les écrans d'entrée) ; le parcours le vérifie.
+  Parade : règle 187.

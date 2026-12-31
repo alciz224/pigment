@@ -64,7 +64,8 @@ export function ouvrir(s: Session) {
   jeton = s.jeton;
   gardee = s.gardee;
   repos = s.repos_minutes;
-  if (gardee) poser(s);
+  // Pas gardée : on efface aussi celle qu'une autre personne aurait laissée ici.
+  poser(gardee ? s : null);
   session.message = "";
   session.ouverte = true;
   compter();
@@ -138,6 +139,14 @@ async function envoyer<T>(methode: string, chemin: string, corps?: object, j = j
 
 /** Sans session : créer son compte, se connecter, demander un code. */
 export const demander = <T,>(chemin: string, corps: object): Promise<T> => envoyer("POST", chemin, corps, null);
+
+/** Ce que ce cloud sait faire : sans fournisseur de SMS et d'e-mails, aucun code ne partirait. */
+export const cloud = $state({ codes: false });
+export const regarder = () =>
+  envoyer<{ codes: boolean }>("GET", "/portail/ouverture", undefined, null).then(
+    (r) => (cloud.codes = r.codes),
+    () => undefined, // Pas de réseau : l'écran le dira au premier geste.
+  );
 
 /** Avec la session. Fermée par le cloud : retour à la connexion, avec une phrase. */
 export async function lire<T>(chemin: string): Promise<T> {

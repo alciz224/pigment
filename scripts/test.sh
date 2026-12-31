@@ -15,6 +15,8 @@ cargo build -q -p serveur-ecole
 ./scripts/windows/essai-windows.sh target/debug/serveur-ecole
 # D-059 : l'application du bureau, de bout en bout dans un navigateur, contre un vrai serveur.
 ./scripts/essai-bureau.sh target/debug/serveur-ecole
+# D-114 : le portail web des familles, servi par un cloud installé pour de vrai, à la taille d'un téléphone.
+./scripts/essai-portail.sh
 # La coquille Tauri (hors espace de travail) : seulement si les bibliothèques graphiques sont là.
 if pkg-config --exists webkit2gtk-4.1 2>/dev/null; then
   (cd bureau/src-tauri && cargo fmt --check && cargo clippy -q --all-targets -- -D warnings && cargo test -q)

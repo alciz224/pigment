@@ -16,8 +16,8 @@
 |---|---|
 | Connexion | Téléphone, e-mail ou nom de connexion, et mot de passe ; « Rester connecté sur cet appareil ». |
 | J'ai un code | Le papier de l'école : nom de connexion, code, mot de passe choisi. Ouvert aussi par le dessin du papier. |
-| Créer mon compte | Prénom, nom, téléphone ou e-mail, mot de passe ; puis le code reçu. |
-| Mot de passe oublié | Un code vers le téléphone ou l'e-mail vérifié, puis un nouveau mot de passe. |
+| Créer mon compte | Prénom, nom, téléphone ou e-mail, mot de passe ; puis le code reçu. Caché tant que le cloud n'envoie pas de vrais codes. |
+| Mot de passe oublié | Un code vers le téléphone ou l'e-mail vérifié, puis un nouveau mot de passe. Sans envoi de codes : « Passer au secrétariat ». |
 | Accueil | Une carte par enfant : cours du jour, dernière note, absences, frais, date des nouvelles. |
 | Mon code pour l'école | Le dessin à scanner et le code à recopier, pour relier un enfant. |
 

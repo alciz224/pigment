@@ -1486,7 +1486,8 @@ Avec `Authorization: Bearer <jeton>` : `DELETE /portail/session`, `GET /portail/
 (`{inscription, objet: {type, …}, contenu}`), `DELETE /portail/demandes/{id}`.
 Les erreurs rendent `{code, message}` (D-037 point 8).
 
-**Depuis D-114** : `GET /portail/accueil` ; `garder` (faux par défaut) dans la connexion, la confirmation et l'activation ; la session rend
+**Depuis D-114** : `GET /portail/ouverture` (sans session : `{codes}`, vrai si le cloud envoie de vrais codes ; sinon les deux demandes de code
+répondent `CODES_NON_ENVOYES`) ; `GET /portail/accueil` ; `garder` (faux par défaut) dans la connexion, la confirmation et l'activation ; la session rend
 `gardee` et `repos_minutes` ; un code envoyé rend aussi `phrase` ; le code de liaison rend `phrase` et `dessin`. Toutes les réponses de
 `/portail/…` sont `no-store`. À la racine, le portail web lui-même (`PORTAIL_DOSSIER`, `synchro::site`).
 

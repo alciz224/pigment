@@ -715,7 +715,7 @@ l'élève. Après une réunion, ce qui reste à faire à la main (un compte à p
 | Une ligne | La liste | La fiche : où en est le compte, ses enfants, ce qu'on peut faire. |
 | « Son compte de l'école » | Dans la fiche, en premier s'il y a lieu | Le parent travaille à l'école : le même compte. |
 | « Le parent a déjà un compte » | Dans la fiche | Le code de son téléphone, tapé ou lu par un lecteur. |
-| « Lui ouvrir un compte » | Dans la fiche | Le nom de connexion et le code, une seule fois ; « Imprimer ». |
+| « Lui ouvrir un compte » | Dans la fiche | Le nom de connexion et le code, une seule fois ; « Imprimer ». Sur le papier : l'adresse du portail et un dessin à scanner, si l'école est reliée (D-114). |
 | L'interrupteur d'un enfant | Dans la fiche | Le parent peut le suivre en ligne, ou non. |
 | « Remettre un nouveau code » | Compte ouvert par l'école | L'ancien mot de passe ne marche plus. |
 | « Détacher ce compte », « Annuler la demande », « Ne pas recommencer » | En bas | Avec une question quand quelque chose se perd. |

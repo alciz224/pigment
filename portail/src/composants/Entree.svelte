@@ -8,6 +8,7 @@
     titre,
     aide = "",
     seul = false,
+    refus = $bindable(""),
     onsubmit,
     children,
     pied,
@@ -16,6 +17,8 @@
     aide?: string;
     /** Le premier écran n'a pas de retour. */
     seul?: boolean;
+    /** Le refus affiché : il s'efface dès qu'on corrige, sinon il parle d'une saisie qui n'est plus là. */
+    refus?: string;
     onsubmit: (e: SubmitEvent) => void;
     children: Snippet;
     pied?: Snippet;
@@ -36,7 +39,7 @@
     {/if}
     <h1 bind:this={entete} tabindex="-1">{titre}</h1>
     {#if aide}<p class="sous-titre">{aide}</p>{/if}
-    <form {onsubmit} novalidate>{@render children()}</form>
+    <form {onsubmit} oninput={() => (refus = "")} novalidate>{@render children()}</form>
     {#if pied}<div class="pied">{@render pied()}</div>{/if}
   </div>
 </main>

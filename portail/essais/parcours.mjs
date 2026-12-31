@@ -83,6 +83,7 @@ try {
   await page.goto(url);
   await titre(page, CONNEXION);
   assert.equal(await page.title(), "Portail des familles");
+  await page.getByRole("button", { name: /Créer mon compte/ }).waitFor();
   await capture(page, "1-connexion");
   const entrer = page.getByRole("button", { name: "Entrer" });
   assert.ok(await entrer.isDisabled());
@@ -95,6 +96,21 @@ try {
   assert.doesNotMatch(refus, /[A-Z_]{6,}/);
   await capture(page, "2-refus");
   etape(`mauvais mot de passe : « ${refus} »`);
+
+  //    Sans fournisseur de SMS, aucun code ne partirait : le portail ne le promet pas (simulé ici ;
+  //    le refus du cloud lui-même s'essaie dans portail_http.rs).
+  await page.route("**/portail/ouverture", (r) => r.fulfill({ json: { codes: false } }));
+  await page.reload();
+  await page.getByText("Pas encore de code ?").waitFor();
+  assert.equal(await page.getByRole("button", { name: /Créer mon compte/ }).count(), 0);
+  await capture(page, "13-sans-sms");
+  await page.getByRole("button", { name: "Mot de passe oublié" }).click();
+  await page.getByText("Passer au secrétariat de l'école").waitFor();
+  await capture(page, "14-oublie-sans-sms");
+  await page.getByRole("button", { name: "J'ai un code" }).click();
+  await titre(page, "J'ai un code");
+  await page.unroute("**/portail/ouverture");
+  etape("sans SMS : le portail envoie vers le secrétariat");
 
   // 2. « J'ai un code » : le papier de l'école, par le dessin (nom de connexion déjà écrit).
   await page.goto(`${url}/#nom=${nomPapier}`);
@@ -110,6 +126,7 @@ try {
   await page.getByRole("button", { name: "Voir ce qui est écrit" }).click();
   await page.getByLabel("Choisir un mot de passe").fill("mangue-verte");
   assert.equal(await page.getByLabel("Choisir un mot de passe").getAttribute("type"), "text");
+  assert.equal(await page.getByRole("alert").count(), 0, "le refus s'efface quand on corrige");
   await capture(page, "3-j-ai-un-code");
   await entrer.click();
   await titre(page, "Bonjour Mariama");
@@ -193,6 +210,21 @@ try {
   sql("UPDATE session_portail SET fermee_le = now() WHERE fermee_le IS NULL");
   await page.reload();
   await page.getByRole("status").filter({ hasText: "Votre session a pris fin" }).waitFor();
+  // Un papier scanné sur un téléphone resté connecté : l'écran du code s'ouvre, « Retour » ramène
+  // à l'accueil. Une session de passage efface celle qu'on avait gardée.
+  await connecter(page, nomPapier, "mangue-verte", true);
+  await titre(page, "Bonjour Mariama");
+  await page.goto(`${url}/#nom=${nomPapier}`);
+  await page.reload();
+  await titre(page, "J'ai un code");
+  assert.equal(await page.getByLabel("Nom de connexion").inputValue(), nomPapier);
+  await page.goBack();
+  await titre(page, "Bonjour Mariama");
+  await page.getByRole("button", { name: "Sortir" }).click();
+  await page.evaluate(() => localStorage.setItem("portail.session", JSON.stringify({ jeton: "vieux", expire_le: "2999-01-01" })));
+  await connecter(page, nomPapier, "mangue-verte");
+  await titre(page, "Bonjour Mariama");
+  assert.equal(await garde(page), '[[],[],""]', "la session gardée d'avant est effacée");
   await c.close();
   etape("son téléphone : session gardée, réseau coupé, deux onglets, session fermée par le cloud");
 

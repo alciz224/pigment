@@ -54,7 +54,7 @@
 </script>
 
 {#if !parti}
-  <Entree titre="Créer mon compte" aide="Un code sera envoyé pour vérifier votre téléphone ou votre e-mail." onsubmit={valider}>
+  <Entree titre="Créer mon compte" aide="Un code sera envoyé pour vérifier votre téléphone ou votre e-mail." bind:refus onsubmit={valider}>
     <Champ etiquette="Prénom" icone={User} bind:value={prenom} autocomplete="given-name" autocapitalize="words" />
     <Champ etiquette="Nom" icone={User} bind:value={nom} autocomplete="family-name" autocapitalize="words" />
     <Champ etiquette="Téléphone ou e-mail" icone={Phone} bind:value={identifiant} autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="622 00 00 00" />
@@ -64,7 +64,7 @@
     <button type="submit" class="principal" disabled={envoi || !prenom.trim() || !nom.trim() || !identifiant.trim() || !motDePasse}>{envoi ? "Un instant…" : "Recevoir le code"}</button>
   </Entree>
 {:else}
-  <Entree titre="Le code reçu" aide={parti.phrase} onsubmit={valider}>
+  <Entree titre="Le code reçu" aide={parti.phrase} bind:refus onsubmit={valider}>
     <Champ etiquette="Code" icone={MessageSquare} bind:value={code} inputmode="numeric" autocomplete="one-time-code" />
     {#if refus}<Refus message={refus} />{/if}
     <button type="submit" class="principal" disabled={envoi || !code.trim()}>{envoi ? "Un instant…" : "Entrer"}</button>

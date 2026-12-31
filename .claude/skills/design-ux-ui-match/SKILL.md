@@ -54,7 +54,7 @@ lisible au soleil, peu de choses à télécharger, mots d'une famille et non d'u
 ## 4. Corriger au bon endroit
 - Un écart d'apparence se corrige dans une **variable** ou un **composant commun**, pas dans l'écran seul.
 - Un défaut trouvé sur un écran se cherche ensuite sur **tous** les autres, par l'essai (`boitesTropPleines` et
-  `textesIllisibles` dans `bureau/essais/parcours.mjs` ; règle 180).
+  `textesIllisibles` dans `bureau/essais/lisible.mjs`, partagé avec le portail ; règle 180).
 - Un écart qui demande de changer une décision validée : **le dire** au porteur du projet, ne pas trancher seul.
 
 ## 5. Montrer

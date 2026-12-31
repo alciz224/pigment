@@ -92,7 +92,7 @@ async fn ouvrir(pool: &PgPool) -> Banc {
     let adresse = format!("http://{}", ecoute.local_addr().expect("adresse"));
     let routes =
         synchro::extraction::completer(synchro::http::routeur_cloud(cloud.pool.clone()).merge(
-            synchro::portail::routeur_portail(cloud.pool.clone(), expediteur),
+            synchro::portail::routeur_portail(cloud.pool.clone(), Some(expediteur)),
         ));
     tokio::spawn(async move { axum::serve(ecoute, routes).await.expect("serveur") });
     let cle = liaison::declarer_ecole(&cloud.pool, "Groupe scolaire Kaloum")
@@ -907,4 +907,69 @@ async fn les_phrases_des_codes(pool: PgPool) {
     assert_eq!(a["eleves"], json!([]));
     assert_eq!(a["relier"]["titre"], "Relier mon compte à l'école");
     b.cloud.fermer().await;
+}
+
+/// D-114, point 11 : tant qu'aucun fournisseur n'est branché, le cloud ne promet pas un code qui
+/// ne partirait pas ; rien n'est créé, et le compte de l'école reste la porte.
+#[sqlx::test(migrations = false)]
+async fn sans_fournisseur_aucun_code_n_est_promis(pool: PgPool) {
+    let b = ouvrir(&pool).await;
+    assert_eq!(
+        b.lire("/portail/ouverture", None).await.1,
+        json!({"codes": true})
+    );
+
+    let ecoute = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("port");
+    let sans = Banc {
+        adresse: format!("http://{}", ecoute.local_addr().expect("adresse")),
+        ..b
+    };
+    let routes = synchro::extraction::completer(synchro::portail::routeur_portail(
+        sans.cloud.pool.clone(),
+        None,
+    ));
+    tokio::spawn(async move { axum::serve(ecoute, routes).await.expect("serveur") });
+    assert_eq!(
+        sans.lire("/portail/ouverture", None).await,
+        (200, json!({"codes": false}))
+    );
+    for (chemin, corps) in [
+        (
+            "/portail/compte",
+            json!({"nom": "Bah", "prenom": "Mariama", "identifiant": "622 00 07 01",
+                   "mot_de_passe": "motdepasse1"}),
+        ),
+        (
+            "/portail/mot-de-passe/code",
+            json!({"identifiant": "622 00 07 01"}),
+        ),
+    ] {
+        let (s, r) = sans.poster(chemin, corps, None).await;
+        assert_eq!(
+            (s, r["code"].as_str()),
+            (422, Some("CODES_NON_ENVOYES")),
+            "{r}"
+        );
+        assert!(
+            r["message"]
+                .as_str()
+                .is_some_and(|m| m.contains("secrétariat"))
+        );
+    }
+    let demandes = sqlx::query_scalar::<_, i64>("SELECT count(*) FROM code_verification")
+        .fetch_one(&sans.cloud.pool)
+        .await
+        .expect("compter");
+    assert_eq!(demandes, 0);
+    let (nom, code) = compte_remis(&sans, &pool).await;
+    let (s, r) = sans
+        .poster(
+            "/portail/compte/activation",
+            json!({"identifiant": nom, "code": code, "mot_de_passe": "mangue-verte"}),
+            None,
+        )
+        .await;
+    assert_eq!(s, 200, "{r}");
 }

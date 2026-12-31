@@ -37,7 +37,7 @@
   }
 </script>
 
-<Entree titre="J'ai un code" aide="Recopier le papier remis par l'école, puis choisir un mot de passe." onsubmit={entrer}>
+<Entree titre="J'ai un code" aide="Recopier le papier remis par l'école, puis choisir un mot de passe." bind:refus onsubmit={entrer}>
   <Champ etiquette="Nom de connexion" icone={User} bind:value={identifiant} autocomplete="username" autocapitalize="none" spellcheck="false" />
   <Champ etiquette="Code" icone={KeyRound} bind:value={code} autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" />
   <Champ etiquette="Choisir un mot de passe" icone={Lock} type="password" bind:value={motDePasse} autocomplete="new-password" aide="8 caractères au moins. À garder pour vous." />

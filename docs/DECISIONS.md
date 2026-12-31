@@ -2709,8 +2709,10 @@ T20 et T21 de la référence. Dossier `portail/` ; détail dans `docs/PORTAIL.md
    téléphone. Ses quelques composants sont à lui : une colonne, des cibles pour le doigt.
 10. **Dépendances** : aucune nouvelle. Svelte, Vite, Lucide et TypeScript aux versions du bureau. `qrcode` passe de `synchro` à `coeur`, qui
     dessine aussi pour le papier.
-11. **SMS et e-mails sont encore simulés** (D-040) : « Créer mon compte » et « Mot de passe oublié » attendent un vrai fournisseur. D'ici là, une
-    famille entre par le papier de l'école. **Avant de brancher un fournisseur**, limiter les demandes de code par adresse Internet : sinon un
-    robot ferait partir des SMS payants.
+11. **SMS et e-mails sont encore simulés** (D-040) : tant qu'aucun fournisseur n'est branché, le portail ne montre pas « Créer mon compte », et
+    « Mot de passe oublié » envoie vers le secrétariat ; le cloud refuse aussi ces demandes **[AMÉLIORATION]**. Une famille entre par le papier
+    de l'école. **Avant de brancher un fournisseur**, limiter les demandes de code par adresse Internet : sinon un robot ferait partir des SMS
+    payants.
 12. **Pas fait** : le détail d'un enfant (notes, bulletins, emploi du temps, absences à expliquer, reçus, discipline, examens), les messages, les
-    demandes. L'accueil n'a pas de porte vers ces écrans tant qu'ils n'existent pas.
+    demandes. L'accueil n'a pas de porte vers ces écrans tant qu'ils n'existent pas. L'école imprime l'adresse sans savoir si le cloud sert déjà
+    le portail : à mettre en service avant les papiers (`docs/EXPLOITATION.md`).

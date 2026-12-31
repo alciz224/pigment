@@ -39,17 +39,16 @@ use crate::http::{ErreurHttp, Resultat};
 /// Qui envoie les codes de vérification. P5 y branchera les vrais fournisseurs.
 pub type Expediteur = Arc<dyn Fn(&CodeEmis) + Send + Sync>;
 
-/// En attendant P5 : le code est écrit dans le journal du serveur, **seulement** si
-/// `PORTAIL_CODES_JOURNAL=1` (essais sur un poste de développement).
-pub fn expediteur_simule() -> Expediteur {
-    let montrer = std::env::var("PORTAIL_CODES_JOURNAL").is_ok_and(|v| v == "1");
-    Arc::new(move |c: &CodeEmis| {
-        if montrer {
-            tracing::info!(destination = %c.destination, code = %c.code, "code (envoi simulé)");
-        } else {
-            tracing::info!(destination = %masquer(&c.destination), "code (envoi simulé)");
-        }
-    })
+/// En attendant un vrai fournisseur (D-040) : personne n'envoie les codes, et le portail le dit
+/// (D-114, point 11). `PORTAIL_CODES_JOURNAL=1` les écrit dans le journal du serveur, pour les
+/// essais sur un poste de développement **seulement**.
+pub fn expediteur_du_journal() -> Option<Expediteur> {
+    if !std::env::var("PORTAIL_CODES_JOURNAL").is_ok_and(|v| v == "1") {
+        return None;
+    }
+    Some(Arc::new(|c: &CodeEmis| {
+        tracing::info!(destination = %c.destination, code = %c.code, "code (envoi simulé)");
+    }))
 }
 
 /// Le fournisseur des messages tant qu'aucun vrai n'est branché (D-040) : il journalise
@@ -90,12 +89,25 @@ pub fn masquer(destination: &str) -> String {
 #[derive(Clone)]
 struct Etat {
     pool: PgPool,
-    expediteur: Expediteur,
+    expediteur: Option<Expediteur>,
 }
 
-/// Les routes des portails.
-pub fn routeur_portail(pool: PgPool, expediteur: Expediteur) -> Router {
+impl Etat {
+    /// Sans fournisseur, aucun code ne partirait : on refuse avant d'en créer un, et on dit où aller.
+    fn expediteur(&self) -> Result<&Expediteur, ErreurHttp> {
+        Ok(self.expediteur.as_ref().ok_or_else(|| {
+            Erreur::metier(
+                "CODES_NON_ENVOYES",
+                "Le portail n'envoie pas encore de codes par SMS. Demander un code au secrétariat de l'école.",
+            )
+        })?)
+    }
+}
+
+/// Les routes des portails. Sans `expediteur`, aucun code ne part (D-114, point 11).
+pub fn routeur_portail(pool: PgPool, expediteur: Option<Expediteur>) -> Router {
     Router::new()
+        .route("/portail/ouverture", get(ouverture))
         .route("/portail/compte", post(demander_compte))
         .route("/portail/compte/confirmation", post(confirmer_compte))
         .route("/portail/compte/activation", post(activer_compte))
@@ -179,8 +191,21 @@ pub struct CodeEnvoye {
     pub phrase: String,
 }
 
-fn envoye(e: &Etat, c: &CodeEmis) -> CodeEnvoye {
-    (e.expediteur)(c);
+/// Ce que ce cloud sait faire, dit avant toute connexion.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Ouverture {
+    /// Les codes partent vraiment : on peut créer son compte soi-même.
+    pub codes: bool,
+}
+
+async fn ouverture(State(e): State<Etat>) -> Json<Ouverture> {
+    Json(Ouverture {
+        codes: e.expediteur.is_some(),
+    })
+}
+
+fn envoye(expediteur: &Expediteur, c: &CodeEmis) -> CodeEnvoye {
+    expediteur(c);
     let destination = masquer(&c.destination);
     CodeEnvoye {
         demande: Some(c.demande.0),
@@ -194,8 +219,9 @@ async fn demander_compte(
     State(e): State<Etat>,
     Lu(d): Lu<DemandeInscription>,
 ) -> Resultat<CodeEnvoye> {
+    let expediteur = e.expediteur()?;
     let c = comptes::demander_compte(&e.pool, &d).await?;
-    Ok(Json(envoye(&e, &c)))
+    Ok(Json(envoye(expediteur, &c)))
 }
 
 /// **[AMÉLIORATION]** Le compte confirmé, la personne est connectée d'emblée : un seul
@@ -251,10 +277,11 @@ pub struct DemandeOubli {
 
 /// La réponse est la même que l'identifiant existe ou non (D79) : rien n'est trahi.
 async fn code_mot_de_passe(State(e): State<Etat>, Lu(d): Lu<DemandeOubli>) -> Resultat<CodeEnvoye> {
+    let expediteur = e.expediteur()?;
     let demande = comptes::demander_code_mot_de_passe(&e.pool, &d.identifiant, d.canal)
         .await?
         .map(|c| {
-            (e.expediteur)(&c);
+            expediteur(&c);
             c.demande.0
         })
         .unwrap_or_else(Uuid::now_v7);

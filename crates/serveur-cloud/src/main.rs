@@ -130,12 +130,14 @@ async fn demarrer(config: &Configuration, arguments: Vec<String>) -> Result<(), 
             }
         }
     });
+    // D-114 : sans fournisseur de SMS, le portail envoie les familles vers le secrétariat.
+    let codes = synchro::portail::expediteur_du_journal();
+    if codes.is_none() {
+        tracing::warn!("aucun fournisseur de SMS : le portail n'envoie pas de codes");
+    }
     let routes = Router::new()
         .route("/sante", get(|| async { "ok" }))
-        .merge(synchro::portail::routeur_portail(
-            pool.clone(),
-            synchro::portail::expediteur_simule(),
-        ))
+        .merge(synchro::portail::routeur_portail(pool.clone(), codes))
         .merge(synchro::http::routeur_cloud(pool));
     let routes = match config.valeur("PORTAIL_DOSSIER") {
         Some(dossier) => {
