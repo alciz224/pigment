@@ -2685,7 +2685,7 @@ Règles préalables (fiche écrite avant le code) : D35, D72 à D77, D84, D-034,
 11. **Qui** : `compte_portail.gerer` (direction, secrétariat, administrateur de l'école).
 12. **Le papier** donnait le nom et le code, sans adresse, faute de portail ; l'adresse et le dessin à scanner s'y ajoutent avec D-114.
 
-## D-114 · 2026-12-31 · PROPOSÉE — le portail web des familles, première tranche
+## D-114 · 2026-12-31 · VALIDÉE (porteur du projet, case « Rester connecté » comprise) — le portail web des familles, première tranche
 Règles préalables (fiche écrite avant le code) : D35, D68, D72 à D79, D84, D96, D-008, D-018, D-037, D-040, D-053, D-104, D-111, D-113 ; T10, T19,
 T20 et T21 de la référence. Dossier `portail/` ; détail dans `docs/PORTAIL.md`.
 1. **Pour les familles seulement.** Aucun écran de l'administration n'est refait sur le web. Première tranche : entrer (compte de l'école
