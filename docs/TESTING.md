@@ -1357,5 +1357,5 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   l'est pas, parce que l'unicité en base donne la même réponse.
 - École de 3 000 élèves, par la route, serveur non optimisé : la liste 62 à 66 ms sans compte, 117 à 131 ms avec 1 500 comptes et 300 refus
   arrangés ; chercher 79 à 93 ms ; ouvrir un compte 174 à 202 ms. « Aujourd'hui » : 0,45 à 0,49 s avant, 0,39 à 0,41 s après.
-- Ensemble : 819 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur réussis ;
-  parcours complet du bureau : relancé après E-253 et E-254, résultat à inscrire.
+- Ensemble : 820 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur réussis ; parcours complet du bureau réussi en clair,
+  en sombre et à 1 024 pixels, après la correction de E-253 et E-254 (il avait échoué deux fois, chaque fois pour un vrai défaut).

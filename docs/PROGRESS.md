@@ -700,7 +700,7 @@ D-113 à valider, puis le portail web des parents et des élèves avec Svelte 5 
 cloud lui-même, session sur un ordinateur partagé (T20), ajout à l'écran d'accueil ; puis l'adresse du portail sur le papier de B52.
 Fait : « Comptes des parents » (`eleves.portail`, B52) ; D-113 proposée. Relier le compte d'un parent, en ouvrir un avec un code imprimé,
 remettre un nouveau code, choisir qui voit l'enfant ; le mot de passe choisi en ligne tient (`vues/comptes_parents.rs`,
-`portail/rattachement.rs`, `synchro/reception.rs` ; E-249 à E-253). 819 tests. **50 écrans du catalogue sur 50 : l'application du bureau est
+`portail/rattachement.rs`, `synchro/reception.rs` ; E-249 à E-254). 820 tests. **50 écrans du catalogue sur 50 : l'application du bureau est
 dessinée en entier.** Reste à l'essayer sur un vrai poste Windows et dans une vraie école.
 Fait : « Fiches en double » (`eleves.doublons`, B51) ; D-112 validée. Les deux fiches côte à côte, ce qui va se passer dit avant,
 réunir ou séparer, deux fiches choisies à la main, carte d'« Aujourd'hui » (`vues/doublons.rs`, `scolarite/fusion.rs` ; E-239 à E-244).
