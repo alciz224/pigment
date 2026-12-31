@@ -13,6 +13,13 @@ unsafe_code = "forbid"
 [workspace.lints.clippy]
 unwrap_used = "warn"
 
+# Sans fichiers de débogage ni cache incrémental : avec eux, les tests du workspace prenaient
+# 44 Go et remplissaient le disque à chaque reprise de session (E-261). Une panique dit toujours
+# son fichier et sa ligne.
+[profile.dev]
+debug = false
+incremental = false
+
 # Argon2id coûte volontairement cher : non optimisé, chaque empreinte prendrait des secondes
 # dans les tests et en développement.
 [profile.dev.package.argon2]

@@ -24,16 +24,20 @@ if ! command -v pwsh >/dev/null 2>&1; then
   rm -f "$deb"
 fi
 
+# À chaque session, et d'abord : la base démarre (le conteneur peut l'avoir arrêtée) et .env existe.
+./scripts/dev-db.sh
+
 # Compilation des dépendances et des tests, seulement si le verrou Cargo ou la chaîne a changé.
+# Un échec (disque plein, réseau) se dit, il n'empêche pas la session.
 hashes=target/.session-start.sha256
 if ! sha256sum --check --status "$hashes" 2>/dev/null; then
   rm -f "$hashes"
-  cargo test --workspace --no-run --quiet
-  sha256sum .claude/hooks/session-start.sh Cargo.toml Cargo.lock rust-toolchain.toml crates/*/Cargo.toml > "$hashes" || rm -f "$hashes"
+  if cargo test --workspace --no-run --quiet; then
+    sha256sum .claude/hooks/session-start.sh Cargo.toml Cargo.lock rust-toolchain.toml crates/*/Cargo.toml > "$hashes" || rm -f "$hashes"
+  else
+    echo "La compilation du démarrage a échoué : à relancer (cargo test --workspace --no-run)."
+  fi
 fi
-
-# À chaque session : la base démarre (le conteneur peut l'avoir arrêtée) et .env existe.
-./scripts/dev-db.sh
 
 if [ -n "${CLAUDE_ENV_FILE:-}" ] && [ -f .env ]; then
   grep -E '^(DATABASE_URL|TEST_DATABASE_URL|RUST_LOG)=' .env | sed 's/^/export /' >> "$CLAUDE_ENV_FILE"

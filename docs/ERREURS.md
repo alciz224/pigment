@@ -316,6 +316,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 185. Un écran ne promet pas ce que le serveur ne fait pas encore (un SMS simulé) : le serveur le dit, l'écran le cache, et le serveur refuse aussi.
 186. Avant une longue vérification, regarder la place libre (`df -h /`) : `target/` et les bases `_sqlx_test_annexe_…` grossissent à chaque essai.
 187. Un message de refus parle de ce qui vient d'être envoyé : il s'efface dès qu'on corrige.
+188. Un disque plein qui revient a une cause : la chercher (qui écrit, quand) avant de nettoyer une fois de plus. Les compilations de développement se
+     font sans fichiers de débogage ni cache incrémental (`[profile.dev]`).
 
 ## Journal
 
@@ -1974,3 +1976,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : vu en regardant une capture : « 8 caractères au moins » sous un mot de passe de douze.
 - Correction : le refus s'efface dès qu'on écrit (`Entree.svelte`, donc sur tous les écrans d'entrée) ; le parcours le vérifie.
   Parade : règle 187.
+
+### E-261 · 2026-12-31 · Exploitation · Le disque se remplissait à chaque reprise de session
+- Symptôme : disque plein une troisième fois, sorties des commandes perdues, juste après un nettoyage de 34 Go (suite de E-259).
+- Cause : pas les essais, mais le démarrage. `.claude/hooks/session-start.sh` compile tous les tests avec les réglages par défaut : 35 Go de
+  binaires avec leur débogage et 9 Go de cache incrémental. L'échec arrêtait aussi le script avant le démarrage de PostgreSQL.
+- Correction : `[profile.dev]` sans débogage ni incrémental (3 Go, 2 min 51 s pour tout le workspace) ; la base démarre d'abord ; une compilation
+  ratée se dit sans arrêter le reste. Parade : règle 188.
