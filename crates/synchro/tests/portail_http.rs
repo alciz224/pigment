@@ -651,6 +651,7 @@ async fn les_refus_de_lecture_sont_en_francais(pool: PgPool) {
         .expect("requête");
     let v: Value = r.json().await.expect("réponse");
     assert_eq!(v["code"], "IDENTIFIANTS_INCORRECTS");
+    b.cloud.fermer().await;
 }
 
 // --- D-114 : le portail web ---------------------------------------------------------------------
@@ -972,4 +973,5 @@ async fn sans_fournisseur_aucun_code_n_est_promis(pool: PgPool) {
         )
         .await;
     assert_eq!(s, 200, "{r}");
+    sans.cloud.fermer().await;
 }

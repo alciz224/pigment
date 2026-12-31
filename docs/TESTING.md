@@ -1359,3 +1359,17 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   arrangés ; chercher 79 à 93 ms ; ouvrir un compte 174 à 202 ms. « Aujourd'hui » : 0,45 à 0,49 s avant, 0,39 à 0,41 s après.
 - Ensemble : 820 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur réussis ; parcours complet du bureau réussi en clair,
   en sombre et à 1 024 pixels, après la correction de E-253 et E-254 (il avait échoué deux fois, chaque fois pour un vrai défaut).
+
+### Phase 10, portail web, première tranche (2026-12-31, D-114)
+- `coeur/tests/portail_accueil.rs` (6 tests) : les faits d'un enfant, une année que l'école a oublié de démarrer, deux années à la fois, un
+  enfant parti, l'élève et ce que l'école permet, une matinée manquée comptée une fois. `comptes_parents_ecran.rs` : l'adresse sur le papier.
+- `synchro/tests/portail_http.rs` (5 de plus) : « J'ai un code » puis l'accueil, réponses jamais gardées, codes faux comptés, session de
+  passage fermée après 30 minutes, phrases des codes, aucun code promis sans fournisseur. `synchro/tests/site.rs` (2) : les fichiers servis et
+  rien d'autre (chemins qui remontent, lien vers un fichier du dehors), dossier vide refusé.
+- `scripts/essai-portail.sh` : le cloud installé dans un dossier vide, sans puis avec le portail, configuration gardée ; une petite école
+  synchronisée ; parcours dans Chromium à 360 pixels. À chaque capture : rien ne déborde (320, 360 et 1 280 pixels), contraste du texte en clair
+  et en sombre, cibles d'au moins 44 pixels, aucune demande hors du cloud. Il lit les codes des SMS dans le journal, à la place du téléphone.
+- Contre-épreuves : 22 protections retirées une à une, toutes vues.
+- À télécharger à la première visite : 37 Ko serrés (page, style, programme), sans les icônes.
+- Ensemble : 834 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur, parcours complet du bureau (clair et sombre) et du portail
+  réussis. **Pas essayé** : un vrai téléphone, un vrai fournisseur de SMS, un relais HTTPS, iPhone (Safari).
