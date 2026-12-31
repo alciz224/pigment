@@ -322,6 +322,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
      seulement les lignes. Un champ que l'écran ne montre pas part quand même sur le réseau.
 190. Un essai qui vérifie une absence (« rien de la personne d'avant ») attend d'abord un signe que **seul** l'écran visé peut donner ; et l'on retire la
      protection pour voir l'essai échouer.
+191. Un état qui attend quelqu'un (« à expliquer », « en attente ») se relit pour une année close : plus personne ne répond, il ne promet plus rien.
+192. Un refus peut faire disparaître le formulaire qui l'a reçu : la raison doit rester à l'écran, et l'essai regarde ce qui s'affiche **après** le refus.
 
 ## Journal
 
@@ -2015,3 +2017,31 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : l'essai attendait « Un instant… » pour lire l'accueil ; le bouton de la connexion affiche les mêmes mots un peu avant. Le portail, lui,
   effaçait bien.
 - Correction : attendre la demande de l'accueil et le bouton « Sortir » avant de lire. Parade : règle 190.
+
+### E-266 · 2026-12-31 · Métier · Deux explications pouvaient attendre pour la même journée
+- Symptôme : vu en préparant le formulaire. Une absence le matin et une l'après-midi se justifiaient par deux demandes ouvertes, ou le père et la mère
+  chacun la sienne ; l'école aurait répondu deux fois, peut-être autrement.
+- Cause : `envoyer_demande` cherchait une demande ouverte sur la **même ligne** d'absence, alors que D58 justifie la journée.
+- Correction : la recherche porte sur la journée de l'élève, sous un verrou par élève. Essais : `une_absence_expliquee`, `demandes_parents.rs`.
+
+### E-267 · 2026-12-31 · Métier · Une année finie attendait encore une explication
+- Symptôme : vu en relisant. Pour une année close, une absence jamais justifiée disait « À expliquer », et une explication restée sans réponse
+  « En attente », sans que personne puisse encore rien faire.
+- Correction : « Non justifiée », sans couleur d'alerte ; la ligne mène encore à ce qu'on avait écrit. Essai : `mes_demandes`. Parade : règle 191.
+
+### E-268 · 2026-12-31 · Interface · La raison du refus partait avec le formulaire
+- Symptôme : vu en relisant l'écran. Le réseau coupe après l'arrivée d'un recours, la personne récrit son texte et renvoie : la page disait seulement
+  « Cette sanction ne se conteste plus », sans dire que sa demande était partie.
+- Cause : le message du refus était dessiné dans le formulaire, que la relecture venait d'enlever.
+- Correction : `Ecrire.svelte` garde la raison au-dessus. Essai : le parcours, capture `43-deja-partie`. Parade : règle 192.
+
+### E-269 · 2026-12-31 · Interface · Le même mot dit deux ou trois fois
+- Symptôme : vu sur les captures. « C'est envoyé. » au-dessus de « Envoyée. L'école la recevra… », « Écrire à l'école » deux fois sur la même carte,
+  « Votre demande est retirée. Vous l'avez retirée », un point « · » seul en bout de ligne.
+- Cause : chaque phrase était juste seule ; personne ne les avait lues ensemble.
+- Correction : un seul bandeau, une phrase courte puis la suite ; qui sur une ligne, quand sur la suivante.
+
+### E-270 · 2026-12-31 · Test · Quatre protections qu'aucun essai ne voyait
+- Symptôme : contre-épreuves. Retirées, tous les essais passaient : une explication refusée qui redevient « à expliquer », « Voir les plus anciens »
+  quand il n'y a rien de plus, un retard proposé à l'explication, « l'école a votre nouveau numéro » alors qu'il a encore changé.
+- Correction : essais complétés dans `portail_courrier.rs` ; toutes les protections sont vues.

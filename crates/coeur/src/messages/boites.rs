@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use domaine::id::{DestinataireMessageId, EcoleId, MessageId, UtilisateurId};
+use domaine::id::{DestinataireMessageId, EcoleId, InscriptionId, MessageId, UtilisateurId};
 use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -27,6 +27,9 @@ pub struct MessageRecu {
     pub lu: bool,
     /// L'élève dont parle un message individuel.
     pub eleve: Option<String>,
+    /// Son inscription, pour écrire à l'école à son sujet (D-116) ; elle ne sort pas du moteur.
+    #[serde(skip)]
+    pub inscription: Option<InscriptionId>,
     /// Au cloud : la dernière synchronisation reçue de l'école.
     #[serde(with = "time::serde::rfc3339::option")]
     pub a_jour_au: Option<OffsetDateTime>,
@@ -71,6 +74,7 @@ pub async fn boite_personnel(pool: &PgPool, ctx: &Contexte) -> Result<BoiteDeRec
         ecrit_le: l.created_at,
         lu: !l.a_lire,
         eleve: None,
+        inscription: None,
         a_jour_au: None,
     })
     .collect();
@@ -171,7 +175,7 @@ pub async fn boite_portail(
                    OR EXISTS (SELECT 1 FROM lecture_message l
                                WHERE l.destinataire_message_id = d.id
                                  AND l.deleted_at IS NULL)) AS "lu!",
-                  el.prenom AS "prenom?", el.nom AS "nom?"
+                  el.prenom AS "prenom?", el.nom AS "nom?", d.inscription_id
              FROM destinataire_message d
              JOIN message m ON m.id = d.message_id
              JOIN tuteur u ON u.id = d.tuteur_id
@@ -215,10 +219,41 @@ pub async fn boite_portail(
                 (Some(p), Some(n)) => Some(format!("{p} {n}")),
                 _ => None,
             },
+            inscription: l.inscription_id.map(InscriptionId),
             a_jour_au,
         });
     }
     Ok(boite(messages))
+}
+
+/// Un message de sa boîte. Il y était et l'école l'a retiré depuis : le dire simplement
+/// (D-038) ; celui d'un autre, ou inventé : comme s'il n'existait pas.
+pub async fn message_portail(
+    pool: &PgPool,
+    utilisateur: UtilisateurId,
+    destinataire: DestinataireMessageId,
+) -> Result<MessageRecu, Erreur> {
+    let boite = boite_portail(pool, utilisateur).await?;
+    if let Some(m) = boite.messages.into_iter().find(|m| m.id == destinataire) {
+        return Ok(m);
+    }
+    let retire = sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+             SELECT 1 FROM destinataire_message d
+               JOIN message m ON m.id = d.message_id
+               JOIN tuteur u ON u.id = d.tuteur_id
+              WHERE d.id = $1 AND m.statut = 'annule' AND u.utilisateur_id = $2
+                AND u.deleted_at IS NULL) AS "retire!""#,
+        destinataire.0,
+        utilisateur.0
+    )
+    .fetch_one(pool)
+    .await?;
+    Err(if retire {
+        Erreur::metier("MESSAGE_RETIRE", "Ce message a été retiré par l'école.")
+    } else {
+        Erreur::Introuvable { entite: "message" }
+    })
 }
 
 /// Marque lu au cloud ; la lecture descend vers l'école à la synchronisation. Déjà lu, ou
@@ -228,10 +263,7 @@ pub async fn lire_message_portail(
     utilisateur: UtilisateurId,
     destinataire: DestinataireMessageId,
 ) -> Result<(), Erreur> {
-    let boite = boite_portail(pool, utilisateur).await?;
-    if !boite.messages.iter().any(|m| m.id == destinataire) {
-        return Err(Erreur::Introuvable { entite: "message" });
-    }
+    message_portail(pool, utilisateur, destinataire).await?;
     rejouer!(async {
         let mut tx = pool.begin().await?;
         sqlx::query!(

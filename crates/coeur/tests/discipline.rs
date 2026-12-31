@@ -638,6 +638,7 @@ fn recours(i: InscriptionId, s: SanctionId) -> NouvelleDemande {
         inscription: i,
         objet: Objet::RecoursSanction { sanction: s.0 },
         contenu: "Mon fils n'était pas à l'école ce jour-là.".into(),
+        cle: None,
     }
 }
 

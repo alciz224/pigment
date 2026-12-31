@@ -99,6 +99,7 @@ fn justification(i: InscriptionId, a: AbsenceId, motif: Option<&str>) -> Nouvell
             motif: motif.map(str::to_owned),
         },
         contenu: "Elle avait de la fièvre.".into(),
+        cle: None,
     }
 }
 
@@ -107,6 +108,7 @@ fn message(i: InscriptionId, texte: &str) -> NouvelleDemande {
         inscription: i,
         objet: Objet::Message,
         contenu: texte.into(),
+        cle: None,
     }
 }
 
@@ -287,6 +289,7 @@ async fn messages_telephone_refus_et_retrait(pool: PgPool) {
                     sanction: Uuid::now_v7(),
                 },
                 contenu: String::new(),
+                cle: None,
             },
             "MOTIF_RECOURS_REQUIS",
         ),
@@ -299,6 +302,7 @@ async fn messages_telephone_refus_et_retrait(pool: PgPool) {
             telephone: "12".into(),
         },
         contenu: String::new(),
+        cle: None,
     };
     let r = envoyer_demande(&pool, e.mere, &faux)
         .await
@@ -341,6 +345,7 @@ async fn messages_telephone_refus_et_retrait(pool: PgPool) {
                 telephone: "+224 628 11 22 33".into(),
             },
             contenu: "Mon ancien numéro est perdu.".into(),
+            cle: None,
         },
     )
     .await

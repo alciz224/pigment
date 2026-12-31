@@ -680,6 +680,7 @@ async fn la_reponse_va_a_qui_a_demande(pool: PgPool) {
             inscription: bah,
             objet: Objet::Message,
             contenu: "Peut-on avoir un rendez-vous ?".into(),
+            cle: None,
         },
     )
     .await
@@ -760,6 +761,7 @@ async fn une_longue_reponse_ne_coute_qu_un_sms(pool: PgPool) {
                 inscription: bah,
                 objet: Objet::Message,
                 contenu: "Quand se voir ?".into(),
+                cle: None,
             },
         )
         .await

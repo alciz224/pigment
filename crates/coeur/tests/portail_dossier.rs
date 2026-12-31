@@ -492,10 +492,20 @@ async fn les_absences_jour_par_jour(pool: PgPool) {
             format!("Lundi 02/11/2026 | Absence le matin · {maladie} | - | - | Justifiée | bon"),
         ]
     );
-    assert!(
-        p.phrase
-            .as_deref()
-            .is_some_and(|t| t.contains("secrétariat"))
+    // Toucher la ligne à expliquer ouvre le formulaire (D-116) ; un retard ou une absence déjà
+    // justifiée n'ouvrent rien.
+    assert_eq!(
+        p.phrase.as_deref(),
+        Some("Pour expliquer une absence à l'école, toucher sa ligne.")
+    );
+    let portes: Vec<_> = p.groupes[0]
+        .lignes
+        .iter()
+        .map(|l| l.ouvre.as_ref().map(|o| (o.ecran, o.page)))
+        .collect();
+    assert_eq!(
+        portes,
+        [None, Some(("ecrire", "justification_absence")), None]
     );
 
     // L'élève lit la même chose, en « tu ».
@@ -510,7 +520,22 @@ async fn les_absences_jour_par_jour(pool: PgPool) {
         sienne.phrase.as_deref(),
         Some("Tes parents expliquent une absence auprès de l'école.")
     );
-    assert_eq!(sienne.groupes, p.groupes);
+    assert_eq!(groupe(&sienne, 0), groupe(&p, 0));
+    assert!(sienne.groupes[0].lignes.iter().all(|l| l.ouvre.is_none()));
+    // L'école ne reçoit pas de demandes par le portail : la phrase envoie au secrétariat.
+    ajuster_permission(&pool, &m.ctx, "parent", lecture::DEMANDER, false)
+        .await
+        .expect("ajuster");
+    let sans = lire(&pool, elle, bah, "absences", None, le).await;
+    assert!(
+        sans.phrase
+            .as_deref()
+            .is_some_and(|t| t.contains("secrétariat"))
+    );
+    assert!(sans.groupes[0].lignes.iter().all(|l| l.ouvre.is_none()));
+    ajuster_permission(&pool, &m.ctx, "parent", lecture::DEMANDER, true)
+        .await
+        .expect("ajuster");
 
     // Deux cours manqués le même matin, l'un justifié : une seule ligne, à expliquer.
     executer(&pool, "DELETE FROM absence").await;

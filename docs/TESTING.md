@@ -1386,3 +1386,15 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   d'un poste partagé, deux fois) ; essais corrigés, toutes vues (E-264, E-265).
 - Ensemble : 840 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur, parcours complets du bureau et du portail réussis.
   **Pas essayé** : un vrai téléphone, iPhone (Safari), un vrai fournisseur de SMS, un relais HTTPS.
+
+### Phase 10, portail web, troisième tranche (2026-12-31, D-116)
+- `coeur/tests/portail_courrier.rs` (7 tests) : les messages (lus en les ouvrant, retirés, l'élève n'en a pas), les plus anciens, une absence de la
+  ligne au formulaire puis à la réponse (deux parents, refusée, refaite, appel corrigé), ce qu'on peut demander, mes demandes et l'année close, un envoi
+  répété (même en même temps), une famille dans deux écoles. `demandes_parents.rs` et `portail_dossier.rs` adaptés aux règles nouvelles.
+- `synchro/tests/portail_http.rs` : un aller-retour entier par HTTP (écrire, renvoyer, retirer, l'école répond, la famille lit), et les refus.
+- `scripts/essai-portail.sh` : messages, absence, message, numéro, recours ; le réseau coupé juste après l'arrivée, puis le même texte et un autre ; le
+  bouton retour après l'envoi ; un texte commencé qui ne passe pas à la personne suivante ; l'école qui reçoit, répond et renvoie pour de vrai
+  (`famille_d_essai.rs`).
+- Contre-épreuves : 30 protections du moteur et 7 de l'écran retirées une à une. Quatre n'étaient vues par aucun essai ; essais complétés, toutes
+  vues (E-270).
+- À télécharger à la première visite : 40 Ko serrés pour le programme.

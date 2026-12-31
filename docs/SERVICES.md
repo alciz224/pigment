@@ -1525,6 +1525,30 @@ Les lectures de P2 rendent aussi : `periode_du`, `type_evaluation`, `compte_dans
 blancs). Elles **ne rendent plus** ce que l'école n'imprime pas ou garde pour elle (E-262) : le rang caché, l'appréciation proposée, les absences et les
 jours d'exclusion quand le bulletin ne les montre pas, le motif d'un changement de cours. `discipline` prend la date du jour en paramètre.
 
+**Depuis D-116** (`portail::courrier`, `portail::ecrire`) : `GET /portail/page/{page}?choix=…` et
+`GET /portail/ecrire?inscription=…&objet=…&cible=…`.
+
+- `courrier::page(utilisateur, page, choix, maintenant)` : même forme que le dossier (`PagePortail`), sans inscription. `choix` : l'identifiant donné par
+  une ligne, ou le nombre donné par « Voir les plus anciens » (de trente en trente).
+
+| Page | Permission | Ce qu'elle dit |
+|---|---|---|
+| `messages` | `portail.messages_consulter` | À lire (tous), puis déjà lus ; l'élève concerné, l'école s'il y en a plusieurs, la date. |
+| `message` | la même | Le texte entier ; `a_lire` : l'écran appelle alors `POST /portail/messages/{id}/lu`. Retiré : `MESSAGE_RETIRE` (422). |
+| `demandes` | `portail.demande_envoyer` | En attente de l'école, puis terminées. Une demande d'une année close n'attend plus : « Sans réponse ». |
+| `demande` | la même | Ce qui a été écrit, où elle en est aujourd'hui, la réponse ; « Retirer », ou « Expliquer autrement » après un refus. Jamais qui a répondu. |
+
+- `ecrire::ecran(utilisateur, inscription?, objet?, cible?, maintenant)` : des choix (l'enfant, ce qu'on veut dire, quelle absence), un formulaire tout fait,
+  ou pourquoi il n'y a rien à écrire. Le formulaire rend `cle`, `inscription`, `objet`, ses champs, et l'écran les renvoie remplis. `objet` : les types
+  de demande, ou `retrait`.
+- `envoyer_demande` reçoit `cle` (facultative) : c'est l'identifiant de la demande. Renvoyée avec le même contenu, même réponse et une seule demande ;
+  avec un autre contenu, ou déjà retirée : `DEMANDE_DEJA_PARTIE`. Rend `{id, hors_delai, phrase}`.
+- Refus nouveaux (422) : `EXPLICATION_VIDE` (ni raison ni mot), `NUMERO_DEJA_CONNU`, `DEMANDE_DEJA_ENVOYEE` étendu au même numéro et à toute explication
+  ouverte de la même journée (D58), quelle que soit la demi-journée et le parent.
+- `retirer_demande` rend `{phrase}`. `PagePortail` gagne `gestes` (les boutons, et ce qu'ils ouvrent), `suite` et `a_lire` ; `accueil` gagne `courrier`.
+- `assiduite` rend l'absence à expliquer, l'état de la dernière explication envoyée, et la demande de la personne si elle est d'elle ; `discipline`,
+  le recours de la même façon.
+
 ### Routes du bureau (serveur d'école, D-041)
 Le poste du bureau est un appareil inscrit (`type = poste`) : `POST /appareil/session`
 (`{cle, identifiant, mot_de_passe}`, en-tête `X-Heure-Appareil`), puis chaque appel avec

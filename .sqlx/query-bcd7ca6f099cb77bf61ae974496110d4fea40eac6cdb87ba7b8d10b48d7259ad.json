@@ -1,0 +1,160 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.auteur_id, d.inscription_id, d.type, d.contenu, d.absence_id, d.sanction_id,\n                  d.telephone_propose, d.envoyee_le, d.retiree_le, m.code AS \"motif?\",\n                  a.date AS \"date?\",\n                  y.delai_justification_jours AS delai\n             FROM demande_portail d\n             JOIN annee_scolaire y ON y.id = d.annee_scolaire_id\n             LEFT JOIN motif_absence m ON m.id = d.motif_absence_id\n             LEFT JOIN absence a ON a.id = d.absence_id\n            WHERE d.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "auteur_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "auteur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "contenu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "contenu"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "absence_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "absence_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "sanction_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "sanction_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "telephone_propose",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "telephone_propose"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "envoyee_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "envoyee_le"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "retiree_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "retiree_le"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "motif?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "motif_absence",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "date?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "delai",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "delai_justification_jours"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "bcd7ca6f099cb77bf61ae974496110d4fea40eac6cdb87ba7b8d10b48d7259ad"
+}

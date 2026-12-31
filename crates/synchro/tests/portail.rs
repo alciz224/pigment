@@ -974,6 +974,7 @@ async fn une_demande_fait_l_aller_retour(pool: PgPool) {
                 motif: Some("MALADIE".into()),
             },
             contenu: "Fièvre.".into(),
+            cle: None,
         },
     )
     .await
@@ -985,6 +986,7 @@ async fn une_demande_fait_l_aller_retour(pool: PgPool) {
             inscription: bah,
             objet: Objet::Message,
             contenu: "Merci de me rappeler.".into(),
+            cle: None,
         },
     )
     .await

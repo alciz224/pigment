@@ -302,6 +302,7 @@ async fn l_ecran_des_sanctions(pool: PgPool) {
             inscription: camara,
             objet: Objet::RecoursSanction { sanction: blame.0 },
             contenu: "Il n'était pas en classe ce jour-là.".into(),
+            cle: None,
         },
     )
     .await
@@ -373,6 +374,7 @@ async fn l_ecran_des_sanctions(pool: PgPool) {
                 sanction: exclusion.0.0,
             },
             contenu: "Elle était malade ce jour-là.".into(),
+            cle: None,
         },
     )
     .await

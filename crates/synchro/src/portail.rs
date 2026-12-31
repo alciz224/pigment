@@ -21,8 +21,12 @@ use coeur::dessin::{Dessin, dessiner};
 use coeur::messages::boites::{self, BoiteDeReception};
 use coeur::portail::accueil::{self, AccueilPortail};
 use coeur::portail::comptes::{self, CanalCode, CodeEmis, CodeLiaison, DemandeInscription};
-use coeur::portail::demandes::{self, DemandeEnvoyee, DemandesDuParent, NouvelleDemande};
+use coeur::portail::courrier;
+use coeur::portail::demandes::{
+    self, DemandeEnvoyee, DemandeRetiree, DemandesDuParent, NouvelleDemande,
+};
 use coeur::portail::dossier::{self, DossierEleve, PagePortail};
+use coeur::portail::ecrire::{self, EcranEcrire};
 use coeur::portail::lecture::{
     self, AssiduitePortail, BulletinsPortail, FinancesPortail, InscriptionVisible, NotesPortail,
 };
@@ -121,6 +125,8 @@ pub fn routeur_portail(pool: PgPool, expediteur: Option<Expediteur>) -> Router {
         .route("/portail/code-liaison", get(code_de_liaison))
         .route("/portail/accueil", get(accueil_du_portail))
         .route("/portail/enfants", get(enfants))
+        .route("/portail/page/{page}", get(page_du_courrier))
+        .route("/portail/ecrire", get(ecrire_a_l_ecole))
         .route(
             "/portail/inscriptions/{id}/dossier",
             get(dossier_d_un_eleve),
@@ -424,6 +430,47 @@ async fn page_du_dossier(
     ))
 }
 
+/// Le courrier de toute la famille (D-116) : messages reçus, demandes envoyées.
+async fn page_du_courrier(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Path(page): Path<String>,
+    Query(q): Query<AuChoix>,
+) -> Resultat<PagePortail> {
+    let u = qui(&e, &en_tetes).await?;
+    let maintenant = OffsetDateTime::now_utc();
+    Ok(Json(
+        courrier::page(&e.pool, u, &page, q.choix.as_deref(), maintenant).await?,
+    ))
+}
+
+/// Pour qui, quoi, à propos de quoi : rendus tels que la porte les a donnés.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct QuoiEcrire {
+    pub inscription: Option<Uuid>,
+    pub objet: Option<String>,
+    pub cible: Option<String>,
+}
+
+async fn ecrire_a_l_ecole(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Query(q): Query<QuoiEcrire>,
+) -> Resultat<EcranEcrire> {
+    let u = qui(&e, &en_tetes).await?;
+    Ok(Json(
+        ecrire::ecran(
+            &e.pool,
+            u,
+            q.inscription.map(InscriptionId),
+            q.objet.as_deref(),
+            q.cible.as_deref(),
+            OffsetDateTime::now_utc(),
+        )
+        .await?,
+    ))
+}
+
 async fn notes(
     State(e): State<Etat>,
     en_tetes: HeaderMap,
@@ -535,10 +582,11 @@ async fn retirer_demande(
     State(e): State<Etat>,
     en_tetes: HeaderMap,
     Path(id): Path<Uuid>,
-) -> Resultat<()> {
+) -> Resultat<DemandeRetiree> {
     let u = qui(&e, &en_tetes).await?;
-    demandes::retirer_demande(&e.pool, u, DemandePortailId(id)).await?;
-    Ok(Json(()))
+    Ok(Json(
+        demandes::retirer_demande(&e.pool, u, DemandePortailId(id)).await?,
+    ))
 }
 
 // --- Boîte de réception -------------------------------------------------------------------------

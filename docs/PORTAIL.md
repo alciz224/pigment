@@ -1,4 +1,4 @@
-# Le portail web des familles (D-111, D-114, D-115)
+# Le portail web des familles (D-111, D-114 à D-116)
 
 Écrans seulement : le moteur décide et écrit les textes. Dossier `portail/` ; servi par `serveur-cloud`.
 
@@ -7,8 +7,10 @@
 - `src/lib/ecrans.svelte.ts` : l'écran montré et le bouton retour du téléphone, qui rend aussi la place dans la page. L'adresse ne change jamais et
   l'historique ne reçoit qu'un numéro : rien d'une famille n'y reste.
 - `src/lib/lecture.svelte.ts` : une page déjà lue se montre tout de suite, puis se relit. En mémoire seulement ; effacée en sortant.
-- `src/ecrans/Page.svelte` : toutes les pages du dossier. Le moteur les écrit (`crates/coeur/src/portail/dossier.rs`) ; en ajouter une ne demande
-  qu'une icône ici (`src/lib/icones.ts`).
+- `src/ecrans/Page.svelte` : toutes les pages du dossier et du courrier. Le moteur les écrit (`crates/coeur/src/portail/dossier.rs`, `courrier.rs`) ; en
+  ajouter une ne demande qu'une icône ici (`src/lib/icones.ts`).
+- `src/ecrans/Ecrire.svelte` : les choix et les formulaires de « Écrire à l'école », tout faits par le moteur (`portail/ecrire.rs`).
+- `src/lib/brouillon.svelte.ts` : ce qu'on a commencé à écrire, et la clé qui évite un double envoi. En mémoire seulement ; effacé en sortant.
 - `src/lib/code.svelte.ts` : le code montré à l'école, gardé tant qu'on est connecté (en demander un autre remplace le premier).
 - `src/lib/appareil.svelte.ts` : l'icône à poser sur l'écran du téléphone.
 - `src/style.css` : le dessin, pensé pour 360 pixels ; les couleurs viennent de `bureau/src/theme.css`.
@@ -21,7 +23,7 @@
 | J'ai un code | Le papier de l'école : nom de connexion, code, mot de passe choisi. Ouvert aussi par le dessin du papier. |
 | Créer mon compte | Prénom, nom, téléphone ou e-mail, mot de passe ; puis le code reçu. Caché tant que le cloud n'envoie pas de vrais codes. |
 | Mot de passe oublié | Un code vers le téléphone ou l'e-mail vérifié, puis un nouveau mot de passe. Sans envoi de codes : « Passer au secrétariat ». |
-| Accueil | Une carte par enfant : cours du jour, dernière note, absences, frais, date des nouvelles. Chaque ligne ouvre sa page. |
+| Accueil | Les messages et les demandes ; puis une carte par enfant : cours du jour, dernière note, absences, frais, date des nouvelles. Chaque ligne ouvre sa page. |
 | Le dossier d'un enfant | Toutes ses rubriques, puis ses autres années ; pour une année finie, ce qui y reste à payer. |
 | Notes | Par période : type, date, note sur son barème, ce qui ne compte pas. Pas de moyenne : elle est sur le bulletin. |
 | Bulletins, un bulletin | La feuille de l'école, rangée pour un téléphone ; retenu ou en correction, c'est dit. |
@@ -29,6 +31,9 @@
 | Frais de l'école | En retard, reste à payer, prochaines dates, reçus. |
 | Emploi du temps | La semaine passée, celle-ci, la prochaine. |
 | Examens, discipline | Seulement s'il y a quelque chose à lire. |
+| Messages de l'école, un message | Ceux à lire d'abord. Ouvrir un message le marque lu. On n'y répond pas : un bouton mène à « Écrire à l'école ». |
+| Écrire à l'école | L'enfant, puis : un message, une absence à expliquer, un nouveau numéro, une sanction à contester. |
+| Mes demandes, une demande | Ce qui attend, ce qui est terminé ; la réponse de l'école ; retirer, ou expliquer autrement après un refus. |
 | Mon code pour l'école | Le dessin à scanner et le code à recopier, pour relier un enfant. |
 
 ## Ce que le navigateur garde

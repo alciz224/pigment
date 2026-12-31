@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.id, t.libelle, t.nature, s.motif, s.date_decision, s.date_debut, s.date_fin,\n                  (SELECT coalesce(r.statut, 'envoyee') FROM demande_portail d\n                     LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id\n                                                AND r.deleted_at IS NULL\n                    WHERE d.sanction_id = s.id AND d.deleted_at IS NULL AND d.retiree_le IS NULL\n                    ORDER BY d.envoyee_le DESC LIMIT 1) AS recours\n             FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id\n            WHERE s.inscription_id = ANY($1) AND s.visible_famille AND s.statut = 'prononcee'\n              AND s.deleted_at IS NULL AND NOT discipline_archivee(s.annee_scolaire_id)\n            ORDER BY s.date_decision DESC, s.id DESC",
+  "query": "SELECT s.id, t.libelle, t.nature, s.motif, s.date_decision, s.date_debut, s.date_fin,\n                  x.id AS \"demande?\", x.auteur_id AS \"auteur?\", x.statut AS \"recours?\"\n             FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id\n             LEFT JOIN LATERAL (SELECT d.id, d.auteur_id, coalesce(r.statut, 'envoyee') AS statut\n                                  FROM demande_portail d\n                                  LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id\n                                                             AND r.deleted_at IS NULL\n                                 WHERE d.sanction_id = s.id AND d.deleted_at IS NULL\n                                   AND (d.retiree_le IS NULL OR r.statut IN ('acceptee', 'refusee'))\n                                 ORDER BY d.envoyee_le DESC, d.id DESC LIMIT 1) x ON true\n            WHERE s.inscription_id = ANY($1) AND s.visible_famille AND s.statut = 'prononcee'\n              AND s.deleted_at IS NULL AND NOT discipline_archivee(s.annee_scolaire_id)\n            ORDER BY s.date_decision DESC, s.id DESC",
   "describe": {
     "columns": [
       {
@@ -82,7 +82,29 @@
       },
       {
         "ordinal": 7,
-        "name": "recours",
+        "name": "demande?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "auteur?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "auteur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "recours?",
         "type_info": "Text",
         "origin": "Expression"
       }
@@ -100,8 +122,10 @@
       false,
       true,
       true,
+      false,
+      false,
       null
     ]
   },
-  "hash": "8a4d49a74d7016f142f6059a8315609ca63ce23b9bfcec62cd400a8c289c6116"
+  "hash": "b3f7d2287c4f13df03595605e531151ac651941506a660c21c6115b03c74de02"
 }

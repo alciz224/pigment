@@ -287,6 +287,7 @@ async fn des_demandes_simulees() {
                 inscription,
                 objet,
                 contenu: contenu.into(),
+                cle: None,
             },
         )
         .await

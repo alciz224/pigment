@@ -1014,3 +1014,187 @@ async fn sans_fournisseur_aucun_code_n_est_promis(pool: PgPool) {
     assert_eq!(s, 200, "{r}");
     sans.cloud.fermer().await;
 }
+
+// --- D-116 : les messages et les demandes -----------------------------------------------------------
+
+/// Écrire à l'école, de bout en bout : le formulaire du moteur renvoyé tel quel arrive à l'école
+/// avec la synchronisation, la réponse revient, et le même envoi répété n'arrive qu'une fois.
+#[sqlx::test(migrations = false)]
+async fn ecrire_a_l_ecole_et_lire_sa_reponse(pool: PgPool) {
+    use coeur::assiduite::appel::{DemandeAppel, LigneAppel, Quand, faire_l_appel};
+    use coeur::portail::demandes::{Decision, demandes_recues, traiter_demande};
+    use domaine::enums::{DemiJournee, TypeAbsence};
+
+    let b = ouvrir(&pool).await;
+    let bah = b.m.eleves[0];
+    faire_l_appel(
+        &pool,
+        &b.m.ctx,
+        Quand::Appareil {
+            fait_le: time::macros::datetime!(2026-11-02 08:00 UTC),
+            ecart_secondes: None,
+        },
+        &DemandeAppel {
+            classe: b.m.cm2a,
+            demi_journee: DemiJournee::Matin,
+            attribution: None,
+            moment: None,
+            manquants: vec![LigneAppel {
+                inscription: bah,
+                genre: TypeAbsence::Absence,
+                minutes_retard: None,
+                heure_depart: None,
+                commentaire: None,
+            }],
+        },
+    )
+    .await
+    .expect("appel");
+    let (nom, code) = compte_remis(&b, &pool).await;
+    let (_, r) = b
+        .poster(
+            "/portail/compte/activation",
+            json!({"identifiant": nom, "code": code, "mot_de_passe": "motdepasse1"}),
+            None,
+        )
+        .await;
+    let jeton = r["jeton"].as_str().expect("jeton").to_owned();
+    let ecole = b.m.ctx.ecole_id.0.to_string();
+    // Une porte se suit telle quelle : ce que l'écran demande vient mot pour mot du moteur.
+    let ouvrir_porte = async |p: &Value| -> (u16, Value) {
+        let mot = |k: &str| p[k].as_str().unwrap_or_default().to_owned();
+        let chemin = match (mot("ecran").as_str(), p["inscription"].as_str()) {
+            ("page", None) => format!("/portail/page/{}?choix={}", mot("page"), mot("choix")),
+            ("page", Some(i)) => format!(
+                "/portail/inscriptions/{i}/page/{}?choix={}",
+                mot("page"),
+                mot("choix")
+            ),
+            (_, i) => format!(
+                "/portail/ecrire?objet={}&cible={}{}",
+                mot("page"),
+                mot("choix"),
+                i.map(|i| format!("&inscription={i}")).unwrap_or_default()
+            ),
+        };
+        let (s, r) = b.lire(&chemin, Some(&jeton)).await;
+        assert!(!r.to_string().contains(&ecole), "{chemin} : {r}");
+        (s, r)
+    };
+
+    for chemin in [
+        "/portail/ecrire",
+        "/portail/page/demandes",
+        "/portail/page/messages",
+    ] {
+        assert_eq!(b.lire(chemin, None).await.0, 401, "{chemin}");
+    }
+    let (_, a) = b.lire("/portail/accueil", Some(&jeton)).await;
+    assert_eq!(a["courrier"][1]["texte"], "Écrire à l'école", "{a}");
+    let (s, e) = ouvrir_porte(&a["courrier"][1]["ouvre"]).await;
+    assert_eq!(s, 200, "{e}");
+    assert_eq!(e["choix"][1]["titre"], "Expliquer une absence", "{e}");
+    let (_, e) = ouvrir_porte(&e["choix"][1]["ouvre"]).await;
+    let f = &e["formulaire"];
+    assert_eq!(f["sujet"], "Absence du lundi 02/11/2026", "{e}");
+    let mut envoi = json!({"inscription": f["inscription"], "objet": f["objet"], "cle": f["cle"],
+                           "contenu": "Elle avait de la fièvre."});
+    envoi["objet"]["motif"] = f["motifs"][0]["code"].clone();
+    let (s, r) = b
+        .poster("/portail/demandes", envoi.clone(), Some(&jeton))
+        .await;
+    assert_eq!(
+        (s, r["phrase"].as_str()),
+        (200, Some("C'est envoyé.")),
+        "{r}"
+    );
+    let (s, encore) = b.poster("/portail/demandes", envoi, Some(&jeton)).await;
+    assert_eq!((s, &encore["id"]), (200, &r["id"]));
+    let porte = json!({"ecran": "page", "page": "demande", "choix": r["id"]});
+    let (_, p) = ouvrir_porte(&porte).await;
+    assert!(
+        p["phrase"]
+            .as_str()
+            .is_some_and(|t| t.contains("quand elle se connectera")),
+        "{p}"
+    );
+
+    // À l'école : une seule demande ; elle justifie l'absence d'un geste.
+    sync(&pool).await;
+    let recues = demandes_recues(&pool, &b.m.ctx, false)
+        .await
+        .expect("reçues");
+    assert_eq!(recues.len(), 1);
+    assert_eq!(recues[0].motif_propose.as_deref(), Some("Maladie"));
+    traiter_demande(
+        &pool,
+        &b.m.ctx,
+        recues[0].id,
+        &Decision {
+            accepter: true,
+            reponse: Some("Bon rétablissement.".into()),
+            appliquer: true,
+            motif: None,
+        },
+    )
+    .await
+    .expect("traiter");
+    sync(&pool).await;
+    let (_, p) = ouvrir_porte(&porte).await;
+    assert_eq!(p["phrase"], "Acceptée : l'absence est justifiée.", "{p}");
+    assert_eq!(p["groupes"][2]["texte"], "Bon rétablissement.");
+    let (_, a) = b.lire("/portail/accueil", Some(&jeton)).await;
+    assert_eq!(a["courrier"][1]["texte"], "L'école a répondu", "{a}");
+
+    // Un message, retiré avant que l'école ne le lise : il n'y a plus rien à traiter là-bas.
+    let (_, e) = b
+        .lire(
+            &format!("/portail/ecrire?inscription={}&objet=message", bah.0),
+            Some(&jeton),
+        )
+        .await;
+    let f = &e["formulaire"];
+    let (_, r) = b
+        .poster(
+            "/portail/demandes",
+            json!({"inscription": f["inscription"], "objet": f["objet"], "cle": f["cle"],
+                   "contenu": "Erreur."}),
+            Some(&jeton),
+        )
+        .await;
+    let id = r["id"].as_str().expect("id").to_owned();
+    let (s, r) = b.effacer(&format!("/portail/demandes/{id}"), &jeton).await;
+    assert_eq!((s, r["phrase"].as_str()), (200, Some("C'est fait.")));
+    sync(&pool).await;
+    assert!(
+        demandes_recues(&pool, &b.m.ctx, false)
+            .await
+            .expect("reçues")
+            .is_empty()
+    );
+
+    // L'enfant d'une autre, un genre inconnu, une page inconnue : rien d'autre qu'un refus clair.
+    for (chemin, statut, code) in [
+        (
+            format!("/portail/ecrire?inscription={}", b.m.eleves[1].0),
+            422,
+            "DOSSIER_FERME",
+        ),
+        ("/portail/ecrire?objet=argent".into(), 404, "INTROUVABLE"),
+        ("/portail/page/secrets".into(), 404, "INTROUVABLE"),
+        ("/portail/page/demande?choix=x".into(), 404, "INTROUVABLE"),
+        (
+            format!("/portail/page/message?choix={}", Uuid::now_v7()),
+            404,
+            "INTROUVABLE",
+        ),
+    ] {
+        let (s, r) = b.lire(&chemin, Some(&jeton)).await;
+        assert_eq!(
+            (s, r["code"].as_str()),
+            (statut, Some(code)),
+            "{chemin} : {r}"
+        );
+    }
+    b.cloud.fermer().await;
+}

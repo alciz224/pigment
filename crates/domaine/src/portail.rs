@@ -347,6 +347,18 @@ pub fn verifier_contenu(genre: TypeDemande, contenu: &str) -> Result<String, Ref
     Ok(texte.to_owned())
 }
 
+/// **[HYPOTHÈSE]** Une explication dit au moins une raison ou quelques mots : vide, l'école ne
+/// pourrait rien décider et la famille attendrait pour rien.
+pub fn verifier_explication(motif: Option<&str>, contenu: &str) -> Result<(), RefusScolarite> {
+    if motif.is_some_and(|m| !m.trim().is_empty()) || !contenu.trim().is_empty() {
+        return Ok(());
+    }
+    Err(refus(
+        "EXPLICATION_VIDE",
+        "Choisir une raison, ou écrire quelques mots.",
+    ))
+}
+
 /// **[AMÉLIORATION]** Une justification envoyée après le délai de l'école est signalée au
 /// secrétariat (elle n'est pas refusée : l'école décide, D51).
 pub fn hors_delai(absence: Date, envoyee: Date, delai_jours: i16) -> bool {

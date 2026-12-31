@@ -3,6 +3,7 @@
   import { reprendre, session } from "./lib/session.svelte";
   import { oublierLeCode } from "./lib/code.svelte";
   import { oublierLesLectures } from "./lib/lecture.svelte";
+  import { oublierLesBrouillons } from "./lib/brouillon.svelte";
   import { aller, estDedans, oublierLesEcrans, remplacer, suivre, vue } from "./lib/ecrans.svelte";
   import Connexion from "./ecrans/Connexion.svelte";
   import Code from "./ecrans/Code.svelte";
@@ -12,6 +13,7 @@
   import Relier from "./ecrans/Relier.svelte";
   import Dossier from "./ecrans/Dossier.svelte";
   import Page from "./ecrans/Page.svelte";
+  import Ecrire from "./ecrans/Ecrire.svelte";
 
   // Le dessin du papier de l'école ouvre « J'ai un code », le nom de connexion déjà écrit. Le
   // nom est après le « # » : il n'est jamais envoyé, et on l'efface aussitôt de l'adresse. Même
@@ -26,6 +28,7 @@
     if (session.ouverte) return;
     oublierLeCode();
     oublierLesLectures();
+    oublierLesBrouillons();
     oublierLesEcrans();
     if (estDedans()) remplacer("connexion");
   });
@@ -36,6 +39,7 @@
   {#if ou.ecran === "accueil"}<Accueil />
   {:else if ou.ecran === "dossier"}<Dossier inscription={ou.inscription ?? ""} />
   {:else if ou.ecran === "page"}<Page inscription={ou.inscription ?? ""} page={ou.page ?? ""} choix={ou.choix ?? ""} />
+  {:else if ou.ecran === "ecrire"}<Ecrire inscription={ou.inscription ?? ""} objet={ou.page ?? ""} cible={ou.choix ?? ""} />
   {:else if ou.ecran === "relier"}<Relier />
   {:else if ou.ecran === "code"}<Code {nom} />
   {:else if ou.ecran === "compte"}<Compte />

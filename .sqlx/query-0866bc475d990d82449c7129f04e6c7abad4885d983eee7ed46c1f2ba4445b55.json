@@ -1,0 +1,136 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.date, a.demi_journee, a.type, a.statut, m.libelle AS \"motif?\",\n                  a.minutes_retard, x.id AS \"demande?\", x.auteur_id AS \"auteur?\",\n                  x.statut AS \"reponse?\"\n             FROM absence a LEFT JOIN motif_absence m ON m.id = a.motif_absence_id\n             -- Retirée avant toute réponse, une explication ne compte plus.\n             LEFT JOIN LATERAL (SELECT d.id, d.auteur_id, r.statut\n                                  FROM demande_portail d\n                                  JOIN absence o ON o.id = d.absence_id\n                                  LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id\n                                                             AND r.deleted_at IS NULL\n                                 WHERE d.inscription_id = ANY($1) AND d.deleted_at IS NULL\n                                   AND o.date = a.date AND o.type = a.type\n                                   AND (d.retiree_le IS NULL OR r.statut IN ('acceptee', 'refusee'))\n                                 ORDER BY d.envoyee_le DESC, d.id DESC\n                                 LIMIT 1) x ON true\n            WHERE a.inscription_id = ANY($1) AND a.deleted_at IS NULL\n            ORDER BY a.date DESC, a.demi_journee, a.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "demi_journee",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "demi_journee"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "motif?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "motif_absence",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "minutes_retard",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "minutes_retard"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "demande?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "auteur?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "auteur_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "reponse?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reponse_demande",
+            "name": "statut"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "0866bc475d990d82449c7129f04e6c7abad4885d983eee7ed46c1f2ba4445b55"
+}

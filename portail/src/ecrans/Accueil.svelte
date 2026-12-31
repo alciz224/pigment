@@ -1,5 +1,6 @@
 <script lang="ts">
-  // L'accueil (D-114) : une carte par élève suivi, ses faits déjà écrits par le moteur.
+  // L'accueil (D-114) : le courrier de la famille (D-116), puis une carte par élève suivi, ses faits
+  // déjà écrits par le moteur.
   import { Lecture } from "../lib/lecture.svelte";
   import { aller } from "../lib/ecrans.svelte";
   import { ajout, poserSurLEcran } from "../lib/appareil.svelte";
@@ -25,6 +26,11 @@
   {#if a}
     <h1>{a.bonjour}</h1>
     <p class="sous-titre">{a.phrase}</p>
+    {#if a.courrier.length}
+      <ul class="faits carte">
+        {#each a.courrier as f (f.genre)}<Fait fait={f} />{/each}
+      </ul>
+    {/if}
     {#each a.eleves as e (e.inscription)}
       <section class="eleve" aria-label={e.nom_affiche}>
         <div class="eleve-tete">

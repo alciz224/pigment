@@ -4,7 +4,8 @@
 use coeur::assiduite::appel::{DemandeAppel, LigneAppel, Quand, faire_l_appel};
 use coeur::finances::caisse::{DemandePaiement, encaisser};
 use coeur::portail::rattachement::{FicheCompte, creer_compte_portail_secours};
-use domaine::enums::{DemiJournee, TypeAbsence};
+use coeur::scolarite::tuteurs::{DemandeTutelle, FicheTuteur, creer_tuteur, rattacher_tuteur};
+use domaine::enums::{DemiJournee, LienTutelle, TypeAbsence};
 use domaine::finances::Ligne;
 use domaine::id::{FraisId, InscriptionId, TuteurId, UtilisateurId};
 use sqlx::PgPool;
@@ -157,4 +158,39 @@ pub async fn reinscrit(pool: &PgPool, i: InscriptionId, annee: Uuid) -> Inscript
     .await
     .expect("tutelle");
     InscriptionId(nouvelle)
+}
+
+/// L'autre parent d'un élève, avec sa propre fiche et son propre compte.
+pub async fn second_parent(
+    pool: &PgPool,
+    m: &Monde,
+    i: InscriptionId,
+    prenom: &str,
+) -> UtilisateurId {
+    let t = creer_tuteur(
+        pool,
+        &m.ctx,
+        &FicheTuteur {
+            nom: "Bah".into(),
+            prenom: prenom.into(),
+            telephone: None,
+            profession: None,
+        },
+    )
+    .await
+    .expect("tuteur");
+    rattacher_tuteur(
+        pool,
+        &m.ctx,
+        &DemandeTutelle {
+            inscription: i,
+            tuteur: t,
+            lien: LienTutelle::Pere,
+            contact_principal: false,
+            acces_portail: Some(true),
+        },
+    )
+    .await
+    .expect("tutelle");
+    compte(pool, m, FicheCompte::Tuteur(t), prenom, "Bah").await
 }

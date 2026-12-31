@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n             SELECT 1 FROM destinataire_message d\n               JOIN message m ON m.id = d.message_id\n               JOIN tuteur u ON u.id = d.tuteur_id\n              WHERE d.id = $1 AND m.statut = 'annule' AND u.utilisateur_id = $2\n                AND u.deleted_at IS NULL) AS \"retire!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "retire!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "802a55df90a973912f52cd3bd4b81f557e5210c08891e426f9d738fe73b1096c"
+}

@@ -14,7 +14,8 @@ use domaine::enums::{
     Consequence, DemiJournee, StatutAbsence, StatutAnnee, StatutInscription, StatutNote,
     StatutPaiement, TypeAbsence,
 };
-use domaine::id::{EcoleId, EleveId, InscriptionId, UtilisateurId};
+use domaine::id::{AbsenceId, DemandePortailId, EcoleId, EleveId, InscriptionId, UtilisateurId};
+use domaine::portail::{EtatDemande, etat_demande};
 use domaine::{annee::Centiemes, droits::permissions_effectives};
 use sqlx::{PgConnection, PgPool};
 use time::{Date, OffsetDateTime};
@@ -595,12 +596,34 @@ pub async fn examens(
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct AbsencePortail {
+    /// Ce qu'on donne pour l'expliquer.
+    pub absence: AbsenceId,
     pub date: Date,
     pub demi_journee: DemiJournee,
     pub type_absence: TypeAbsence,
     pub statut: StatutAbsence,
     pub motif: Option<String>,
     pub minutes_retard: Option<i16>,
+    /// La dernière explication envoyée pour ce jour-là, par l'un ou l'autre parent.
+    pub explication: Option<EtatDemande>,
+    /// Cette demande, si c'est la personne elle-même qui l'a écrite.
+    pub demande: Option<DemandePortailId>,
+}
+
+impl AbsencePortail {
+    /// Où en est cette absence pour la famille : ce que dit l'école, puis l'explication envoyée.
+    /// Une explication vaut pour toute l'absence du jour (D58).
+    pub fn suivi(&self) -> StatutAbsence {
+        match (self.statut, self.explication) {
+            (StatutAbsence::NonJustifiee | StatutAbsence::Refusee, Some(e))
+                if e != EtatDemande::Refusee =>
+            {
+                StatutAbsence::EnAttente
+            }
+            (StatutAbsence::NonJustifiee, Some(_)) => StatutAbsence::Refusee,
+            (s, _) => s,
+        }
+    }
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -627,9 +650,21 @@ pub async fn assiduite(
     let a = acces(&mut cx, utilisateur, inscription, ABSENCES).await?;
     let ids = chaine(&mut cx, &a).await?;
     let absences = sqlx::query!(
-        r#"SELECT a.date, a.demi_journee, a.type, a.statut, m.libelle AS "motif?",
-                  a.minutes_retard
+        r#"SELECT a.id, a.date, a.demi_journee, a.type, a.statut, m.libelle AS "motif?",
+                  a.minutes_retard, x.id AS "demande?", x.auteur_id AS "auteur?",
+                  x.statut AS "reponse?"
              FROM absence a LEFT JOIN motif_absence m ON m.id = a.motif_absence_id
+             -- Retirée avant toute réponse, une explication ne compte plus.
+             LEFT JOIN LATERAL (SELECT d.id, d.auteur_id, r.statut
+                                  FROM demande_portail d
+                                  JOIN absence o ON o.id = d.absence_id
+                                  LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id
+                                                             AND r.deleted_at IS NULL
+                                 WHERE d.inscription_id = ANY($1) AND d.deleted_at IS NULL
+                                   AND o.date = a.date AND o.type = a.type
+                                   AND (d.retiree_le IS NULL OR r.statut IN ('acceptee', 'refusee'))
+                                 ORDER BY d.envoyee_le DESC, d.id DESC
+                                 LIMIT 1) x ON true
             WHERE a.inscription_id = ANY($1) AND a.deleted_at IS NULL
             ORDER BY a.date DESC, a.demi_journee, a.id"#,
         &ids
@@ -638,13 +673,20 @@ pub async fn assiduite(
     .await?
     .into_iter()
     .map(|r| {
+        let reponse = r.reponse.as_deref().map(str::parse).transpose()?;
         Ok(AbsencePortail {
+            absence: AbsenceId(r.id),
             date: r.date,
             demi_journee: r.demi_journee.parse()?,
             type_absence: r.r#type.parse()?,
             statut: r.statut.parse()?,
             motif: r.motif,
             minutes_retard: r.minutes_retard,
+            explication: r.demande.map(|_| etat_demande(reponse, false)),
+            demande: r
+                .demande
+                .filter(|_| r.auteur == Some(utilisateur.0))
+                .map(DemandePortailId),
         })
     })
     .collect::<Result<_, Erreur>>()?;
@@ -682,6 +724,8 @@ pub struct SanctionPortail {
     pub etat: domaine::discipline::EtatSanction,
     /// Le recours envoyé sur elle, s'il y en a un : `envoyee`, `prise_en_charge`, `refusee`.
     pub recours: Option<String>,
+    /// Ce recours, si c'est la personne elle-même qui l'a écrit.
+    pub demande: Option<DemandePortailId>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -703,12 +747,15 @@ pub async fn discipline(
     let ids = chaine(&mut cx, &a).await?;
     let sanctions = sqlx::query!(
         r#"SELECT s.id, t.libelle, t.nature, s.motif, s.date_decision, s.date_debut, s.date_fin,
-                  (SELECT coalesce(r.statut, 'envoyee') FROM demande_portail d
-                     LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id
-                                                AND r.deleted_at IS NULL
-                    WHERE d.sanction_id = s.id AND d.deleted_at IS NULL AND d.retiree_le IS NULL
-                    ORDER BY d.envoyee_le DESC LIMIT 1) AS recours
+                  x.id AS "demande?", x.auteur_id AS "auteur?", x.statut AS "recours?"
              FROM sanction s JOIN type_sanction t ON t.id = s.type_sanction_id
+             LEFT JOIN LATERAL (SELECT d.id, d.auteur_id, coalesce(r.statut, 'envoyee') AS statut
+                                  FROM demande_portail d
+                                  LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id
+                                                             AND r.deleted_at IS NULL
+                                 WHERE d.sanction_id = s.id AND d.deleted_at IS NULL
+                                   AND (d.retiree_le IS NULL OR r.statut IN ('acceptee', 'refusee'))
+                                 ORDER BY d.envoyee_le DESC, d.id DESC LIMIT 1) x ON true
             WHERE s.inscription_id = ANY($1) AND s.visible_famille AND s.statut = 'prononcee'
               AND s.deleted_at IS NULL AND NOT discipline_archivee(s.annee_scolaire_id)
             ORDER BY s.date_decision DESC, s.id DESC"#,
@@ -733,6 +780,10 @@ pub async fn discipline(
                 le,
             ),
             recours: r.recours,
+            demande: r
+                .demande
+                .filter(|_| r.auteur == Some(utilisateur.0))
+                .map(DemandePortailId),
         })
     })
     .collect::<Result<_, Erreur>>()?;

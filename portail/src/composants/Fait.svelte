@@ -1,17 +1,17 @@
 <script lang="ts">
-  // Un fait sur un élève : son icône, sa phrase, déjà écrits par le moteur. Il ouvre sa page.
-  import type { Fait } from "../lib/types";
-  import { icone } from "../lib/icones";
+  // Un fait sur un élève : son icône, sa phrase, déjà écrits par le moteur. Il ouvre sa page. Un
+  // fait du courrier dit lui-même ce qu'il ouvre.
+  import type { Fait, Porte } from "../lib/types";
   import { aller } from "../lib/ecrans.svelte";
+  import Icone from "./Icone.svelte";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
 
-  let { fait, inscription }: { fait: Fait; inscription: string } = $props();
-  const Icone = $derived(icone(fait.genre));
+  let { fait, inscription = "" }: { fait: Fait & { ouvre?: Porte }; inscription?: string } = $props();
 </script>
 
 <li>
-  <button type="button" class="fait {fait.ton}" onclick={() => aller({ ecran: "page", inscription, page: fait.genre })}>
-    <span class="fait-icone"><Icone size={20} /></span>
+  <button type="button" class="fait {fait.ton}" onclick={() => aller(fait.ouvre ?? { ecran: "page", inscription, page: fait.genre })}>
+    <span class="fait-icone"><Icone genre={fait.genre} /></span>
     <span class="fait-texte">
       <small>{fait.titre}</small>
       <strong>{fait.texte}</strong>

@@ -25,7 +25,7 @@ svg { flex-shrink: 0; }
 ::placeholder { color: var(--doux); opacity: 1; }
 :focus-visible { outline: 2px solid var(--primaire); outline-offset: 2px; }
 small { font-size: 0.875rem; }
-.sous-titre { color: var(--doux); }
+.sous-titre { color: var(--doux); white-space: pre-line; }
 
 /* --- Boutons --------------------------------------------------------------------------- */
 .principal {
@@ -48,13 +48,15 @@ small { font-size: 0.875rem; }
 
 /* --- Champs ---------------------------------------------------------------------------- */
 .champ { display: flex; flex-direction: column; gap: 0.4rem; }
-.champ label { font-weight: 600; }
+.champ label, .etiquette { font-weight: 600; }
 .saisie {
   display: flex; align-items: center; gap: 0.65rem; min-height: 50px; padding: 0 0.9rem;
   border: 1px solid var(--trait); border-radius: var(--rayon); background: var(--champ); color: var(--doux);
 }
 .saisie:focus-within { border-color: var(--primaire); box-shadow: 0 0 0 1px var(--primaire); color: var(--lien); }
 .saisie input { flex: 1; min-width: 0; padding: 0.7rem 0; border: 0; outline: 0; background: none; font: inherit; color: var(--texte); }
+.zone { padding: 0; }
+.zone textarea { flex: 1; min-width: 0; min-height: 7.5rem; field-sizing: content; padding: 0.7rem 0.9rem; border: 0; outline: 0; background: none; resize: vertical; font: inherit; color: var(--texte); }
 .oeil { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: -0.7rem; padding: 0; border: 0; background: none; color: var(--doux); }
 .aide { font-size: 0.875rem; color: var(--doux); }
 .case { display: flex; align-items: flex-start; gap: 0.75rem; min-height: 44px; font-weight: 550; line-height: 1.35; }
@@ -64,6 +66,8 @@ small { font-size: 0.875rem; }
 .refus { background: var(--alerte-clair); color: var(--alerte); border-color: var(--alerte-trait); }
 .info { background: var(--info-clair); border-color: var(--info-trait); }
 .info > svg { color: var(--info); }
+.fait-dit { background: var(--succes-clair); border-color: transparent; }
+.fait-dit > svg { color: var(--succes); }
 .refus svg, .info svg, .hors-ligne svg { margin-top: 0.12rem; }
 .hors-ligne { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.2rem 0.65rem; padding: 0.8rem 0.95rem 0.3rem; border: 1px solid var(--attention-trait); border-radius: var(--rayon); background: var(--attention-clair); }
 .hors-ligne > svg { color: var(--attention); }
@@ -114,7 +118,7 @@ small { font-size: 0.875rem; }
 .fait.attention .fait-icone { background: var(--attention-clair); color: var(--attention); }
 .fait.info .fait-icone { background: var(--info-clair); color: var(--info); }
 .fait-texte { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.4; }
-.fait-texte small, .fait-texte span { color: var(--doux); font-size: 0.9rem; }
+.fait-texte small, .fait-texte span { color: var(--doux); font-size: 0.9rem; white-space: pre-line; }
 .fait-texte strong { font-weight: 650; }
 .fait.attention strong { color: var(--attention); }
 .ouvrir { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 48px; border: 1px solid var(--trait); border-radius: var(--rayon); background: none; color: var(--lien); font-weight: 600; }
@@ -136,7 +140,9 @@ small { font-size: 0.875rem; }
 .page:focus { outline: none; }
 .carte { margin: 0; padding: 0 1.1rem; border: 1px solid var(--trait); border-radius: var(--rayon-grand); background: var(--surface); }
 .carte > li:last-child { border-bottom: 0; }
-.texte { padding: 1rem 1.1rem; }
+.texte { padding: 1rem 1.1rem; white-space: pre-line; }
+.sujet { padding: 0.8rem 1.1rem; font-weight: 650; }
+.ecrire { display: flex; flex-direction: column; gap: 1.1rem; }
 .reste { color: var(--attention) !important; font-weight: 600; }
 .page-tete { display: flex; gap: 0.9rem; }
 .page-tete .fait-icone { width: 48px; height: 48px; }
@@ -163,7 +169,7 @@ small { font-size: 0.875rem; }
 .ligne { display: flex; align-items: center; gap: 0.85rem; width: 100%; padding: 0.8rem 0; border: 0; background: none; text-align: left; line-height: 1.4; }
 .ligne-texte { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .ligne-texte strong { font-weight: 650; }
-.ligne-texte small, .heures small { color: var(--doux); font-size: 0.9rem; }
+.ligne-texte small, .heures small { color: var(--doux); font-size: 0.9rem; white-space: pre-line; }
 .mot { margin-top: 0.15rem; font-size: 0.93rem; }
 .heures { display: flex; flex: none; flex-direction: column; font-variant-numeric: tabular-nums; }
 .heures strong { font-weight: 650; }

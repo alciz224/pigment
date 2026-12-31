@@ -6,6 +6,7 @@
   import type { Dossier } from "../lib/types";
   import Barre from "../composants/Barre.svelte";
   import Fait from "../composants/Fait.svelte";
+  import Gestes from "../composants/Gestes.svelte";
   import Lu from "../composants/Lu.svelte";
   import School from "@lucide/svelte/icons/school";
   import History from "@lucide/svelte/icons/history";
@@ -34,6 +35,7 @@
       {:else}
         <p class="situation">L'école n'a encore rien à montrer ici.</p>
       {/if}
+      <Gestes gestes={d.gestes} />
       {#if d.annees.length}
         <section class="groupe" aria-labelledby="annees">
           <h2 id="annees">Ses autres années</h2>

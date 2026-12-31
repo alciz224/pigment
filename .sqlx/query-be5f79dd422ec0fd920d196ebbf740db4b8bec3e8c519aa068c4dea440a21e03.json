@@ -1,0 +1,253 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.inscription_id, d.type AS genre, d.contenu, d.envoyee_le, d.retiree_le,\n                  d.telephone_propose, y.statut AS annee_statut,\n                  u.telephone IS NOT DISTINCT FROM d.telephone_propose AS \"en_place!\",\n                  m.libelle AS \"motif?\", o.date AS \"absence_date?\", x.statut AS \"absence_statut?\",\n                  ts.libelle AS \"sanction?\", s.statut AS \"sanction_statut?\",\n                  s.date_debut AS \"sanction_debut?\", s.date_fin AS \"sanction_fin?\",\n                  s.date_decision AS \"sanction_decision?\",\n                  r.statut AS \"reponse_statut?\", r.reponse AS \"reponse?\",\n                  r.traitee_le AS \"traitee_le?\"\n             FROM demande_portail d\n             JOIN annee_scolaire y ON y.id = d.annee_scolaire_id\n             JOIN tuteur u ON u.id = d.tuteur_id\n             LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id AND r.deleted_at IS NULL\n             LEFT JOIN motif_absence m ON m.id = d.motif_absence_id\n             LEFT JOIN absence o ON o.id = d.absence_id\n             -- L'appel a pu être corrigé depuis : l'absence d'aujourd'hui, pour une seule demande.\n             LEFT JOIN absence x ON x.id = CASE WHEN $3::uuid IS NOT NULL AND d.absence_id IS NOT NULL\n                                                THEN absence_visee(d.id) END\n             LEFT JOIN sanction s ON s.id = d.sanction_id\n             LEFT JOIN type_sanction ts ON ts.id = s.type_sanction_id\n            WHERE d.auteur_id = $1 AND d.deleted_at IS NULL AND d.inscription_id = ANY($2)\n              AND ($3::uuid IS NULL OR d.id = $3)\n            ORDER BY d.envoyee_le DESC, d.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inscription_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "inscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "genre",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "contenu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "contenu"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "envoyee_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "envoyee_le"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "retiree_le",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "retiree_le"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "telephone_propose",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "demande_portail",
+            "name": "telephone_propose"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "annee_statut",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "annee_scolaire",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "en_place!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "motif?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "motif_absence",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "absence_date?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "absence_statut?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "absence",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "sanction?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "type_sanction",
+            "name": "libelle"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "sanction_statut?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "sanction_debut?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "date_debut"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "sanction_fin?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "date_fin"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "sanction_decision?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "sanction",
+            "name": "date_decision"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "reponse_statut?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reponse_demande",
+            "name": "statut"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "reponse?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reponse_demande",
+            "name": "reponse"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "traitee_le?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "reponse_demande",
+            "name": "traitee_le"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "be5f79dd422ec0fd920d196ebbf740db4b8bec3e8c519aa068c4dea440a21e03"
+}

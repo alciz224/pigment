@@ -11,7 +11,7 @@ use domaine::enums::{Justificatif, StatutAbsence, StatutReponse, TypeDemande};
 use domaine::id::{AbsenceId, DemandePortailId, InscriptionId, UtilisateurId};
 use domaine::portail::{
     DEMANDES_PAR_JOUR, EtatDemande, etat_demande, hors_delai, verifier_contenu, verifier_decision,
-    verifier_retrait,
+    verifier_explication, verifier_retrait,
 };
 use domaine::valeurs::Telephone;
 use sqlx::{PgConnection, PgPool};
@@ -31,7 +31,7 @@ pub const ENVOYER: &str = super::lecture::DEMANDER;
 pub const TRAITER: &str = "demande_portail.traiter";
 
 /// Ce que le parent demande.
-#[derive(Debug, Clone, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Objet {
     /// Justifier une absence, avec le motif proposé (code national : MALADIE…).
@@ -67,6 +67,10 @@ pub struct NouvelleDemande {
     pub objet: Objet,
     #[serde(default)]
     pub contenu: String,
+    /// **[AMÉLIORATION]** Donnée avec le formulaire : la même demande renvoyée après une
+    /// coupure (elle était arrivée, pas la réponse) n'est écrite qu'une fois.
+    #[serde(default)]
+    pub cle: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -75,6 +79,74 @@ pub struct DemandeEnvoyee {
     /// La justification arrive après le délai de l'école : elle reste envoyée, l'école
     /// décide (D51).
     pub hors_delai: bool,
+    /// « C'est envoyé. »
+    pub phrase: &'static str,
+}
+
+impl DemandeEnvoyee {
+    fn nouvelle(id: Uuid, hors_delai: bool) -> Self {
+        DemandeEnvoyee {
+            id: DemandePortailId(id),
+            hors_delai,
+            phrase: "C'est envoyé.",
+        }
+    }
+}
+
+/// La demande déjà arrivée sous cette clé : la même, ou une autre que la personne a récrite
+/// entre-temps — et la première est partie telle quelle.
+async fn deja_arrivee(
+    cx: &mut PgConnection,
+    utilisateur: UtilisateurId,
+    d: &NouvelleDemande,
+    contenu: &str,
+    telephone: Option<&str>,
+) -> Result<Option<DemandeEnvoyee>, Erreur> {
+    let Some(cle) = d.cle else { return Ok(None) };
+    let Some(x) = sqlx::query!(
+        r#"SELECT d.auteur_id, d.inscription_id, d.type, d.contenu, d.absence_id, d.sanction_id,
+                  d.telephone_propose, d.envoyee_le, d.retiree_le, m.code AS "motif?",
+                  a.date AS "date?",
+                  y.delai_justification_jours AS delai
+             FROM demande_portail d
+             JOIN annee_scolaire y ON y.id = d.annee_scolaire_id
+             LEFT JOIN motif_absence m ON m.id = d.motif_absence_id
+             LEFT JOIN absence a ON a.id = d.absence_id
+            WHERE d.id = $1"#,
+        cle
+    )
+    .fetch_optional(&mut *cx)
+    .await?
+    else {
+        return Ok(None);
+    };
+    let code = |m: &str| m.trim().to_uppercase();
+    let meme_objet = match &d.objet {
+        Objet::JustificationAbsence { absence, motif } => {
+            x.absence_id == Some(absence.0)
+                && x.motif == motif.as_deref().map(code).filter(|m| !m.is_empty())
+        }
+        Objet::RecoursSanction { sanction } => x.sanction_id == Some(*sanction),
+        Objet::ModificationContact { .. } => x.telephone_propose.as_deref() == telephone,
+        Objet::Message => true,
+    };
+    if x.auteur_id != utilisateur.0
+        || x.retiree_le.is_some()
+        || x.inscription_id != d.inscription.0
+        || x.r#type != d.objet.genre().as_str()
+        || x.contenu != contenu
+        || !meme_objet
+    {
+        return Err(Erreur::metier(
+            "DEMANDE_DEJA_PARTIE",
+            "Votre demande était déjà partie, avec son premier texte : la voir dans « Mes demandes ».",
+        ));
+    }
+    Ok(Some(DemandeEnvoyee::nouvelle(
+        cle,
+        x.date
+            .is_some_and(|a| hors_delai(a, x.envoyee_le.date(), x.delai)),
+    )))
 }
 
 fn date_du_jour() -> Date {
@@ -98,6 +170,9 @@ pub async fn envoyer_demande(
 ) -> Result<DemandeEnvoyee, Erreur> {
     let genre = d.objet.genre();
     let contenu = verifier_contenu(genre, &d.contenu)?;
+    if let Objet::JustificationAbsence { motif, .. } = &d.objet {
+        verifier_explication(motif.as_deref(), &contenu)?;
+    }
     let telephone = match &d.objet {
         Objet::ModificationContact { telephone } => Some(Telephone::nouveau(telephone)?),
         _ => None,
@@ -110,8 +185,12 @@ pub async fn envoyer_demande(
         if a.lien != Lien::Parent {
             return Err(Erreur::interdit(ENVOYER));
         }
-        let tuteur = sqlx::query_scalar!(
-            "SELECT t.tuteur_id FROM tutelle t JOIN tuteur u ON u.id = t.tuteur_id
+        let numero = telephone.as_ref().map(|t| t.as_str());
+        if let Some(deja) = deja_arrivee(&mut tx, utilisateur, d, &contenu, numero).await? {
+            return Ok(deja);
+        }
+        let tuteur = sqlx::query!(
+            "SELECT t.tuteur_id, u.telephone FROM tutelle t JOIN tuteur u ON u.id = t.tuteur_id
               WHERE t.inscription_id = $1 AND t.acces_portail AND t.deleted_at IS NULL
                 AND u.utilisateur_id = $2 AND u.deleted_at IS NULL
               ORDER BY t.contact_principal DESC, t.id LIMIT 1",
@@ -159,11 +238,11 @@ pub async fn envoyer_demande(
         } = &d.objet
         {
             motif = motif_par_code(&mut tx, code.as_deref()).await?;
-            // Le père et la mère ne justifient pas la même absence en même temps.
-            verrou(&mut tx, format!("demande-absence:{}", id.0)).await?;
+            // Le père et la mère n'expliquent pas la même journée en même temps.
+            verrou(&mut tx, format!("demande-absence:{}", a.eleve)).await?;
             let ids = chaine(&mut tx, &a).await?;
             let x = sqlx::query!(
-                "SELECT date, statut FROM absence
+                "SELECT date, type, statut FROM absence
                   WHERE id = $1 AND inscription_id = ANY($2) AND deleted_at IS NULL",
                 id.0,
                 &ids
@@ -177,14 +256,20 @@ pub async fn envoyer_demande(
                     "Cette absence est déjà justifiée : rien à envoyer.",
                 ));
             }
+            // D58 : une explication vaut pour toute l'absence du jour, même si l'appel a été
+            // refait depuis.
             let ouverte = sqlx::query_scalar!(
                 r#"SELECT EXISTS (
                      SELECT 1 FROM demande_portail d
+                       JOIN absence o ON o.id = d.absence_id
                        LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id
                                                   AND r.deleted_at IS NULL
-                      WHERE d.absence_id = $1 AND d.deleted_at IS NULL AND d.retiree_le IS NULL
+                      WHERE d.inscription_id = ANY($1) AND o.date = $2 AND o.type = $3
+                        AND d.deleted_at IS NULL AND d.retiree_le IS NULL
                         AND (r.statut IS NULL OR r.statut = 'prise_en_charge')) AS "oui!""#,
-                id.0
+                &ids,
+                x.date,
+                x.r#type
             )
             .fetch_one(&mut *tx)
             .await?;
@@ -220,8 +305,11 @@ pub async fn envoyer_demande(
             let ouverte = sqlx::query_scalar!(
                 r#"SELECT EXISTS (
                      SELECT 1 FROM demande_portail d
+                       LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id
+                                                  AND r.deleted_at IS NULL
                       WHERE d.sanction_id = $1 AND d.deleted_at IS NULL
-                        AND d.retiree_le IS NULL) AS "oui!""#,
+                        AND (d.retiree_le IS NULL
+                             OR r.statut IN ('acceptee', 'refusee'))) AS "oui!""#,
                 id
             )
             .fetch_one(&mut *tx)
@@ -235,7 +323,35 @@ pub async fn envoyer_demande(
             sanction = Some(*id);
         }
 
-        let id = Uuid::now_v7();
+        if let Some(numero) = numero {
+            if tuteur.telephone.as_deref() == Some(numero) {
+                return Err(Erreur::metier(
+                    "NUMERO_DEJA_CONNU",
+                    "L'école a déjà ce numéro : rien à envoyer.",
+                ));
+            }
+            let ouverte = sqlx::query_scalar!(
+                r#"SELECT EXISTS (
+                     SELECT 1 FROM demande_portail d
+                       LEFT JOIN reponse_demande r ON r.demande_portail_id = d.id
+                                                  AND r.deleted_at IS NULL
+                      WHERE d.tuteur_id = $1 AND d.telephone_propose = $2
+                        AND d.deleted_at IS NULL AND d.retiree_le IS NULL
+                        AND (r.statut IS NULL OR r.statut = 'prise_en_charge')) AS "oui!""#,
+                tuteur.tuteur_id,
+                numero
+            )
+            .fetch_one(&mut *tx)
+            .await?;
+            if ouverte {
+                return Err(Erreur::metier(
+                    "DEMANDE_DEJA_ENVOYEE",
+                    "Vous avez déjà envoyé ce numéro : l'école n'a pas encore répondu.",
+                ));
+            }
+        }
+
+        let id = d.cle.unwrap_or_else(Uuid::now_v7);
         sqlx::query!(
             "INSERT INTO demande_portail (id, ecole_id, annee_scolaire_id, inscription_id,
                                           tuteur_id, auteur_id, type, absence_id,
@@ -246,24 +362,26 @@ pub async fn envoyer_demande(
             a.ecole.0,
             a.annee,
             a.inscription,
-            tuteur,
+            tuteur.tuteur_id,
             utilisateur.0,
             genre.as_str(),
             absence,
             motif,
-            telephone.as_ref().map(|t| t.as_str()),
+            numero,
             contenu,
             sanction
         )
         .execute(&mut *tx)
         .await?;
         tx.commit().await?;
-        Ok(DemandeEnvoyee {
-            id: DemandePortailId(id),
-            hors_delai: en_retard,
-        })
+        Ok(DemandeEnvoyee::nouvelle(id, en_retard))
     })
     .await
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct DemandeRetiree {
+    pub phrase: &'static str,
 }
 
 /// Le parent retire sa demande, tant que l'école ne l'a ni acceptée ni refusée.
@@ -271,7 +389,7 @@ pub async fn retirer_demande(
     pool: &PgPool,
     utilisateur: UtilisateurId,
     demande: DemandePortailId,
-) -> Result<(), Erreur> {
+) -> Result<DemandeRetiree, Erreur> {
     rejouer!(async {
         let mut tx = pool.begin().await?;
         compte_actif(&mut tx, utilisateur).await?;
@@ -297,7 +415,9 @@ pub async fn retirer_demande(
         .execute(&mut *tx)
         .await?;
         tx.commit().await?;
-        Ok(())
+        Ok(DemandeRetiree {
+            phrase: "C'est fait.",
+        })
     })
     .await
 }

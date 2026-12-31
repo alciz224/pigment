@@ -2717,7 +2717,7 @@ T20 et T21 de la référence. Dossier `portail/` ; détail dans `docs/PORTAIL.md
     demandes. L'accueil n'a pas de porte vers ces écrans tant qu'ils n'existent pas. L'école imprime l'adresse sans savoir si le cloud sert déjà
     le portail : à mettre en service avant les papiers (`docs/EXPLOITATION.md`).
 
-## D-115 · 2026-12-31 · PROPOSÉE — le portail web des familles, deuxième tranche : le détail d'un enfant
+## D-115 · 2026-12-31 · VALIDÉE (porteur du projet) — le portail web des familles, deuxième tranche : le détail d'un enfant
 Règles préalables (fiche écrite avant le code) : D29, D31, D32, D33, D43, D44, D49, D50, D53, D56, D61 à D63, D66, D68, D72, D75, D77, D79, D110, D111,
 D120 et D122 de la référence ; D-008, D-018, D-033, D-050, D-061, D-085, D-104, D-111, D-114.
 1. **Chaque ligne de l'accueil s'ouvre**, et « Tout son dossier » donne les autres rubriques : emploi du temps, notes, bulletins, absences et
@@ -2740,3 +2740,30 @@ D120 et D122 de la référence ; D-008, D-018, D-033, D-050, D-061, D-085, D-104
 11. **Écarts voulus avec le modèle** (`my-tanstack-app`) : pas de moyenne calculée par la page, pas de rouge, pas de tableau (une liste, pour le
     téléphone), pas d'impression.
 12. **Pas fait** : expliquer une absence, envoyer une demande ou un recours, les messages.
+
+## D-116 · 2026-12-31 · PROPOSÉE — le portail web des familles, troisième tranche : les messages et les demandes
+Règles préalables (fiche écrite avant le code) : D39, D51, D58, D74, D75, D77, D78, D79, D117, D120, D129 à D132 de la référence ; D-008, D-036, D-038,
+D-102, D-103, D-104, D-111, D-114, D-115.
+1. **Le courrier est en haut de l'accueil**, pour tous les enfants et toutes les écoles : les messages non lus, puis « Écrire à l'école » ou ce que
+   deviennent les demandes. **[HYPOTHÈSE]** Une réponse de l'école y reste une semaine.
+2. **Les messages de l'école** : ceux à lire d'abord, tous ; les autres par trente **[HYPOTHÈSE]**. Ouvrir un message le marque lu (D132). Retiré par
+   l'école, il quitte la boîte et le dit (D-038). On n'y répond pas (D129) : la page le rappelle et mène à « Écrire à l'école ».
+3. **« Écrire à l'école »** : l'enfant (s'il y en a plusieurs), ce qu'on veut dire, puis un formulaire court. Seulement ce qui a un sens : pas
+   d'absence à expliquer, pas de ligne. Quatre choses, celles de D78 : un message, une absence, un nouveau numéro, une sanction contestée. Demander un
+   document ou discuter une note s'écrit comme un message.
+4. **Expliquer une absence** : une raison touchée du doigt, ou quelques mots ; au moins l'un des deux **[HYPOTHÈSE]**. Une explication vaut pour
+   la journée entière (D58), et une seule attend à la fois, même entre les deux parents. Hors délai, on le dit avant l'envoi, sans l'empêcher (D51).
+   Un retard ne s'explique pas par un formulaire **[HYPOTHÈSE]**.
+5. **Les portes sont là où l'on lit** : la ligne d'une absence ouvre son explication, celle d'une sanction son recours. Déjà envoyée, elle ouvre
+   ce qu'on a écrit. L'autre parent voit « En attente », jamais le texte de l'autre.
+6. **Ce que dit une demande est vrai aujourd'hui** **[AMÉLIORATION]** : accepter ne change rien tout seul (D78). « Acceptée : l'absence est justifiée »
+   seulement si elle l'est ; sinon « L'école n'a pas encore noté l'absence comme justifiée ». Pareil pour le numéro et la sanction. Une explication
+   refusée se refait d'un bouton. **Qui a répondu reste à l'école.**
+7. **Rien ne part deux fois, rien ne se perd** **[AMÉLIORATION]** : chaque formulaire porte sa clé. Le réseau coupe après l'envoi, on renvoie : l'école
+   n'en reçoit qu'une. Un texte commencé attend tant que le portail est ouvert ; en mémoire seulement, et effacé quand on sort.
+8. **On ne promet pas de délai** : « L'école recevra votre demande quand elle se connectera à Internet. » Une demande se retire tant que l'école n'a
+   pas répondu (D-036), après une confirmation.
+9. **Un numéro que l'école a déjà ne part pas** **[AMÉLIORATION]** ; le changer ne touche pas à la connexion au portail.
+10. **Une année close n'attend plus rien** : ni « à expliquer », ni « en attente », ni bouton ; une demande restée sans réponse le dit.
+11. **L'élève n'a ni messages ni demandes** (D131) : « Tes parents écrivent à l'école, depuis leur compte. »
+12. **Pas fait, exprès** : répondre à un message, tout marquer lu, joindre une photo, écrire à un enseignant.

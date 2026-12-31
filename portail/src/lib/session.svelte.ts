@@ -149,10 +149,10 @@ export const regarder = () =>
   );
 
 /** Avec la session. Fermée par le cloud : retour à la connexion, avec une phrase. */
-export async function lire<T>(chemin: string): Promise<T> {
+async function avecSession<T>(methode: string, chemin: string, corps?: object): Promise<T> {
   const j = jeton;
   try {
-    return await envoyer<T>("GET", chemin);
+    return await envoyer<T>(methode, chemin, corps);
   } catch (e) {
     // Une réponse en retard d'une ancienne session ne ferme pas la nouvelle.
     if ((e as Refus).statut === 401 && j === jeton) {
@@ -161,6 +161,9 @@ export async function lire<T>(chemin: string): Promise<T> {
     throw e;
   }
 }
+export const lire = <T,>(chemin: string) => avecSession<T>("GET", chemin);
+export const poster = <T,>(chemin: string, corps: object = {}) => avecSession<T>("POST", chemin, corps);
+export const effacer = <T,>(chemin: string) => avecSession<T>("DELETE", chemin);
 
 // --- Le navigateur, autour de la page ----------------------------------------------------------
 

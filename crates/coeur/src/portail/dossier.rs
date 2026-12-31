@@ -10,7 +10,7 @@ use domaine::annee::Centiemes;
 use domaine::discipline::EtatSanction;
 use domaine::enums::{
     DemiJournee, StatutAbsence, StatutAnnee, StatutFrais, StatutInscription, StatutNote,
-    StatutPaiement, TypeAbsence,
+    StatutPaiement, TypeAbsence, TypeDemande,
 };
 use domaine::finances::EtatEcheance;
 use domaine::id::{InscriptionId, UtilisateurId};
@@ -24,6 +24,7 @@ use super::accueil::{
     self, FaitPortail, ancien, classe_de, compte, court, demi_journees_manquees, fraicheur_de,
     nom_de, rang, situation,
 };
+use super::ecrire;
 use super::lecture::{self, AbsencePortail, InscriptionVisible, Lien, NotePortail};
 use crate::Erreur;
 use crate::accueil::gnf;
@@ -47,6 +48,8 @@ pub struct DossierEleve {
     pub rubriques: Vec<FaitPortail>,
     /// D75 : ses autres années, celles où la personne était déjà son tuteur.
     pub annees: Vec<AutreAnnee>,
+    /// « Écrire à l'école », pour cet élève (D-116).
+    pub gestes: Vec<Geste>,
     pub fraicheur: String,
     pub ancien: bool,
 }
@@ -79,6 +82,11 @@ impl Cadre<'_> {
 
     fn permis(&self, p: &str) -> bool {
         self.i.lectures.iter().any(|l| l == p)
+    }
+
+    /// Ses propres demandes se relisent, même celles d'une année finie.
+    fn demande(&self) -> bool {
+        self.i.lien == Lien::Parent && self.permis(lecture::DEMANDER)
     }
 
     /// L'élève est dans l'école et l'année court : ses cours se montrent.
@@ -124,6 +132,7 @@ pub async fn dossier(
         situation: situation(i, c.le()),
         rubriques: rubriques(&c).await?,
         annees: autres_annees(&c, &visibles).await?,
+        gestes: ecrire::geste(i, false).into_iter().collect(),
         fraicheur: fraicheur_de(i, maintenant),
         ancien: ancien(i, maintenant),
     })
@@ -164,7 +173,7 @@ async fn rubriques(c: &Cadre<'_>) -> Result<Vec<FaitPortail>, Erreur> {
         v.push(dernier_bulletin(c).await?);
     }
     if c.commencee() && c.permis(lecture::ABSENCES) {
-        v.push(accueil::absences(pool, u, i).await?);
+        v.push(accueil::absences(pool, u, c.i).await?);
     }
     if c.permis(lecture::FINANCES) {
         v.extend(accueil::frais(pool, u, i, c.le()).await?);
@@ -291,7 +300,7 @@ async fn autres_annees(
 
 // --- La forme d'une page -------------------------------------------------------------------------
 
-/// Une page du dossier. L'ordre des champs est l'ordre de lecture.
+/// Une page du dossier, ou du courrier (D-116). L'ordre des champs est l'ordre de lecture.
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
 pub struct PagePortail {
     /// « Notes ».
@@ -307,7 +316,12 @@ pub struct PagePortail {
     pub groupes: Vec<Groupe>,
     /// Rien à montrer, et pourquoi.
     pub vide: Option<String>,
+    /// La suite d'une longue liste : « Voir les plus anciens ».
+    pub suite: Option<ChoixPage>,
     pub remarque: Option<String>,
+    pub gestes: Vec<Geste>,
+    /// Un message pas encore lu : l'écran qui le montre le dit au cloud (D132).
+    pub a_lire: bool,
     pub fraicheur: String,
     pub ancien: bool,
 }
@@ -318,6 +332,16 @@ pub struct ChoixPage {
     pub code: String,
     pub libelle: String,
     pub actif: bool,
+}
+
+/// Un bouton : « Écrire à l'école ».
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Geste {
+    /// L'icône.
+    pub genre: &'static str,
+    pub libelle: &'static str,
+    pub principal: bool,
+    pub ouvre: Porte,
 }
 
 /// Un grand chiffre : « Moyenne · 12,40 · sur 20 ».
@@ -376,11 +400,54 @@ impl Default for LignePage {
     }
 }
 
-/// La page qu'une ligne ouvre, et ce qu'elle y choisit.
+/// Où mène une ligne ou un bouton. À rendre tel quel ; jamais montré.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Porte {
+    /// `page` ou `ecrire`.
+    pub ecran: &'static str,
+    /// L'élève dont c'est la page ; rien pour le courrier de toute la famille.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inscription: Option<InscriptionId>,
+    /// La page ; sur `ecrire`, ce qu'on écrit.
     pub page: &'static str,
+    /// Ce que la page montre ; sur `ecrire`, ce dont on parle.
     pub choix: String,
+}
+
+impl Porte {
+    /// Une page du dossier de cet élève.
+    fn dossier(i: InscriptionId, page: &'static str, choix: String) -> Self {
+        Porte {
+            ecran: "page",
+            inscription: Some(i),
+            page,
+            choix,
+        }
+    }
+
+    /// Une page du courrier : `messages`, `message`, `demandes`, `demande`.
+    pub(super) fn courrier(page: &'static str, choix: String) -> Self {
+        Porte {
+            ecran: "page",
+            inscription: None,
+            page,
+            choix,
+        }
+    }
+
+    /// Le formulaire ; sans objet, on choisit d'abord ce qu'on veut dire.
+    pub(super) fn ecrire(
+        inscription: Option<InscriptionId>,
+        objet: &'static str,
+        cible: String,
+    ) -> Self {
+        Porte {
+            ecran: "ecrire",
+            inscription,
+            page: objet,
+            choix: cible,
+        }
+    }
 }
 
 /// Le portail ne montre jamais de rouge : une famille n'est pas en faute (D-114).
@@ -597,10 +664,11 @@ async fn bulletins(c: &Cadre<'_>) -> Result<PagePortail, Erreur> {
             ton: x
                 .moyenne_generale
                 .map_or("neutre", |m| ton_note(m, x.base_notation)),
-            ouvre: Some(Porte {
-                page: "bulletin",
-                choix: x.id.0.to_string(),
-            }),
+            ouvre: Some(Porte::dossier(
+                c.i.inscription,
+                "bulletin",
+                x.id.0.to_string(),
+            )),
             ..Default::default()
         })
         .collect();
@@ -754,9 +822,11 @@ async fn bulletin(c: &Cadre<'_>, choix: Option<&str>) -> Result<PagePortail, Err
 async fn absences(c: &Cadre<'_>) -> Result<PagePortail, Erreur> {
     let l = lecture::assiduite(c.pool, c.utilisateur, c.i.inscription).await?;
     let manquees = demi_journees_manquees(&l.absences);
+    // L'année close n'attend plus rien : ni explication, ni réponse.
+    let close = c.i.statut_annee == StatutAnnee::Cloturee;
     let a_expliquer = manquees
         .iter()
-        .filter(|a| a.statut == StatutAbsence::NonJustifiee)
+        .filter(|a| !close && a.suivi() == StatutAbsence::NonJustifiee)
         .count();
     let retards = l
         .absences
@@ -774,7 +844,10 @@ async fn absences(c: &Cadre<'_>) -> Result<PagePortail, Erreur> {
         .filter(|a| {
             a.type_absence != TypeAbsence::Absence || manquees.iter().any(|m| std::ptr::eq(*m, *a))
         })
-        .map(ligne_d_absence)
+        .map(|a| LignePage {
+            ouvre: porte_d_absence(c, a),
+            ..ligne_d_absence(a, close)
+        })
         .collect();
     if lignes.is_empty() {
         p.vide = Some("Aucune absence, aucun retard.".into());
@@ -798,12 +871,20 @@ async fn absences(c: &Cadre<'_>) -> Result<PagePortail, Erreur> {
                 }),
                 "neutre",
             ),
-            nombre(
-                "À expliquer",
-                a_expliquer,
-                None,
-                if a_expliquer > 0 { "attention" } else { "bon" },
-            ),
+            if close {
+                let sans_raison = manquees
+                    .iter()
+                    .filter(|a| a.suivi() != StatutAbsence::Justifiee)
+                    .count();
+                nombre("Non justifiées", sans_raison, None, "neutre")
+            } else {
+                nombre(
+                    "À expliquer",
+                    a_expliquer,
+                    None,
+                    if a_expliquer > 0 { "attention" } else { "bon" },
+                )
+            },
             nombre("Retards", retards, None, "neutre"),
         ];
         // Une journée d'appel unique compte la journée entière (D49).
@@ -819,8 +900,11 @@ async fn absences(c: &Cadre<'_>) -> Result<PagePortail, Erreur> {
             ..Default::default()
         });
     }
-    if a_expliquer > 0 && c.present() {
+    if a_expliquer > 0 && (c.present() || ecrire::peut_ecrire(c.i)) {
         p.phrase = Some(match c.i.lien {
+            Lien::Parent if ecrire::peut_ecrire(c.i) => {
+                "Pour expliquer une absence à l'école, toucher sa ligne.".into()
+            }
             Lien::Parent => {
                 "Une absence s'explique auprès de l'école : un mot, un appel ou une visite au secrétariat."
                     .into()
@@ -847,7 +931,30 @@ async fn absences(c: &Cadre<'_>) -> Result<PagePortail, Erreur> {
     Ok(p)
 }
 
-fn du_au(du: Date, au: Date) -> String {
+/// Une absence à expliquer ouvre le formulaire ; déjà expliquée par la personne, sa demande.
+fn porte_d_absence(c: &Cadre<'_>, a: &AbsencePortail) -> Option<Porte> {
+    if a.type_absence != TypeAbsence::Absence || !c.demande() {
+        return None;
+    }
+    match (a.suivi(), a.demande) {
+        (StatutAbsence::Justifiee, _) => None,
+        (StatutAbsence::EnAttente | StatutAbsence::Refusee, Some(d)) => {
+            Some(Porte::courrier("demande", d.0.to_string()))
+        }
+        (StatutAbsence::EnAttente, None) => None,
+        (StatutAbsence::NonJustifiee | StatutAbsence::Refusee, _) => {
+            ecrire::peut_ecrire(c.i).then(|| {
+                Porte::ecrire(
+                    Some(c.i.inscription),
+                    TypeDemande::JustificationAbsence.as_str(),
+                    a.absence.0.to_string(),
+                )
+            })
+        }
+    }
+}
+
+pub(super) fn du_au(du: Date, au: Date) -> String {
     if du == au {
         majuscule(&format!("le {}", jour(du)))
     } else {
@@ -855,7 +962,7 @@ fn du_au(du: Date, au: Date) -> String {
     }
 }
 
-fn ligne_d_absence(a: &AbsencePortail) -> LignePage {
+fn ligne_d_absence(a: &AbsencePortail, close: bool) -> LignePage {
     let quand = match a.demi_journee {
         DemiJournee::Matin => " le matin",
         DemiJournee::ApresMidi => " l'après-midi",
@@ -869,9 +976,10 @@ fn ligne_d_absence(a: &AbsencePortail) -> LignePage {
         (TypeAbsence::Retard, _) => format!("Retard{quand}"),
         (TypeAbsence::DepartAnticipe, _) => format!("Départ avant la fin{quand}"),
     };
-    let (etat, ton) = match (a.type_absence, a.statut) {
+    let (etat, ton) = match (a.type_absence, a.suivi()) {
         // Un retard ou un départ ne se réclame pas ; justifié, on le dit.
         (_, StatutAbsence::Justifiee) => (Some("Justifiée"), "bon"),
+        (TypeAbsence::Absence, _) if close => (Some("Non justifiée"), "neutre"),
         (TypeAbsence::Absence, StatutAbsence::NonJustifiee) => (Some("À expliquer"), "attention"),
         (TypeAbsence::Absence, StatutAbsence::EnAttente) => (Some("En attente"), "info"),
         (TypeAbsence::Absence, StatutAbsence::Refusee) => (Some("Refusée"), "attention"),
@@ -1250,11 +1358,30 @@ async fn discipline(c: &Cadre<'_>) -> Result<PagePortail, Erreur> {
                     mot: Some(s.motif.clone()),
                     etat: etat.map(str::to_owned),
                     ton,
+                    ouvre: match (s.demande, recours) {
+                        (Some(d), _) if c.demande() => {
+                            Some(Porte::courrier("demande", d.0.to_string()))
+                        }
+                        (None, None) if ecrire::peut_ecrire(c.i) => Some(Porte::ecrire(
+                            Some(c.i.inscription),
+                            TypeDemande::RecoursSanction.as_str(),
+                            s.sanction.to_string(),
+                        )),
+                        _ => None,
+                    },
                     ..Default::default()
                 }
             })
             .collect(),
         ..Default::default()
     }];
+    // D117 : on ne conteste qu'une fois ; la phrase ne se dit que s'il reste quelque chose à contester.
+    let contestable = |l: &LignePage| l.ouvre.as_ref().is_some_and(|o| o.ecran == "ecrire");
+    if p.groupes[0].lignes.iter().any(contestable) {
+        p.remarque = Some(
+            "Pas d'accord avec une sanction\u{a0}? Toucher sa ligne pour écrire à la direction."
+                .into(),
+        );
+    }
     Ok(p)
 }

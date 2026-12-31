@@ -1,4 +1,4 @@
-// Essai de bout en bout du portail web (D-114, D-115), dans un vrai navigateur à la taille d'un
+// Essai de bout en bout du portail web (D-114, D-115, D-116), dans un vrai navigateur à la taille d'un
 // téléphone, contre un vrai cloud relié à une petite école. Lancé par scripts/essai-portail.sh.
 //
 //   PIGMENT_URL        adresse du cloud, qui sert aussi le portail
@@ -36,6 +36,14 @@ const ouvrirPage = async (c) => {
   return p;
 };
 const sql = (texte) => execFileSync("psql", [process.env.PIGMENT_BASE_CLOUD, "-qtAX", "-v", "ON_ERROR_STOP=1", "-c", texte], { encoding: "utf8" }).trim();
+/** Ce que fait l'école pendant ce temps (crates/synchro/tests/famille_d_essai.rs). */
+const aLEcole = (geste, plus = {}) => {
+  try {
+    execFileSync("cargo", ["test", "-q", "-p", "synchro", "--test", "famille_d_essai", "--", "--ignored", geste], { cwd: "..", stdio: "pipe", env: { ...process.env, ...plus } });
+  } catch (e) {
+    assert.fail(`${geste} : ${e.stdout}${e.stderr}`);
+  }
+};
 const etape = (texte) => console.log(`- ${texte}`);
 const attendre = async (vrai, quoi) => {
   for (let i = 0; i < 50; i++) {
@@ -52,6 +60,7 @@ const capture = async (page, nom) => {
     const trop = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (trop > 0) problemes.push(`${nom} à ${largeur} px déborde de ${trop} px`);
     for (const t of await page.evaluate(boitesTropPleines)) problemes.push(`${nom} à ${largeur} px : ${t}`);
+    await page.evaluate(() => scrollTo(0, 0)); // La barre du haut, à sa place sur l'image.
     if (dossier !== null && captures) await page.screenshot({ path: `${captures}${dossier}/${nom}.png`, fullPage: true });
   }
   // Une cible se touche du doigt : 44 pixels de haut au moins.
@@ -177,7 +186,7 @@ try {
   await titre(page, "Bulletins");
   await revenirAuDossier(page);
   await ouvrirRubrique(page, /^Absences/);
-  await lireBien(page, "19-absences", "Absences et retards", "À expliquer", "Lundi 14/12/2026", "Retard de 10 minutes", "Justifiée", "secrétariat");
+  await lireBien(page, "19-absences", "Absences et retards", "À expliquer", "Lundi 14/12/2026", "Retard de 10 minutes", "Justifiée", "toucher sa ligne");
   await revenirAuDossier(page);
   await ouvrirRubrique(page, /^Frais/);
   await lireBien(page, "20-frais", "Frais de l'école", "En retard\n150 000 GNF", "À payer", "Reste des années passées\nCM1 B · 2025-2026", "75 000 GNF", "Scolarité · Octobre", "Reçu ", "Espèces");
@@ -235,6 +244,193 @@ try {
   await page.goBack();
   await titre(page, "Bonjour Mariama");
   etape("le détail d'un élève : huit pages, le bouton retour, le réseau coupé");
+
+  // 3 ter. Les messages de l'école et les demandes (D-116).
+  const courrier = async (...textes) => {
+    await titre(page, "Bonjour Mariama");
+    await page.locator("main[aria-busy=false]").waitFor();
+    const t = (await page.locator("ul.faits").first().innerText()).replaceAll("\u00a0", " ");
+    for (const x of textes) assert.ok(t.includes(x), `${x} : ${t}`);
+  };
+  const toucher = (nom) => page.getByRole("button", { name: nom }).click();
+  await courrier("2 nouveaux messages", "Écrire à l'école");
+  await toucher(/Messages de l'école/);
+  const boite = await lireBien(page, "26-messages", "Messages de l'école", "À lire", "Réunion des parents", "Cahier de français", "Aïssatou BAH · ");
+  assert.doesNotMatch(boite, /Sortie annulée|Déjà lus/, "un message retiré quitte la boîte");
+  await toucher(/Réunion des parents/);
+  await lireBien(page, "27-un-message", "Réunion des parents", "samedi 9 janvier à 9 heures", "On ne répond pas à ce message", "Écrire à l'école");
+  await attendre(() => sql("SELECT count(*) FROM lecture_message") === "1", "ouvert, il est lu");
+  await page.goBack();
+  await lireBien(page, "28-messages-lus", "Messages de l'école", "À lire", "Déjà lus");
+  await page.goBack();
+  await courrier("1 nouveau message");
+
+  //    Expliquer une absence : l'enfant, ce qu'on veut dire, le formulaire.
+  await toucher(/Écrire à l'école/);
+  await lireBien(page, "29-quel-enfant", "Écrire à l'école", "À propos de quel enfant ?", "Aïssatou BAH", "Ibrahima BAH");
+  await toucher(/Aïssatou BAH/);
+  await lireBien(page, "30-que-dire", "Écrire à l'école", "De quoi s'agit-il ?", "Un message", "1 journée à expliquer", "L'école a le 622 00 02 11");
+  await toucher(/Expliquer une absence/);
+  await lireBien(page, "31-expliquer", "Expliquer une absence", "Absence du lundi 14/12/2026", "Celle-ci arrive plus tard", "Maladie", "Autre");
+  const envoyer = page.getByRole("button", { name: "Envoyer" });
+  assert.ok(await envoyer.isDisabled(), "ni raison ni mots : rien à envoyer");
+  await toucher("Maladie");
+  await toucher("Voyage");
+  await toucher("Voyage");
+  assert.ok(await envoyer.isDisabled(), "une raison touchée deux fois s'enlève");
+  await toucher("Maladie");
+  await page.getByLabel("Quelques mots").fill("Elle avait de la fièvre depuis dimanche.\nElle va mieux.");
+  // Revenir en arrière par erreur ne perd rien.
+  await page.goBack();
+  await page.getByText("De quoi s'agit-il ?").waitFor();
+  await toucher(/Expliquer une absence/);
+  assert.match(await page.getByLabel("Quelques mots").inputValue(), /Elle va mieux/);
+  assert.equal(await page.getByRole("button", { name: "Maladie" }).getAttribute("aria-pressed"), "true");
+  // Le réseau coupe juste après l'arrivée : on renvoie, et l'école ne la reçoit qu'une fois.
+  const envoyerSansReponse = async () => {
+    await page.route("**/portail/demandes", async (r) => {
+      await r.fetch();
+      await r.abort();
+    });
+    await envoyer.click();
+    await page.getByText("Ce que vous avez écrit reste ici.").waitFor();
+    await page.unroute("**/portail/demandes");
+  };
+  await envoyerSansReponse();
+  await capture(page, "32-envoi-sans-reseau");
+  assert.equal(sql("SELECT count(*) FROM demande_portail"), "1");
+  await envoyer.click();
+  await lireBien(page, "33-envoyee", "Absence expliquée", "C'est envoyé. L'école recevra votre demande quand elle se connectera à Internet", "Raison : Maladie", "Elle va mieux.", "Retirer cette demande");
+  assert.equal(sql("SELECT count(*) FROM demande_portail"), "1", "un envoi répété n'est écrit qu'une fois");
+  // « Retour » ramène d'où l'on venait, pas dans le formulaire vidé ; « C'est envoyé » ne se redit pas.
+  await toucher("Retour");
+  await courrier("1 demande en attente");
+  await carte("Aïssatou BAH").getByRole("button", { name: "Tout son dossier" }).click();
+  await titre(page, "Aïssatou BAH");
+  await ouvrirRubrique(page, /^Absences/);
+  await titre(page, "Absences et retards");
+  await page.getByRole("button", { name: /Lundi 14\/12\/2026/ }).click();
+  await titre(page, "Absence expliquée");
+  assert.ok(!(await ecrit(page)).includes("C'est envoyé."));
+  await page.goBack();
+  await page.goBack();
+  await toucher(/^Écrire à l'école/);
+  await page.getByText("De quoi s'agit-il ?").waitFor();
+  assert.ok(!(await ecrit(page)).includes("Expliquer une absence"), "elle est expliquée");
+  await page.goBack();
+  await page.goBack();
+
+  //    Un message à propos d'Ibrahima, depuis « Mes demandes ».
+  await courrier("1 demande en attente");
+  await toucher(/Mes demandes/);
+  await titre(page, "Mes demandes");
+  await toucher(/Écrire à l'école/);
+  await toucher(/Ibrahima BAH/);
+  await toucher(/^Un message/);
+  await titre(page, "Écrire à l'école");
+  await page.getByLabel("Votre message").fill("Ibrahima a manqué l'interrogation de sciences. Peut-il la repasser ?");
+  await lireBien(page, "34-un-message", "Écrire à l'école", "Ibrahima BAH");
+  //    Réécrit après une coupure : on dit que le premier texte est parti ; renvoyer en fait un autre,
+  //    qu'on retire.
+  await envoyerSansReponse();
+  await page.getByLabel("Votre message").fill("Ibrahima peut-il repasser l'interrogation ?");
+  await envoyer.click();
+  await page.getByRole("alert").filter({ hasText: "était déjà partie, avec son premier texte" }).waitFor();
+  assert.equal(sql("SELECT count(*) FROM demande_portail"), "2");
+  await envoyer.click();
+  await titre(page, "Message à l'école");
+  assert.equal(sql("SELECT count(*) FROM demande_portail"), "3");
+  await toucher("Retirer cette demande");
+  await titre(page, /Retirer cette demande/);
+  await toucher("Retirer");
+  await page.getByText("C'est fait.").waitFor();
+  await toucher("Retour");
+  await titre(page, "Mes demandes");
+  assert.ok(!(await ecrit(page)).includes("C'est "), "dit une seule fois");
+  await lireBien(page, "35-mes-demandes", "Mes demandes", "En attente de l'école", "Message à l'école", "Absence expliquée", "Envoyée");
+
+  //    Changer de numéro : celui que l'école a déjà ne part pas ; puis on se ravise.
+  await toucher(/Écrire à l'école/);
+  await toucher(/Ibrahima BAH/);
+  await toucher(/Changer mon numéro/);
+  await titre(page, "Changer mon numéro");
+  const champ = page.getByLabel("Nouveau numéro");
+  await champ.fill("622 00 02 11");
+  await envoyer.click();
+  await page.getByText("L'école a déjà ce numéro").waitFor();
+  await capture(page, "36-changer-de-numero");
+  await champ.fill("628 11 22 33");
+  assert.equal(await page.getByRole("alert").count(), 0, "le refus s'efface quand on corrige");
+  await envoyer.click();
+  await titre(page, "Changement de numéro");
+  await toucher("Retirer cette demande");
+  await lireBien(page, "37-retirer", "Retirer cette demande ?", "Nouveau numéro : 628 11 22 33", "L'école n'y répondra pas");
+  await toucher("Retirer");
+  await lireBien(page, "38-retiree", "Changement de numéro", "C'est fait. Vous l'avez retirée");
+  assert.equal(await page.getByRole("button", { name: "Retirer cette demande" }).count(), 0);
+  await page.goBack();
+  await titre(page, "Mes demandes");
+  await page.goBack();
+  await courrier("2 demandes en attente");
+
+  //    Contester un avertissement, depuis la page Discipline.
+  await carte("Ibrahima BAH").getByRole("button", { name: "Tout son dossier" }).click();
+  await titre(page, "Ibrahima BAH");
+  await ouvrirRubrique(page, /^Discipline/);
+  await toucher(/Avertissement écrit/);
+  await lireBien(page, "39-contester", "Contester une sanction", "Avertissement écrit du vendredi 04/12/2026", "une seule fois", "Pourquoi n'êtes-vous pas d'accord ?");
+  const pourquoi = page.getByLabel("Pourquoi n'êtes-vous pas d'accord ?");
+  await pourquoi.fill("Il répondait à une question.");
+  await envoyerSansReponse();
+  await pourquoi.fill("Il répondait à une question de son voisin.");
+  await envoyer.click();
+  // Partie déjà, elle ne se conteste plus : la page le dit, et pourquoi.
+  await page.getByText("Cette sanction ne se conteste plus.").waitFor();
+  await lireBien(page, "43-deja-partie", "Contester une sanction", "était déjà partie, avec son premier texte");
+  await toucher("Retour");
+  await titre(page, "Discipline");
+  await page.getByText("Recours envoyé").waitFor();
+  await page.goBack();
+  await page.goBack();
+  await titre(page, "Bonjour Mariama");
+
+  //    L'école se connecte, répond, renvoie : la famille lit la réponse.
+  aLEcole("l_ecole_repond");
+  await toucher(/Mes demandes/);
+  await toucher("Actualiser");
+  await lireBien(page, "40-reponses", "Mes demandes", "Terminées", "Répondu", "Acceptée", "Retirée");
+  await toucher(/Absence expliquée/);
+  const reponse = await lireBien(page, "41-la-reponse", "Absence expliquée", "l'absence est justifiée", "Réponse de l'école", "Bon rétablissement à Aïssatou.");
+  assert.doesNotMatch(reponse, /Retirer|Directeur/, "ni retrait, ni le nom de qui a répondu");
+  await page.goBack();
+  await page.goBack();
+  await courrier("L'école a répondu");
+  await capture(page, "42-accueil-reponse");
+  assert.equal(await garde(page), '[[],[],""]', "ni message ni demande ne reste sur l'appareil");
+
+  //    Un texte commencé, puis « Sortir » : la personne suivante ne le trouve pas.
+  await toucher(/Mes demandes/);
+  await toucher(/Écrire à l'école/);
+  await toucher(/Ibrahima BAH/);
+  await toucher(/^Un message/);
+  await page.getByLabel("Votre message").fill("Ceci ne regarde que moi.");
+  await toucher("Sortir");
+  await titre(page, CONNEXION);
+  await page.getByLabel("Téléphone, e-mail ou nom de connexion").fill(nomPapier);
+  await page.getByLabel("Mot de passe", { exact: true }).fill("mangue-verte");
+  await entrer.click();
+  await toucher(/Mes demandes/);
+  await toucher(/Écrire à l'école/);
+  await toucher(/Ibrahima BAH/);
+  await toucher(/^Un message/);
+  await page.getByLabel("Votre message").waitFor();
+  assert.equal(await page.getByLabel("Votre message").inputValue(), "");
+  await page.goBack();
+  await page.goBack();
+  await page.goBack();
+  await page.goBack();
+  await titre(page, "Bonjour Mariama");
+  etape("messages lus, absence expliquée, message, numéro retiré, sanction contestée, réponse de l'école");
 
   // 4. Le bouton retour du téléphone : de « Mon code » à l'accueil, sans sortir du portail.
   await page.getByRole("button", { name: /Relier un autre enfant/ }).click();
@@ -354,11 +550,7 @@ try {
   await titre(page, "Bonjour Kadiatou");
   await page.getByRole("button", { name: "Montrer mon code" }).click();
   assert.equal(await page.locator(".code-court").innerText(), code);
-  execFileSync("cargo", ["test", "-q", "-p", "synchro", "--test", "famille_d_essai", "--", "--ignored", "l_ecole_relie"], {
-    cwd: "..",
-    stdio: "pipe",
-    env: { ...process.env, PIGMENT_CODE: code },
-  });
+  aLEcole("l_ecole_relie", { PIGMENT_CODE: code });
   await page.goBack();
   await carteDe(page, "Aïssatou DIALLO");
   etape("un compte créé soi-même, son code montré, l'école le relie : l'enfant apparaît");

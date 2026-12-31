@@ -14,6 +14,8 @@ use sqlx::PgPool;
 use time::{Date, Duration, OffsetDateTime};
 use uuid::Uuid;
 
+use super::courrier;
+use super::dossier::Porte;
 use super::lecture::{self, AbsencePortail, InscriptionVisible, Lien};
 use crate::Erreur;
 use crate::accueil::gnf;
@@ -30,6 +32,8 @@ pub struct AccueilPortail {
     pub personne: String,
     /// « Vous suivez 2 enfants. »
     pub phrase: String,
+    /// Les messages reçus et les demandes envoyées, toutes écoles ensemble (D-116).
+    pub courrier: Vec<FaitDuCourrier>,
     pub eleves: Vec<EleveSuivi>,
     /// Comment relier son compte à l'école ; rien pour un élève déjà relié.
     pub relier: Option<Relier>,
@@ -71,6 +75,14 @@ pub struct FaitPortail {
     pub ton: &'static str,
 }
 
+/// Un fait qui n'est pas celui d'un seul élève, et la page qu'il ouvre.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct FaitDuCourrier {
+    #[serde(flatten)]
+    pub fait: FaitPortail,
+    pub ouvre: Porte,
+}
+
 pub(super) fn compte(n: usize, un: &str, plusieurs: &str) -> String {
     format!("{n} {}", if n > 1 { plusieurs } else { un })
 }
@@ -90,6 +102,7 @@ pub async fn accueil(
     .fetch_one(pool)
     .await?;
 
+    let courrier = courrier::resume(pool, utilisateur, &visibles, maintenant).await?;
     let mut par_eleve: BTreeMap<Uuid, Vec<InscriptionVisible>> = BTreeMap::new();
     for i in visibles {
         par_eleve.entry(i.eleve.0).or_default().push(i);
@@ -157,6 +170,7 @@ pub async fn accueil(
         bonjour: format!("Bonjour {}", u.prenom),
         personne: format!("{} {}", u.prenom, u.nom.to_uppercase()),
         phrase,
+        courrier,
         eleves,
         relier,
     })
@@ -182,7 +196,11 @@ pub(super) fn classe_de(i: &InscriptionVisible) -> String {
 
 /// D77 : la date des nouvelles.
 pub(super) fn fraicheur_de(i: &InscriptionVisible, maintenant: OffsetDateTime) -> String {
-    match i.a_jour_au {
+    fraicheur(i.a_jour_au, maintenant)
+}
+
+pub(super) fn fraicheur(a_jour_au: Option<OffsetDateTime>, maintenant: OffsetDateTime) -> String {
+    match a_jour_au {
         None => "L'école n'a encore rien envoyé.".to_owned(),
         Some(t) if maintenant - t > SILENCE => {
             format!("L'école n'a rien envoyé depuis le {}.", jour(t.date()))
@@ -192,7 +210,11 @@ pub(super) fn fraicheur_de(i: &InscriptionVisible, maintenant: OffsetDateTime) -
 }
 
 pub(super) fn ancien(i: &InscriptionVisible, maintenant: OffsetDateTime) -> bool {
-    i.a_jour_au.is_none_or(|t| maintenant - t > SILENCE)
+    silencieuse(i.a_jour_au, maintenant)
+}
+
+pub(super) fn silencieuse(a_jour_au: Option<OffsetDateTime>, maintenant: OffsetDateTime) -> bool {
+    a_jour_au.is_none_or(|t| maintenant - t > SILENCE)
 }
 
 /// L'année court-elle ce jour-là ? **[AMÉLIORATION]** Les dates le disent, pas seulement le
@@ -220,7 +242,10 @@ pub(super) fn rang(i: &InscriptionVisible, le: Date) -> (u8, u8, Option<Date>) {
 }
 
 /// Aucun élève : le compte n'est relié à personne, ou l'école ne lui montre rien (D75).
-async fn sans_eleve(pool: &PgPool, utilisateur: UtilisateurId) -> Result<String, Erreur> {
+pub(super) async fn sans_eleve(
+    pool: &PgPool,
+    utilisateur: UtilisateurId,
+) -> Result<String, Erreur> {
     let ecole = sqlx::query_scalar!(
         "SELECT o.nom FROM tuteur t JOIN ecole o ON o.id = t.ecole_id
           WHERE t.utilisateur_id = $1 AND t.deleted_at IS NULL ORDER BY o.nom, o.id LIMIT 1",
@@ -271,7 +296,7 @@ async fn faits(
         v.extend(derniere_note(pool, utilisateur, i.inscription).await?);
     }
     if present && permis(lecture::ABSENCES) {
-        v.push(absences(pool, utilisateur, i.inscription).await?);
+        v.push(absences(pool, utilisateur, i).await?);
     }
     if permis(lecture::FINANCES) {
         v.extend(frais(pool, utilisateur, i.inscription, le).await?);
@@ -373,7 +398,7 @@ pub(super) fn demi_journees_manquees(lues: &[AbsencePortail]) -> Vec<&AbsencePor
             .iter_mut()
             .find(|x| (x.date, x.demi_journee) == (a.date, a.demi_journee))
         {
-            Some(x) if poids(a.statut) < poids(x.statut) => *x = a,
+            Some(x) if poids(a.suivi()) < poids(x.suivi()) => *x = a,
             Some(_) => {}
             None => v.push(a),
         }
@@ -384,21 +409,27 @@ pub(super) fn demi_journees_manquees(lues: &[AbsencePortail]) -> Vec<&AbsencePor
 pub(super) async fn absences(
     pool: &PgPool,
     utilisateur: UtilisateurId,
-    inscription: InscriptionId,
+    i: &InscriptionVisible,
 ) -> Result<FaitPortail, Erreur> {
-    let lues = lecture::assiduite(pool, utilisateur, inscription)
+    let lues = lecture::assiduite(pool, utilisateur, i.inscription)
         .await?
         .absences;
     let par_statut = |s| {
         demi_journees_manquees(&lues)
             .iter()
-            .filter(|a| a.statut == s)
+            .filter(|a| a.suivi() == s)
             .count()
     };
     let toutes = demi_journees_manquees(&lues).len();
-    let a_expliquer = par_statut(StatutAbsence::NonJustifiee);
-    let en_attente = par_statut(StatutAbsence::EnAttente);
-    let refusees = par_statut(StatutAbsence::Refusee);
+    let mut a_expliquer = par_statut(StatutAbsence::NonJustifiee);
+    let mut en_attente = par_statut(StatutAbsence::EnAttente);
+    let mut refusees = par_statut(StatutAbsence::Refusee);
+    // L'année close n'attend plus rien : ni explication, ni réponse.
+    let mut sans_raison = 0;
+    if i.statut_annee == StatutAnnee::Cloturee {
+        sans_raison = a_expliquer + en_attente + refusees;
+        (a_expliquer, en_attente, refusees) = (0, 0, 0);
+    }
     let retards = lues
         .iter()
         .filter(|a| a.type_absence == TypeAbsence::Retard)
@@ -416,6 +447,9 @@ pub(super) async fn absences(
     let mut detail = Vec::new();
     if a_expliquer > 0 && toutes > a_expliquer {
         detail.push(format!("{toutes} en tout cette année"));
+    }
+    if sans_raison > 0 {
+        detail.push(compte(sans_raison, "non justifiée", "non justifiées"));
     }
     if en_attente > 0 {
         detail.push(compte(

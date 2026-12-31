@@ -4,7 +4,8 @@
 //!
 //! Mariama BAH suit Aïssatou (CM2 A : un premier trimestre complet et son bulletin, une absence à
 //! expliquer, des frais en retard, une année d'avant) et Ibrahima (CM2 B : à jour, un
-//! avertissement). L'école lui a ouvert son compte ; le papier est écrit à l'écran.
+//! avertissement). L'école lui a ouvert son compte ; le papier est écrit à l'écran. Elle a aussi reçu
+//! deux messages, et un troisième que l'école a retiré (D-116).
 //! La mère de DIALLO n'a rien : elle crée son compte elle-même et montre son code.
 
 #[path = "../../coeur/tests/commun/mod.rs"]
@@ -23,20 +24,24 @@ use coeur::emploi_du_temps::{DemandeVersion, creer_version, publier_version};
 use coeur::evaluation::bulletins::{apprecier_bulletin, apprecier_matiere, bulletins};
 use coeur::evaluation::creer_evaluation;
 use coeur::evaluation::notes::LigneNote;
-use coeur::evaluation::periodes::cloturer_periode;
+use coeur::evaluation::periodes::{cloturer_periode, fermer_reouverture, rouvrir_periode};
 use coeur::examens::blancs;
 use coeur::finances::caisse::{DemandePaiement, encaisser};
 use coeur::finances::eleves::rattraper_frais;
+use coeur::messages::ecriture::{NouveauMessage, annuler_message, ecrire_message};
+use coeur::portail::demandes::{Decision, demandes_recues, traiter_demande};
 use coeur::portail::rattachement::{
     DemandeRattachement, FicheCompte, appliquer_confirmations, creer_compte_portail_secours,
     rattacher_compte,
 };
 use commun::notes::{self, Monde, eleve, notee, noter, ouvrir_la_caisse, preparer};
-use domaine::enums::{DemiJournee, Justificatif, StatutAbsence, StatutNote, TypeAbsence};
+use domaine::enums::{
+    DemiJournee, Justificatif, PublicMessage, StatutAbsence, StatutNote, TypeAbsence, TypeDemande,
+};
 use domaine::finances::Ligne;
 use domaine::id::{
-    AbsenceId, AnneeScolaireId, AppareilId, AttributionId, ClasseId, EcoleId, EvaluationId,
-    FraisId, InscriptionId, TuteurId, UtilisateurId,
+    AbsenceId, AnneeScolaireId, AppareilId, AttributionId, CalendrierPeriodeId, ClasseId, EcoleId,
+    EvaluationId, FraisId, InscriptionId, TuteurId, UtilisateurId,
 };
 use domaine::portail::{identifiant_de_secours, prefixe_de_secours};
 use sqlx::PgPool;
@@ -469,6 +474,56 @@ async fn un_avertissement(pool: &PgPool, m: &Monde, ibrahima: InscriptionId) {
     .expect("avertissement");
 }
 
+/// Un message à la classe, un à propos d'Aïssatou, et un que l'école a retiré.
+async fn les_messages(pool: &PgPool, m: &Monde) {
+    let message = |inscription: Option<InscriptionId>, objet: &str, contenu: &str| NouveauMessage {
+        annee: m.annee,
+        public: match inscription {
+            Some(_) => PublicMessage::TuteursEleve,
+            None => PublicMessage::Classe,
+        },
+        inscription,
+        classe: inscription.is_none().then_some(m.cm2a),
+        niveau: None,
+        cycle: None,
+        objet: Some(objet.into()),
+        contenu: contenu.into(),
+        canaux_externes: Vec::new(),
+        forme_externe: None,
+        contact_principal_seulement: false,
+    };
+    for x in [
+        message(
+            None,
+            "Sortie annulée",
+            "La sortie de vendredi n'aura pas lieu.",
+        ),
+        message(
+            None,
+            "Réunion des parents",
+            "Chers parents,\n\nLa réunion du deuxième trimestre aura lieu le samedi 9 janvier à 9 heures, dans la cour de l'école. Les bulletins y seront expliqués.\n\nLa direction",
+        ),
+        message(
+            Some(m.eleves[0]),
+            "Cahier de français",
+            "Aïssatou est venue deux fois sans son cahier de français. Merci de vérifier son sac le soir.",
+        ),
+    ] {
+        let ecrit = ecrire_message(pool, &m.ctx, &x).await.expect("message");
+        if x.objet.as_deref() == Some("Sortie annulée") {
+            let id = ecrit.id.expect("id");
+            let version: i64 = sqlx::query_scalar("SELECT version FROM message WHERE id = $1")
+                .bind(id.0)
+                .fetch_one(pool)
+                .await
+                .expect("version");
+            annuler_message(pool, &m.ctx, id, version)
+                .await
+                .expect("annuler");
+        }
+    }
+}
+
 #[tokio::test]
 #[ignore = "pour scripts/essai-portail.sh"]
 async fn les_familles_de_l_essai() {
@@ -496,6 +551,15 @@ async fn les_familles_de_l_essai() {
     l_annee_d_avant(&pool, &m).await;
     le_premier_trimestre(&pool, &m, ibrahima, maths_b).await;
     un_avertissement(&pool, &m, ibrahima).await;
+    les_messages(&pool, &m).await;
+    commun::executer(
+        &pool,
+        &format!(
+            "UPDATE tuteur SET telephone = '+224622000211' WHERE id = '{}'",
+            mere.0
+        ),
+    )
+    .await;
     // Ibrahima est à jour de toute l'année ; pour Aïssatou, une partie de la première tranche.
     let mut lignes = Vec::new();
     for (i, montant) in [(ibrahima, 600_000), (aissatou, 50_000)] {
@@ -535,24 +599,86 @@ async fn les_familles_de_l_essai() {
     println!("papier: {nom} {}", c.code_activation.expect("code"));
 }
 
+/// La direction, telle qu'elle a ouvert l'année.
+async fn direction(pool: &PgPool) -> coeur::contexte::Contexte {
+    let (ecole, direction, appareil): (Uuid, Uuid, Uuid) =
+        sqlx::query_as("SELECT ecole_id, modifie_par, appareil_id FROM annee_scolaire LIMIT 1")
+            .fetch_one(pool)
+            .await
+            .expect("la direction");
+    coeur::contexte::Contexte {
+        utilisateur_id: UtilisateurId(direction),
+        ecole_id: EcoleId(ecole),
+        appareil_id: AppareilId(appareil),
+        geste: None,
+    }
+}
+
+/// D-116 : l'école se connecte, lit les demandes, y répond, puis renvoie. L'explication est acceptée
+/// et l'absence justifiée d'un geste ; le message reçoit une réponse.
+#[tokio::test]
+#[ignore = "pour scripts/essai-portail.sh"]
+async fn l_ecole_repond_aux_demandes() {
+    let pool = ecole().await;
+    let ctx = direction(&pool).await;
+    envoyer(&pool).await;
+    // Le premier trimestre est clôturé : l'école le rouvre pour la classe, le temps de justifier.
+    let (periode, classe): (Uuid, Uuid) = sqlx::query_as(
+        "SELECT DISTINCT b.calendrier_periode_id, i.classe_id
+           FROM bulletin b JOIN inscription i ON i.id = b.inscription_id
+           JOIN classe c ON c.id = i.classe_id WHERE c.nom = 'CM2 A'",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("période");
+    let reouverte = rouvrir_periode(
+        &pool,
+        &ctx,
+        CalendrierPeriodeId(periode),
+        ClasseId(classe),
+        "Une absence expliquée",
+    )
+    .await
+    .expect("rouvrir");
+    let mut traitees = 0;
+    for d in demandes_recues(&pool, &ctx, false).await.expect("reçues") {
+        let (reponse, appliquer) = match d.type_demande {
+            TypeDemande::JustificationAbsence => ("Bon rétablissement à Aïssatou.", true),
+            TypeDemande::Message => ("Oui, il peut la passer lundi prochain à 10 heures.", false),
+            _ => continue,
+        };
+        traiter_demande(
+            &pool,
+            &ctx,
+            d.id,
+            &Decision {
+                accepter: true,
+                reponse: Some(reponse.into()),
+                appliquer,
+                motif: None,
+            },
+        )
+        .await
+        .expect("traiter");
+        traitees += 1;
+    }
+    assert_eq!(traitees, 2, "une seule explication, un seul message");
+    fermer_reouverture(&pool, &ctx, reouverte.id)
+        .await
+        .expect("refermer");
+    envoyer(&pool).await;
+}
+
 /// Au secrétariat : le code montré par la mère de DIALLO, le cloud confirme, l'école renvoie.
 #[tokio::test]
 #[ignore = "pour scripts/essai-portail.sh"]
 async fn l_ecole_relie_la_famille_diallo() {
     let pool = ecole().await;
-    let (ecole, direction, appareil, tuteur): (Uuid, Uuid, Uuid, Uuid) = sqlx::query_as(
-        "SELECT t.ecole_id, s.modifie_par, s.appareil_id, t.id FROM tuteur t
-           JOIN annee_scolaire s ON s.ecole_id = t.ecole_id WHERE t.nom = 'Diallo'",
-    )
-    .fetch_one(&pool)
-    .await
-    .expect("la fiche de la mère");
-    let ctx = coeur::contexte::Contexte {
-        utilisateur_id: UtilisateurId(direction),
-        ecole_id: EcoleId(ecole),
-        appareil_id: AppareilId(appareil),
-        geste: None,
-    };
+    let ctx = direction(&pool).await;
+    let tuteur: Uuid = sqlx::query_scalar("SELECT id FROM tuteur WHERE nom = 'Diallo'")
+        .fetch_one(&pool)
+        .await
+        .expect("la fiche de la mère");
     rattacher_compte(
         &pool,
         &ctx,

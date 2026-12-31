@@ -112,6 +112,7 @@ async fn envoyer(
             inscription: i,
             objet,
             contenu: contenu.into(),
+            cle: None,
         },
     )
     .await
@@ -459,7 +460,37 @@ async fn deja_justifiee_ou_appel_corrige(pool: PgPool) {
         absence_de(&pool, bah, "apres_midi").await,
     );
     let d1 = envoyer(&pool, mere, bah, justification(matin, Some("MALADIE")), "").await;
-    let d2 = envoyer(&pool, mere, bah, justification(soir, None), "").await;
+    // D58 : une explication vaut pour la journée, le portail n'en laisse plus partir deux
+    // (D-116) ; mais une école en service peut en avoir reçu avant.
+    assert_eq!(
+        code(
+            envoyer_demande(
+                &pool,
+                mere,
+                &NouvelleDemande {
+                    inscription: bah,
+                    objet: justification(soir, Some("MALADIE")),
+                    contenu: String::new(),
+                    cle: None,
+                }
+            )
+            .await
+        ),
+        "DEMANDE_DEJA_ENVOYEE"
+    );
+    let d2 = DemandePortailId(Uuid::now_v7());
+    executer(
+        &pool,
+        &format!(
+            "INSERT INTO demande_portail (id, ecole_id, annee_scolaire_id, inscription_id, tuteur_id,
+                                          auteur_id, type, absence_id, contenu, envoyee_le, modifie_par)
+             SELECT '{}', ecole_id, annee_scolaire_id, inscription_id, tuteur_id, auteur_id, type,
+                    '{}', contenu, envoyee_le + interval '1 second', modifie_par
+               FROM demande_portail WHERE id = '{}'",
+            d2.0, soir.0, d1.0
+        ),
+    )
+    .await;
     dire(&pool, &m.ctx, d1, oui(None, None))
         .await
         .expect("toute la journée");
@@ -527,7 +558,14 @@ async fn deja_justifiee_ou_appel_corrige(pool: PgPool) {
     appel(&pool, &m, DemiJournee::ApresMidi, &[bah, diallo]).await;
     let mere = mere_de(&pool, &m, diallo, "622000503").await;
     let a = absence_de(&pool, diallo, "apres_midi").await;
-    let d4 = envoyer(&pool, mere, diallo, justification(a, None), "").await;
+    let d4 = envoyer(
+        &pool,
+        mere,
+        diallo,
+        justification(a, None),
+        "Elle toussait.",
+    )
+    .await;
     appel(&pool, &m, DemiJournee::ApresMidi, &[bah]).await;
     let a = seule(&pool, &m.ctx).await.accepter.expect("répondre");
     dire(&pool, &m.ctx, d4, oui(None, a.reponse.as_deref()))
@@ -599,7 +637,12 @@ async fn changer_de_numero(pool: PgPool) {
         "UPDATE tuteur SET whatsapp = '+224655000000' WHERE nom = 'Bah'",
     )
     .await;
-    let d = envoyer(&pool, mere, bah, numero("628112233"), "").await;
+    let d = envoyer(&pool, mere, bah, numero("628112255"), "").await;
+    executer(
+        &pool,
+        "UPDATE tuteur SET telephone = '+224628112255' WHERE nom = 'Bah'",
+    )
+    .await;
     executer(
         &pool,
         "UPDATE tutelle SET acces_portail = false
