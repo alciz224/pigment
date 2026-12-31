@@ -1398,3 +1398,5 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Contre-épreuves : 30 protections du moteur et 7 de l'écran retirées une à une. Quatre n'étaient vues par aucun essai ; essais complétés, toutes
   vues (E-270).
 - À télécharger à la première visite : 40 Ko serrés pour le programme.
+- Ensemble : 849 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur, parcours complets du bureau et du portail réussis.
+  **Pas essayé** : un vrai téléphone, iPhone (Safari), un vrai fournisseur de SMS, un relais HTTPS.
