@@ -696,7 +696,11 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-En cours : préparer l'essai réel, c'est-à-dire essayer le portail sur un vrai téléphone et le bureau sur un vrai poste Windows. Avant de brancher un fournisseur de SMS : limiter les demandes de code par adresse Internet (D-114 point 11).
+Ensuite : essayer le portail sur un vrai téléphone (il faut un serveur cloud en HTTPS, choix du porteur du projet). Avant de brancher un fournisseur de SMS :
+limiter les demandes de code par adresse Internet (D-114 point 11). À essayer sur l'ordinateur d'une école : Windows 10 ou 11, « Enregistrer sous », l'impression.
+Fait : « Installer Pigment », l'école créée depuis l'application, et l'essai sur un vrai Windows et un vrai Linux à chaque changement ; D-117 proposée
+(`synchro/installation.rs`, `vues/premiere.rs`, `Creer.svelte`, `scripts/windows/`, `docs/INSTALLER.md`, `.github/workflows/installation.yml` ;
+E-271 à E-278). 856 tests. Le serveur Windows se construit maintenant sous Windows : celui fait depuis Linux n'y démarrait pas.
 Fait : le portail, troisième tranche, les messages et les demandes (`portail/courrier.rs`, `portail/ecrire.rs`, `portail/src/ecrans/Ecrire.svelte`) ;
 D-116 validée. Lire les messages de l'école, expliquer une absence, écrire, changer de numéro, contester une sanction, suivre la réponse, retirer ;
 rien ne part deux fois quand le réseau coupe (E-266 à E-270). 849 tests.

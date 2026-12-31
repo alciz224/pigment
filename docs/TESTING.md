@@ -1410,3 +1410,13 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Contre-épreuves : 9 protections retirées une à une, toutes vues.
 - `essai-windows.sh` et `essai-exploitation.sh` se partagent le compte PostgreSQL `pigment` : jamais les deux à la fois.
 - `.github/workflows/installation.yml`, à chaque changement : une machine neuve de chaque système (`essai-reel.ps1`, `essai-reel.sh`).
+  **Réussi le 2026-12-31 sur les deux** (passage 53040368147) :
+  - Windows (Windows Server 2025, sans PostgreSQL) : le double-clic installe tout en 74 s ; l'école se crée dans la vraie application, qui se relie de
+    nouveau après une réinstallation ; ses 59 écrans s'ouvrent et se lisent ; puis 23 contrôles : droits des fichiers, pare-feu, arrêt brutal, PostgreSQL
+    prêt après le serveur, sauvegarde, restauration, mise à jour pendant que le serveur tourne.
+  - Linux (Ubuntu 24.04) : installation réelle, 14 contrôles, l'application s'ouvre.
+- Ce que seul le vrai Windows a montré : E-273 à E-276.
+- Ensemble : 856 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur, parcours du bureau, du portail et de la première installation réussis.
+  Ensuite, seuls des scripts et l'essai ont changé ; leurs essais ont été refaits.
+  **Pas essayé** : Windows 10 ou 11 (la machine d'essai est un Windows Server), l'installation sans Internet, « Enregistrer sous » et l'impression sous
+  Windows, l'ordinateur d'une école.
