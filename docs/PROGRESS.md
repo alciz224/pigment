@@ -696,9 +696,9 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-D-116 et D-113 à valider. Ensuite, essayer le portail sur un vrai téléphone et le bureau sur un vrai poste Windows. Avant de brancher un fournisseur de SMS : limiter les demandes de code par adresse Internet (D-114 point 11).
+D-113 à valider. Ensuite, essayer le portail sur un vrai téléphone et le bureau sur un vrai poste Windows. Avant de brancher un fournisseur de SMS : limiter les demandes de code par adresse Internet (D-114 point 11).
 Fait : le portail, troisième tranche, les messages et les demandes (`portail/courrier.rs`, `portail/ecrire.rs`, `portail/src/ecrans/Ecrire.svelte`) ;
-D-116 proposée. Lire les messages de l'école, expliquer une absence, écrire, changer de numéro, contester une sanction, suivre la réponse, retirer ;
+D-116 validée. Lire les messages de l'école, expliquer une absence, écrire, changer de numéro, contester une sanction, suivre la réponse, retirer ;
 rien ne part deux fois quand le réseau coupe (E-266 à E-270). 849 tests.
 Fait : le portail, deuxième tranche, le détail d'un enfant (`portail/dossier.rs`, `portail/src/ecrans/Page.svelte`) ; D-115 validée. Notes,
 bulletins, un bulletin, absences, frais et reçus, emploi du temps, examens, discipline, autres années ; ce qui est lu reste lisible sans réseau

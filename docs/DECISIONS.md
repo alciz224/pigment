@@ -2741,7 +2741,7 @@ D120 et D122 de la référence ; D-008, D-018, D-033, D-050, D-061, D-085, D-104
     téléphone), pas d'impression.
 12. **Pas fait** : expliquer une absence, envoyer une demande ou un recours, les messages.
 
-## D-116 · 2026-12-31 · PROPOSÉE — le portail web des familles, troisième tranche : les messages et les demandes
+## D-116 · 2026-12-31 · VALIDÉE (porteur du projet) — le portail web des familles, troisième tranche : les messages et les demandes
 Règles préalables (fiche écrite avant le code) : D39, D51, D58, D74, D75, D77, D78, D79, D117, D120, D129 à D132 de la référence ; D-008, D-036, D-038,
 D-102, D-103, D-104, D-111, D-114, D-115.
 1. **Le courrier est en haut de l'accueil**, pour tous les enfants et toutes les écoles : les messages non lus, puis « Écrire à l'école » ou ce que
