@@ -12,6 +12,7 @@ use coeur::examens::blancs::{
     DemandeEpreuve, DemandeSession, ResultatVue, ajouter_epreuve, creer_session, lancer_session,
     publier_session, resultats, retirer_epreuve, rouvrir_session, sessions,
 };
+use coeur::portail::dossier::{dossier, page};
 use coeur::portail::lecture;
 use coeur::portail::rattachement::{FicheCompte, creer_compte_portail_secours};
 use commun::notes::{Monde, c, code, eleve, notee, noter, preparer, statut};
@@ -22,7 +23,7 @@ use domaine::id::{
 };
 use sqlx::PgPool;
 use time::Date;
-use time::macros::date;
+use time::macros::{date, datetime};
 use uuid::Uuid;
 
 fn session(m: &Monde, libelle: &str, du: Date, au: Date, compte: bool) -> DemandeSession {
@@ -382,6 +383,45 @@ async fn session_d_examen_blanc(pool: PgPool) {
         ),
         ("CM2 blanc n°1", Some(c(1440)), Some(2), 4, Some("Bien"))
     );
+    // La page de la famille (D-115).
+    let le = datetime!(2026-12-15 09:00 UTC);
+    let vue = page(&pool, mere, bah, "examens", None, le)
+        .await
+        .expect("page");
+    assert_eq!((vue.groupes.len(), vue.vide), (1, None));
+    assert_eq!(vue.groupes[0].titre, "Examens blancs");
+    let l = &vue.groupes[0].lignes[0];
+    assert_eq!(
+        (
+            l.titre.as_str(),
+            l.detail.as_deref(),
+            l.valeur.as_deref(),
+            l.sous_valeur.as_deref(),
+            l.ton
+        ),
+        (
+            "CM2 blanc n°1",
+            Some("1er trimestre · 2e sur 4 · Bien"),
+            Some("14,40"),
+            Some("sur 20"),
+            "bon"
+        )
+    );
+    // Dans ses notes, l'épreuve se lit une fois : type, session, date ; la matière est le titre.
+    let vue = page(&pool, mere, bah, "note", None, le)
+        .await
+        .expect("page");
+    let l = &vue.groupes[0].lignes[1];
+    assert_eq!(
+        (l.titre.as_str(), l.detail.as_deref()),
+        (
+            "Mathématiques",
+            Some("Examen blanc · CM2 blanc n°1 · mardi 01/12/2026")
+        )
+    );
+    let d = dossier(&pool, mere, bah, le).await.expect("dossier");
+    let r = d.rubriques.iter().find(|f| f.genre == "examens");
+    assert_eq!(r.map(|f| f.texte.as_str()), Some("1 résultat"));
     assert_eq!(
         code(lecture::examens(&pool, mere, camara).await),
         "INTROUVABLE"

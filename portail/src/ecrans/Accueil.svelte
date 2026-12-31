@@ -1,62 +1,27 @@
 <script lang="ts">
   // L'accueil (D-114) : une carte par élève suivi, ses faits déjà écrits par le moteur.
-  import { onMount } from "svelte";
-  import { lire, phrase, sansReseau } from "../lib/session.svelte";
+  import { Lecture } from "../lib/lecture.svelte";
   import { aller } from "../lib/ecrans.svelte";
   import { ajout, poserSurLEcran } from "../lib/appareil.svelte";
   import type { Accueil } from "../lib/types";
   import Barre from "../composants/Barre.svelte";
-  import Refus from "../composants/Refus.svelte";
+  import Empeche from "../composants/Empeche.svelte";
   import Fait from "../composants/Fait.svelte";
   import School from "@lucide/svelte/icons/school";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
-  import WifiOff from "@lucide/svelte/icons/wifi-off";
   import QrCode from "@lucide/svelte/icons/qr-code";
+  import FolderOpen from "@lucide/svelte/icons/folder-open";
   import Smartphone from "@lucide/svelte/icons/smartphone";
 
-  let a = $state<Accueil | null>(null);
-  let refus = $state("");
-  let coupe = $state(false);
-  let charge = $state(true);
-  let lu = 0;
-
-  async function charger() {
-    charge = true;
-    try {
-      a = await lire<Accueil>("/portail/accueil");
-      refus = "";
-      coupe = false;
-      lu = Date.now();
-    } catch (e) {
-      refus = phrase(e);
-      coupe = sansReseau(e);
-    } finally {
-      charge = false;
-    }
-  }
-  onMount(() => {
-    void charger();
-    // Rouvert plus tard sur le téléphone : les nouvelles sont relues.
-    const revoir = () => {
-      if (!document.hidden && Date.now() - lu > 5 * 60_000 && !charge) void charger();
-    };
-    document.addEventListener("visibilitychange", revoir);
-    return () => document.removeEventListener("visibilitychange", revoir);
-  });
+  const l = new Lecture<Accueil>(() => "/portail/accueil");
+  const a = $derived(l.donnees);
   const initiales = (nom: string) =>
     nom.replace(/\s*\(.*\)$/, "").split(/\s+/).slice(0, 2).map((m) => m.charAt(0).toUpperCase()).join("");
 </script>
 
 <Barre personne={a?.personne} />
-<main class="page" aria-busy={charge}>
-  {#if refus}
-    {#if coupe && !a}
-      <div class="vide"><WifiOff size={36} /><p>{refus}</p></div>
-    {:else}
-      <Refus message={refus} />
-    {/if}
-    <button type="button" class="principal" disabled={charge} onclick={charger}><RefreshCw size={20} /> Réessayer</button>
-  {/if}
+<main class="page" aria-busy={l.charge}>
+  <Empeche {l} />
   {#if a}
     <h1>{a.bonjour}</h1>
     <p class="sous-titre">{a.phrase}</p>
@@ -73,9 +38,10 @@
         {#if e.situation}<p class="situation">{e.situation}</p>{/if}
         {#if e.faits.length}
           <ul class="faits">
-            {#each e.faits as f (f.genre)}<Fait fait={f} />{/each}
+            {#each e.faits as f (f.genre)}<Fait fait={f} inscription={e.inscription} />{/each}
           </ul>
         {/if}
+        <button type="button" class="ouvrir" onclick={() => aller({ ecran: "dossier", inscription: e.inscription })}><FolderOpen size={20} /> Tout son dossier</button>
         <p class={["fraicheur", e.ancien && "ancien"]}><RefreshCw size={15} /><span>{e.fraicheur}</span></p>
       </section>
     {/each}
@@ -95,7 +61,7 @@
     {:else if ajout.comment === "iphone"}
       <p class="info"><Smartphone size={20} /><span>Pour garder le portail sous la main : « Partager », puis « Sur l'écran d'accueil ».</span></p>
     {/if}
-  {:else if charge && !refus}
+  {:else if l.charge && !l.refus}
     <p class="attente" role="status">Un instant…</p>
   {/if}
 </main>

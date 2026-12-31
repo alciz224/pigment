@@ -22,6 +22,7 @@ use coeur::messages::boites::{self, BoiteDeReception};
 use coeur::portail::accueil::{self, AccueilPortail};
 use coeur::portail::comptes::{self, CanalCode, CodeEmis, CodeLiaison, DemandeInscription};
 use coeur::portail::demandes::{self, DemandeEnvoyee, DemandesDuParent, NouvelleDemande};
+use coeur::portail::dossier::{self, DossierEleve, PagePortail};
 use coeur::portail::lecture::{
     self, AssiduitePortail, BulletinsPortail, FinancesPortail, InscriptionVisible, NotesPortail,
 };
@@ -120,6 +121,14 @@ pub fn routeur_portail(pool: PgPool, expediteur: Option<Expediteur>) -> Router {
         .route("/portail/code-liaison", get(code_de_liaison))
         .route("/portail/accueil", get(accueil_du_portail))
         .route("/portail/enfants", get(enfants))
+        .route(
+            "/portail/inscriptions/{id}/dossier",
+            get(dossier_d_un_eleve),
+        )
+        .route(
+            "/portail/inscriptions/{id}/page/{page}",
+            get(page_du_dossier),
+        )
         .route("/portail/inscriptions/{id}/notes", get(notes))
         .route("/portail/inscriptions/{id}/bulletins", get(bulletins))
         .route("/portail/inscriptions/{id}/examens", get(examens))
@@ -378,6 +387,43 @@ async fn enfants(State(e): State<Etat>, en_tetes: HeaderMap) -> Resultat<Vec<Ins
     Ok(Json(lecture::enfants(&e.pool, u).await?))
 }
 
+async fn dossier_d_un_eleve(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> Resultat<DossierEleve> {
+    let u = qui(&e, &en_tetes).await?;
+    Ok(Json(
+        dossier::dossier(&e.pool, u, InscriptionId(id), OffsetDateTime::now_utc()).await?,
+    ))
+}
+
+/// Ce que la page montre : le code d'un choix ou d'une porte, rendu tel que reçu.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct AuChoix {
+    pub choix: Option<String>,
+}
+
+async fn page_du_dossier(
+    State(e): State<Etat>,
+    en_tetes: HeaderMap,
+    Path((id, page)): Path<(Uuid, String)>,
+    Query(q): Query<AuChoix>,
+) -> Resultat<PagePortail> {
+    let u = qui(&e, &en_tetes).await?;
+    Ok(Json(
+        dossier::page(
+            &e.pool,
+            u,
+            InscriptionId(id),
+            &page,
+            q.choix.as_deref(),
+            OffsetDateTime::now_utc(),
+        )
+        .await?,
+    ))
+}
+
 async fn notes(
     State(e): State<Etat>,
     en_tetes: HeaderMap,
@@ -440,7 +486,13 @@ async fn discipline(
 ) -> Resultat<lecture::DisciplinePortail> {
     let u = qui(&e, &en_tetes).await?;
     Ok(Json(
-        lecture::discipline(&e.pool, u, InscriptionId(id)).await?,
+        lecture::discipline(
+            &e.pool,
+            u,
+            InscriptionId(id),
+            OffsetDateTime::now_utc().date(),
+        )
+        .await?,
     ))
 }
 

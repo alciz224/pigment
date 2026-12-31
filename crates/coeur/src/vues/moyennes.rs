@@ -147,13 +147,13 @@ pub(super) fn pluriel(n: usize, un: &str, plusieurs: &str) -> String {
 }
 
 /// « 11,00 », « 10,67 » : une moyenne garde ses deux décimales, les colonnes s'alignent.
-pub(super) fn moyenne_fr(v: Centiemes) -> String {
+pub(crate) fn moyenne_fr(v: Centiemes) -> String {
     let c = v.en_centiemes();
     format!("{},{:02}", c / 100, c % 100)
 }
 
 /// D44 : le rang, et s'il est partagé.
-pub(super) fn rang_fr(rang: u32, partage: bool, fille: bool) -> String {
+pub(crate) fn rang_fr(rang: u32, partage: bool, fille: bool) -> String {
     let r = match (rang, fille) {
         (1, true) => "1re".to_owned(),
         (1, false) => "1er".to_owned(),

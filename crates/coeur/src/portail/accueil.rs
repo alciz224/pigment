@@ -14,7 +14,7 @@ use sqlx::PgPool;
 use time::{Date, Duration, OffsetDateTime};
 use uuid::Uuid;
 
-use super::lecture::{self, InscriptionVisible, Lien};
+use super::lecture::{self, AbsencePortail, InscriptionVisible, Lien};
 use crate::Erreur;
 use crate::accueil::gnf;
 use crate::vues::{jour, quand};
@@ -71,7 +71,7 @@ pub struct FaitPortail {
     pub ton: &'static str,
 }
 
-fn compte(n: usize, un: &str, plusieurs: &str) -> String {
+pub(super) fn compte(n: usize, un: &str, plusieurs: &str) -> String {
     format!("{n} {}", if n > 1 { plusieurs } else { un })
 }
 
@@ -143,25 +143,13 @@ pub async fn accueil(
     let mut eleves = Vec::with_capacity(choisies.len());
     for (i, suite) in choisies {
         eleves.push(EleveSuivi {
-            nom_affiche: match i.suffixe {
-                Some(n) => format!("{} {} ({n})", i.prenom, i.nom.to_uppercase()),
-                None => format!("{} {}", i.prenom, i.nom.to_uppercase()),
-            },
-            classe: match &i.classe {
-                Some(c) => format!("{c} · {}", i.annee),
-                None => format!("{}, pas encore de classe · {}", i.niveau, i.annee),
-            },
+            nom_affiche: nom_de(&i),
+            classe: classe_de(&i),
             ecole: i.ecole.clone(),
             situation: situation(&i, le).or(suite),
             faits: faits(pool, utilisateur, &i, le).await?,
-            fraicheur: match i.a_jour_au {
-                None => "L'école n'a encore rien envoyé.".to_owned(),
-                Some(t) if maintenant - t > SILENCE => {
-                    format!("L'école n'a rien envoyé depuis le {}.", jour(t.date()))
-                }
-                Some(t) => format!("À jour : {}.", quand(t, maintenant)),
-            },
-            ancien: i.a_jour_au.is_none_or(|t| maintenant - t > SILENCE),
+            fraicheur: fraicheur_de(&i, maintenant),
+            ancien: ancien(&i, maintenant),
             inscription: i.inscription,
         });
     }
@@ -174,10 +162,43 @@ pub async fn accueil(
     })
 }
 
+/// « Aïssatou BAH », « Aïssatou BAH (2) » pour un homonyme de la classe.
+pub(super) fn nom_de(i: &InscriptionVisible) -> String {
+    match i.suffixe {
+        Some(n) => format!("{} {} ({n})", i.prenom, i.nom.to_uppercase()),
+        None => format!("{} {}", i.prenom, i.nom.to_uppercase()),
+    }
+}
+
+/// « CM2 A · 2026-2027 », « CM2, pas encore de classe · 2027-2028 » (D-018).
+pub(super) fn classe_de(i: &InscriptionVisible) -> String {
+    match &i.classe {
+        Some(c) => format!("{c} · {}", i.annee),
+        // Une année finie sans classe n'en aura jamais : on ne la promet pas.
+        None if i.statut_annee == StatutAnnee::Cloturee => format!("{} · {}", i.niveau, i.annee),
+        None => format!("{}, pas encore de classe · {}", i.niveau, i.annee),
+    }
+}
+
+/// D77 : la date des nouvelles.
+pub(super) fn fraicheur_de(i: &InscriptionVisible, maintenant: OffsetDateTime) -> String {
+    match i.a_jour_au {
+        None => "L'école n'a encore rien envoyé.".to_owned(),
+        Some(t) if maintenant - t > SILENCE => {
+            format!("L'école n'a rien envoyé depuis le {}.", jour(t.date()))
+        }
+        Some(t) => format!("À jour : {}.", quand(t, maintenant)),
+    }
+}
+
+pub(super) fn ancien(i: &InscriptionVisible, maintenant: OffsetDateTime) -> bool {
+    i.a_jour_au.is_none_or(|t| maintenant - t > SILENCE)
+}
+
 /// L'année court-elle ce jour-là ? **[AMÉLIORATION]** Les dates le disent, pas seulement le
 /// bouton « Démarrer l'année » : une école qui l'a oublié fait l'appel et saisit des notes, et
 /// ses familles les lisent.
-fn court(i: &InscriptionVisible, le: Date) -> bool {
+pub(super) fn court(i: &InscriptionVisible, le: Date) -> bool {
     i.statut_annee == StatutAnnee::EnCours
         || i.statut_annee == StatutAnnee::Preparation && i.annee_du <= le && le <= i.annee_au
 }
@@ -185,7 +206,7 @@ fn court(i: &InscriptionVisible, le: Date) -> bool {
 /// L'inscription qui parle le mieux de l'élève : celle de l'année qui court, dans l'école où il
 /// est ; sinon la dernière année finie ; sinon la prochaine. À rang égal, l'ordre de la lecture
 /// tient (la plus récente d'abord).
-fn rang(i: &InscriptionVisible, le: Date) -> (u8, u8, Option<Date>) {
+pub(super) fn rang(i: &InscriptionVisible, le: Date) -> (u8, u8, Option<Date>) {
     (
         match i.statut_annee {
             _ if i.annee_du <= le && le <= i.annee_au && court(i, le) => 0,
@@ -215,7 +236,7 @@ async fn sans_eleve(pool: &PgPool, utilisateur: UtilisateurId) -> Result<String,
     })
 }
 
-fn situation(i: &InscriptionVisible, le: Date) -> Option<String> {
+pub(super) fn situation(i: &InscriptionVisible, le: Date) -> Option<String> {
     match (i.statut, i.statut_annee) {
         (StatutInscription::Inscrit, _) if court(i, le) => None,
         (StatutInscription::Transfere, _) => Some("A changé d'école.".to_owned()),
@@ -258,7 +279,7 @@ async fn faits(
     Ok(v)
 }
 
-async fn cours(
+pub(super) async fn cours(
     pool: &PgPool,
     utilisateur: UtilisateurId,
     inscription: InscriptionId,
@@ -311,7 +332,7 @@ async fn cours(
     }))
 }
 
-async fn derniere_note(
+pub(super) async fn derniere_note(
     pool: &PgPool,
     utilisateur: UtilisateurId,
     inscription: InscriptionId,
@@ -321,7 +342,7 @@ async fn derniere_note(
         return Ok(None);
     };
     let resultat = match (n.statut, n.valeur) {
-        (StatutNote::Notee, Some(v)) => format!("{v} sur {}", n.note_sur),
+        (StatutNote::Notee, Some(v)) => format!("{v}\u{a0}sur\u{a0}{}", n.note_sur),
         (StatutNote::Dispense, _) => "dispense".to_owned(),
         _ => "absence".to_owned(),
     };
@@ -334,7 +355,33 @@ async fn derniere_note(
     }))
 }
 
-async fn absences(
+/// Une demi-journée manquée compte une fois, même si l'appel se fait à chaque cours ; ce qui
+/// reste à expliquer l'emporte. De la plus récente à la plus ancienne, comme lues.
+pub(super) fn demi_journees_manquees(lues: &[AbsencePortail]) -> Vec<&AbsencePortail> {
+    let poids = |s: StatutAbsence| match s {
+        StatutAbsence::NonJustifiee => 0,
+        StatutAbsence::Refusee => 1,
+        StatutAbsence::EnAttente => 2,
+        StatutAbsence::Justifiee => 3,
+    };
+    let mut v: Vec<&AbsencePortail> = Vec::new();
+    for a in lues
+        .iter()
+        .filter(|a| a.type_absence == TypeAbsence::Absence)
+    {
+        match v
+            .iter_mut()
+            .find(|x| (x.date, x.demi_journee) == (a.date, a.demi_journee))
+        {
+            Some(x) if poids(a.statut) < poids(x.statut) => *x = a,
+            Some(_) => {}
+            None => v.push(a),
+        }
+    }
+    v
+}
+
+pub(super) async fn absences(
     pool: &PgPool,
     utilisateur: UtilisateurId,
     inscription: InscriptionId,
@@ -342,18 +389,16 @@ async fn absences(
     let lues = lecture::assiduite(pool, utilisateur, inscription)
         .await?
         .absences;
-    // Une demi-journée compte une fois, même si l'appel se fait à chaque cours.
-    let demi = |garder: &dyn Fn(StatutAbsence) -> bool| {
-        lues.iter()
-            .filter(|a| a.type_absence == TypeAbsence::Absence && garder(a.statut))
-            .map(|a| (a.date, a.demi_journee.as_str()))
-            .collect::<std::collections::BTreeSet<_>>()
-            .len()
+    let par_statut = |s| {
+        demi_journees_manquees(&lues)
+            .iter()
+            .filter(|a| a.statut == s)
+            .count()
     };
-    let toutes = demi(&|_| true);
-    let a_expliquer = demi(&|s| s == StatutAbsence::NonJustifiee);
-    let en_attente = demi(&|s| s == StatutAbsence::EnAttente);
-    let refusees = demi(&|s| s == StatutAbsence::Refusee);
+    let toutes = demi_journees_manquees(&lues).len();
+    let a_expliquer = par_statut(StatutAbsence::NonJustifiee);
+    let en_attente = par_statut(StatutAbsence::EnAttente);
+    let refusees = par_statut(StatutAbsence::Refusee);
     let retards = lues
         .iter()
         .filter(|a| a.type_absence == TypeAbsence::Retard)
@@ -398,7 +443,7 @@ async fn absences(
     })
 }
 
-async fn frais(
+pub(super) async fn frais(
     pool: &PgPool,
     utilisateur: UtilisateurId,
     inscription: InscriptionId,

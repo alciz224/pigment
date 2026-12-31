@@ -1,4 +1,4 @@
-// Essai de bout en bout du portail web (D-114), dans un vrai navigateur à la taille d'un
+// Essai de bout en bout du portail web (D-114, D-115), dans un vrai navigateur à la taille d'un
 // téléphone, contre un vrai cloud relié à une petite école. Lancé par scripts/essai-portail.sh.
 //
 //   PIGMENT_URL        adresse du cloud, qui sert aussi le portail
@@ -143,6 +143,99 @@ try {
   await capture(page, "4-accueil");
   etape("l'accueil : deux enfants et leurs faits");
 
+  // 3 bis. Le détail (D-115) : un fait ouvre sa page ; « Tout son dossier » les ouvre toutes.
+  const ecrit = async (p) => (await p.locator("main").innerText()).replaceAll("\u00a0", " ").replaceAll("\u202f", " ");
+  const lireBien = async (p, nom, titreAttendu, ...textes) => {
+    await titre(p, titreAttendu);
+    await p.locator("main[aria-busy=false]").waitFor();
+    const t = await ecrit(p);
+    for (const x of textes) assert.ok(t.includes(x), `${nom} : « ${x} » dans ${t}`);
+    await capture(p, nom);
+    return t;
+  };
+  await carte("Aïssatou BAH").getByRole("button", { name: /Mathématiques : 14,5/ }).click();
+  const notes = await lireBien(page, "15-notes", "Notes", "Aïssatou BAH", "1er trimestre", "Dictée", "4\nsur 10", "Absente", "Absence justifiée", "14,5\nsur 20");
+  assert.doesNotMatch(notes, /CAMARA|DIALLO|moyenne générale/i, "ni les autres élèves, ni une moyenne calculée ici");
+  await page.goBack();
+  await titre(page, "Bonjour Mariama");
+  await carte("Aïssatou BAH").getByRole("button", { name: "Tout son dossier" }).click();
+  await lireBien(page, "16-dossier", "Aïssatou BAH", "Emploi du temps, aujourd'hui", "Bulletins", "Absences et retards", "Frais de l'école", "Examens", "Ses autres années", "CM1 B · 2025-2026", "Reste à payer : 75 000 GNF");
+  const ouvrirRubrique = async (p, nom) => {
+    await p.locator("ul.faits").first().getByRole("button", { name: nom }).click();
+  };
+  const revenirAuDossier = async (p) => {
+    await p.getByRole("button", { name: "Retour" }).click();
+    await titre(p, "Aïssatou BAH");
+  };
+  await ouvrirRubrique(page, /^Bulletins/);
+  await lireBien(page, "17-bulletins", "Bulletins", "1er trimestre", "sur 20");
+  await page.getByRole("button", { name: /1er trimestre/ }).click();
+  const bulletin = await lireBien(page, "18-un-bulletin", /^Bulletin · 1er trimestre/, "Rang", "Moyenne de la classe", "Très bon raisonnement.", "Un trimestre sérieux.", "Vie à l'école", "Copie pour information");
+  assert.doesNotMatch(bulletin, /Sylla|CAMARA/, "ni l'enseignant, ni un autre élève");
+  // Le bouton retour du téléphone : la liste, puis le dossier, chacun à sa place.
+  await page.goBack();
+  await titre(page, "Bulletins");
+  await revenirAuDossier(page);
+  await ouvrirRubrique(page, /^Absences/);
+  await lireBien(page, "19-absences", "Absences et retards", "À expliquer", "Lundi 14/12/2026", "Retard de 10 minutes", "Justifiée", "secrétariat");
+  await revenirAuDossier(page);
+  await ouvrirRubrique(page, /^Frais/);
+  await lireBien(page, "20-frais", "Frais de l'école", "En retard\n150 000 GNF", "À payer", "Reste des années passées\nCM1 B · 2025-2026", "75 000 GNF", "Scolarité · Octobre", "Reçu ", "Espèces");
+  await revenirAuDossier(page);
+  await ouvrirRubrique(page, /^Examens/);
+  await lireBien(page, "21-examens", "Examens", "Examen blanc de décembre", "ex æquo", "sur 4");
+  await revenirAuDossier(page);
+  // La semaine : une autre s'ouvre d'un doigt ; « Retour » ne repasse pas par chacune.
+  await ouvrirRubrique(page, /^Emploi du temps/);
+  await lireBien(page, "22-emploi-du-temps", "Emploi du temps", "Aujourd'hui, ", "08:00", "Mathématiques", "Sylla");
+  await page.getByRole("button", { name: "Semaine prochaine" }).click();
+  await page.locator("main[aria-busy=false]").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Semaine prochaine" }).getAttribute("aria-pressed"), "true");
+  assert.ok(!(await ecrit(page)).includes("Aujourd'hui, "));
+  await revenirAuDossier(page);
+  // On retrouve sa place dans une page longue, et l'historique du téléphone ne dit rien.
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  const place = await page.evaluate(() => scrollY);
+  assert.ok(place > 100, "le dossier est plus long que l'écran");
+  await page.getByRole("button", { name: /CM1/ }).click();
+  await lireBien(page, "23-annee-d-avant", "Aïssatou BAH", "2025-2026", "Aucune note", "Aucun bulletin", "75 000 GNF");
+  assert.deepEqual(Object.keys(await page.evaluate(() => history.state)), ["n"]);
+  await page.goBack();
+  await titre(page, "Aïssatou BAH");
+  await page.getByText("Ses autres années").waitFor();
+  await attendre(async () => Math.abs((await page.evaluate(() => scrollY)) - place) < 5, "le dossier se rouvre là où l'on était");
+  await page.goBack();
+  await titre(page, "Bonjour Mariama");
+  await carte("Ibrahima BAH").getByRole("button", { name: "Tout son dossier" }).click();
+  await titre(page, "Ibrahima BAH");
+  await ouvrirRubrique(page, /^Discipline/);
+  await lireBien(page, "24-discipline", "Discipline", "Avertissement écrit", "Bavardages répétés en classe", "Décidée le vendredi 04/12/2026");
+  await page.goBack();
+  await page.goBack();
+  await titre(page, "Bonjour Mariama");
+  // Réseau coupé : ce qui est déjà lu reste lisible, et on le dit ; le reste attend le réseau.
+  await page.route("**/portail/inscriptions/**", (r) => r.abort());
+  await carte("Aïssatou BAH").getByRole("button", { name: "Tout son dossier" }).click();
+  await page.getByText("Pas de connexion Internet").waitFor();
+  assert.ok((await ecrit(page)).includes("Ses autres années"));
+  await ouvrirRubrique(page, /^Notes/);
+  await page.getByText("Pas de connexion Internet").waitFor();
+  assert.ok((await ecrit(page)).includes("Dictée"));
+  await capture(page, "25-deja-lu-sans-reseau");
+  await page.unroute("**/portail/inscriptions/**");
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await page.getByText("Pas de connexion Internet").waitFor({ state: "detached" });
+  // L'école referme les notes : la page le dit, et ce qu'on en avait lu s'efface.
+  await page.route("**/portail/inscriptions/*/page/note", (r) => r.fulfill({ status: 422, json: { code: "RUBRIQUE_FERMEE", message: "L'école ne montre pas cette rubrique sur le portail. Voir le secrétariat." } }));
+  await page.getByRole("button", { name: "Actualiser" }).click();
+  await page.getByText("L'école ne montre pas cette rubrique").waitFor();
+  assert.ok(!(await ecrit(page)).includes("Dictée"));
+  await page.unroute("**/portail/inscriptions/*/page/note");
+  await page.goBack();
+  await page.goBack();
+  await titre(page, "Bonjour Mariama");
+  etape("le détail d'un élève : huit pages, le bouton retour, le réseau coupé");
+
   // 4. Le bouton retour du téléphone : de « Mon code » à l'accueil, sans sortir du portail.
   await page.getByRole("button", { name: /Relier un autre enfant/ }).click();
   await titre(page, "Mon code pour l'école");
@@ -167,7 +260,7 @@ try {
   await connecter(page, nomPapier.replace("-", " ").toUpperCase(), "mangue-verte");
   await titre(page, "Bonjour Mariama");
   await page.clock.runFor(29 * 60_000);
-  await page.mouse.click(180, 300);
+  await page.mouse.click(340, 85); // À côté du titre : un geste qui n'ouvre rien.
   await page.clock.runFor(29 * 60_000);
   await titre(page, "Bonjour Mariama");
   await page.clock.runFor(2 * 60_000);
@@ -271,6 +364,47 @@ try {
   etape("un compte créé soi-même, son code montré, l'école le relie : l'enfant apparaît");
   await page.getByRole("button", { name: "Sortir" }).click();
   await titre(page, CONNEXION);
+
+  //    Le même poste, une autre mère : pas un mot des enfants de la première, même un instant, même
+  //    si une réponse demandée avant sa sortie arrive après.
+  let relacher;
+  const retenue = new Promise((r) => (relacher = r));
+  await connecter(page, nomPapier, "mangue-verte");
+  await carteDe(page, "Aïssatou BAH");
+  await page.route("**/portail/accueil", async (r) => {
+    const reponse = await r.fetch();
+    await retenue;
+    await r.fulfill({ response: reponse }).catch(() => undefined);
+  });
+  await page.getByRole("button", { name: /Relier un autre enfant/ }).click();
+  await titre(page, "Mon code pour l'école");
+  await page.goBack();
+  await titre(page, "Bonjour Mariama");
+  await page.getByRole("button", { name: "Sortir" }).click();
+  await titre(page, CONNEXION);
+  relacher();
+  await page.waitForTimeout(300);
+  await page.unroute("**/portail/accueil");
+  let laisser;
+  const attente = new Promise((r) => (laisser = r));
+  await page.route("**/portail/accueil", async (r) => {
+    await attente;
+    await r.continue();
+  });
+  // La demande de l'accueil est partie, donc elle est entrée ; « Un instant… » seul ne le dirait pas :
+  // le bouton de la connexion l'écrit aussi.
+  const demandee = page.waitForRequest("**/portail/accueil");
+  await connecter(page, "622 00 02 33", "riz-au-gras");
+  await demandee;
+  await page.getByRole("button", { name: "Sortir" }).waitFor();
+  await page.waitForTimeout(200);
+  assert.doesNotMatch(await page.locator("body").innerText(), /BAH|Mariama/, "rien de la personne d'avant");
+  laisser();
+  await titre(page, "Bonjour Kadiatou");
+  await page.unroute("**/portail/accueil");
+  await page.getByRole("button", { name: "Sortir" }).click();
+  await titre(page, CONNEXION);
+  etape("poste partagé : rien de la famille d'avant ne se montre");
 
   // 8. Mot de passe oublié : le code du téléphone, un nouveau mot de passe, et l'on est entré.
   await page.getByRole("button", { name: "Mot de passe oublié" }).click();

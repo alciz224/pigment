@@ -11,6 +11,7 @@ use coeur::examens::nationaux::{
     ContenuReleve, DemandeReleves, EtatCandidat, LigneReleve, NoteReleve, candidats,
     corriger_releve, enregistrer_releves, releves, retirer_releve,
 };
+use coeur::portail::dossier::page;
 use coeur::portail::lecture;
 use coeur::portail::rattachement::{FicheCompte, creer_compte_portail_secours};
 use coeur::scolarite::reinscription::reinscrire;
@@ -19,7 +20,7 @@ use commun::notes::{Monde, c, code, eleve, preparer};
 use commun::{cloturer_d_office, compter, decider_d_office, executer, refus};
 use domaine::id::{AnneeScolaireId, InscriptionId, TuteurId};
 use sqlx::PgPool;
-use time::macros::date;
+use time::macros::{date, datetime};
 use uuid::Uuid;
 
 fn ligne(i: InscriptionId) -> LigneReleve {
@@ -290,6 +291,22 @@ async fn releves_des_admis(pool: PgPool) {
     let vu = lecture::examens(&pool, mere, bah).await.expect("portail");
     assert_eq!(vu.examens_nationaux.len(), 1);
     assert_eq!(vu.examens_nationaux[0].centre.as_deref(), Some("Kaloum 2"));
+    // La page de la famille (D-115) : le relevé recopié, note par note.
+    let p = page(
+        &pool,
+        mere,
+        bah,
+        "examens",
+        None,
+        datetime!(2027-07-25 09:00 UTC),
+    )
+    .await
+    .expect("page");
+    let g = p.groupes.last().expect("relevé");
+    assert!(g.titre.ends_with(" · 2026-2027"), "{}", g.titre);
+    assert_eq!(g.lignes.len(), 1 + vu.examens_nationaux[0].notes.len());
+    assert!(g.lignes[0].titre.starts_with("Admise"), "{:?}", g.lignes[0]);
+    assert_eq!(g.lignes[0].detail.as_deref(), Some("Centre : Kaloum 2"));
     let dossier = dossier_de_fin_d_annee(&pool, ctx, bah)
         .await
         .expect("dossier");

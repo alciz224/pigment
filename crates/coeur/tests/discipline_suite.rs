@@ -689,7 +689,7 @@ async fn l_archivage(pool: PgPool) {
     };
     assert_eq!(voir(censeur).await.expect("lu").len(), 1);
     assert_eq!(
-        lecture::discipline(&pool, mere, bah)
+        lecture::discipline(&pool, mere, bah, date!(2026 - 11 - 08))
             .await
             .expect("portail")
             .sanctions
@@ -724,7 +724,7 @@ async fn l_archivage(pool: PgPool) {
     );
     assert_eq!(voir(m.ctx).await.expect("directeur").len(), 1);
     assert!(
-        lecture::discipline(&pool, mere, bah)
+        lecture::discipline(&pool, mere, bah, date!(2026 - 11 - 08))
             .await
             .expect("portail")
             .sanctions

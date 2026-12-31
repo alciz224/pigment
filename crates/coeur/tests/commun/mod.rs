@@ -4,6 +4,7 @@
 pub mod accueil;
 pub mod edt;
 pub mod notes;
+pub mod portail;
 
 use coeur::base::{Serveur, migrateur};
 use sqlx::PgPool;

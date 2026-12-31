@@ -229,6 +229,45 @@ async fn le_parcours_d_un_parent_par_http(pool: PgPool) {
         assert_eq!(s, 200, "{lecture} : {r}");
     }
 
+    // Le détail écrit par le moteur (D-115) : le dossier, puis chaque page qu'il ouvre.
+    let (s, d) = b.lire(&format!("{chemin}/dossier"), Some(&jeton)).await;
+    assert_eq!(s, 200, "{d}");
+    assert_eq!(d["nom_affiche"], "Aïssatou BAH");
+    let rubriques = d["rubriques"].as_array().expect("rubriques");
+    assert!(rubriques.iter().any(|r| r["genre"] == "note"), "{d}");
+    for r in rubriques {
+        let genre = r["genre"].as_str().expect("genre");
+        let (s, p) = b
+            .lire(&format!("{chemin}/page/{genre}"), Some(&jeton))
+            .await;
+        assert_eq!(s, 200, "{genre} : {p}");
+        assert_eq!(p["eleve"], "Aïssatou BAH");
+        assert!(p.get("ecole_id").is_none());
+    }
+    let (_, p) = b.lire(&format!("{chemin}/page/note"), Some(&jeton)).await;
+    assert_eq!(p["groupes"][0]["lignes"][0]["valeur"], "15");
+    for (page, statut, code) in [
+        ("secrets", 404, "INTROUVABLE"),
+        ("bulletin?choix=%27%3B--", 200, ""),
+        ("note?choix=n%20importe", 200, ""),
+    ] {
+        let (s, r) = b.lire(&format!("{chemin}/page/{page}"), Some(&jeton)).await;
+        assert_eq!(s, statut, "{page} : {r}");
+        if statut != 200 {
+            assert_eq!(r["code"], code);
+        }
+    }
+    // L'enfant d'une autre famille : le même refus qu'un dossier qui n'existe pas (D79).
+    for i in [b.m.eleves[1].0, Uuid::now_v7()] {
+        for fin in ["dossier", "page/note", "page/frais"] {
+            let (s, r) = b
+                .lire(&format!("/portail/inscriptions/{i}/{fin}"), Some(&jeton))
+                .await;
+            assert_eq!((s, r["code"].as_str()), (422, Some("DOSSIER_FERME")));
+        }
+    }
+    assert_eq!(b.lire(&format!("{chemin}/dossier"), None).await.0, 401);
+
     // Une demande, puis son retrait.
     let (s, d) = b
         .poster(

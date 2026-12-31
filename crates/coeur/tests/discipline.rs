@@ -20,6 +20,7 @@ use coeur::discipline::{
 use coeur::portail::demandes::{
     Decision, NouvelleDemande, Objet, envoyer_demande, traiter_demande,
 };
+use coeur::portail::dossier::page;
 use coeur::portail::lecture;
 use coeur::portail::rattachement::{FicheCompte, creer_compte_portail_secours};
 use commun::notes::{Monde, code, eleve, preparer};
@@ -675,7 +676,7 @@ async fn le_recours_par_le_portail(pool: PgPool) {
     )
     .await
     .expect("retenue");
-    let vue = lecture::discipline(&pool, mere, bah)
+    let vue = lecture::discipline(&pool, mere, bah, date!(2026 - 11 - 08))
         .await
         .expect("portail");
     assert_eq!(
@@ -684,6 +685,44 @@ async fn le_recours_par_le_portail(pool: PgPool) {
         "l'avertissement oral reste à l'école"
     );
     assert!(vue.sanctions.iter().all(|s| s.sanction != oral.id.0));
+    // La page de la famille (D-115) : la nature, le motif, les dates ; jamais l'oral.
+    let dites = async |quand: OffsetDateTime| -> Vec<String> {
+        let p = page(&pool, mere, bah, "discipline", None, quand)
+            .await
+            .expect("page");
+        p.groupes
+            .iter()
+            .flat_map(|g| &g.lignes)
+            .map(|l| {
+                format!(
+                    "{} | {} | {} | {}",
+                    l.titre,
+                    l.detail.as_deref().unwrap_or("-"),
+                    l.mot.as_deref().unwrap_or("-"),
+                    l.etat.as_deref().unwrap_or("-")
+                )
+            })
+            .collect()
+    };
+    let nom = |code: &str| format!("SELECT libelle FROM type_sanction WHERE code = '{code}'");
+    let (n_retenue, n_ecrit): (String, String) = (
+        sqlx::query_scalar(sqlx::AssertSqlSafe(nom("RETENUE")))
+            .fetch_one(&pool)
+            .await
+            .expect("retenue"),
+        sqlx::query_scalar(sqlx::AssertSqlSafe(nom("AVERT_ECRIT")))
+            .fetch_one(&pool)
+            .await
+            .expect("écrit"),
+    );
+    let mut attendu = vec![
+        format!("{n_retenue} | Le samedi 07/11/2026 | Comportement en classe | En cours"),
+        format!("{n_ecrit} | Décidée le lundi 02/11/2026 | Comportement en classe | -"),
+    ];
+    let mut lues = dites(datetime!(2026-11-07 09:00 UTC)).await;
+    attendu.sort();
+    lues.sort();
+    assert_eq!(lues, attendu);
 
     assert_eq!(
         envoyer_demande(&pool, mere, &recours(bah, oral.id))
@@ -699,7 +738,7 @@ async fn le_recours_par_le_portail(pool: PgPool) {
         code(envoyer_demande(&pool, mere, &recours(bah, ecrit.id)).await),
         "DEMANDE_DEJA_ENVOYEE"
     );
-    let vue = lecture::discipline(&pool, mere, bah)
+    let vue = lecture::discipline(&pool, mere, bah, date!(2026 - 11 - 08))
         .await
         .expect("portail");
     let e = vue
@@ -708,6 +747,13 @@ async fn le_recours_par_le_portail(pool: PgPool) {
         .find(|s| s.sanction == ecrit.id.0)
         .expect("écrit");
     assert_eq!(e.recours.as_deref(), Some("envoyee"));
+    let lues = dites(datetime!(2026-11-07 09:00 UTC)).await;
+    assert!(
+        lues.contains(&format!(
+            "{n_ecrit} | Décidée le lundi 02/11/2026 · Recours envoyé | Comportement en classe | -"
+        )),
+        "{lues:?}"
+    );
 
     let refuser = Decision {
         accepter: false,
@@ -761,7 +807,7 @@ async fn le_recours_par_le_portail(pool: PgPool) {
         .await,
         1
     );
-    let vue = lecture::discipline(&pool, mere, bah)
+    let vue = lecture::discipline(&pool, mere, bah, date!(2026 - 11 - 08))
         .await
         .expect("portail");
     assert_eq!(

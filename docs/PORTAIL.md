@@ -1,11 +1,14 @@
-# Le portail web des familles (D-111, D-114)
+# Le portail web des familles (D-111, D-114, D-115)
 
 Écrans seulement : le moteur décide et écrit les textes. Dossier `portail/` ; servi par `serveur-cloud`.
 
 ## Ce qu'il y a dedans
 - `src/lib/session.svelte.ts` : le seul chemin vers le cloud, et ce que le navigateur garde de la session.
-- `src/lib/ecrans.svelte.ts` : l'écran montré et le bouton retour du téléphone. L'adresse ne change jamais : rien d'une famille ne reste dans
-  l'historique.
+- `src/lib/ecrans.svelte.ts` : l'écran montré et le bouton retour du téléphone, qui rend aussi la place dans la page. L'adresse ne change jamais et
+  l'historique ne reçoit qu'un numéro : rien d'une famille n'y reste.
+- `src/lib/lecture.svelte.ts` : une page déjà lue se montre tout de suite, puis se relit. En mémoire seulement ; effacée en sortant.
+- `src/ecrans/Page.svelte` : toutes les pages du dossier. Le moteur les écrit (`crates/coeur/src/portail/dossier.rs`) ; en ajouter une ne demande
+  qu'une icône ici (`src/lib/icones.ts`).
 - `src/lib/code.svelte.ts` : le code montré à l'école, gardé tant qu'on est connecté (en demander un autre remplace le premier).
 - `src/lib/appareil.svelte.ts` : l'icône à poser sur l'écran du téléphone.
 - `src/style.css` : le dessin, pensé pour 360 pixels ; les couleurs viennent de `bureau/src/theme.css`.
@@ -18,7 +21,14 @@
 | J'ai un code | Le papier de l'école : nom de connexion, code, mot de passe choisi. Ouvert aussi par le dessin du papier. |
 | Créer mon compte | Prénom, nom, téléphone ou e-mail, mot de passe ; puis le code reçu. Caché tant que le cloud n'envoie pas de vrais codes. |
 | Mot de passe oublié | Un code vers le téléphone ou l'e-mail vérifié, puis un nouveau mot de passe. Sans envoi de codes : « Passer au secrétariat ». |
-| Accueil | Une carte par enfant : cours du jour, dernière note, absences, frais, date des nouvelles. |
+| Accueil | Une carte par enfant : cours du jour, dernière note, absences, frais, date des nouvelles. Chaque ligne ouvre sa page. |
+| Le dossier d'un enfant | Toutes ses rubriques, puis ses autres années ; pour une année finie, ce qui y reste à payer. |
+| Notes | Par période : type, date, note sur son barème, ce qui ne compte pas. Pas de moyenne : elle est sur le bulletin. |
+| Bulletins, un bulletin | La feuille de l'école, rangée pour un téléphone ; retenu ou en correction, c'est dit. |
+| Absences et retards | Trois nombres, puis jour par jour ; les dispenses. |
+| Frais de l'école | En retard, reste à payer, prochaines dates, reçus. |
+| Emploi du temps | La semaine passée, celle-ci, la prochaine. |
+| Examens, discipline | Seulement s'il y a quelque chose à lire. |
 | Mon code pour l'école | Le dessin à scanner et le code à recopier, pour relier un enfant. |
 
 ## Ce que le navigateur garde

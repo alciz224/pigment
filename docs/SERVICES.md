@@ -1499,6 +1499,32 @@ répondent `CODES_NON_ENVOYES`) ; `GET /portail/accueil` ; `garder` (faux par d�
   d'activation faux compte dans les 5 essais. Le nom de connexion se retrouve sans tenir compte des majuscules, espaces et tirets, si un seul
   compte lui ressemble.
 
+**Depuis D-115** (`portail::dossier`) : `GET /portail/inscriptions/{id}/dossier` et `GET /portail/inscriptions/{id}/page/{page}?choix=…`.
+
+- `dossier(utilisateur, inscription, maintenant)` : l'élève, sa situation, une ligne par rubrique permise (son `genre` est la page à ouvrir), ses autres
+  années (D75) avec, pour une année finie, ce qui y reste à payer (D-033 ; seulement pour qui lit les frais). Examens et discipline : seulement s'il y a quelque
+  chose. Un changement de classe laisse deux inscriptions la même année (D63) : une seule année.
+- `page(utilisateur, inscription, page, choix, maintenant)` : une seule forme pour toutes (`PagePortail` : titre, choix, phrase, grands chiffres, groupes
+  de lignes, vide, remarque, fraîcheur), écrite en phrases.
+
+| Page | Permission | Ce qu'elle dit |
+|---|---|---|
+| `note` | `portail.notes_consulter` | Les notes d'une période (la dernière d'abord) : type, nom, date, note sur son barème ; ce qui ne compte pas dans la moyenne. Aucune moyenne. |
+| `bulletins`, `bulletin` | `portail.bulletins_consulter` | Un bulletin par période ; puis la feuille imprimée par l'école, mot pour mot (`vues::bulletins::feuille_de_famille`). Retenu (D68) ou en correction (D43) : c'est dit. |
+| `absences` | `portail.absences_consulter` | Trois nombres, les jours un par un avec leur état, les dispenses sans leur motif. |
+| `frais` | `portail.finances_consulter` | En retard, reste à payer, déjà payé ; les échéances par date ; à part, ce qui reste des années passées (D-033) ; les frais de l'année ; les reçus, annulés compris (D66). |
+| `cours` | `portail.emploi_du_temps_consulter` | Trois semaines au choix ; les changements, jamais leur motif ; les jours fermés, avec leur raison. |
+| `examens` | `portail.examens_consulter` | Examens blancs publiés, relevés nationaux recopiés. |
+| `discipline` | `portail.discipline_consulter` | Sanctions visibles : nature, motif, dates, recours (D120). |
+
+`choix` : le code d'une période ou d'une semaine rendu par la page, ou l'identifiant d'un bulletin rendu par la liste ; inconnu, il est ignoré (la
+page par défaut), jamais une erreur. Refus : `DOSSIER_FERME` (422, le même pour l'enfant d'un autre et pour un dossier inconnu, D79),
+`RUBRIQUE_FERMEE` (422), page inconnue `INTROUVABLE` (404).
+
+Les lectures de P2 rendent aussi : `periode_du`, `type_evaluation`, `compte_dans_moyenne` (notes), `en_correction` (bulletins), `ex_aequo` (examens
+blancs). Elles **ne rendent plus** ce que l'école n'imprime pas ou garde pour elle (E-262) : le rang caché, l'appréciation proposée, les absences et les
+jours d'exclusion quand le bulletin ne les montre pas, le motif d'un changement de cours. `discipline` prend la date du jour en paramètre.
+
 ### Routes du bureau (serveur d'école, D-041)
 Le poste du bureau est un appareil inscrit (`type = poste`) : `POST /appareil/session`
 (`{cle, identifiant, mot_de_passe}`, en-tête `X-Heure-Appareil`), puis chaque appel avec

@@ -318,6 +318,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 187. Un message de refus parle de ce qui vient d'être envoyé : il s'efface dès qu'on corrige.
 188. Un disque plein qui revient a une cause : la chercher (qui écrit, quand) avant de nettoyer une fois de plus. Les compilations de développement se
      font sans fichiers de débogage ni cache incrémental (`[profile.dev]`).
+189. Une lecture faite pour les familles ne rend que ce que l'école imprime ou publie : relire **chaque champ** du type partagé avec le bureau, pas
+     seulement les lignes. Un champ que l'écran ne montre pas part quand même sur le réseau.
+190. Un essai qui vérifie une absence (« rien de la personne d'avant ») attend d'abord un signe que **seul** l'écran visé peut donner ; et l'on retire la
+     protection pour voir l'essai échouer.
 
 ## Journal
 
@@ -1983,3 +1987,31 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   binaires avec leur débogage et 9 Go de cache incrémental. L'échec arrêtait aussi le script avant le démarrage de PostgreSQL.
 - Correction : `[profile.dev]` sans débogage ni incrémental (3 Go, 2 min 51 s pour tout le workspace) ; la base démarre d'abord ; une compilation
   ratée se dit sans arrêter le reste. Parade : règle 188.
+
+### E-262 · 2026-12-31 · Métier · Le portail envoyait aux familles plus que le papier
+- Symptôme : vu en relisant les lectures avant d'écrire les pages. Les bulletins du portail portaient le rang même caché par l'école, l'appréciation
+  proposée à la direction, les absences et les jours d'exclusion que le bulletin n'imprime pas ; l'emploi du temps, le motif d'un changement
+  (« Mme X est malade »). Aucun écran ne les montrait encore ; ils partaient sur le réseau.
+- Cause : les lectures du portail rendent les types du bureau tels quels.
+- Correction : `portail/lecture.rs` efface ces champs ; la page du bulletin passe par la feuille imprimée (`feuille_de_famille`). Le message d'un
+  bulletin retenu parlait aux familles comme au bureau : réécrit, et il ne paraît plus quand aucun bulletin n'est fait. Essai :
+  `les_bulletins`, `la_semaine_de_la_classe`. Parade : règle 189.
+
+### E-263 · 2026-12-31 · Interface · Ce qu'on voit seulement sur la capture
+- Symptôme : toutes les assertions passaient, et les captures montraient « 150 000 GN/F » coupé dans une case, une longue pastille qui écrasait
+  le texte, « Examen blanc — Mathématiques » sous « Mathématiques », « Pas encore de bulletin » pour une année finie, un bandeau rouge au-dessus
+  d'une page déjà lue.
+- Cause : l'essai cherche des mots ; il ne sait pas s'ils sont bien placés, ni s'ils sont justes pour une année passée.
+- Correction : cases d'une ligne quand un montant n'y tient pas, états en un mot, textes propres à une année finie, bandeau calme. Essais :
+  `les_notes_d_une_periode`, `le_dossier_et_les_autres_annees`. Parade : regarder chaque capture (déjà dans `/design-ecran`).
+
+### E-264 · 2026-12-31 · Test · Une tranche payée pouvait rester dans « À payer » sans qu'aucun essai ne le voie
+- Symptôme : contre-épreuve. Le filtre retiré, tous les essais passaient : aucun n'avait de tranche réglée en entier.
+- Correction : `les_frais_et_les_recus` paie octobre jusqu'au bout. La relecture a aussi trouvé « Admis » pour une fille reçue à l'examen
+  national (« Admise »), que l'essai acceptait parce qu'il ne lisait que le début du mot.
+
+### E-265 · 2026-12-31 · Test · L'essai du poste partagé regardait trop tôt
+- Symptôme : contre-épreuve. La mémoire de la famille d'avant n'étant plus effacée à la sortie, le parcours réussissait quand même.
+- Cause : l'essai attendait « Un instant… » pour lire l'accueil ; le bouton de la connexion affiche les mêmes mots un peu avant. Le portail, lui,
+  effaçait bien.
+- Correction : attendre la demande de l'accueil et le bouton « Sortir » avant de lire. Parade : règle 190.

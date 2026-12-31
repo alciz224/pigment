@@ -2716,3 +2716,27 @@ T20 et T21 de la référence. Dossier `portail/` ; détail dans `docs/PORTAIL.md
 12. **Pas fait** : le détail d'un enfant (notes, bulletins, emploi du temps, absences à expliquer, reçus, discipline, examens), les messages, les
     demandes. L'accueil n'a pas de porte vers ces écrans tant qu'ils n'existent pas. L'école imprime l'adresse sans savoir si le cloud sert déjà
     le portail : à mettre en service avant les papiers (`docs/EXPLOITATION.md`).
+
+## D-115 · 2026-12-31 · PROPOSÉE — le portail web des familles, deuxième tranche : le détail d'un enfant
+Règles préalables (fiche écrite avant le code) : D29, D31, D32, D33, D43, D44, D49, D50, D53, D56, D61 à D63, D66, D68, D72, D75, D77, D79, D110, D111,
+D120 et D122 de la référence ; D-008, D-018, D-033, D-050, D-061, D-085, D-104, D-111, D-114.
+1. **Chaque ligne de l'accueil s'ouvre**, et « Tout son dossier » donne les autres rubriques : emploi du temps, notes, bulletins, absences et
+   retards, frais et reçus, examens, discipline. Examens et discipline n'apparaissent que s'il y a quelque chose à lire.
+2. **Une seule forme de page, écrite par le moteur** (`portail/dossier.rs`) : l'écran ne sait pas de quelle rubrique il s'agit et ne calcule rien.
+3. **Les notes n'affichent pas de moyenne** **[HYPOTHÈSE]** : tant que le trimestre est ouvert, elle change à chaque note. « La moyenne paraît sur le
+   bulletin, à la fin de la période. » Ce qui ne compte pas est dit : absence justifiée, dispense, exercice hors moyenne.
+4. **Le bulletin est la feuille de l'école, mot pour mot** : rien de plus que sur le papier (rang caché, absences non imprimées). L'écran le dit :
+   « Copie pour information : le bulletin signé est remis par l'école. » **[HYPOTHÈSE]** Ni impression ni téléchargement.
+5. **Bulletin retenu pour un impayé** (D68) : une phrase polie, le montant seulement pour qui lit les frais ; rien si aucun bulletin n'est encore
+   fait. **Bulletin en correction** (D43) **[AMÉLIORATION]** : « L'école corrige le bulletin du 1er trimestre : il reviendra ici. »
+6. **Absences** : une demi-journée compte une fois. À expliquer, en attente, refusée, justifiée. Expliquer se fait encore à l'école ; pas de geste ici.
+7. **Frais** : ce qui est en retard, ce qui reste, les prochaines dates, les reçus (un reçu annulé reste, barré, D66). Ce qui reste des années
+   passées est rappelé à part, sans être ajouté au « Reste à payer » de l'année (D-033) **[AMÉLIORATION]**.
+8. **Emploi du temps** : la semaine passée, celle-ci, la prochaine ; le dimanche ouvre la prochaine **[AMÉLIORATION]**. Un cours annulé, remplacé ou
+   déplacé se voit ; **son motif reste à l'école** (« Mme X est malade »).
+9. **Ses autres années** (D75) ; pour une année finie, ce qui y reste à payer (D-033).
+10. **Ce qui est lu reste lisible si le réseau coupe**, tant que le portail est ouvert **[AMÉLIORATION]** : en mémoire seulement, avec « Pas de connexion
+    Internet » au-dessus et la date des nouvelles en dessous. Tout s'efface quand on sort : la personne suivante ne voit rien.
+11. **Écarts voulus avec le modèle** (`my-tanstack-app`) : pas de moyenne calculée par la page, pas de rouge, pas de tableau (une liste, pour le
+    téléphone), pas d'impression.
+12. **Pas fait** : expliquer une absence, envoyer une demande ou un recours, les messages.

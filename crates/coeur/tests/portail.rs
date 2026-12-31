@@ -325,7 +325,7 @@ async fn ce_que_voit_un_parent(pool: PgPool) {
     assert!(
         b.blocage
             .as_deref()
-            .is_some_and(|t| t.contains("150000 GNF")),
+            .is_some_and(|t| t.contains("150\u{a0}000\u{a0}GNF")),
         "{b:?}"
     );
     // Avant l'échéance de janvier, rien n'est en retard (octobre est payé).

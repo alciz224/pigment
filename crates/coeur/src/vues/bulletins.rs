@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use domaine::enums::{StatutBulletin, TypeDistinction};
 use domaine::id::{
-    BulletinId, BulletinLigneId, CalendrierPeriodeId, ClasseId, DistinctionId, EleveId,
+    BulletinId, BulletinLigneId, CalendrierPeriodeId, ClasseId, DistinctionId, EcoleId, EleveId,
     InscriptionId,
 };
 use domaine::texte::cle_de_comparaison;
@@ -236,6 +236,41 @@ struct Classe {
     voit_l_impaye: bool,
 }
 
+/// Les bulletins valides de la classe, leurs matières dans l'ordre de la feuille, et les élèves.
+async fn bulletins_et_eleves(
+    cx: &mut PgConnection,
+    ecole: EcoleId,
+    classe: Uuid,
+    periode: Uuid,
+) -> Result<(Vec<BulletinVue>, BTreeMap<Uuid, Info>), Erreur> {
+    let mut bulletins = charger(cx, ecole, None, Some((classe, periode))).await?;
+    for b in &mut bulletins {
+        b.lignes
+            .sort_by_key(|l| (l.conduite, cle_de_comparaison(&l.matiere)));
+    }
+    let ids: Vec<Uuid> = bulletins.iter().map(|b| b.inscription.0).collect();
+    let infos = sqlx::query!(
+        "SELECT i.id, e.id AS eleve, e.nom_recherche, e.sexe
+           FROM inscription i JOIN eleve e ON e.id = i.eleve_id WHERE i.id = ANY($1)",
+        &ids
+    )
+    .fetch_all(&mut *cx)
+    .await?
+    .into_iter()
+    .map(|r| {
+        (
+            r.id,
+            Info {
+                eleve: r.eleve,
+                nom_recherche: r.nom_recherche,
+                fille: r.sexe == "F",
+            },
+        )
+    })
+    .collect();
+    Ok((bulletins, infos))
+}
+
 async fn lire_la_classe(
     cx: &mut PgConnection,
     ctx: &Contexte,
@@ -258,31 +293,7 @@ async fn lire_la_classe(
     .fetch_optional(&mut *cx)
     .await?
     .ok_or(Erreur::Introuvable { entite: "classe" })?;
-    let mut bulletins = charger(cx, ctx.ecole_id, None, Some((classe, periode))).await?;
-    for b in &mut bulletins {
-        b.lignes
-            .sort_by_key(|l| (l.conduite, cle_de_comparaison(&l.matiere)));
-    }
-    let ids: Vec<Uuid> = bulletins.iter().map(|b| b.inscription.0).collect();
-    let infos: BTreeMap<Uuid, Info> = sqlx::query!(
-        "SELECT i.id, e.id AS eleve, e.nom_recherche, e.sexe
-           FROM inscription i JOIN eleve e ON e.id = i.eleve_id WHERE i.id = ANY($1)",
-        &ids
-    )
-    .fetch_all(&mut *cx)
-    .await?
-    .into_iter()
-    .map(|r| {
-        (
-            r.id,
-            Info {
-                eleve: r.eleve,
-                nom_recherche: r.nom_recherche,
-                fille: r.sexe == "F",
-            },
-        )
-    })
-    .collect();
+    let (bulletins, infos) = bulletins_et_eleves(cx, ctx.ecole_id, classe, periode).await?;
     let paires: Vec<(Uuid, Uuid)> = infos.iter().map(|(i, x)| (*i, x.eleve)).collect();
     let retenus =
         bulletins_retenus(&mut *cx, ctx.ecole_id, c.annee_scolaire_id, &paires, le).await?;
@@ -662,7 +673,7 @@ pub async fn ecran_bulletins(
 /// Les feuilles prêtes à montrer : la classe a été lue une fois, on écrit celles qu'on veut.
 async fn feuilles_de(
     cx: &mut PgConnection,
-    ctx: &Contexte,
+    ecole: EcoleId,
     c: &Classe,
     choisis: &[&BulletinVue],
     classe: Uuid,
@@ -683,7 +694,7 @@ async fn feuilles_de(
             WHERE c.id = $1 AND c.ecole_id = $3"#,
         classe,
         periode,
-        ctx.ecole_id.0
+        ecole.0
     )
     .fetch_one(&mut *cx)
     .await?;
@@ -823,6 +834,33 @@ async fn feuilles_de(
         .collect())
 }
 
+/// Le bulletin que lit une famille sur le portail (D-115) : la feuille imprimée, mot pour mot,
+/// sans rien de ce que seule l'école voit. L'appelant a vérifié le droit de lire ce bulletin.
+pub(crate) async fn feuille_de_famille(
+    cx: &mut PgConnection,
+    ecole: EcoleId,
+    b: &BulletinVue,
+) -> Result<Option<Feuille>, Erreur> {
+    let (bulletins, infos) = bulletins_et_eleves(cx, ecole, b.classe.0, b.periode.0).await?;
+    let c = Classe {
+        bulletins,
+        infos,
+        retenus: BTreeMap::new(),
+        phrases: BTreeSet::new(),
+        siennes: BTreeSet::new(),
+        toutes: false,
+        generale: false,
+        distingue: false,
+        voit_l_impaye: false,
+    };
+    let choisis: Vec<&BulletinVue> = c.bulletins.iter().filter(|x| x.id == b.id).collect();
+    Ok(
+        feuilles_de(cx, ecole, &c, &choisis, b.classe.0, b.periode.0)
+            .await?
+            .pop(),
+    )
+}
+
 /// D56 : les compteurs figés, en demi-journées. Rien à dire se dit aussi.
 fn assiduite(b: &BulletinVue) -> Vec<String> {
     let mut v = Vec::new();
@@ -890,7 +928,7 @@ pub async fn feuilles(
     if choisis.is_empty() {
         return Ok(Vec::new());
     }
-    feuilles_de(&mut cx, ctx, &c, &choisis, classe.0, periode.0).await
+    feuilles_de(&mut cx, ctx.ecole_id, &c, &choisis, classe.0, periode.0).await
 }
 
 struct Vise {
@@ -937,7 +975,7 @@ pub async fn feuille(
     let v = vise(&mut cx, ctx, bulletin).await?;
     let c = lire_la_classe(&mut cx, ctx, v.classe, v.periode, le).await?;
     let choisis: Vec<&BulletinVue> = c.bulletins.iter().filter(|b| b.id == bulletin).collect();
-    feuilles_de(&mut cx, ctx, &c, &choisis, v.classe, v.periode)
+    feuilles_de(&mut cx, ctx.ecole_id, &c, &choisis, v.classe, v.periode)
         .await?
         .pop()
         .ok_or(Erreur::Introuvable { entite: "bulletin" })

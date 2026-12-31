@@ -345,7 +345,7 @@ async fn les_sanctions_et_ce_que_voit_la_famille(pool: PgPool) {
     .expect("compte")
     .utilisateur_id;
     let famille = || async {
-        let d = lecture::discipline(&pool, mere, bah)
+        let d = lecture::discipline(&pool, mere, bah, date!(2026 - 11 - 08))
             .await
             .expect("portail");
         let mut v: Vec<Uuid> = d.sanctions.iter().map(|x| x.sanction).collect();

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.libelle, p.libelle AS periode, (r.moyenne * 100)::int8 AS moyenne,\n                  (r.base_notation * 100)::int8 AS \"base!\", r.rang, m.libelle AS \"mention?\",\n                  r.date_generation,\n                  (SELECT count(*) FROM resultat_examen_blanc x\n                    WHERE x.session_id = s.id AND x.statut = 'valide'\n                      AND x.deleted_at IS NULL) AS \"candidats!\"\n             FROM resultat_examen_blanc r\n             JOIN session_examen_blanc s ON s.id = r.session_id\n             JOIN calendrier_periode cp ON cp.id = s.calendrier_periode_id\n             JOIN periode p ON p.id = cp.periode_id\n             LEFT JOIN mention m ON m.id = r.mention_id\n            WHERE r.inscription_id = ANY($1) AND r.statut = 'valide' AND r.deleted_at IS NULL\n              AND s.statut = 'publiee' AND s.deleted_at IS NULL\n            ORDER BY s.date_debut, s.libelle",
+  "query": "SELECT s.libelle, p.libelle AS periode, (r.moyenne * 100)::int8 AS moyenne,\n                  (r.base_notation * 100)::int8 AS \"base!\", r.rang, m.libelle AS \"mention?\",\n                  r.date_generation,\n                  (SELECT count(*) FROM resultat_examen_blanc x\n                    WHERE x.session_id = s.id AND x.statut = 'valide'\n                      AND x.deleted_at IS NULL) AS \"candidats!\",\n                  EXISTS (SELECT 1 FROM resultat_examen_blanc x\n                           WHERE x.session_id = s.id AND x.statut = 'valide' AND x.id <> r.id\n                             AND x.rang = r.rang AND x.deleted_at IS NULL) AS \"ex_aequo!\"\n             FROM resultat_examen_blanc r\n             JOIN session_examen_blanc s ON s.id = r.session_id\n             JOIN calendrier_periode cp ON cp.id = s.calendrier_periode_id\n             JOIN periode p ON p.id = cp.periode_id\n             LEFT JOIN mention m ON m.id = r.mention_id\n            WHERE r.inscription_id = ANY($1) AND r.statut = 'valide' AND r.deleted_at IS NULL\n              AND s.statut = 'publiee' AND s.deleted_at IS NULL\n            ORDER BY s.date_debut, s.libelle",
   "describe": {
     "columns": [
       {
@@ -75,6 +75,12 @@
         "name": "candidats!",
         "type_info": "Int8",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "ex_aequo!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -90,8 +96,9 @@
       true,
       false,
       false,
+      null,
       null
     ]
   },
-  "hash": "f2f3595292078589665f62bbaf1ec763227e22c60014c5bc5c009a81faa1072d"
+  "hash": "74e3f4fa83a6ac7fd92e31e425f0debb6c15c9552c7fb5b3985ae0ac7a234f82"
 }

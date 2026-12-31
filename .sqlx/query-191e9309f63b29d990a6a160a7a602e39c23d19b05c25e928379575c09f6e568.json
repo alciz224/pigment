@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT i.id, i.ecole_id, i.eleve_id, e.nom, e.prenom, s.nom AS ecole, a.libelle AS annee,\n                  n.libelle AS niveau, c.nom AS \"classe?\", i.suffixe_homonyme, i.statut,\n                  y.statut AS statut_annee, y.date_debut, y.date_fin,\n                  (e.utilisateur_id IS NOT DISTINCT FROM $1) AS \"eleve!\"\n             FROM inscription i\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN ecole s ON s.id = i.ecole_id\n             JOIN annee_scolaire y ON y.id = i.annee_scolaire_id\n             JOIN annee a ON a.id = y.annee_id\n             JOIN niveau n ON n.id = i.niveau_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n            WHERE i.deleted_at IS NULL\n              AND (e.utilisateur_id = $1\n                   OR EXISTS (SELECT 1 FROM tutelle t JOIN tuteur u ON u.id = t.tuteur_id\n                               WHERE t.inscription_id = i.id AND t.acces_portail\n                                 AND t.deleted_at IS NULL AND u.deleted_at IS NULL\n                                 AND u.utilisateur_id = $1))\n            ORDER BY y.date_debut DESC, i.date_entree DESC, e.nom, e.prenom, i.id",
+  "query": "SELECT i.id, i.ecole_id, i.eleve_id, e.nom, e.prenom, e.sexe, s.nom AS ecole, a.libelle AS annee,\n                  n.libelle AS niveau, c.nom AS \"classe?\", i.suffixe_homonyme, i.statut,\n                  y.statut AS statut_annee, y.date_debut, y.date_fin,\n                  (e.utilisateur_id IS NOT DISTINCT FROM $1) AS \"eleve!\"\n             FROM inscription i\n             JOIN eleve e ON e.id = i.eleve_id\n             JOIN ecole s ON s.id = i.ecole_id\n             JOIN annee_scolaire y ON y.id = i.annee_scolaire_id\n             JOIN annee a ON a.id = y.annee_id\n             JOIN niveau n ON n.id = i.niveau_id\n             LEFT JOIN classe c ON c.id = i.classe_id\n            WHERE i.deleted_at IS NULL\n              AND (e.utilisateur_id = $1\n                   OR EXISTS (SELECT 1 FROM tutelle t JOIN tuteur u ON u.id = t.tuteur_id\n                               WHERE t.inscription_id = i.id AND t.acces_portail\n                                 AND t.deleted_at IS NULL AND u.deleted_at IS NULL\n                                 AND u.utilisateur_id = $1))\n            ORDER BY y.date_debut DESC, i.date_entree DESC, e.nom, e.prenom, i.id",
   "describe": {
     "columns": [
       {
@@ -60,6 +60,17 @@
       },
       {
         "ordinal": 5,
+        "name": "sexe",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "sexe"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "ecole",
         "type_info": "Text",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "annee",
         "type_info": "Text",
         "origin": {
@@ -81,7 +92,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "niveau",
         "type_info": "Text",
         "origin": {
@@ -92,7 +103,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "classe?",
         "type_info": "Text",
         "origin": {
@@ -103,7 +114,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "suffixe_homonyme",
         "type_info": "Int2",
         "origin": {
@@ -114,7 +125,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "statut",
         "type_info": "Text",
         "origin": {
@@ -125,7 +136,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "statut_annee",
         "type_info": "Text",
         "origin": {
@@ -136,7 +147,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "date_debut",
         "type_info": "Date",
         "origin": {
@@ -147,7 +158,7 @@
         }
       },
       {
-        "ordinal": 13,
+        "ordinal": 14,
         "name": "date_fin",
         "type_info": "Date",
         "origin": {
@@ -158,7 +169,7 @@
         }
       },
       {
-        "ordinal": 14,
+        "ordinal": 15,
         "name": "eleve!",
         "type_info": "Bool",
         "origin": "Expression"
@@ -179,6 +190,7 @@
       false,
       false,
       false,
+      false,
       true,
       false,
       false,
@@ -187,5 +199,5 @@
       null
     ]
   },
-  "hash": "e09413da6e8a48303286adb48a1ca9cb66fa805eb9e40dd78e352bfc51aa7a22"
+  "hash": "191e9309f63b29d990a6a160a7a602e39c23d19b05c25e928379575c09f6e568"
 }

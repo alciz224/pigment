@@ -25,6 +25,7 @@ use crate::acces::droits;
 use crate::evaluation::bulletins::{BulletinVue, charger};
 use crate::finances::compte::{Compte, compte_de};
 use crate::finances::impayes::situation;
+use crate::vues::bulletins::{Feuille, feuille_de_famille};
 
 pub const NOTES: &str = "portail.notes_consulter";
 pub const BULLETINS: &str = "portail.bulletins_consulter";
@@ -68,6 +69,9 @@ pub struct InscriptionVisible {
     pub prenom: String,
     /// Le numéro d'un homonyme dans la classe (D88).
     pub suffixe: Option<i16>,
+    /// Pour accorder « 1re ».
+    #[serde(skip)]
+    pub fille: bool,
     pub ecole: String,
     pub annee: String,
     pub statut_annee: StatutAnnee,
@@ -223,7 +227,7 @@ pub async fn enfants(
     let mut cx = pool.acquire().await?;
     compte_actif(&mut cx, utilisateur).await?;
     let lignes = sqlx::query!(
-        r#"SELECT i.id, i.ecole_id, i.eleve_id, e.nom, e.prenom, s.nom AS ecole, a.libelle AS annee,
+        r#"SELECT i.id, i.ecole_id, i.eleve_id, e.nom, e.prenom, e.sexe, s.nom AS ecole, a.libelle AS annee,
                   n.libelle AS niveau, c.nom AS "classe?", i.suffixe_homonyme, i.statut,
                   y.statut AS statut_annee, y.date_debut, y.date_fin,
                   (e.utilisateur_id IS NOT DISTINCT FROM $1) AS "eleve!"
@@ -268,6 +272,7 @@ pub async fn enfants(
             nom: l.nom,
             prenom: l.prenom,
             suffixe: l.suffixe_homonyme,
+            fille: l.sexe == "F",
             ecole: l.ecole,
             annee: l.annee,
             statut_annee: l.statut_annee.parse()?,
@@ -290,8 +295,14 @@ pub async fn enfants(
 pub struct NotePortail {
     pub date: Date,
     pub periode: String,
+    /// Le début de la période : pour ranger les périodes dans l'ordre.
+    pub periode_du: Date,
     pub matiere: String,
+    /// « Devoir », « Composition » : toujours dit (D-061 point 6).
+    pub type_evaluation: String,
     pub evaluation: String,
+    /// Faux : une note pour s'exercer, hors de la moyenne.
+    pub compte_dans_moyenne: bool,
     pub note_sur: Centiemes,
     pub statut: StatutNote,
     pub valeur: Option<Centiemes>,
@@ -316,7 +327,8 @@ pub async fn notes(
     let a = acces(&mut cx, utilisateur, inscription, NOTES).await?;
     let ids = chaine(&mut cx, &a).await?;
     let notes = sqlx::query!(
-        r#"SELECT v.date, p.libelle AS periode, m.libelle AS matiere, v.libelle AS evaluation,
+        r#"SELECT v.date, p.libelle AS periode, k.date_debut AS periode_du, m.libelle AS matiere,
+                  y.libelle AS type_evaluation, v.libelle AS evaluation, v.compte_dans_moyenne,
                   (v.note_sur * 100)::int8 AS "note_sur!", n.statut,
                   (n.valeur * 100)::int8 AS "valeur?"
              FROM note n
@@ -326,6 +338,7 @@ pub async fn notes(
              JOIN attribution t ON t.id = v.attribution_id
              JOIN programme g ON g.id = t.programme_id
              JOIN matiere m ON m.id = g.matiere_id
+             JOIN type_evaluation y ON y.id = v.type_evaluation_id
              LEFT JOIN epreuve_examen_blanc b ON b.id = v.epreuve_examen_blanc_id
              LEFT JOIN session_examen_blanc s ON s.id = b.session_id
             WHERE n.inscription_id = ANY($1) AND n.deleted_at IS NULL
@@ -341,8 +354,11 @@ pub async fn notes(
         Ok(NotePortail {
             date: n.date,
             periode: n.periode,
+            periode_du: n.periode_du,
             matiere: n.matiere,
+            type_evaluation: n.type_evaluation,
             evaluation: n.evaluation,
+            compte_dans_moyenne: n.compte_dans_moyenne,
             note_sur: Centiemes::depuis_centiemes(n.note_sur),
             statut: n.statut.parse()?,
             valeur: n.valeur.map(Centiemes::depuis_centiemes),
@@ -365,6 +381,50 @@ pub struct BulletinsPortail {
     /// D68 : vide si la délivrance est bloquée par un impayé ; `blocage` dit pourquoi.
     pub bulletins: Vec<BulletinVue>,
     pub blocage: Option<String>,
+    /// Les périodes dont l'école refait le bulletin (classe rouverte, D43) : « 1er trimestre ».
+    pub en_correction: Vec<String>,
+}
+
+/// D68, dit à une famille : quand le bulletin sera remis, et à qui parler. Le montant n'est dit
+/// qu'à qui peut lire les frais.
+fn bulletin_retenu(lien: Lien, impaye: Option<i64>) -> String {
+    match (lien, impaye) {
+        (Lien::Eleve, _) => {
+            "L'école n'a pas encore remis ton bulletin. Tes parents peuvent en parler à la direction."
+                .to_owned()
+        }
+        (Lien::Parent, Some(montant)) => format!(
+            "Le bulletin sera remis quand les frais en retard seront réglés : {}. Vous pouvez en \
+             parler à la direction.",
+            crate::accueil::gnf(montant)
+        ),
+        (Lien::Parent, None) => {
+            "L'école n'a pas encore remis ce bulletin. Vous pouvez en parler à la direction."
+                .to_owned()
+        }
+    }
+}
+
+/// La famille lit ce que l'école imprime, pas davantage : rang (D44), absences (D56), jours
+/// d'exclusion (D-043), phrase proposée à la direction (E-262).
+fn comme_sur_le_papier(mut b: BulletinVue) -> BulletinVue {
+    b.appreciation_proposee = None;
+    if !b.afficher_rang {
+        b.rang = None;
+        for l in &mut b.lignes {
+            l.rang = None;
+        }
+    }
+    if !b.afficher_absences {
+        b.absences_justifiees = 0;
+        b.absences_non_justifiees = 0;
+        b.retards = 0;
+        b.departs_anticipes = 0;
+    }
+    if b.sanctions.is_none() {
+        b.jours_exclusion = 0;
+    }
+    b
 }
 
 /// Les bulletins valides de l'année, si l'école les délivre à la date `le`.
@@ -376,20 +436,6 @@ pub async fn bulletins(
 ) -> Result<BulletinsPortail, Erreur> {
     let mut cx = pool.acquire().await?;
     let a = acces(&mut cx, utilisateur, inscription, BULLETINS).await?;
-    let s = situation(&mut cx, a.ecole, a.inscription, a.eleve, a.annee, le).await?;
-    if s.consequences
-        .contains(&Consequence::BloquerDelivranceBulletin)
-    {
-        return Ok(BulletinsPortail {
-            lien: a.lien,
-            a_jour_au: a.a_jour_au,
-            bulletins: Vec::new(),
-            blocage: Some(domaine::finances::message_de_blocage(
-                Consequence::BloquerDelivranceBulletin,
-                s.compte.impaye,
-            )),
-        });
-    }
     let ids = chaine(&mut cx, &a).await?;
     let choisis = sqlx::query_scalar!(
         "SELECT b.id FROM bulletin b JOIN calendrier_periode k ON k.id = b.calendrier_periode_id
@@ -399,16 +445,71 @@ pub async fn bulletins(
     )
     .fetch_all(&mut *cx)
     .await?;
+    let s = situation(&mut cx, a.ecole, a.inscription, a.eleve, a.annee, le).await?;
+    if s.consequences
+        .contains(&Consequence::BloquerDelivranceBulletin)
+    {
+        // Aucun bulletin n'est fait : rien n'est retenu, on n'inquiète personne.
+        let voit_les_frais = lectures(&mut cx, a.ecole, utilisateur, a.lien)
+            .await?
+            .contains(FINANCES);
+        return Ok(BulletinsPortail {
+            lien: a.lien,
+            a_jour_au: a.a_jour_au,
+            bulletins: Vec::new(),
+            blocage: (!choisis.is_empty())
+                .then(|| bulletin_retenu(a.lien, voit_les_frais.then_some(s.compte.impaye))),
+            en_correction: Vec::new(),
+        });
+    }
+    let en_correction = sqlx::query_scalar!(
+        "SELECT p.libelle FROM calendrier_periode k JOIN periode p ON p.id = k.periode_id
+          WHERE EXISTS (SELECT 1 FROM bulletin b WHERE b.inscription_id = ANY($1)
+                           AND b.calendrier_periode_id = k.id AND b.statut = 'annule'
+                           AND b.deleted_at IS NULL)
+            AND NOT EXISTS (SELECT 1 FROM bulletin b WHERE b.inscription_id = ANY($1)
+                               AND b.calendrier_periode_id = k.id AND b.statut = 'valide'
+                               AND b.deleted_at IS NULL)
+          ORDER BY k.date_debut",
+        &ids
+    )
+    .fetch_all(&mut *cx)
+    .await?;
     let mut bulletins = Vec::with_capacity(choisis.len());
     for id in choisis {
-        bulletins.extend(charger(&mut cx, a.ecole, Some(id), None).await?);
+        bulletins.extend(
+            charger(&mut cx, a.ecole, Some(id), None)
+                .await?
+                .into_iter()
+                .map(comme_sur_le_papier),
+        );
     }
     Ok(BulletinsPortail {
         lien: a.lien,
         a_jour_au: a.a_jour_au,
         bulletins,
         blocage: None,
+        en_correction,
     })
+}
+
+/// Un bulletin de cette liste, avec sa feuille imprimée. Vide s'il n'y est plus : l'école le
+/// refait, ou le retient.
+pub(crate) async fn feuille(
+    pool: &PgPool,
+    utilisateur: UtilisateurId,
+    inscription: InscriptionId,
+    bulletin: Uuid,
+    le: Date,
+) -> Result<Option<(BulletinVue, Feuille)>, Erreur> {
+    let liste = bulletins(pool, utilisateur, inscription, le).await?;
+    let Some(b) = liste.bulletins.into_iter().find(|b| b.id.0 == bulletin) else {
+        return Ok(None);
+    };
+    let mut cx = pool.acquire().await?;
+    let a = acces(&mut cx, utilisateur, inscription, BULLETINS).await?;
+    let f = feuille_de_famille(&mut cx, a.ecole, &b).await?;
+    Ok(f.map(|f| (b, f)))
 }
 
 // --- Examens ------------------------------------------------------------------------------------
@@ -420,6 +521,8 @@ pub struct ExamenBlancPortail {
     pub moyenne: Option<Centiemes>,
     pub base_notation: Centiemes,
     pub rang: Option<u32>,
+    /// D44 : un autre candidat a le même rang.
+    pub ex_aequo: bool,
     pub candidats: i64,
     pub mention: Option<String>,
     pub publie_le: OffsetDateTime,
@@ -450,7 +553,10 @@ pub async fn examens(
                   r.date_generation,
                   (SELECT count(*) FROM resultat_examen_blanc x
                     WHERE x.session_id = s.id AND x.statut = 'valide'
-                      AND x.deleted_at IS NULL) AS "candidats!"
+                      AND x.deleted_at IS NULL) AS "candidats!",
+                  EXISTS (SELECT 1 FROM resultat_examen_blanc x
+                           WHERE x.session_id = s.id AND x.statut = 'valide' AND x.id <> r.id
+                             AND x.rang = r.rang AND x.deleted_at IS NULL) AS "ex_aequo!"
              FROM resultat_examen_blanc r
              JOIN session_examen_blanc s ON s.id = r.session_id
              JOIN calendrier_periode cp ON cp.id = s.calendrier_periode_id
@@ -470,6 +576,7 @@ pub async fn examens(
         moyenne: r.moyenne.map(Centiemes::depuis_centiemes),
         base_notation: Centiemes::depuis_centiemes(r.base),
         rang: r.rang.map(|r| r as u32),
+        ex_aequo: r.ex_aequo,
         candidats: r.candidats,
         mention: r.mention,
         publie_le: r.date_generation,
@@ -589,11 +696,11 @@ pub async fn discipline(
     pool: &PgPool,
     utilisateur: UtilisateurId,
     inscription: InscriptionId,
+    le: Date,
 ) -> Result<DisciplinePortail, Erreur> {
     let mut cx = pool.acquire().await?;
     let a = acces(&mut cx, utilisateur, inscription, DISCIPLINE).await?;
     let ids = chaine(&mut cx, &a).await?;
-    let le = OffsetDateTime::now_utc().date();
     let sanctions = sqlx::query!(
         r#"SELECT s.id, t.libelle, t.nature, s.motif, s.date_decision, s.date_debut, s.date_fin,
                   (SELECT coalesce(r.statut, 'envoyee') FROM demande_portail d
@@ -755,10 +862,15 @@ async fn jour_de_classe(
         enseignant: None,
         salle: None,
     };
+    let mut seances = crate::emploi_du_temps::jour::jour_de(cx, annee, date, &filtre).await?;
+    for s in &mut seances {
+        // Le motif est écrit pour l'école (« Fanta Sylla est malade ») : il y reste (E-262).
+        s.motif = None;
+    }
     Ok(JourPortail {
         date,
         sans_cours,
-        seances: crate::emploi_du_temps::jour::jour_de(cx, annee, date, &filtre).await?,
+        seances,
     })
 }
 

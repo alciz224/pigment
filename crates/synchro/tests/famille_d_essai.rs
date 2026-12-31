@@ -2,31 +2,48 @@
 //! `cargo test` : une petite école, **arrangée**, s'écrit dans `PIGMENT_BASE_ESSAI` (base vide
 //! déjà créée), se relie au cloud `PIGMENT_CLOUD` avec la clé `PIGMENT_CLOUD_CLE`, et envoie tout.
 //!
-//! Mariama BAH suit Aïssatou (CM2 A : une note, une absence à expliquer, des frais en retard) et
-//! Ibrahima (CM2 B : à jour). L'école lui a ouvert son compte ; le papier est écrit à l'écran.
+//! Mariama BAH suit Aïssatou (CM2 A : un premier trimestre complet et son bulletin, une absence à
+//! expliquer, des frais en retard, une année d'avant) et Ibrahima (CM2 B : à jour, un
+//! avertissement). L'école lui a ouvert son compte ; le papier est écrit à l'écran.
 //! La mère de DIALLO n'a rien : elle crée son compte elle-même et montre son code.
 
 #[path = "../../coeur/tests/commun/mod.rs"]
 mod commun;
 
+use coeur::annee::calendrier::{DemandeCalendrier, ouvrir_calendrier};
+use coeur::annee::classes::{DemandeClasse, creer_classe};
+use coeur::annee::{DemandeAnnee, demarrer_annee, ouvrir_annee};
 use coeur::assiduite::appel::{DemandeAppel, LigneAppel, Quand, faire_l_appel};
+use coeur::assiduite::justification::{DemandeJustification, justifier};
 use coeur::base::{self, Serveur};
+use coeur::discipline::adopter_types_proposes;
+use coeur::discipline::sanctions::{DemandeSanction, prononcer_sanction};
 use coeur::emploi_du_temps::seances::placer_seance;
 use coeur::emploi_du_temps::{DemandeVersion, creer_version, publier_version};
+use coeur::evaluation::bulletins::{apprecier_bulletin, apprecier_matiere, bulletins};
+use coeur::evaluation::creer_evaluation;
+use coeur::evaluation::notes::LigneNote;
+use coeur::evaluation::periodes::cloturer_periode;
+use coeur::examens::blancs;
 use coeur::finances::caisse::{DemandePaiement, encaisser};
+use coeur::finances::eleves::rattraper_frais;
 use coeur::portail::rattachement::{
     DemandeRattachement, FicheCompte, appliquer_confirmations, creer_compte_portail_secours,
     rattacher_compte,
 };
-use commun::notes::{Monde, eleve, evaluation, notee, noter, ouvrir_la_caisse, preparer};
-use domaine::enums::{DemiJournee, TypeAbsence};
+use commun::notes::{self, Monde, eleve, notee, noter, ouvrir_la_caisse, preparer};
+use domaine::enums::{DemiJournee, Justificatif, StatutAbsence, StatutNote, TypeAbsence};
 use domaine::finances::Ligne;
-use domaine::id::{AppareilId, EcoleId, FraisId, InscriptionId, TuteurId, UtilisateurId};
+use domaine::id::{
+    AbsenceId, AnneeScolaireId, AppareilId, AttributionId, ClasseId, EcoleId, EvaluationId,
+    FraisId, InscriptionId, TuteurId, UtilisateurId,
+};
 use domaine::portail::{identifiant_de_secours, prefixe_de_secours};
 use sqlx::PgPool;
 use synchro::client::ClientCloud;
 use synchro::liaison;
 use time::macros::{date, datetime};
+use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
 fn reglage(nom: &str) -> String {
@@ -55,13 +72,14 @@ async fn tuteur(pool: &PgPool, i: InscriptionId) -> TuteurId {
     )
 }
 
-/// Des cours aujourd'hui aussi : l'emploi du temps commun n'en a que le lundi.
-async fn des_cours_aujourd_hui(pool: &PgPool, m: &Monde) {
+/// Des cours aujourd'hui aussi : l'emploi du temps commun n'en a que le lundi. Rend les maths de
+/// CM2 B.
+async fn des_cours_aujourd_hui(pool: &PgPool, m: &Monde) -> AttributionId {
     let p = commun::edt::publiee(pool, m).await;
-    let aujourd_hui = time::OffsetDateTime::now_utc().date();
+    let aujourd_hui = OffsetDateTime::now_utc().date();
     let jour = i16::from(aujourd_hui.weekday().number_from_monday());
     if !(2..=5).contains(&jour) {
-        return;
+        return p.attribution_maths_b;
     }
     let v = creer_version(
         pool,
@@ -90,6 +108,365 @@ async fn des_cours_aujourd_hui(pool: &PgPool, m: &Monde) {
     publier_version(pool, &m.ctx, v, commun::edt::numero(pool, v).await)
         .await
         .expect("publier");
+    p.attribution_maths_b
+}
+
+async fn manque(pool: &PgPool, m: &Monde, quand: OffsetDateTime, i: InscriptionId, tard: bool) {
+    let ligne = LigneAppel {
+        inscription: i,
+        genre: if tard {
+            TypeAbsence::Retard
+        } else {
+            TypeAbsence::Absence
+        },
+        minutes_retard: tard.then_some(10),
+        heure_depart: None,
+        commentaire: None,
+    };
+    let bilan = faire_l_appel(
+        pool,
+        &m.ctx,
+        Quand::Appareil {
+            fait_le: quand,
+            ecart_secondes: None,
+        },
+        &DemandeAppel {
+            classe: m.cm2a,
+            demi_journee: DemiJournee::Matin,
+            attribution: None,
+            moment: None,
+            manquants: vec![ligne],
+        },
+    )
+    .await
+    .expect("appel");
+    assert!(bilan.refus.is_empty(), "{:?}", bilan.refus);
+}
+
+/// Le premier trimestre : devoirs, compositions, examen blanc, absences, puis la clôture et les
+/// appréciations du bulletin.
+async fn le_premier_trimestre(pool: &PgPool, m: &Monde, ibrahima: InscriptionId, b: AttributionId) {
+    let ctx = &m.ctx;
+    let (elle, camara, diallo) = (m.eleves[0], m.eleves[1], m.eleves[2]);
+    demarrer(pool, m).await;
+    // Malade le 9 novembre (justifiée), en retard le 12, absente le 14 décembre sans un mot.
+    manque(pool, m, datetime!(2026-11-09 08:10 UTC), elle, false).await;
+    let (absence, version): (Uuid, i64) = sqlx::query_as("SELECT id, version FROM absence")
+        .fetch_one(pool)
+        .await
+        .expect("absence");
+    let maladie = DemandeJustification {
+        statut: StatutAbsence::Justifiee,
+        motif: Some("MALADIE".into()),
+        justificatif: Some(Justificatif::CertificatMedical),
+        commentaire: None,
+    };
+    justifier(pool, ctx, AbsenceId(absence), version, &maladie)
+        .await
+        .expect("justifier");
+    manque(pool, m, datetime!(2026-11-12 08:10 UTC), elle, true).await;
+    manque(pool, m, datetime!(2026-12-14 08:10 UTC), elle, false).await;
+
+    let evaluer = async |a, t: &str, libelle: &str, jour, sur: &str, notes: &[LigneNote]| {
+        let e = creer_evaluation(pool, ctx, &notes::demande(a, t, libelle, jour, sur))
+            .await
+            .expect("évaluation");
+        noter(pool, ctx, e, notes).await;
+    };
+    let trois = |x: &str, y: &str, z: &str| [notee(elle, x), notee(camara, y), notee(diallo, z)];
+    evaluer(
+        m.maths,
+        "DEVOIR",
+        "Fractions",
+        date!(2026 - 10 - 15),
+        "20",
+        &trois("12", "15", "9,5"),
+    )
+    .await;
+    evaluer(
+        m.francais,
+        "DEVOIR",
+        "Dictée",
+        date!(2026 - 10 - 22),
+        "10",
+        &trois("4", "7", "6,5"),
+    )
+    .await;
+    evaluer(
+        m.maths,
+        "DEVOIR",
+        "Interrogation",
+        date!(2026 - 11 - 09),
+        "20",
+        &[
+            notes::statut(elle, StatutNote::AbsentJustifie),
+            notee(camara, "13"),
+            notee(diallo, "11"),
+        ],
+    )
+    .await;
+    evaluer(
+        m.francais,
+        "COMPO",
+        "Composition",
+        date!(2026 - 12 - 11),
+        "20",
+        &trois("12,5", "10", "13"),
+    )
+    .await;
+    evaluer(
+        m.maths,
+        "COMPO",
+        "Composition",
+        date!(2026 - 12 - 15),
+        "20",
+        &trois("14,5", "16", "8"),
+    )
+    .await;
+    evaluer(
+        b,
+        "COMPO",
+        "Composition",
+        date!(2026 - 12 - 15),
+        "20",
+        &[notee(ibrahima, "9,5")],
+    )
+    .await;
+    examen_blanc(pool, m, ibrahima).await;
+
+    cloturer_periode(pool, ctx, m.t1, true)
+        .await
+        .expect("clôture");
+    let faits = bulletins(pool, ctx, m.cm2a, m.t1).await.expect("bulletins");
+    let sien = faits
+        .iter()
+        .find(|x| x.inscription == elle)
+        .expect("bulletin");
+    let v = apprecier_bulletin(
+        pool,
+        ctx,
+        sien.id,
+        sien.version,
+        "Un trimestre sérieux. La dictée demande encore un effort : dix minutes de lecture chaque soir.",
+    )
+    .await
+    .expect("apprécier");
+    assert!(v > sien.version);
+    for (matiere, mot) in [
+        ("Mathématiques", "Très bon raisonnement."),
+        ("Français", "En progrès."),
+    ] {
+        let l = sien
+            .lignes
+            .iter()
+            .find(|l| l.matiere == matiere)
+            .expect("ligne");
+        apprecier_matiere(pool, ctx, l.id, l.version, mot)
+            .await
+            .expect("apprécier la matière");
+    }
+}
+
+async fn demarrer(pool: &PgPool, m: &Monde) {
+    let v: i64 = sqlx::query_scalar("SELECT version FROM annee_scolaire WHERE id = $1")
+        .bind(m.annee.0)
+        .fetch_one(pool)
+        .await
+        .expect("version");
+    demarrer_annee(pool, &m.ctx, m.annee, v)
+        .await
+        .expect("démarrer");
+}
+
+/// Un examen blanc de maths pour les deux CM2, publié.
+async fn examen_blanc(pool: &PgPool, m: &Monde, ibrahima: InscriptionId) {
+    let ctx = &m.ctx;
+    let jour = date!(2026 - 12 - 07);
+    let session = blancs::creer_session(
+        pool,
+        ctx,
+        &blancs::DemandeSession {
+            annee: m.annee,
+            libelle: "Examen blanc de décembre".into(),
+            niveau: "CM2".into(),
+            serie: None,
+            date_debut: jour,
+            date_fin: jour,
+            compte_dans_moyennes: false,
+        },
+    )
+    .await
+    .expect("session");
+    let epreuve = blancs::DemandeEpreuve {
+        matiere: "MATH".into(),
+        coefficient: None,
+        date: jour,
+        heure_debut: None,
+        heure_fin: None,
+        note_sur: None,
+        correcteur: None,
+    };
+    blancs::ajouter_epreuve(pool, ctx, session, &epreuve)
+        .await
+        .expect("épreuve");
+    let version = async || -> i64 {
+        sqlx::query_scalar("SELECT version FROM session_examen_blanc WHERE id = $1")
+            .bind(session.0)
+            .fetch_one(pool)
+            .await
+            .expect("version")
+    };
+    blancs::lancer_session(pool, ctx, session, version().await)
+        .await
+        .expect("lancer");
+    let copies: [(ClasseId, Vec<LigneNote>); 2] = [
+        (
+            m.cm2a,
+            vec![
+                notee(m.eleves[0], "13"),
+                notee(m.eleves[1], "13"),
+                notee(m.eleves[2], "7,5"),
+            ],
+        ),
+        (m.cm2b, vec![notee(ibrahima, "11")]),
+    ];
+    for (classe, lignes) in copies {
+        let e: Uuid = sqlx::query_scalar(
+            "SELECT id FROM evaluation WHERE epreuve_examen_blanc_id IS NOT NULL AND classe_id = $1",
+        )
+        .bind(classe.0)
+        .fetch_one(pool)
+        .await
+        .expect("copies");
+        noter(pool, ctx, EvaluationId(e), &lignes).await;
+    }
+    blancs::publier_session(pool, ctx, session, version().await)
+        .await
+        .expect("publier");
+}
+
+/// L'année d'avant d'Aïssatou, en CM1 B, finie : il y reste 75 000 GNF à payer (D-033).
+async fn l_annee_d_avant(pool: &PgPool, m: &Monde) {
+    let demande = DemandeAnnee {
+        annee: "2025-2026".into(),
+        date_debut: date!(2025 - 10 - 01),
+        date_fin: date!(2026 - 06 - 30),
+    };
+    let avant = ouvrir_annee(pool, &m.ctx, &demande)
+        .await
+        .expect("année d'avant")
+        .id;
+    let trimestres = DemandeCalendrier {
+        cycle: "PRIMAIRE".into(),
+        type_periode: "TRIMESTRIEL".into(),
+        base_notation: Some("20".into()),
+        afficher_rang: true,
+    };
+    ouvrir_calendrier(pool, &m.ctx, avant, &trimestres)
+        .await
+        .expect("calendrier");
+    let cm1b = creer_classe(
+        pool,
+        &m.ctx,
+        avant,
+        &DemandeClasse {
+            niveau: "CM1".into(),
+            serie: None,
+            nom: "CM1 B".into(),
+            salle: None,
+            titulaire: None,
+        },
+    )
+    .await
+    .expect("CM1 B");
+    let i = commun::portail::reinscrit(pool, m.eleves[0], avant.0).await;
+    commun::executer(
+        pool,
+        &format!(
+            "UPDATE inscription SET niveau_id = (SELECT id FROM niveau WHERE code = 'CM1'),
+                    classe_id = '{}', reparti_le = now() WHERE id = '{}'",
+            cm1b.0, i.0
+        ),
+    )
+    .await;
+    rattraper_frais(pool, &m.ctx, avant)
+        .await
+        .expect("rattraper");
+    commun::executer(
+        pool,
+        &format!(
+            "UPDATE annee_scolaire SET statut = 'en_cours' WHERE id = '{}'",
+            avant.0
+        ),
+    )
+    .await;
+    let frais: Uuid = sqlx::query_scalar("SELECT id FROM frais_du WHERE inscription_id = $1")
+        .bind(i.0)
+        .fetch_one(pool)
+        .await
+        .expect("frais de l'année d'avant");
+    let mere = tuteur(pool, i).await;
+    payer(
+        pool,
+        m,
+        avant,
+        date!(2025 - 10 - 14),
+        mere,
+        vec![Ligne {
+            frais: FraisId(frais),
+            montant: 525_000,
+        }],
+    )
+    .await;
+    commun::cloturer_d_office(pool, avant.0).await;
+}
+
+async fn payer(
+    pool: &PgPool,
+    m: &Monde,
+    annee: AnneeScolaireId,
+    date: Date,
+    tuteur: TuteurId,
+    lignes: Vec<Ligne<FraisId>>,
+) {
+    encaisser(
+        pool,
+        &m.ctx,
+        &DemandePaiement {
+            annee,
+            date: Some(date),
+            montant: lignes.iter().map(|l| l.montant).sum(),
+            mode: "ESPECES".into(),
+            reference: None,
+            payeur: "Mariama Bah".into(),
+            tuteur: Some(tuteur),
+            lignes,
+        },
+    )
+    .await
+    .expect("paiement");
+}
+
+/// Un avertissement écrit pour Ibrahima.
+async fn un_avertissement(pool: &PgPool, m: &Monde, ibrahima: InscriptionId) {
+    adopter_types_proposes(pool, &m.ctx).await.expect("types");
+    prononcer_sanction(
+        pool,
+        &m.ctx,
+        &DemandeSanction {
+            inscription: ibrahima,
+            type_sanction: "AVERT_ECRIT".into(),
+            incident: None,
+            motif: "Bavardages répétés en classe".into(),
+            date_decision: Some(date!(2026 - 12 - 04)),
+            date_debut: None,
+            date_fin: None,
+            tuteur_informe: None,
+            conseil: None,
+        },
+    )
+    .await
+    .expect("avertissement");
 }
 
 #[tokio::test]
@@ -115,33 +492,10 @@ async fn les_familles_de_l_essai() {
         .await
         .expect("la même mère");
     ouvrir_la_caisse(&pool, &m).await;
-    des_cours_aujourd_hui(&pool, &m).await;
-    let e = evaluation(&pool, &m.ctx, m.maths, "COMPO", date!(2026 - 12 - 15)).await;
-    noter(&pool, &m.ctx, e, &[notee(aissatou, "14,5")]).await;
-    let bilan = faire_l_appel(
-        &pool,
-        &m.ctx,
-        Quand::Appareil {
-            fait_le: datetime!(2026-12-14 08:10 UTC),
-            ecart_secondes: None,
-        },
-        &DemandeAppel {
-            classe: m.cm2a,
-            demi_journee: DemiJournee::Matin,
-            attribution: None,
-            moment: None,
-            manquants: vec![LigneAppel {
-                inscription: aissatou,
-                genre: TypeAbsence::Absence,
-                minutes_retard: None,
-                heure_depart: None,
-                commentaire: None,
-            }],
-        },
-    )
-    .await
-    .expect("appel");
-    assert!(bilan.refus.is_empty(), "{:?}", bilan.refus);
+    let maths_b = des_cours_aujourd_hui(&pool, &m).await;
+    l_annee_d_avant(&pool, &m).await;
+    le_premier_trimestre(&pool, &m, ibrahima, maths_b).await;
+    un_avertissement(&pool, &m, ibrahima).await;
     // Ibrahima est à jour de toute l'année ; pour Aïssatou, une partie de la première tranche.
     let mut lignes = Vec::new();
     for (i, montant) in [(ibrahima, 600_000), (aissatou, 50_000)] {
@@ -155,22 +509,7 @@ async fn les_familles_de_l_essai() {
             montant,
         });
     }
-    encaisser(
-        &pool,
-        &m.ctx,
-        &DemandePaiement {
-            annee: m.annee,
-            date: Some(date!(2026 - 10 - 12)),
-            montant: 650_000,
-            mode: "ESPECES".into(),
-            reference: None,
-            payeur: "Mariama Bah".into(),
-            tuteur: Some(mere),
-            lignes,
-        },
-    )
-    .await
-    .expect("paiement");
+    payer(&pool, &m, m.annee, date!(2026 - 10 - 12), mere, lignes).await;
 
     let prefixe = prefixe_de_secours(None, "Groupe scolaire Kaloum", m.ctx.ecole_id.0);
     let nom = identifiant_de_secours(&prefixe, "622000211");

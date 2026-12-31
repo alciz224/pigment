@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.libelle FROM calendrier_periode k JOIN periode p ON p.id = k.periode_id\n          WHERE EXISTS (SELECT 1 FROM bulletin b WHERE b.inscription_id = ANY($1)\n                           AND b.calendrier_periode_id = k.id AND b.statut = 'annule'\n                           AND b.deleted_at IS NULL)\n            AND NOT EXISTS (SELECT 1 FROM bulletin b WHERE b.inscription_id = ANY($1)\n                               AND b.calendrier_periode_id = k.id AND b.statut = 'valide'\n                               AND b.deleted_at IS NULL)\n          ORDER BY k.date_debut",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "libelle",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "periode",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b573d5c1b63e449c47cf5e0084fb8ae2865fd88fbb92a4b4d7621d4813e40ce3"
+}

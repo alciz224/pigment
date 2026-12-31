@@ -696,8 +696,11 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-D-113 à valider. En cours, la deuxième tranche du portail : le détail d'un enfant (notes et bulletins d'abord), ensuite les messages et les
-demandes. Avant de brancher un fournisseur de SMS : limiter les demandes de code par adresse Internet (D-114 point 11).
+D-115 et D-113 à valider. Ensuite, la troisième tranche du portail : les messages et les demandes (expliquer une absence, demander un document,
+contester une note). Avant de brancher un fournisseur de SMS : limiter les demandes de code par adresse Internet (D-114 point 11).
+Fait : le portail, deuxième tranche, le détail d'un enfant (`portail/dossier.rs`, `portail/src/ecrans/Page.svelte`) ; D-115 proposée. Notes,
+bulletins, un bulletin, absences, frais et reçus, emploi du temps, examens, discipline, autres années ; ce qui est lu reste lisible sans réseau
+tant que le portail est ouvert (E-262 à E-265).
 Fait : le portail web des familles, première tranche (`portail/`, `docs/PORTAIL.md`, `portail/accueil.rs`, `synchro/site.rs`) ; D-114 validée.
 Entrer avec le papier de l'école, accueil des enfants, code à montrer à l'école, session de passage sur un appareil partagé ; le papier de B52 donne
 l'adresse et un dessin à scanner (E-255 à E-260). 834 tests.
