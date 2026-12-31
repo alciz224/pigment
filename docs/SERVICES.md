@@ -1400,7 +1400,25 @@ de l'école est refusée.
 tolérance 14 jours), 5 essais, 5 codes par heure, compte créé après vérification, code
 rendu à l'appelant tant que l'envoi (P5) n'existe pas, QR confirmé sur place pour un compte
 connu de l'école, table `confirmation_rattachement` écrite au cloud. Pas encore fait : ajouter
-un second contact à un compte, remettre un nouveau code d'activation (avec P2).
+un second contact à un compte. Le nouveau code d'activation est fait (B52, ci-dessous).
+
+#### L'écran « Comptes des parents » (B52, D-113) — `portail::rattachement`, `vues::comptes_parents`
+| Service | Règles | Erreurs |
+|---|---|---|
+| `ouvrir_compte(fiche, identité vérifiée)` → `CodeRemis` | D84. Identifiant donné par le moteur : code officiel de l'école, sinon un mot de son nom et quatre chiffres, puis téléphone ou matricule, puis « -2 » s'il est pris (verrou sur l'identifiant). Un compte de secours détaché de la même fiche se reprend avec un code neuf, s'il est encore à remettre | `IDENTITE_A_VERIFIER`, `COMPTE_DEJA_RATTACHE`, `RATTACHEMENT_EN_ATTENTE` |
+| `remettre_un_code(fiche, identité vérifiée)` → `CodeRemis` | Mot de passe et ancien code remplacés. Règle pure `peut_remettre_un_code` : compte ouvert par cette école, actif, sans contact vérifié, qui n'est pas du personnel | `COMPTE_VERIFIE`, `COMPTE_DU_PERSONNEL`, `COMPTE_OUVERT_AILLEURS`, `COMPTE_DESACTIVE`, `AUCUN_COMPTE_RATTACHE` |
+| `rattacher_le_personnel(tuteur, compte, identité vérifiée)` | D35 : forme `personnel`, confirmée d'office | `PAS_DU_PERSONNEL`, `COMPTE_DEJA_LIE` |
+| `classer_refus(fiche)` | Les demandes rejetées de la fiche quittent les listes (`deleted_at`) | `RIEN_A_CLASSER` |
+
+`ecran_comptes(vue)` (`compte_portail.gerer`) : deux rubriques, cinq cartes, recherche (parent, enfant, téléphone, matricule), classe,
+pages, fiche ouverte. L'état vient du compte de la fiche, sinon du dernier rattachement : un vieux refus ne revient pas après un
+détachement. `a_recommencer` compte les mêmes demandes pour « Aujourd'hui ». Le code remis n'est rendu qu'une fois (`remise`).
+Permission de `montrer` : `compte_portail.gerer` et `eleve.gerer`.
+
+**Au cloud (`synchro::reception`).** Une copie de compte venue d'une école : contact vérifié → rien ne change ; code déjà servi ou
+remplacé (`code_activation_perime`) → le reste passe, mot de passe et code du cloud gardés ; code neuf → il remplace, l'ancien est
+périmé, les sessions se ferment. Une école écrit un compte qu'elle a fait naître (`origine_fiche`), sauf s'il a une affectation dans
+une autre. Fiche d'élève reçue sans compte : celui du cloud reste, sauf si cette école l'avait rattaché.
 
 ### Sous-étape P2 — lectures des portails parent et élève
 Règles reprises : D72, D73, D75, D77, D79, D68 (bulletin délivrable). Module

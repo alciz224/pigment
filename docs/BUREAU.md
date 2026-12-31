@@ -72,7 +72,8 @@
 | Départs et exeats | Ceux qui ne viennent plus, noter un départ, exeat à imprimer, dossier à enregistrer, annuler (D-109). |
 | Recevoir un élève transféré | Fichier, code ou papier, aperçu avant d'enregistrer, dossier qui rejoint l'élève déjà là, contrôle, retrait (D-110). |
 | Fiches en double | Deux fiches côte à côte, ce qui va se passer, réunir ou séparer, comparer deux fiches choisies (D-112). |
-| (les autres) | Leur titre, leur but, « Cet écran arrive bientôt ». |
+| Comptes des parents | Relier le compte d'un parent, en ouvrir un et imprimer son code, nouveau code, enfants qu'il suit (D-113). |
+| (un écran que l'application ne connaît pas) | Le serveur est plus récent qu'elle : elle dit de mettre l'application à jour sur ce poste. |
 
 ## Lancer
 - Sur la machine de développement, dans un navigateur, contre un serveur d'école :

@@ -2011,3 +2011,26 @@ button.rentree-etape:hover > svg { color: var(--lien); }
 .doublon-suite li > svg { flex: none; margin-top: 0.12rem; color: var(--succes); }
 .doublon-suite .perdu > svg { color: var(--doux); }
 .doublon-suite .attention > svg { color: var(--attention); }
+
+/* « Comptes des parents » (B52, D-113). */
+.comptes-cartes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.depart-ligne .compte-enfants { overflow-wrap: anywhere; }
+.compte-etat { display: grid; justify-items: start; gap: 0.35rem; }
+.compte-etat .pastille { margin: 0 0 0.2rem; }
+.compte-etat p { margin: 0; overflow-wrap: anywhere; }
+.compte-acces { margin: 0; padding: 0; list-style: none; border: 1px solid var(--trait); border-radius: var(--rayon); }
+.compte-acces li { display: flex; align-items: center; gap: 1rem; padding: 0.7rem 1rem; }
+.compte-acces li + li { border-top: 1px solid var(--trait); }
+.compte-acces .ev-texte { flex: 1; min-width: 0; display: grid; }
+.annee-mode strong:has(> svg) { display: flex; align-items: center; gap: 0.45rem; }
+.annee-mode strong > svg { flex: none; }
+.fenetre .compte-personnel { grid-column: 1 / -1; }
+.compte-vu { cursor: pointer; }
+.compte-remise { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0.5rem 1.4rem; margin: 0; padding: 1.1rem 1.3rem; border: 1px solid var(--primaire-trait); border-radius: var(--rayon); background: var(--primaire-pale); }
+.compte-remise dt { color: var(--doux); }
+.compte-remise dd { margin: 0; font-size: 1.15rem; font-weight: 650; user-select: all; overflow-wrap: anywhere; }
+.compte-remise dd.personnel-code { font-size: 1.9rem; }
+.compte-aide { display: flex; gap: 0.5rem; margin: 0; }
+.compte-aide > svg { flex: none; margin-top: 0.15rem; }
+.papier-compte .exeat-code + .exeat-code { margin-top: 0.6rem; }
+.papier-compte ol { margin: 1.4rem 0; padding-left: 1.4rem; line-height: 1.7; }

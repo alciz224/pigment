@@ -69,6 +69,7 @@ pub const TABLES: &[Table] = &[
     t("origine_fiche", Locale, CloudSeulement),
     t("code_liaison", Locale, CloudSeulement),
     t("session_portail", Locale, CloudSeulement),
+    t("code_activation_perime", Locale, CloudSeulement),
     t("tentative_connexion", Locale, CloudSeulement),
     // Référentiels nationaux
     t("region", Nationale, Partout),

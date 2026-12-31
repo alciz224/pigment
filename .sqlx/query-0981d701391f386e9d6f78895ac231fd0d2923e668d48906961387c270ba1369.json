@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\"\n             FROM (SELECT DISTINCT ON (coalesce(tuteur_id, eleve_id)) tuteur_id, eleve_id, statut\n                     FROM rattachement_compte\n                    WHERE ecole_id = $1 AND deleted_at IS NULL\n                    ORDER BY coalesce(tuteur_id, eleve_id), created_at DESC, id DESC) d\n            WHERE d.statut = 'rejete'\n              AND (EXISTS (SELECT 1 FROM tutelle u\n                             JOIN tuteur t ON t.id = u.tuteur_id AND t.utilisateur_id IS NULL\n                                          AND t.deleted_at IS NULL\n                             JOIN inscription i ON i.id = u.inscription_id AND i.statut = 'inscrit'\n                                               AND i.deleted_at IS NULL\n                            WHERE u.tuteur_id = d.tuteur_id AND u.annee_scolaire_id = $2\n                              AND u.deleted_at IS NULL)\n                OR EXISTS (SELECT 1 FROM inscription i\n                             JOIN eleve e ON e.id = i.eleve_id AND e.utilisateur_id IS NULL\n                                         AND e.deleted_at IS NULL\n                            WHERE i.eleve_id = d.eleve_id AND i.ecole_id = $1\n                              AND i.annee_scolaire_id = $2 AND i.statut = 'inscrit'\n                              AND i.deleted_at IS NULL))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "0981d701391f386e9d6f78895ac231fd0d2923e668d48906961387c270ba1369"
+}

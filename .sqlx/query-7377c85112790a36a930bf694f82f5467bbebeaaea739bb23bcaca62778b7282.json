@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT nom, prenom, telephone FROM tuteur WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "telephone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tuteur",
+            "name": "telephone"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "7377c85112790a36a930bf694f82f5467bbebeaaea739bb23bcaca62778b7282"
+}

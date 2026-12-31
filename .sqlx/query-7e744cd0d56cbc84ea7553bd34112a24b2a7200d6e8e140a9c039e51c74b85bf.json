@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM code_activation_perime\n                           WHERE utilisateur_id = $1 AND empreinte = $2\n                             AND deleted_at IS NULL) AS \"perime!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "perime!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "7e744cd0d56cbc84ea7553bd34112a24b2a7200d6e8e140a9c039e51c74b85bf"
+}

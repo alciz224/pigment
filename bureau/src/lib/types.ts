@@ -303,6 +303,7 @@ export interface TuteurDeFiche {
   telephone: string | null;
   principal: boolean;
   portail: boolean;
+  compte: string | null;
 }
 export interface AnneeDeParcours {
   annee: string;
@@ -2233,7 +2234,7 @@ export interface EcranMessagesAuto {
 export type GroupeEnvoi = "tous" | "attente" | "non_joints";
 export type PeriodeSuivi = "semaine" | "mois" | "annee";
 export type OrigineEnvoi = "manuel" | "automatique";
-export interface PastilleEnvoi { texte: string; ton: string }
+export interface Pastille { texte: string; ton: string }
 export interface CreditVu {
   canal: CanalExterne;
   libelle: string;
@@ -2247,7 +2248,7 @@ export interface LigneEnvoi {
   version: number;
   titre: string;
   detail: string;
-  etats: PastilleEnvoi[];
+  etats: Pastille[];
   annuler: string | null;
 }
 export interface EcranSuiviEnvois {
@@ -2280,7 +2281,7 @@ export interface DetailEnvoi {
     destinataire: string;
     nom: string;
     detail: string;
-    etat: PastilleEnvoi;
+    etat: Pastille;
     raisons: string[];
     eleve: string | null;
   }[];
@@ -2326,8 +2327,8 @@ export interface LigneDemande {
   contenu: string | null;
   motif: string | null;
   recue: string;
-  etat: PastilleEnvoi;
-  attente: PastilleEnvoi | null;
+  etat: Pastille;
+  attente: Pastille | null;
   a_savoir: string[];
   reponse: string | null;
   prendre: boolean;
@@ -2788,4 +2789,66 @@ export interface FenetreDoublon {
   refus: string | null;
   a_trancher: boolean;
   definitif: string;
+}
+
+// --- Comptes des parents (B52, D-113) ------------------------------------------------------
+export type CoteCompte = "parents" | "eleves";
+export type GroupeCompte = "tous" | "avec_compte" | "sans_compte" | "en_attente" | "a_recommencer";
+/** Renvoyée telle quelle au moteur ; jamais affichée. */
+export type FicheCompte = { cible: "tuteur" | "eleve"; id: string };
+export interface EnfantDuCompte {
+  inscription: string;
+  tuteur: string;
+  nom_affiche: string;
+  detail: string;
+  visible: boolean;
+}
+export interface LigneCompte {
+  fiche: FicheCompte;
+  nom_affiche: string;
+  detail: string;
+  enfants_texte: string | null;
+  enfants: EnfantDuCompte[];
+  etat: Pastille;
+  savoir: string[];
+  attention: string | null;
+  relier: boolean;
+  personnel: { compte: string; nom: string; pourquoi: string }[];
+  nouveau_code: boolean;
+  detacher: { bouton: string; question: string } | null;
+  classer: boolean;
+}
+export interface PapierCompte {
+  ecole: string;
+  titre: string;
+  pour: string | null;
+  etapes: string[];
+  garde: string;
+  remis: string;
+}
+export interface RemiseCompte {
+  nom_affiche: string;
+  identifiant: string;
+  code: string;
+  phrase: string;
+  papier: PapierCompte;
+}
+export interface EcranComptes {
+  titre: string;
+  resume: string;
+  hors_ligne: Renvoi | null;
+  onglets: { onglet: CoteCompte; libelle: string; detail: string; ton: string; actif: boolean }[];
+  cartes: { groupe: GroupeCompte; titre: string; nombre: string; detail: string; ton: string; actif: boolean }[];
+  classes: { classe: string; libelle: string }[];
+  lignes: LigneCompte[];
+  peut_ouvrir: boolean;
+  ouverte: LigneCompte | null;
+  compte: string;
+  page: number;
+  pages: number;
+  vide: string | null;
+  filtre: boolean;
+  fait: string | null;
+  remise: RemiseCompte | null;
+  bloque: string | null;
 }

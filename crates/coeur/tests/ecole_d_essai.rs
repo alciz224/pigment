@@ -646,3 +646,97 @@ async fn les_decisions_qui_manquent() {
     .rows_affected();
     assert!(n >= 4, "Touré, Bah et les deux Soumah : {n}");
 }
+
+/// B52 (D-113) : des comptes de familles, **arrangés** pour l'écran « Comptes des parents ». TOURÉ
+/// Aminata a créé le sien et le cloud l'a confirmé ; le père de BAH Oumou, Alpha, a montré un code périmé, refusé ;
+/// TOURÉ Mamadou travaille à l'école ; SOUMAH Fodé n'a rien. Le cloud répond ici sur la même base.
+#[tokio::test]
+#[ignore = "pour scripts/essai-bureau.sh"]
+async fn des_comptes_de_familles() {
+    use coeur::portail::rattachement::{
+        DemandeRattachement, FicheCompte, appliquer_confirmations, rattacher_compte,
+    };
+    use domaine::id::{AppareilId, EcoleId, TuteurId, UtilisateurId};
+    use uuid::Uuid;
+    let adresse = std::env::var("PIGMENT_BASE_ESSAI").expect("PIGMENT_BASE_ESSAI");
+    let pool = base::ouvrir(&adresse, Serveur::Ecole).await.expect("base");
+    let (ecole, direction, appareil): (Uuid, Uuid, Uuid) = sqlx::query_as(
+        "SELECT s.ecole_id, s.modifie_par, s.appareil_id FROM annee_scolaire s
+           JOIN annee a ON a.id = s.annee_id WHERE a.code = '2026-2027'",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("année");
+    let ctx = coeur::contexte::Contexte {
+        utilisateur_id: UtilisateurId(direction),
+        ecole_id: EcoleId(ecole),
+        appareil_id: AppareilId(appareil),
+        geste: None,
+    };
+    coeur::acces::creer_compte_secours(
+        &pool,
+        &ctx,
+        &coeur::acces::DemandeCompte {
+            nom: "Touré".into(),
+            prenom: "Mamadou".into(),
+            identifiant: "622410012".into(),
+            role: "secretaire".into(),
+            mot_de_passe: Some(commun::MOT_DE_PASSE.into()),
+        },
+    )
+    .await
+    .expect("il travaille à l'école");
+    // D75 : l'accès va d'abord au contact principal ; à l'école de l'ouvrir aussi au père.
+    sqlx::query(
+        "UPDATE tutelle u SET acces_portail = false FROM tuteur t
+          WHERE t.id = u.tuteur_id AND t.telephone = '+224622410012'",
+    )
+    .execute(&pool)
+    .await
+    .expect("accès");
+    let elle = commun::id();
+    sqlx::query(
+        "INSERT INTO utilisateur (id, nom, prenom, identifiant, telephone, telephone_verifie, mot_de_passe_hash)
+         VALUES ($1, 'Touré', 'Aminata', '+224622410011', '+224622410011', true, 'hash')",
+    )
+    .bind(elle)
+    .execute(&pool)
+    .await
+    .expect("son compte");
+    for (telephone, compte) in [("+224622410011", Some(elle)), ("+224622410031", None)] {
+        let t: Uuid = sqlx::query_scalar(
+            "SELECT t.id FROM tuteur t
+               JOIN tutelle u ON u.tuteur_id = t.id AND u.deleted_at IS NULL
+               JOIN inscription i ON i.id = u.inscription_id AND i.deleted_at IS NULL
+              WHERE t.telephone = $1 AND t.deleted_at IS NULL LIMIT 1",
+        )
+        .bind(telephone)
+        .fetch_one(&pool)
+        .await
+        .expect("la fiche du parent");
+        let r = rattacher_compte(
+            &pool,
+            &ctx,
+            &DemandeRattachement {
+                fiche: FicheCompte::Tuteur(TuteurId(t)),
+                code: "ABCD-2345".into(),
+                identite_verifiee: true,
+            },
+        )
+        .await
+        .expect("demande");
+        sqlx::query(
+            "INSERT INTO confirmation_rattachement (id, ecole_id, rattachement_compte_id, utilisateur_id, resultat, motif)
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5)",
+        )
+        .bind(ecole)
+        .bind(r.id.0)
+        .bind(compte)
+        .bind(if compte.is_some() { "confirme" } else { "rejete" })
+        .bind(compte.is_none().then_some("Code de liaison inconnu, déjà utilisé ou expiré."))
+        .execute(&pool)
+        .await
+        .expect("le cloud répond");
+    }
+    assert_eq!(appliquer_confirmations(&pool).await.expect("réponses"), 2);
+}

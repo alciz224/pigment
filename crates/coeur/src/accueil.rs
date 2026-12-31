@@ -539,6 +539,23 @@ pub async fn aujourdhui(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Aujou
             );
         }
 
+        if a("compte_portail.gerer") {
+            let n =
+                crate::vues::comptes_parents::a_recommencer(&mut cx, ctx.ecole_id, annee).await?;
+            carte(
+                "comptes_parents",
+                "Comptes des parents",
+                n,
+                format!(
+                    "{} : la famille montre un nouveau code.",
+                    accorder(n, "code refusé", "codes refusés")
+                ),
+                "eleves.portail",
+                Normale,
+                None,
+            );
+        }
+
         if a("discipline.consulter") {
             let n = sqlx::query_scalar!(
                 r#"SELECT count(*) AS "n!" FROM incident

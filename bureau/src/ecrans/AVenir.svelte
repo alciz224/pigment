@@ -1,7 +1,8 @@
 <script lang="ts">
-  // Un écran du catalogue pas encore construit : son titre et son but, rien d'autre.
+  // Un écran que le serveur de l'école connaît et pas cette application : elle est restée sur une
+  // version plus ancienne. Son titre, son but, et quoi faire.
   import type { EcranVisible } from "../lib/types";
-  import Construction from "@lucide/svelte/icons/construction";
+  import Download from "@lucide/svelte/icons/download";
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 
   let { ecran, retour }: { ecran: EcranVisible; retour: () => void } = $props();
@@ -14,7 +15,7 @@
   </div>
 </header>
 <div class="vide">
-  <Construction size={40} />
-  <p>Cet écran arrive bientôt dans l'application.</p>
+  <Download size={40} />
+  <p>Cet écran demande une version plus récente de l'application. La mettre à jour sur ce poste.</p>
   <button class="secondaire" onclick={retour}><ArrowLeft size={17} /><span>Revenir à Aujourd'hui</span></button>
 </div>

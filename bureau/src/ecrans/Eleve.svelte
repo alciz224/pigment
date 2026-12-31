@@ -16,6 +16,7 @@
   import Wallet from "@lucide/svelte/icons/wallet";
   import Receipt from "@lucide/svelte/icons/receipt";
   import DoorOpen from "@lucide/svelte/icons/door-open";
+  import Smartphone from "@lucide/svelte/icons/smartphone";
   import CalendarX from "@lucide/svelte/icons/calendar-x";
   import ShieldAlert from "@lucide/svelte/icons/shield-alert";
   import Star from "@lucide/svelte/icons/star";
@@ -253,7 +254,7 @@
                     {t.nom_affiche}
                     {#if t.principal}<span class="pastille neutre"><Star size={13} /> Contact principal</span>{/if}
                   </span>
-                  <span class="doux">{t.lien}{t.portail ? " · accès au portail" : ""}</span>
+                  <span class="doux">{t.lien}{t.compte ? ` · ${t.compte}` : ""}</span>
                 </span>
                 {#if t.telephone}
                   <span class="telephone"><Phone size={15} /> {t.telephone}</span>
@@ -290,6 +291,9 @@
             {/if}
             {#if visibles.includes("argent.frais_eleve")}
               <li><button onclick={() => ouvrir("argent.frais_eleve", fiche?.inscription)}><span class="geste-icone"><Receipt size={18} /></span> Frais de l'élève <ChevronRight size={17} /></button></li>
+            {/if}
+            {#if visibles.includes("eleves.portail") && !fiche.situation}
+              <li><button onclick={() => ouvrir("eleves.portail", fiche?.inscription)}><span class="geste-icone"><Smartphone size={18} /></span> Comptes de ses parents <ChevronRight size={17} /></button></li>
             {/if}
             {#if visibles.includes("eleves.depart")}
               <li><button onclick={() => ouvrir("eleves.depart", fiche?.inscription)}><span class="geste-icone"><DoorOpen size={18} /></span> {fiche.situation ? "Voir son départ" : "Noter son départ"} <ChevronRight size={17} /></button></li>

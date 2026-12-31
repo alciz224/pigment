@@ -1703,7 +1703,7 @@ pub const TRADUCTIONS: &[Traduction] = &[
         "rattachement_compte_forme_coherente",
         Integrite,
         "FORME_INCOHERENTE",
-        "Un rattachement par QR ou par code garde le code ; un compte de secours est connu d'emblée.",
+        "Un rattachement par QR ou par code garde le code ; un compte de secours ou du personnel est connu d'emblée.",
     ),
     exact(
         "rattachement_compte_statut_coherent",
@@ -2393,6 +2393,12 @@ pub const TRADUCTIONS: &[Traduction] = &[
         Conflit,
         "SESSION_EN_DOUBLE",
         "Ce jeton existe déjà ; se reconnecter.",
+    ),
+    exact(
+        "code_activation_perime_unique",
+        Integrite,
+        "CODE_PERIME_EN_DOUBLE",
+        "Ce code est déjà noté comme périmé.",
     ),
     // --- Portails, P3 (D78, D-036)
     exact(

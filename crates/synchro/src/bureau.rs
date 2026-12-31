@@ -23,6 +23,7 @@ use coeur::discipline as di;
 use coeur::emploi_du_temps as edt;
 use coeur::examens::blancs as ex;
 use coeur::examens::nationaux as en;
+use coeur::vues::comptes_parents as cp;
 use coeur::vues::demandes_parents as dp;
 use coeur::vues::examens_blancs as xb;
 use coeur::vues::examens_nationaux as xn;
@@ -660,6 +661,34 @@ bureau! {
         demande: DemandePortailId, reponse: dp::Reponse, vue: Option<dp::VueDemandes>,
     } |p, c, d| dp::repondre(
         &p, &c, &d.vue.unwrap_or_default(), d.demande, d.reponse, OffsetDateTime::now_utc());
+    // Comptes des parents (B52, D-113)
+    "/bureau/comptes_parents" => comptes_parents_ecran { vue: Option<cp::VueComptes> }
+        |p, c, d| cp::ecran_comptes(&p, &c, &d.vue.unwrap_or_default());
+    "/bureau/comptes_parents/relier" => comptes_parents_relier {
+        demande: po::rattachement::DemandeRattachement, vue: Option<cp::VueComptes>,
+    } |p, c, d| cp::rattacher(&p, &c, &d.vue.unwrap_or_default(), &d.demande);
+    "/bureau/comptes_parents/personnel" => comptes_parents_personnel {
+        tuteur: TuteurId, compte: UtilisateurId, identite_verifiee: bool, vue: Option<cp::VueComptes>,
+    } |p, c, d| cp::relier_le_personnel(
+        &p, &c, &d.vue.unwrap_or_default(), d.tuteur, d.compte, d.identite_verifiee);
+    "/bureau/comptes_parents/ouvrir" => comptes_parents_ouvrir {
+        fiche: po::rattachement::FicheCompte, identite_verifiee: bool, vue: Option<cp::VueComptes>,
+    } |p, c, d| cp::ouvrir(
+        &p, &c, &d.vue.unwrap_or_default(), d.fiche, d.identite_verifiee, OffsetDateTime::now_utc());
+    "/bureau/comptes_parents/nouveau_code" => comptes_parents_nouveau_code {
+        fiche: po::rattachement::FicheCompte, identite_verifiee: bool, vue: Option<cp::VueComptes>,
+    } |p, c, d| cp::nouveau_code(
+        &p, &c, &d.vue.unwrap_or_default(), d.fiche, d.identite_verifiee, OffsetDateTime::now_utc());
+    "/bureau/comptes_parents/detacher" => comptes_parents_detacher {
+        fiche: po::rattachement::FicheCompte, vue: Option<cp::VueComptes>,
+    } |p, c, d| cp::detacher(&p, &c, &d.vue.unwrap_or_default(), d.fiche);
+    "/bureau/comptes_parents/classer" => comptes_parents_classer {
+        fiche: po::rattachement::FicheCompte, vue: Option<cp::VueComptes>,
+    } |p, c, d| cp::classer(&p, &c, &d.vue.unwrap_or_default(), d.fiche);
+    "/bureau/comptes_parents/montrer" => comptes_parents_montrer {
+        inscription: InscriptionId, tuteur: TuteurId, visible: bool, vue: Option<cp::VueComptes>,
+    } |p, c, d| cp::montrer(
+        &p, &c, &d.vue.unwrap_or_default(), d.inscription, d.tuteur, d.visible);
     "/bureau/ma_boite" => ma_boite_ecran { vue: Option<mb::VueBoite> }
         |p, c, d| mb::ecran_boite(&p, &c, &d.vue.unwrap_or_default(), OffsetDateTime::now_utc());
     "/bureau/ma_boite/ouvrir" => ma_boite_ouvrir { message: MessageId, vue: Option<mb::VueBoite> }

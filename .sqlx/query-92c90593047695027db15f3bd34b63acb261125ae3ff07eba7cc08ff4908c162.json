@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.actif, u.telephone_verifie OR u.email_verifie AS \"verifie!\",\n                  EXISTS (SELECT 1 FROM affectation a\n                           WHERE a.utilisateur_id = u.id AND a.ecole_id = $2 AND a.actif\n                             AND a.deleted_at IS NULL) AS \"personnel!\",\n                  EXISTS (SELECT 1 FROM rattachement_compte r\n                           WHERE r.utilisateur_id = u.id AND r.ecole_id = $2\n                             AND r.forme = 'secours' AND r.deleted_at IS NULL) AS \"ouvert_ici!\"\n             FROM utilisateur u WHERE u.id = $1 AND u.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "actif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "utilisateur",
+            "name": "actif"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "verifie!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "personnel!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "ouvert_ici!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "92c90593047695027db15f3bd34b63acb261125ae3ff07eba7cc08ff4908c162"
+}

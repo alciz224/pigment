@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO code_activation_perime (id, utilisateur_id, empreinte)\n         SELECT $2, id, code_activation_hash FROM utilisateur\n          WHERE id = $1 AND code_activation_hash IS NOT NULL\n         ON CONFLICT (utilisateur_id, empreinte) WHERE deleted_at IS NULL DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2ab127d6196f172fd2fe0fef655c07490064aa0ec9dfefe4e330747f64ecca0f"
+}

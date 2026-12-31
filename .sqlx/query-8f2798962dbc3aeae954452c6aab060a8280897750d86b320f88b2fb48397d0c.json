@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM rattachement_compte\n                               WHERE eleve_id = $1 AND ecole_id = $2\n                                 AND utilisateur_id = $3) AS \"a!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "a!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8f2798962dbc3aeae954452c6aab060a8280897750d86b320f88b2fb48397d0c"
+}

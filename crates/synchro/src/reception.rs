@@ -215,10 +215,128 @@ async fn a_l_ecole(
             )
             .fetch_one(&mut *tx)
             .await?;
-            affecte || (annoncee && compte_connu(tx, ecole, id).await?)
+            affecte
+                || (annoncee && compte_connu(tx, ecole, id).await?)
+                || ouvert_par(tx, ecole, id).await?
         }
         _ => true,
     })
+}
+
+/// Un compte de famille que cette école a ouvert (D84) : aucune affectation ne le lui rattache.
+/// Elle y remet les codes, sauf s'il est devenu celui d'une personne qui travaille ailleurs :
+/// une école n'ouvre pas l'application d'une autre.
+async fn ouvert_par(
+    tx: &mut PgConnection,
+    ecole: EcoleId,
+    compte: Uuid,
+) -> Result<bool, coeur::Erreur> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT (EXISTS (SELECT 1 FROM origine_fiche
+                            WHERE table_nom = 'utilisateur' AND ligne_id = $1 AND ecole_id = $2
+                              AND deleted_at IS NULL)
+               AND NOT EXISTS (SELECT 1 FROM affectation
+                                WHERE utilisateur_id = $1 AND ecole_id <> $2
+                                  AND deleted_at IS NULL)) AS "a!""#,
+        compte,
+        ecole.0
+    )
+    .fetch_one(&mut *tx)
+    .await?)
+}
+
+/// Ce qu'une copie de compte venue d'une école change à celui du cloud.
+enum CompteRecu {
+    /// Rien : la copie est en retard sur ce que la personne a fait en ligne.
+    Rien,
+    /// Un nom ou un identifiant corrigé ; ce qui ouvre le compte reste celui d'ici.
+    SansSesSecrets(serde_json::Value),
+    /// Un code remis à l'école : il passe devant ce qui était gardé ici.
+    NouveauCode,
+    Ordinaire,
+}
+
+/// T19 de la référence (B52, D-113) : un compte a deux mains. L'école y remet les codes ; la
+/// personne choisit son mot de passe au cloud, et l'école n'en sait rien. Une copie qui porte
+/// encore un code déjà servi ne rend pas ce code valable et n'efface pas le mot de passe ; un code
+/// neuf, lui, l'emporte toujours. Un contact vérifié : le compte est à la personne seule.
+async fn compte_recu(
+    tx: &mut PgConnection,
+    id: Uuid,
+    recue: &serde_json::Map<String, serde_json::Value>,
+    locale: &serde_json::Value,
+) -> Result<CompteRecu, coeur::Erreur> {
+    const SECRETS: [&str; 2] = ["mot_de_passe_hash", "code_activation_hash"];
+    let vrai = |c: &str| locale.get(c).and_then(|v| v.as_bool()) == Some(true);
+    if vrai("telephone_verifie") || vrai("email_verifie") {
+        return Ok(CompteRecu::Rien);
+    }
+    let Some(code) = recue.get("code_activation_hash").and_then(|v| v.as_str()) else {
+        return Ok(CompteRecu::Ordinaire);
+    };
+    if locale.get("code_activation_hash").and_then(|v| v.as_str()) == Some(code) {
+        return Ok(CompteRecu::Ordinaire);
+    }
+    if !coeur::portail::comptes::code_perime(tx, id, code).await? {
+        return Ok(CompteRecu::NouveauCode);
+    }
+    let tenue = |k: &str| {
+        SECRETS.contains(&k)
+            || matches!(
+                k,
+                "version" | "modifie_par" | "appareil_id" | "created_at" | "updated_at"
+            )
+    };
+    if recue
+        .iter()
+        .filter(|(k, _)| !tenue(k))
+        .all(|(k, v)| locale.get(k).is_none_or(|lv| lv == v))
+    {
+        return Ok(CompteRecu::Rien);
+    }
+    let mut garde = recue.clone();
+    for s in SECRETS {
+        if let Some(v) = locale.get(s) {
+            garde.insert(s.to_owned(), v.clone());
+        }
+    }
+    Ok(CompteRecu::SansSesSecrets(garde.into()))
+}
+
+/// La fiche d'un élève est commune, son compte aussi (D35). L'école d'accueil d'un transfert ne
+/// connaît pas le compte que l'ancienne y a rattaché : sa copie vide ne le retire pas. Seule une
+/// école qui l'avait rattaché le détache. Rend la copie complétée, s'il y a lieu.
+async fn avec_son_compte(
+    tx: &mut PgConnection,
+    ecole: EcoleId,
+    eleve: Uuid,
+    recue: &serde_json::Map<String, serde_json::Value>,
+    locale: &serde_json::Value,
+) -> Result<Option<serde_json::Value>, coeur::Erreur> {
+    let compte = |v: Option<&serde_json::Value>| {
+        v.and_then(|v| v.as_str())
+            .and_then(|v| v.parse::<Uuid>().ok())
+    };
+    let Some(ici) = compte(locale.get("utilisateur_id")) else {
+        return Ok(None);
+    };
+    if compte(recue.get("utilisateur_id")).is_some()
+        || sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM rattachement_compte
+                               WHERE eleve_id = $1 AND ecole_id = $2
+                                 AND utilisateur_id = $3) AS "a!""#,
+            eleve,
+            ecole.0,
+            ici
+        )
+        .fetch_one(&mut *tx)
+        .await?
+    {
+        return Ok(None);
+    }
+    let mut complete = recue.clone();
+    complete.insert("utilisateur_id".to_owned(), ici.to_string().into());
+    Ok(Some(complete.into()))
 }
 
 /// Un élève inscrit aujourd'hui dans une autre école que celle-ci.
@@ -652,24 +770,47 @@ async fn recopier(
             ));
         }
     }
+    let compte = match (regle.partenaire, &existante) {
+        (Partenaire::Ecole(_), Some((_, locale))) if table == "utilisateur" => {
+            compte_recu(tx, l.id, objet, locale).await?
+        }
+        _ => CompteRecu::Ordinaire,
+    };
+    let fiche = match (regle.partenaire, &existante) {
+        (Partenaire::Ecole(ecole), Some((_, locale))) if table == "eleve" => {
+            avec_son_compte(tx, ecole, l.id, objet, locale).await?
+        }
+        _ => None,
+    };
+    let donnees = match (&compte, &fiche) {
+        (CompteRecu::Rien, _) => return Ok(Sort::Ignoree),
+        (CompteRecu::SansSesSecrets(v), _) | (_, Some(v)) => v,
+        (CompteRecu::NouveauCode | CompteRecu::Ordinaire, None) => &l.colonnes,
+    };
     // Même contenu : mêmes valeurs sur les colonnes connues des deux côtés, dates de tenue
     // mises à part (deux chargements d'un même référentiel ne sont pas deux versions).
     // Une fiche d'élève reprise par l'école d'accueil d'un transfert (D-044, D-046) : même
-    // identité, autre auteur et pas encore de compte rattaché ici ; ce n'est pas une version.
-    let reprise =
-        |k: &str| table == "eleve" && matches!(k, "modifie_par" | "appareil_id" | "utilisateur_id");
+    // identité, autre auteur ; ce n'est pas une version.
+    let reprise = |k: &str| table == "eleve" && matches!(k, "modifie_par" | "appareil_id");
     let meme_contenu = existante.as_ref().is_some_and(|(_, locale)| {
-        objet
-            .iter()
+        donnees
+            .as_object()
+            .into_iter()
+            .flatten()
             .filter(|(k, _)| !matches!(k.as_str(), "created_at" | "updated_at") && !reprise(k))
             .all(|(k, v)| locale.get(k).is_none_or(|lv| lv == v))
     });
-    let issue = decider(
+    let mut issue = decider(
         table,
         l.version,
         existante.as_ref().map(|(v, _)| *v),
         meme_contenu,
     );
+    if issue == Issue::RemplacerAvecTrace && !matches!(compte, CompteRecu::Ordinaire) {
+        // Le numéro de version d'ici compte aussi ce que la personne a fait en ligne : la copie de
+        // l'école n'est pas en retard, et la trace garderait un mot de passe pour rien.
+        issue = Issue::Remplacer;
+    }
     if issue == Issue::Ignorer {
         return Ok(Sort::Ignoree);
     }
@@ -741,8 +882,14 @@ async fn recopier(
         )
     };
     sqlx::query("SAVEPOINT ligne").execute(&mut *tx).await?;
+    if matches!(compte, CompteRecu::NouveauCode) {
+        // L'ancien code ne revient plus, même dans un vieux fichier ; les téléphones restés
+        // connectés se ferment, comme après un mot de passe changé.
+        coeur::portail::comptes::perimer_le_code(tx, l.id).await?;
+        coeur::portail::comptes::fermer_les_sessions(tx, l.id).await?;
+    }
     let ecrit = sqlx::query(sqlx::AssertSqlSafe(sql))
-        .bind(&l.colonnes)
+        .bind(donnees)
         .bind(l.id)
         .execute(&mut *tx)
         .await;

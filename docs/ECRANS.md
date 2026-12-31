@@ -91,7 +91,7 @@ relit. 51 écrans en tout, au lieu de 263 routes.
 | `eleves.depart` Départs et exeats | Émettre un exeat, constater un départ, voir les absents de longue durée (§ 5.49). | transfert.gerer, eleve.gerer | departs, departs/chercher, departs/preparer, departs/partir, departs/voir, departs/annuler, departs/exeat, departs/dossier, scolarite/emettre_transfert, scolarite/annuler_transfert, scolarite/transferts, scolarite/dossier_de_transfert, scolarite/dossier_de_fin_d_annee, scolarite/quitter, scolarite/partis_sans_exeat |
 | `eleves.arrivee` Recevoir un élève transféré | Le fichier ou le code de l'exeat : l'élève arrive avec son dossier ; sa classe vient à la répartition (§ 5.50). | transfert.gerer | arrivees, arrivees/preparer, arrivees/par_code, arrivees/recevoir, arrivees/voir, arrivees/retirer, arrivees/vu, arrivees/reprendre, eleves/contact, scolarite/recevoir_par_code, scolarite/recevoir_transfert, scolarite/recevoir_fin_d_annee, scolarite/transfert_recu |
 | `eleves.doublons` Fiches en double | Deux fiches pour le même enfant : les réunir, ou dire que ce sont deux enfants (§ 5.51). | eleve.fusionner_local | doublons, doublons/comparer, doublons/reunir, doublons/separer, trouver_eleves, scolarite/ecarter_doublon, scolarite/fusionner_eleves |
-| `eleves.portail` Comptes des parents | Rattacher le compte d'un parent à son enfant, ou en créer un en secours. | compte_portail.gerer | portail/rattachements, portail/rattacher_compte, portail/detacher_compte, portail/creer_compte |
+| `eleves.portail` Comptes des parents | Rattacher le compte d'un parent à son enfant, ou en créer un en secours. | compte_portail.gerer | comptes_parents, comptes_parents/relier, comptes_parents/personnel, comptes_parents/ouvrir, comptes_parents/nouveau_code, comptes_parents/detacher, comptes_parents/classer, comptes_parents/montrer, portail/rattachements, portail/rattacher_compte, portail/detacher_compte, portail/creer_compte |
 
 ### Appel (`appel`)
 
@@ -708,6 +708,20 @@ Un même fichier choisi deux fois ouvre la fiche déjà reçue. La « Fiche de l
 
 Trois cartes : à regarder, réunies, deux enfants. La recherche accepte aussi un ancien matricule. Une ligne « Réunies » ouvre la fiche de
 l'élève. Après une réunion, ce qui reste à faire à la main (un compte à prévenir, des montants à vérifier) s'affiche sous le message.
+
+### 5.52 Comptes des parents (`eleves.portail`, B52, D-113)
+| Geste | Où | Ce qu'il fait |
+|---|---|---|
+| Une ligne | La liste | La fiche : où en est le compte, ses enfants, ce qu'on peut faire. |
+| « Son compte de l'école » | Dans la fiche, en premier s'il y a lieu | Le parent travaille à l'école : le même compte. |
+| « Le parent a déjà un compte » | Dans la fiche | Le code de son téléphone, tapé ou lu par un lecteur. |
+| « Lui ouvrir un compte » | Dans la fiche | Le nom de connexion et le code, une seule fois ; « Imprimer ». |
+| L'interrupteur d'un enfant | Dans la fiche | Le parent peut le suivre en ligne, ou non. |
+| « Remettre un nouveau code » | Compte ouvert par l'école | L'ancien mot de passe ne marche plus. |
+| « Détacher ce compte », « Annuler la demande », « Ne pas recommencer » | En bas | Avec une question quand quelque chose se perd. |
+
+Deux rubriques (parents, élèves), cinq cartes. On y vient aussi de la fiche d'un élève (« Comptes de ses parents ») et de la carte
+« Comptes des parents » d'« Aujourd'hui ».
 
 ## 6. Après la phase 9
 Le moteur est prêt à être branché : l'application desktop n'a qu'à suivre ce document. Les

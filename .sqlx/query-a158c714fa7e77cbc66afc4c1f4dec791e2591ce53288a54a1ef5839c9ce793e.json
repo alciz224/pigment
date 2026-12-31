@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT ligne_id FROM journal_modification\n          WHERE table_nom IN ('utilisateur', 'rattachement_compte')\n            AND (seq IS NULL\n                 OR seq > coalesce((SELECT dernier_accuse FROM etat_synchro\n                                     WHERE partenaire_id = $1 AND deleted_at IS NULL), 0))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ligne_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "journal_modification",
+            "name": "ligne_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a158c714fa7e77cbc66afc4c1f4dec791e2591ce53288a54a1ef5839c9ce793e"
+}

@@ -1436,3 +1436,8 @@ Migration `commun/20270131090000_fiches_en_double.sql` :
 - `outil_annee_ouverte` : pendant une réunion, `inscription_id` peut aussi changer dans une année clôturée.
 - `eleve_connu_ailleurs(eleve, ecole)` : dossier reçu avec cet identifiant, ou exeat remis.
 - `frais_demande_a` : pas de réinscription à qui a déjà un frais d'inscription la même année.
+
+### Phase 10, B52 (2026-12-31, D-113)
+- `commun/20270201090000_comptes_des_parents.sql` : `rattachement_compte.forme` accepte `personnel` (compte connu de l'école, sans code).
+- `cloud/20270201090100_codes_perimes.sql` : `code_activation_perime` (cloud seulement, jamais envoyée) : l'empreinte des codes
+  d'activation qui ont servi ou ont été remplacés, unique par compte.

@@ -2660,3 +2660,27 @@ Règles préalables (fiche écrite avant le code) : D33, D61, D66, D91 à D95bis
 12. **Qui** : `eleve.fusionner_local`.
 13. **Pas fait** : reprendre une à une les notes de la ligne qui disparaît ; corriger l'état civil d'un élève depuis sa fiche ; proposer
     seul les noms proches ou inversés ; défaire une réunion, et réunir deux fiches de deux écoles, au cloud.
+
+## D-113 · 2026-12-31 · PROPOSÉE — l'écran « Comptes des parents » (B52)
+Règles préalables (fiche écrite avant le code) : D35, D72 à D77, D84, D-034, D-055, D-063, D-064, D-094, D-095, D-102, D-104, D-111 ; T19 de la référence.
+1. **Une liste de personnes, pas de codes.** Les parents des élèves présents cette année, puis les élèves. Pour chacun : compte relié,
+   sans compte, en attente du cloud, à recommencer (code refusé).
+2. **D'abord le compte que la personne a déjà** (D77) : elle montre le code de son téléphone. **En secours**, l'école lui ouvre un compte
+   et remet un code imprimé, à donner en main propre (D84). Dans les deux cas, il faut cocher « J'ai vu la personne ».
+3. **Le nom de connexion est proposé par le logiciel** **[AMÉLIORATION]** : l'école, puis le téléphone du parent ou le matricule de l'élève.
+   Deux parents au même téléphone ont chacun le leur. Sans code officiel, le nom de l'école est suivi de
+   quatre chiffres à elle, pour que deux écoles hors ligne ne donnent pas le même.
+4. **Un parent qui travaille à l'école garde son compte** (D35) **[AMÉLIORATION]** : proposé quand le numéro est le même, ou le nom quand
+   l'un des deux n'a pas de numéro. Un même nom avec deux numéros : deux personnes.
+5. **Papier ou mot de passe perdu : un nouveau code** **[AMÉLIORATION]**, seulement pour un compte que cette école a ouvert. L'ancien mot
+   de passe ne marche plus et les téléphones connectés se ferment. Une personne qui a créé son compte elle-même utilise « Mot de passe
+   oublié ». Un membre du personnel passe par « Personnel » : un secrétariat ne prend pas la main sur le compte de sa direction.
+6. **Au cloud, le mot de passe choisi par la famille tient** (T19) : un nom corrigé à l'école, ou un vieux fichier de clé USB, ne
+   l'efface pas et ne rend pas un vieux code valable. Une école ne touche pas à un compte qu'elle n'a pas ouvert.
+7. **« Voit cet enfant »** se règle ici aussi (D75), avec `eleve.gerer`. Un compte qui ne montre aucun enfant est signalé
+   **[AMÉLIORATION]**.
+8. **Un code refusé par le cloud** se voit sur « Aujourd'hui » **[AMÉLIORATION]**, jusqu'à ce qu'on recommence ou qu'on y renonce.
+9. **Détacher** enlève le compte de la fiche ; il reste à la personne. Ouvrir de nouveau reprend le compte que l'école avait ouvert.
+10. **Le compte d'un élève transféré suit sa fiche** (D35) : l'école d'accueil, qui ne le connaît pas, ne le retire pas au cloud.
+11. **Qui** : `compte_portail.gerer` (direction, secrétariat, administrateur de l'école).
+12. **Pas fait** : le portail lui-même (D-111). Le papier ne donne donc pas encore d'adresse ; elle s'y ajoutera avec lui.

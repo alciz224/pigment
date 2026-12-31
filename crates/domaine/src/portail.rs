@@ -7,6 +7,7 @@ use uuid::Uuid;
 use crate::connexion::{ALPHABET_CODE_ACTIVATION, normaliser_code_activation};
 use crate::enums::{StatutReponse, TypeDemande};
 use crate::scolarite::RefusScolarite;
+use crate::texte::cle_de_comparaison;
 
 /// Préfixe et version du QR de liaison.
 pub const PREFIXE_QR: &str = "PGL1";
@@ -129,6 +130,124 @@ pub fn lire_code_court(texte: &str) -> Result<String, RefusScolarite> {
     } else {
         Err(invalide())
     }
+}
+
+// --- Comptes ouverts par l'école (D84 ; B52, D-113) --------------------------------------------
+
+/// Ce qui se dicte au téléphone : sans accents, en minuscules, lettres et chiffres seulement.
+fn simplifier(texte: &str) -> String {
+    cle_de_comparaison(texte)
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .collect()
+}
+
+/// Les mots que toutes les écoles ont dans leur nom.
+const MOTS_COMMUNS: [&str; 16] = [
+    "groupe",
+    "scolaire",
+    "gs",
+    "complexe",
+    "cs",
+    "ecole",
+    "college",
+    "lycee",
+    "institut",
+    "institution",
+    "etablissement",
+    "prive",
+    "privee",
+    "primaire",
+    "les",
+    "la",
+];
+
+/// Ce qui passe devant l'identifiant d'un compte ouvert par l'école : son code officiel, sinon
+/// le mot qui la distingue et quatre chiffres à elle. Deux écoles hors ligne qui ouvrent chacune
+/// un compte ne le sauraient qu'à la synchronisation : le cloud refuserait le second, et la
+/// famille aurait déjà son papier en main.
+pub fn prefixe_de_secours(code_officiel: Option<&str>, nom: &str, ecole: Uuid) -> String {
+    let code = simplifier(code_officiel.unwrap_or(""));
+    if !code.is_empty() {
+        return code;
+    }
+    let mots: Vec<String> = nom
+        .split(|c: char| !c.is_alphanumeric())
+        .map(simplifier)
+        .filter(|m| m.len() > 1)
+        .collect();
+    let mot = mots
+        .iter()
+        .find(|m| !MOTS_COMMUNS.contains(&m.as_str()))
+        .or(mots.first())
+        .map_or("ecole", String::as_str);
+    let court: String = mot.chars().take(8).collect();
+    format!("{court}{:04}", ecole.as_u128() % 10_000)
+}
+
+/// L'identifiant d'un compte ouvert par l'école : « gskipe-622000211 » pour un parent (son
+/// téléphone), « gskipe-2026-0042 » pour un élève (son matricule). Il est recopié à la main et
+/// tapé sur un téléphone : ni accent, ni majuscule, ni espace.
+pub fn identifiant_de_secours(prefixe: &str, suffixe: &str) -> String {
+    std::iter::once(prefixe.to_owned())
+        .chain(
+            suffixe
+                .split(|c: char| !c.is_alphanumeric())
+                .map(simplifier)
+                .filter(|m| !m.is_empty()),
+        )
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
+/// Ce que l'école sait du compte d'une famille, pour décider d'y remettre un code.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CompteDeFamille {
+    pub actif: bool,
+    /// Un téléphone ou une adresse vérifiés : la personne a créé ce compte elle-même.
+    pub verifie: bool,
+    /// Il ouvre aussi l'application de l'école : son code se remet dans « Personnel ».
+    pub personnel: bool,
+    /// Cette école l'a ouvert (D84).
+    pub ouvert_ici: bool,
+}
+
+/// L'école remet-elle un nouveau code d'activation ? Seulement pour un compte qu'elle a ouvert
+/// et que personne d'autre ne peut récupérer. Sinon une école prendrait la main sur un compte
+/// qui ouvre aussi les bulletins d'une autre, et un secrétariat sur celui de sa direction.
+pub fn peut_remettre_un_code(c: CompteDeFamille) -> Result<(), RefusScolarite> {
+    let non = |code, message: &str| {
+        Err(RefusScolarite {
+            code,
+            message: message.to_owned(),
+            saisie: false,
+        })
+    };
+    if !c.actif {
+        return non(
+            "COMPTE_DESACTIVE",
+            "Ce compte a été fermé par la plateforme.",
+        );
+    }
+    if c.verifie {
+        return non(
+            "COMPTE_VERIFIE",
+            "La personne a créé ce compte elle-même : avec « Mot de passe oublié », elle choisit un nouveau mot de passe sur le portail.",
+        );
+    }
+    if c.personnel {
+        return non(
+            "COMPTE_DU_PERSONNEL",
+            "Cette personne travaille à l'école : son code se remet dans « Personnel ».",
+        );
+    }
+    if !c.ouvert_ici {
+        return non(
+            "COMPTE_OUVERT_AILLEURS",
+            "Une autre école a ouvert ce compte : elle seule y remet un code. Sinon, le détacher et en ouvrir un nouveau.",
+        );
+    }
+    Ok(())
 }
 
 /// Un code encore valable à `maintenant`, avec une tolérance (au cloud : le délai de
@@ -340,6 +459,88 @@ mod tests {
         assert!(lire_code_court("K7Q2M9X").is_err());
         assert!(lire_code_court("K7Q2M9X!").is_err());
         assert!(!est_qr("K7Q2M9XD"));
+    }
+
+    #[test]
+    fn l_identifiant_d_un_compte_ouvert_par_l_ecole() {
+        let ecole = Uuid::from_u128(7_004_821);
+        assert_eq!(
+            prefixe_de_secours(Some(" GS-Kipé "), "Peu importe", ecole),
+            "gskipe"
+        );
+        // Sans code officiel : le mot qui distingue l'école, et quatre chiffres à elle.
+        assert_eq!(
+            prefixe_de_secours(None, "Groupe scolaire Kaloum", ecole),
+            "kaloum4821"
+        );
+        assert_eq!(
+            prefixe_de_secours(Some("  "), "École privée N'Diaye", ecole),
+            "diaye4821"
+        );
+        assert_eq!(prefixe_de_secours(None, "Lycée", ecole), "lycee4821");
+        assert_eq!(prefixe_de_secours(None, "—", ecole), "ecole4821");
+        assert_ne!(
+            prefixe_de_secours(None, "Groupe scolaire Kaloum", ecole),
+            prefixe_de_secours(None, "Groupe scolaire Kaloum", Uuid::from_u128(7_004_822))
+        );
+        assert_eq!(
+            identifiant_de_secours("gskipe", "622000211"),
+            "gskipe-622000211"
+        );
+        assert_eq!(
+            identifiant_de_secours("gskipe", "2026 / 0042"),
+            "gskipe-2026-0042"
+        );
+        assert_eq!(
+            identifiant_de_secours("gskipe", "Aïssatou  Diallo"),
+            "gskipe-aissatou-diallo"
+        );
+        assert_eq!(identifiant_de_secours("gskipe", " - "), "gskipe");
+    }
+
+    #[test]
+    fn a_qui_l_ecole_remet_un_nouveau_code() {
+        let ouvert = CompteDeFamille {
+            actif: true,
+            verifie: false,
+            personnel: false,
+            ouvert_ici: true,
+        };
+        assert!(peut_remettre_un_code(ouvert).is_ok());
+        for (c, code) in [
+            (
+                CompteDeFamille {
+                    actif: false,
+                    ..ouvert
+                },
+                "COMPTE_DESACTIVE",
+            ),
+            (
+                CompteDeFamille {
+                    verifie: true,
+                    ..ouvert
+                },
+                "COMPTE_VERIFIE",
+            ),
+            (
+                CompteDeFamille {
+                    personnel: true,
+                    ..ouvert
+                },
+                "COMPTE_DU_PERSONNEL",
+            ),
+            (
+                CompteDeFamille {
+                    ouvert_ici: false,
+                    ..ouvert
+                },
+                "COMPTE_OUVERT_AILLEURS",
+            ),
+        ] {
+            let r = peut_remettre_un_code(c).expect_err(code);
+            assert_eq!(r.code, code);
+            assert!(!r.saisie);
+        }
     }
 
     #[test]

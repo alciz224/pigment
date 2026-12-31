@@ -529,3 +529,87 @@ async fn revenir_sur_une_reception(pool: PgPool) {
     voisine.fermer().await;
     cloud.fermer().await;
 }
+
+/// B52 (D-113), D35 : le compte d'un élève suit sa fiche. L'école d'accueil ne connaît pas le
+/// compte que l'ancienne y a rattaché : sa copie, sans compte, ne le lui retire pas au cloud. L'école
+/// qui l'avait rattaché, elle, le détache.
+#[sqlx::test(migrations = false)]
+async fn le_compte_d_un_eleve_suit_sa_fiche(pool: PgPool) {
+    use coeur::portail::rattachement::{FicheCompte, detacher_compte, ouvrir_compte};
+    use domaine::id::EleveId;
+    let cloud = Cloud::ouvrir(&pool).await;
+    let adresse = lancer(&cloud.pool).await;
+    let (o, co) = ecole(&pool, &cloud.pool, &adresse, "Groupe scolaire Kaloum").await;
+    let voisine = Base::vide(&pool).await;
+    let (a, ca) = ecole(&voisine.pool, &cloud.pool, &adresse, "École de Kankan").await;
+    let bah = o.eleves[0];
+    let e = bah_eleve(&pool, bah).await;
+    let f = FicheCompte::Eleve(EleveId(e));
+    ouvrir_compte(&pool, &o.ctx, f, true).await.expect("ouvrir");
+    let au_cloud = async || {
+        compter(
+            &cloud.pool,
+            &format!("SELECT count(*) FROM eleve WHERE id = '{e}' AND utilisateur_id IS NOT NULL"),
+        )
+        .await
+    };
+    let x = exeat(&pool, &o, bah, date!(2026 - 11 - 10)).await;
+    synchroniser(&pool, &co).await;
+    synchroniser(&voisine.pool, &ca).await;
+    assert_eq!(au_cloud().await, 1);
+    recevoir_par_code_avec(&voisine.pool, &a.ctx, &ca, &par_code(&a, &x.code, "Bah"))
+        .await
+        .expect("reçu");
+    synchroniser(&voisine.pool, &ca).await;
+    assert_eq!(au_cloud().await, 1, "l'accueil ne retire pas le compte");
+    // L'accueil corrige la fiche : le nom passe, le compte reste.
+    for lieu in ["Kankan", "Siguiri"] {
+        executer(
+            &voisine.pool,
+            &format!("UPDATE eleve SET lieu_naissance = '{lieu}' WHERE id = '{e}'"),
+        )
+        .await;
+        synchroniser(&voisine.pool, &ca).await;
+        assert_eq!(
+            compter(
+                &cloud.pool,
+                &format!("SELECT count(*) FROM eleve WHERE id = '{e}' AND lieu_naissance = '{lieu}' AND utilisateur_id IS NOT NULL"),
+            )
+            .await,
+            1,
+            "{lieu}"
+        );
+    }
+    voisine.fermer().await;
+    cloud.fermer().await;
+
+    // Sans transfert : l'école qui l'a rattaché le détache, et le cloud le suit.
+    let camara = bah_eleve(&pool, o.eleves[1]).await;
+    let cloud = Cloud::ouvrir(&pool).await;
+    let g = FicheCompte::Eleve(EleveId(camara));
+    ouvrir_compte(&pool, &o.ctx, g, true).await.expect("ouvrir");
+    let envoyer = async |depuis: i64| {
+        let p = synchro::preparer_paquet(
+            &pool,
+            o.ctx.ecole_id.0,
+            synchro::Sens::Montant,
+            depuis,
+            100_000,
+        )
+        .await
+        .expect("paquet");
+        let r = synchro::appliquer(&cloud.pool, synchro::Partenaire::Ecole(o.ctx.ecole_id), &p)
+            .await
+            .expect("appliquer");
+        assert!(r.refus.is_empty(), "{:?}", r.refus);
+        p.jusqu_a
+    };
+    let relie =
+        format!("SELECT count(*) FROM eleve WHERE id = '{camara}' AND utilisateur_id IS NOT NULL");
+    let jusqu_a = envoyer(0).await;
+    assert_eq!(compter(&cloud.pool, &relie).await, 1);
+    detacher_compte(&pool, &o.ctx, g).await.expect("détacher");
+    envoyer(jusqu_a).await;
+    assert_eq!(compter(&cloud.pool, &relie).await, 0);
+    cloud.fermer().await;
+}

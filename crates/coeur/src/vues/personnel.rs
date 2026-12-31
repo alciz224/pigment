@@ -149,7 +149,7 @@ pub(super) fn detail_role(code: &str) -> &'static str {
     }
 }
 
-fn code_lisible(code: &str) -> String {
+pub(crate) fn code_lisible(code: &str) -> String {
     code.chars()
         .collect::<Vec<_>>()
         .chunks(4)

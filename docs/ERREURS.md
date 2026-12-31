@@ -305,6 +305,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 174. Une phrase avec un nombre se lit avec 0, 1 et 2, verbe compris. Dans Svelte, un texte qui commence juste après `{#if}` perd son espace.
 175. Un geste définitif sur une fiche commune à plusieurs écoles a son propre contrôle au cloud : le droit de la modifier ne suffit pas.
 176. Des données ajoutées au milieu du parcours suivent l'année jusqu'au bout : penser à la clôture qui vient après.
+177. Une ligne que deux serveurs écrivent (le compte d'une famille) : dire, colonne par colonne, qui a raison, et l'essayer avec une vieille copie renvoyée.
+178. Un refus se vérifie sur le service, pas sur l'écran qui le relit : l'écran refuse aussi, et cache un service qui aurait écrit.
+179. Le type d'un écran (`types.ts`) se copie d'une vraie réponse du moteur, surtout pour une énumération à contenu ; le vérificateur ne voit pas l'écart.
 
 ## Journal
 
@@ -1893,3 +1896,26 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause probable, non prouvée : la photo part avant que la page soit redessinée après le changement de thème fait par l'essai. Dans
   l'application, le thème ne se change pas quand une fenêtre est ouverte.
 - Correction : l'essai attend deux images dessinées avant de photographier. À surveiller encore sur un vrai poste.
+
+### E-249 · 2026-12-31 · Synchro · Un nouveau code donné à une famille n'arrivait pas au cloud
+- Symptôme : trouvé en relisant avant de coder B52. Le cloud aurait refusé le nouveau code d'un compte de secours : un parent n'a pas
+  d'affectation, et c'est elle qui disait « ce compte est de cette école ».
+- Second défaut, même cause : quand la copie de l'école passait (compte du personnel), elle portait encore l'ancien code et remplaçait le
+  mot de passe choisi en ligne. La référence l'avait prévu (T19) ; la règle n'avait pas été reprise.
+- Correction : `ouvert_par`, `compte_recu` (`reception.rs`), table `code_activation_perime`. Essais avec un vrai cloud, une vieille copie
+  renvoyée, trois noms corrigés de suite, deux codes de suite, une école voisine. Parade : règle 177.
+
+### E-250 · 2026-12-31 · Synchro · L'école d'accueil d'un transfert retirait le compte de l'élève au cloud
+- Symptôme : vu en relisant : l'accueil ne connaît pas ce compte ; dès qu'elle modifiait la fiche, sa copie vide l'effaçait.
+- Correction : `avec_son_compte` : seule une école qui l'avait rattaché le détache. Essai dans `transferts.rs`. Parade : règle 177.
+
+### E-251 · 2026-12-31 · Essais · Des contre-épreuves lancées ensemble se gênaient
+- Symptôme : des échecs « mod.rs:227 » qui ne venaient d'aucune protection retirée.
+- Cause : `sqlx::test` donne une base par nom de test : le même test lancé deux fois au même moment se dispute la même base.
+- Correction : les mutants d'un même test à la suite, des tests différents ensemble.
+
+### E-252 · 2026-12-31 · Bureau · « Comptes des parents » s'ouvrait vide
+- Symptôme : page blanche au premier essai dans le navigateur ; le vérificateur de types ne disait rien.
+- Cause : `FicheCompte` écrit de mémoire dans `types.ts` (`{ tuteur }`) ; le moteur rend `{ cible, id }`.
+- Correction : le type suit la réponse. Le parcours affiche maintenant les erreurs de la page quand il échoue, et les données arrangées
+  qui échouent disent pourquoi (`arranger`). Parade : règle 179.

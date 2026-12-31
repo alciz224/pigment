@@ -40,6 +40,8 @@ const page = await navigateur.newPage({
   colorScheme: "light",
   reducedMotion: "reduce", // Les couleurs se mesurent posées, pas en chemin.
 });
+// Des données arrangées dans la base de l'essai (`coeur/tests/ecole_d_essai.rs`) ; un échec se lit.
+const arranger = (quoi) => execFileSync("cargo", ["test", "-q", "-p", "coeur", "--test", "ecole_d_essai", "--", "--ignored", quoi], { cwd: "..", stdio: "pipe", encoding: "utf8" });
 const erreurs = [];
 page.on("pageerror", (e) => erreurs.push(e.message));
 // Rien ne doit élargir la page : un texte trop long passe à la ligne (E-177).
@@ -241,13 +243,7 @@ try {
   await page.locator(".carte").first().click();
   await page.getByRole("heading", { name: "Préparer l'année" }).waitFor();
   etape("une carte ouvre son écran");
-  //    Un écran pas encore construit le dit, et ramène à « Aujourd'hui ». On vise le dernier
-  //    prévu ; quand il sera fait, ce passage n'aura plus d'objet.
-  await page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "Élèves" }).click();
-  await page.getByRole("button", { name: "Comptes des parents" }).click();
-  await page.getByText("Cet écran arrive bientôt").waitFor();
-  await capture("4-ecran-a-venir");
-  await page.getByRole("button", { name: "Revenir à Aujourd'hui" }).click();
+  await page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "Aujourd'hui" }).click();
   await page.getByRole("heading", { name: /^Bonjour / }).waitFor();
 
   // 5. « Faire l'appel » (D-060) : la liste du moteur (ou la seule classe, ouverte
@@ -1610,7 +1606,7 @@ try {
   await menu.getByRole("button", { name: "Suivi des envois" }).click();
   const envoi = page.locator(".envoi-ligne").first();
   await envoi.locator(".pastille", { hasText: "en attente" }).waitFor();
-  execFileSync("cargo", ["test", "-q", "-p", "coeur", "--test", "ecole_d_essai", "--", "--ignored", "des_envois_simules"], { cwd: "..", stdio: "pipe" });
+  arranger("des_envois_simules");
   await page.locator("#suivi-periode").selectOption({ label: "Toute l'année" });
   await page.locator(".envoi-credit", { hasText: "Aucun crédit" }).waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -1640,7 +1636,7 @@ try {
   {
     await menu.getByRole("button", { name: "Demandes des parents" }).click();
     await page.getByText("Aucune demande n'attend de réponse.").waitFor();
-    execFileSync("cargo", ["test", "-q", "-p", "coeur", "--test", "ecole_d_essai", "--", "--ignored", "des_demandes_simulees"], { cwd: "..", stdio: "pipe" });
+    arranger("des_demandes_simulees");
     await menu.getByRole("button", { name: "Appel", exact: true }).click();
     await menu.getByRole("button", { name: "Absences à suivre" }).click();
     await page.getByRole("button", { name: "Voir la demande" }).first().scrollIntoViewIfNeeded();
@@ -3000,7 +2996,7 @@ try {
   await page.getByRole("button", { name: "Inscrire l'élève" }).click();
   await page.locator(".arrivee-reste", { hasText: "Ensuite, sa classe." }).waitFor();
   await page.locator(".fenetre-fermer").click();
-  execFileSync("cargo", ["test", "-q", "-p", "coeur", "--test", "ecole_d_essai", "--", "--ignored", "un_controle_simule"], { cwd: "..", stdio: "pipe" });
+  arranger("un_controle_simule");
   await menu.getByRole("button", { name: "Aujourd'hui" }).click();
   await page.locator('.carte[data-carte="dossiers_a_verifier"]').click();
   await page.locator(".depart-ligne", { hasText: "KEITA" }).locator(".pastille", { hasText: "À vérifier" }).waitFor();
@@ -3042,7 +3038,7 @@ try {
   // 38 sexies. « Fiches en double » (D-112) : la carte du jour, les deux fiches côte à côte, ce qui
   //     va se passer ; réunir, dire que ce sont deux enfants, comparer deux fiches qu'on choisit.
   //     Les six fiches sont arrangées pour l'essai.
-  execFileSync("cargo", ["test", "-q", "-p", "coeur", "--test", "ecole_d_essai", "--", "--ignored", "des_fiches_en_double"], { cwd: "..", stdio: "pipe" });
+  arranger("des_fiches_en_double");
   await menu.getByRole("button", { name: "Élèves", exact: true }).click();
   await menu.getByRole("button", { name: "Aujourd'hui" }).click();
   await page.locator('.carte[data-carte="fiches_en_double"]').click();
@@ -3108,8 +3104,124 @@ try {
   await page.locator("main", { hasText: garde }).getByText("TOURÉ").first().waitFor();
   assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
   //     Ces quatre élèves restent : une décision chacun, sans quoi l'année ne se clôture pas (39).
-  execFileSync("cargo", ["test", "-q", "-p", "coeur", "--test", "ecole_d_essai", "--", "--ignored", "les_decisions_qui_manquent"], { cwd: "..", stdio: "pipe" });
+  arranger("les_decisions_qui_manquent");
   etape("fiches en double : deux fiches réunies, deux enfants dits différents, deux fiches choisies à la main");
+
+  // 38 septies. « Comptes des parents » (D-113) : depuis la fiche d'un élève et la carte du jour ;
+  //     un code refusé recommencé, le compte d'un parent qui travaille à l'école, un compte ouvert,
+  //     son code imprimé puis remplacé, un enfant montré, un compte détaché. Quatre familles
+  //     arrangées ; le cloud répond sur la même base.
+  arranger("des_comptes_de_familles");
+  await page.getByRole("button", { name: "Comptes de ses parents" }).click();
+  await page.getByRole("heading", { name: "Comptes des parents" }).waitFor();
+  const famille = (nom) => page.locator(".depart-ligne", { hasText: nom });
+  const laFiche = page.locator("dialog");
+  const jaiVu = laFiche.getByLabel("J'ai vu la personne et vérifié qui elle est");
+  await famille("TOURÉ Mamadou").waitFor();
+  assert.equal(await page.locator(".depart-ligne").count(), 2, "les deux parents de cet élève seulement");
+  await famille("TOURÉ Aminata").locator(".pastille", { hasText: "Compte relié" }).waitFor();
+  await page.getByRole("button", { name: "Effacer les filtres" }).click();
+  await famille("SOUMAH Fodé").first().waitFor();
+  await capture("237-comptes");
+  await menu.getByRole("button", { name: "Aujourd'hui" }).click();
+  await page.locator('.carte[data-carte="comptes_parents"]', { hasText: "1 code refusé" }).click();
+  //     Le cloud a refusé un code : le motif, et de quoi recommencer.
+  await page.locator(".carte-filtre", { hasText: "À recommencer" }).click();
+  await page.locator(".pied-liste", { hasText: "1 parent" }).waitFor();
+  await famille("Alpha").click();
+  await laFiche.getByText("Code de liaison inconnu, déjà utilisé ou expiré.").waitFor();
+  await capture("238-compte-refuse");
+  await laFiche.getByRole("radio", { name: /Le parent a déjà un compte/ }).click();
+  assert.ok(await laFiche.getByRole("button", { name: "Relier ce compte" }).isDisabled(), "rien sans avoir vu la personne");
+  await laFiche.getByLabel("Le code de son téléphone").fill("12");
+  await jaiVu.check();
+  await laFiche.getByRole("button", { name: "Relier ce compte" }).click();
+  await laFiche.getByRole("alert").waitFor();
+  assert.ok(await jaiVu.isChecked(), "un refus garde ce qui est rempli");
+  await laFiche.getByLabel("Le code de son téléphone").fill("wxyz 6789");
+  await capture("239-compte-code");
+  await laFiche.getByRole("button", { name: "Relier ce compte" }).click();
+  await laFiche.locator(".pastille", { hasText: "En attente" }).waitFor();
+  await laFiche.getByRole("button", { name: "Annuler la demande" }).waitFor();
+  await capture("240-compte-attend");
+  await page.keyboard.press("Escape");
+  await page.getByText("Aucun code refusé.").waitFor();
+  await page.locator(".carte-filtre", { hasText: "Parents" }).click();
+  //     Il travaille à l'école : son compte est proposé en premier, et son code ne se remet pas ici.
+  await famille("TOURÉ Mamadou").click();
+  await laFiche.getByRole("radio", { name: /Son compte de l'école/ }).click();
+  await jaiVu.check();
+  await capture("241-compte-personnel");
+  await laFiche.getByRole("button", { name: "Relier ce compte" }).click();
+  await laFiche.getByRole("status").getByText("TOURÉ Mamadou utilise son compte de l'école.").waitFor();
+  assert.equal(await laFiche.getByRole("button", { name: "Remettre un nouveau code" }).count(), 0);
+  //     Le compte est là, mais il ne montre rien : l'écran le dit, un geste suffit.
+  await laFiche.getByText("Son compte ne lui montre encore aucun enfant.").waitFor();
+  await capture("242-compte-aucun-enfant");
+  await laFiche.getByRole("switch").first().click();
+  await laFiche.getByRole("status").getByText("TOURÉ Mamadou peut suivre TOURÉ Fatoumata en ligne.").waitFor();
+  assert.equal(await laFiche.getByText("aucun enfant").count(), 0);
+  await laFiche.getByRole("button", { name: "Fermer" }).last().click();
+  //     Elle a créé le sien : l'école n'y remet pas de code.
+  await famille("TOURÉ Aminata").click();
+  await laFiche.getByText("La personne l'a créé elle-même").waitFor();
+  assert.equal(await laFiche.getByRole("button", { name: "Remettre un nouveau code" }).count(), 0);
+  await capture("243-compte-verifie");
+  await page.keyboard.press("Escape");
+  //     Un compte ouvert par l'école : le code une seule fois, sur le papier à remettre.
+  await page.getByLabel("Chercher un compte").fill("622 41 00 21");
+  await page.locator(".pied-liste", { hasText: /(^|\s)[12] parents?(\s|$)/ }).waitFor();
+  await famille("SOUMAH Fodé").first().click();
+  await laFiche.getByRole("radio", { name: /Lui ouvrir un compte/ }).click();
+  await jaiVu.check();
+  await laFiche.getByRole("switch").first().waitFor();
+  await laFiche.getByRole("button", { name: "Ouvrir le compte" }).click();
+  await laFiche.locator(".personnel-code").waitFor();
+  const [connexion, premierCode] = await laFiche.locator(".compte-remise dd").allInnerTexts();
+  assert.match(connexion, /-622410021(-2)?$/);
+  await capture("244-compte-code-remis");
+  await page.evaluate(() => (window.print = () => {}));
+  await laFiche.getByRole("button", { name: "Imprimer" }).click();
+  await page.locator(".papier-compte", { hasText: premierCode }).waitFor({ state: "attached" });
+  await page.emulateMedia({ media: "print" });
+  assert.equal(await laFiche.isVisible(), false, "seule la feuille s'imprime");
+  await capture("245-compte-imprime");
+  await page.emulateMedia({ media: null });
+  await laFiche.getByRole("button", { name: "C'est noté" }).click();
+  await laFiche.locator(".pastille", { hasText: "Compte relié" }).waitFor();
+  assert.equal(await laFiche.getByText(premierCode).count(), 0, "le code ne se remontre pas");
+  await laFiche.getByRole("switch").first().click();
+  await laFiche.getByRole("status").getByText("SOUMAH Fodé ne peut plus suivre SOUMAH Ibrahima").waitFor();
+  await laFiche.getByRole("switch").first().click();
+  await laFiche.getByRole("status").getByText("SOUMAH Fodé peut suivre SOUMAH Ibrahima").waitFor();
+  await laFiche.getByRole("button", { name: "Remettre un nouveau code" }).click();
+  await laFiche.getByText("L'ancien mot de passe et l'ancien code ne marcheront plus.").waitFor();
+  assert.ok(await laFiche.getByRole("button", { name: "Faire un nouveau code" }).isDisabled());
+  await jaiVu.check();
+  await capture("246-compte-nouveau-code");
+  await laFiche.getByRole("button", { name: "Faire un nouveau code" }).click();
+  await laFiche.locator(".personnel-code").waitFor();
+  const [meme, secondCode] = await laFiche.locator(".compte-remise dd").allInnerTexts();
+  assert.equal(meme, connexion);
+  assert.notEqual(secondCode, premierCode);
+  await page.keyboard.press("Escape");
+  await famille("SOUMAH Fodé").first().click();
+  await laFiche.getByRole("button", { name: "Détacher ce compte" }).click();
+  await laFiche.getByText("Son compte reste à la personne.").waitFor();
+  await capture("247-compte-detacher");
+  await laFiche.getByRole("button", { name: "Non, garder" }).click();
+  await laFiche.getByRole("button", { name: "Détacher ce compte" }).click();
+  await laFiche.getByRole("button", { name: "Détacher ce compte" }).click();
+  await laFiche.getByRole("status").getByText("n'a plus de compte dans l'école.").waitFor();
+  await laFiche.locator(".pastille", { hasText: "Sans compte" }).waitFor();
+  await page.keyboard.press("Escape");
+  //     Un élève peut avoir le sien.
+  await page.getByRole("button", { name: "Effacer les filtres" }).click();
+  await page.getByRole("list", { name: "Parents ou élèves" }).getByRole("button", { name: /Élèves/ }).click();
+  await page.locator(".pied-liste", { hasText: "élèves" }).waitFor();
+  await capture("248-comptes-eleves");
+  assert.doesNotMatch(await page.locator("body").innerText(), /[0-9a-f]{8}-[0-9a-f]{4}-/, "pas d'identifiant visible");
+  etape("comptes des parents : refusé puis recommencé, compte de l'école, ouvert, imprimé, nouveau code, détaché");
 
   // 39. « Années scolaires » (D-090) : les règles, la clôture de l'année, puis la suivante démarre.
   await menu.getByRole("button", { name: "Réglages", exact: true }).click();
@@ -3179,6 +3291,7 @@ try {
 } catch (e) {
   await capture("echec").catch(() => undefined);
   console.error(e);
+  if (erreurs.length) console.error("Erreurs dans la page :", erreurs);
   process.exitCode = 1;
 } finally {
   await navigateur.close();

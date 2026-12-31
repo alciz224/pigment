@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (EXISTS (SELECT 1 FROM origine_fiche\n                            WHERE table_nom = 'utilisateur' AND ligne_id = $1 AND ecole_id = $2\n                              AND deleted_at IS NULL)\n               AND NOT EXISTS (SELECT 1 FROM affectation\n                                WHERE utilisateur_id = $1 AND ecole_id <> $2\n                                  AND deleted_at IS NULL)) AS \"a!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "a!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3533c24d2b9a7f5b70b432e67141cfb5800f0aa9bac4e8da33c4d64a4c373870"
+}

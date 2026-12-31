@@ -343,6 +343,8 @@ pub async fn changer_mot_de_passe_par_code(
         let id = lu
             .utilisateur_id
             .ok_or(Erreur::Introuvable { entite: "compte" })?;
+        // T19 : la copie de l'école porte encore ce code ; il ne resservira pas.
+        perimer_le_code(&mut tx, id).await?;
         sqlx::query!(
             "UPDATE utilisateur SET mot_de_passe_hash = $2, code_activation_hash = NULL,
                     modifie_par = $1, appareil_id = NULL
@@ -448,6 +450,8 @@ pub async fn activer_compte_portail(
                 "Code d'activation incorrect.",
             ));
         }
+        // T19 : la copie de l'école porte encore ce code ; il ne resservira pas.
+        perimer_le_code(&mut tx, r.id).await?;
         sqlx::query!(
             "UPDATE utilisateur SET mot_de_passe_hash = $2, code_activation_hash = NULL,
                     modifie_par = $1, appareil_id = NULL
@@ -461,6 +465,47 @@ pub async fn activer_compte_portail(
         Ok(UtilisateurId(r.id))
     })
     .await
+}
+
+// --- Au cloud, ce que l'école sait d'un compte (T19 de la référence ; B52, D-113) ---------------
+
+/// Le code d'activation que porte le compte ne vaut plus : il a servi, ou un autre le remplace.
+/// La copie de l'école, elle, le porte encore.
+pub async fn perimer_le_code(cx: &mut PgConnection, compte: Uuid) -> Result<(), Erreur> {
+    sqlx::query!(
+        "INSERT INTO code_activation_perime (id, utilisateur_id, empreinte)
+         SELECT $2, id, code_activation_hash FROM utilisateur
+          WHERE id = $1 AND code_activation_hash IS NOT NULL
+         ON CONFLICT (utilisateur_id, empreinte) WHERE deleted_at IS NULL DO NOTHING",
+        compte,
+        Uuid::now_v7()
+    )
+    .execute(&mut *cx)
+    .await?;
+    Ok(())
+}
+
+/// Ce code a-t-il déjà servi, ou été remplacé ?
+pub async fn code_perime(
+    cx: &mut PgConnection,
+    compte: Uuid,
+    empreinte: &str,
+) -> Result<bool, Erreur> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM code_activation_perime
+                           WHERE utilisateur_id = $1 AND empreinte = $2
+                             AND deleted_at IS NULL) AS "perime!""#,
+        compte,
+        empreinte
+    )
+    .fetch_one(&mut *cx)
+    .await?)
+}
+
+/// L'école vient de remettre un nouveau code : les téléphones restés connectés se ferment.
+pub async fn fermer_les_sessions(cx: &mut PgConnection, compte: Uuid) -> Result<(), Erreur> {
+    super::session::fermer_toutes(cx, compte).await?;
+    Ok(())
 }
 
 /// Le code qu'une personne présente à l'école pour qu'on y rattache son compte.

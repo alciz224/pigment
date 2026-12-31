@@ -1277,3 +1277,250 @@ async fn le_sms_part_du_cloud_et_son_sort_redescend(pool: PgPool) {
     assert_eq!(statut, "traite");
     l.cloud.fermer().await;
 }
+
+/// Le compte au cloud, et combien de conflits la réception y a laissés pour des comptes.
+async fn au_cloud(cloud: &PgPool, u: Uuid) -> (String, i64) {
+    let nom: String = sqlx::query_scalar("SELECT prenom FROM utilisateur WHERE id = $1")
+        .bind(u)
+        .fetch_one(cloud)
+        .await
+        .expect("compte au cloud");
+    let traces = compter(
+        cloud,
+        "SELECT count(*) FROM conflit_sync WHERE table_nom = 'utilisateur'",
+    )
+    .await;
+    (nom, traces)
+}
+
+/// Ce que l'école envoie d'un compte, posé tel quel devant le cloud.
+async fn copie_du_compte(pool: &PgPool, ecole: EcoleId, u: Uuid) -> synchro::Paquet {
+    let mut p = synchro::preparer_paquet(pool, ecole.0, synchro::Sens::Montant, 0, 100_000)
+        .await
+        .expect("paquet");
+    p.lignes.retain(|l| l.table == "utilisateur" && l.id == u);
+    assert_eq!(p.lignes.len(), 1, "l'école envoie ce compte");
+    p
+}
+
+/// B52 (D-113), T19 de la référence : le compte qu'une école ouvre a deux mains. La famille
+/// choisit son mot de passe au cloud ; l'école, qui n'en sait rien, garde le vieux code dans sa
+/// copie. Un nom corrigé ou un vieux fichier renvoyé ne rend pas ce code valable et n'efface pas
+/// le mot de passe ; un code neuf remis par l'école l'emporte, et ferme les téléphones.
+#[sqlx::test(migrations = false)]
+async fn le_code_remis_par_l_ecole_et_le_mot_de_passe_de_la_famille(pool: PgPool) {
+    use coeur::portail::session::{ouvrir_session as se_connecter, reconnaitre};
+    let l = lier(&pool).await;
+    let cloud = &l.cloud.pool;
+    let ecole = l.m.ctx.ecole_id;
+    let t = tuteur(&pool, &l.m.ctx, "Oumou").await;
+    let f = FicheCompte::Tuteur(t);
+    let remis = rattachement::ouvrir_compte(&pool, &l.m.ctx, f, true)
+        .await
+        .expect("ouvrir");
+    let u = compte_du_tuteur(&pool, t).await.expect("compte");
+    sync(&pool).await;
+    let vieille = copie_du_compte(&pool, ecole, u).await;
+    comptes::activer_compte_portail(cloud, &remis.identifiant, &remis.code, "motdepasse1")
+        .await
+        .expect("activer");
+    let session = se_connecter(cloud, &remis.identifiant, "motdepasse1")
+        .await
+        .expect("session");
+
+    // La vieille copie revient (clé USB, lot renvoyé) : rien ne bouge.
+    let r = synchro::appliquer(cloud, synchro::Partenaire::Ecole(ecole), &vieille)
+        .await
+        .expect("vieille copie");
+    assert_eq!((r.ignorees, r.refus.len()), (1, 0), "{r:?}");
+    comptes::se_connecter_portail(cloud, &remis.identifiant, "motdepasse1")
+        .await
+        .expect("le mot de passe tient");
+
+    // L'école corrige le prénom : il passe, le mot de passe tient, l'ancien code reste mort.
+    // Plusieurs fois : le numéro de version de l'école rattrape celui du cloud.
+    for prenom in ["Oumou Hawa", "Oumou H.", "Oumou Awa"] {
+        executer(
+            &pool,
+            &format!("UPDATE utilisateur SET prenom = '{prenom}' WHERE id = '{u}'"),
+        )
+        .await;
+        sync(&pool).await;
+        assert_eq!(au_cloud(cloud, u).await, (prenom.to_owned(), 0));
+        comptes::se_connecter_portail(cloud, &remis.identifiant, "motdepasse1")
+            .await
+            .expect("le mot de passe tient");
+        assert_eq!(
+            code(
+                comptes::activer_compte_portail(
+                    cloud,
+                    &remis.identifiant,
+                    &remis.code,
+                    "volé-par-un-autre"
+                )
+                .await
+            ),
+            "AUCUN_COMPTE_A_ACTIVER"
+        );
+        reconnaitre(cloud, &session.jeton)
+            .await
+            .expect("le téléphone reste connecté");
+    }
+
+    // Le papier est perdu : un code neuf. L'ancien mot de passe meurt, les téléphones se ferment.
+    let neuf = rattachement::remettre_un_code(&pool, &l.m.ctx, f, true)
+        .await
+        .expect("nouveau code");
+    assert_eq!(neuf.identifiant, remis.identifiant);
+    sync(&pool).await;
+    assert_eq!(au_cloud(cloud, u).await.1, 0, "aucun conflit à trancher");
+    assert!(
+        comptes::se_connecter_portail(cloud, &remis.identifiant, "motdepasse1")
+            .await
+            .is_err()
+    );
+    assert_eq!(
+        code(reconnaitre(cloud, &session.jeton).await),
+        "SESSION_EXPIREE"
+    );
+    assert_eq!(
+        code(
+            comptes::activer_compte_portail(cloud, &remis.identifiant, &remis.code, "motdepasse2")
+                .await
+        ),
+        "CODE_ACTIVATION_INCORRECT"
+    );
+    // Le vieux fichier revient avant même que la famille active : le code neuf reste.
+    let r = synchro::appliquer(cloud, synchro::Partenaire::Ecole(ecole), &vieille)
+        .await
+        .expect("vieille copie");
+    assert!(r.refus.is_empty(), "{r:?}");
+    comptes::activer_compte_portail(cloud, &remis.identifiant, &neuf.code, "motdepasse2")
+        .await
+        .expect("le code neuf ouvre");
+    // Et après : le mot de passe tient encore.
+    synchro::appliquer(cloud, synchro::Partenaire::Ecole(ecole), &vieille)
+        .await
+        .expect("vieille copie");
+    comptes::se_connecter_portail(cloud, &remis.identifiant, "motdepasse2")
+        .await
+        .expect("le nouveau mot de passe tient");
+    assert_eq!(au_cloud(cloud, u).await.1, 0);
+
+    // Deux papiers de suite, sans que la famille ait rien activé : seul le second vaut, même
+    // quand la copie qui porte le premier revient.
+    let t = tuteur(&pool, &l.m.ctx, "Binta").await;
+    let f = FicheCompte::Tuteur(t);
+    let premier = rattachement::ouvrir_compte(&pool, &l.m.ctx, f, true)
+        .await
+        .expect("ouvrir");
+    let u = compte_du_tuteur(&pool, t).await.expect("compte");
+    sync(&pool).await;
+    let vieille = copie_du_compte(&pool, ecole, u).await;
+    let second = rattachement::remettre_un_code(&pool, &l.m.ctx, f, true)
+        .await
+        .expect("nouveau code");
+    sync(&pool).await;
+    synchro::appliquer(cloud, synchro::Partenaire::Ecole(ecole), &vieille)
+        .await
+        .expect("vieille copie");
+    assert_eq!(
+        code(
+            comptes::activer_compte_portail(
+                cloud,
+                &premier.identifiant,
+                &premier.code,
+                "motdepasse1"
+            )
+            .await
+        ),
+        "CODE_ACTIVATION_INCORRECT"
+    );
+    comptes::activer_compte_portail(cloud, &second.identifiant, &second.code, "motdepasse1")
+        .await
+        .expect("le second code ouvre");
+    l.cloud.fermer().await;
+}
+
+/// B52 (D-113) : ce qu'une école ne commande pas au cloud. Un contact vérifié met le compte aux
+/// mains de la personne seule ; un compte qui ouvre aussi une autre école ne reçoit pas de code
+/// d'ici ; une école qui n'a pas ouvert le compte n'y touche pas.
+#[sqlx::test(migrations = false)]
+async fn une_ecole_ne_prend_pas_la_main_sur_un_compte(pool: PgPool) {
+    let l = lier(&pool).await;
+    let cloud = &l.cloud.pool;
+    let ecole = l.m.ctx.ecole_id;
+    let ouvrir = async |prenom: &str| {
+        let t = tuteur(&pool, &l.m.ctx, prenom).await;
+        let f = FicheCompte::Tuteur(t);
+        let remis = rattachement::ouvrir_compte(&pool, &l.m.ctx, f, true)
+            .await
+            .expect("ouvrir");
+        let u = compte_du_tuteur(&pool, t).await.expect("compte");
+        (f, remis, u)
+    };
+    let (verifie, a, ua) = ouvrir("Aïcha").await;
+    let (ailleurs, b, ub) = ouvrir("Binta").await;
+    sync(&pool).await;
+    for r in [&a, &b] {
+        comptes::activer_compte_portail(cloud, &r.identifiant, &r.code, "motdepasse1")
+            .await
+            .expect("activer");
+    }
+    // La première a vérifié son téléphone en ligne ; l'école ne le sait pas encore.
+    executer(cloud, &format!("UPDATE utilisateur SET telephone = '+224622000801', telephone_verifie = true WHERE id = '{ua}'")).await;
+    // La seconde enseigne maintenant dans une autre école.
+    executer(cloud, "INSERT INTO ecole SELECT (jsonb_populate_record(e, jsonb_build_object('id', gen_random_uuid(), 'nom', 'École voisine', 'code_officiel', NULL))).* FROM ecole e LIMIT 1").await;
+    executer(
+        cloud,
+        &format!(
+            "INSERT INTO affectation (id, utilisateur_id, ecole_id, role_id, date_debut)
+             SELECT gen_random_uuid(), '{ub}', (SELECT id FROM ecole WHERE nom = 'École voisine'),
+                    (SELECT id FROM role WHERE code = 'enseignant' LIMIT 1), current_date"
+        ),
+    )
+    .await;
+    for f in [verifie, ailleurs] {
+        rattachement::remettre_un_code(&pool, &l.m.ctx, f, true)
+            .await
+            .expect("l'école ne sait rien");
+    }
+    let client = ClientCloud::de_la_liaison(&pool).await.expect("client");
+    let (montee, _) = client.synchroniser(&pool).await.expect("synchro");
+    let refus: Vec<_> = montee
+        .rapport
+        .refus
+        .iter()
+        .map(|r| (r.table.as_str(), r.id))
+        .collect();
+    assert_eq!(refus, [("utilisateur", ub)]);
+    for r in [&a, &b] {
+        comptes::se_connecter_portail(cloud, &r.identifiant, "motdepasse1")
+            .await
+            .expect("le mot de passe de la personne tient");
+    }
+
+    // Une école qui n'a pas ouvert ce compte : refusée.
+    let (_, c, uc) = ouvrir("Coumba").await;
+    client.monter(&pool, 1000).await.expect("monter");
+    let voisine = EcoleId(
+        sqlx::query_scalar("SELECT id FROM ecole WHERE nom = 'École voisine'")
+            .fetch_one(cloud)
+            .await
+            .expect("voisine"),
+    );
+    let mut p = copie_du_compte(&pool, ecole, uc).await;
+    p.emetteur = voisine.0;
+    p.depuis = 0;
+    p.lignes[0].version += 5;
+    p.lignes[0].colonnes["version"] = p.lignes[0].version.into();
+    p.lignes[0].colonnes["code_activation_hash"] = "un autre code".into();
+    let r = synchro::appliquer(cloud, synchro::Partenaire::Ecole(voisine), &p)
+        .await
+        .expect("paquet");
+    assert_eq!((r.refus.len(), r.remplacees), (1, 0), "{r:?}");
+    comptes::activer_compte_portail(cloud, &c.identifiant, &c.code, "motdepasse1")
+        .await
+        .expect("le code de son école marche");
+    l.cloud.fermer().await;
+}

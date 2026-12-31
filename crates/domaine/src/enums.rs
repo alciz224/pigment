@@ -304,7 +304,7 @@ enumeration!(
     /// D84 : QR signé (vérifié sur place), code court (vérifié au cloud), ou compte créé par
     /// l'école en secours.
     FormeRattachement, "forme du rattachement", "rattachement_compte.forme" {
-        Qr => "qr", Saisi => "saisi", Secours => "secours",
+        Qr => "qr", Saisi => "saisi", Secours => "secours", Personnel => "personnel",
     }
 );
 

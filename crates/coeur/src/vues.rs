@@ -13,6 +13,7 @@ pub mod caisse;
 pub mod changements;
 pub mod classes;
 pub mod cloture;
+pub mod comptes_parents;
 pub mod conduite;
 pub mod conseils;
 pub mod construire;
@@ -357,8 +358,10 @@ pub struct TuteurDeFiche {
     /// « 622 00 00 00 ».
     pub telephone: Option<String>,
     pub principal: bool,
-    /// « accès au portail » si le tuteur suit l'élève en ligne.
+    /// L'école lui a ouvert le portail pour cet élève (D75).
     pub portail: bool,
+    /// « suit en ligne », « code attendu du cloud »… ; vide sans compte.
+    pub compte: Option<&'static str>,
 }
 
 /// Une année de l'élève dans l'école, la plus récente en haut (B5, D-063).
@@ -666,7 +669,8 @@ pub async fn fiche_eleve(
         .collect::<Vec<_>>();
     let parents = (!parents.is_empty()).then(|| parents.join(" · "));
     let tuteurs = sqlx::query!(
-        r#"SELECT t.nom, t.prenom, t.telephone, u.lien, u.contact_principal, u.acces_portail
+        r#"SELECT t.nom, t.prenom, t.telephone, u.lien, u.contact_principal, u.acces_portail,
+                  t.utilisateur_id IS NOT NULL AS "compte!"
              FROM tutelle u JOIN tuteur t ON t.id = u.tuteur_id
             WHERE u.inscription_id = $1 AND u.deleted_at IS NULL AND t.deleted_at IS NULL
             ORDER BY u.contact_principal DESC, t.nom, t.prenom, t.id"#,
@@ -682,6 +686,12 @@ pub async fn fiche_eleve(
             telephone: t.telephone.as_deref().map(telephone_affiche),
             principal: t.contact_principal,
             portail: t.acces_portail,
+            // D75 : le compte seul ne montre rien ; il faut aussi l'accès pour cet enfant.
+            compte: match (t.compte, t.acces_portail) {
+                (true, true) => Some("suit en ligne"),
+                (true, false) => Some("a un compte, sans accès à cet élève"),
+                (false, _) => None,
+            },
         })
     })
     .collect::<Result<Vec<_>, _>>()?;

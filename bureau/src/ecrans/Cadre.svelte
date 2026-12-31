@@ -17,6 +17,7 @@
   import Tarifs from "./Tarifs.svelte";
   import MessagesAutomatiques from "./MessagesAutomatiques.svelte";
   import SuiviEnvois from "./SuiviEnvois.svelte";
+  import ComptesParents from "./ComptesParents.svelte";
   import DemandesParents from "./DemandesParents.svelte";
   import MaBoite from "./MaBoite.svelte";
   import ReglesConduite from "./ReglesConduite.svelte";
@@ -244,6 +245,8 @@
       <EcrireParents {lire} {sessionFinie} />
     {:else if courant === "messages.suivi"}
       <SuiviEnvois {lire} {sessionFinie} {ouvrir} {visibles} />
+    {:else if courant === "eleves.portail"}
+      {#key pour}<ComptesParents {lire} {sessionFinie} {ouvrir} {visibles} {pour} />{/key}
     {:else if courant === "messages.demandes"}
       {#key pour}<DemandesParents {lire} {sessionFinie} {ouvrir} {visibles} {pour} />{/key}
     {:else if courant === "conduite.sanctions"}
