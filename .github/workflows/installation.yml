@@ -170,6 +170,7 @@ jobs:
           Remove-Item 'C:\Program Files\PostgreSQL' -Recurse -Force -ErrorAction SilentlyContinue
           if (Test-Path 'C:\Program Files\PostgreSQL') { throw 'PostgreSQL est encore là' }
       - name: Double-clic sur « Installer Pigment »
+        id: installe
         timeout-minutes: 12
         shell: powershell
         env:
@@ -230,6 +231,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Photo 'ecran-echec'; throw 'Retour en échec' }
           Photo 'ecran-2-dernier-ecran'
       - name: Pannes, sauvegarde, mise à jour
+        # Aussi quand un écran a un défaut : un seul passage dit tout.
+        if: ${{ !cancelled() && steps.installe.outcome == 'success' }}
         timeout-minutes: 12
         shell: powershell
         run: ./scripts/windows/essai-reel.ps1 -Kit $env:KIT

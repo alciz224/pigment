@@ -50,6 +50,13 @@ Verifier 'par le réseau, la première installation est refusée' ("$dit" -like 
 Get-Process serveur-ecole | Stop-Process -Force
 Verifier 'arrêté net, le serveur est bien arrêté' (-not (Sante))
 Verifier 'il revient seul après une panne' (Attendre { Sante } 60)
+Verifier 'la raison de l''arrêt est gardée' ((Get-Content "$donnees\journaux\dernier-arret.log" -Raw -Encoding utf8 -ErrorAction SilentlyContinue) -like '*arrêté (code *')
+$faux = Join-Path $env:TEMP 'pigment-essai'; New-Item -ItemType Directory -Force $faux | Out-Null
+Set-Content "$faux\ecole.env" 'mauvaise ligne'
+$l = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"C:\Program Files\Pigment\lancer.ps1`" -Binaire `"C:\Program Files\Pigment\serveur-ecole.exe`" -Config `"$faux\ecole.env`""
+$lu = Attendre { (Get-Content "$faux\dernier-arret.log" -Raw -Encoding utf8 -ErrorAction SilentlyContinue) -like '*« NOM=valeur » attendu*' } 20
+Stop-Process -Id $l.Id -Force
+Verifier 'une configuration abîmée se dit, accents compris' $lu "$(Get-Content "$faux\dernier-arret.log" -Encoding utf8 -ErrorAction SilentlyContinue)"
 $service = Get-Service 'postgresql*' | Select-Object -First 1
 Verifier 'PostgreSQL démarre avec le PC' ($service.StartType -eq 'Automatic')
 Stop-ScheduledTask 'Pigment école'; Get-Process serveur-ecole -ErrorAction SilentlyContinue | Stop-Process -Force

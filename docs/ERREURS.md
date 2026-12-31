@@ -2089,3 +2089,15 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : il ne se donne à l'installateur de PostgreSQL que sur sa ligne de commande.
 - Correction : aussitôt PostgreSQL installé, tout journal qui le contient est supprimé. Les fichiers de mots de passe se ferment avant d'être remplis, et
   une configuration s'écrit d'un coup. Essai : `essai-reel.ps1` cherche le mot de passe dans tous les journaux.
+
+### E-277 · 2026-12-31 · Test · Dans la vraie application, un bouton jugé trop pâle
+- Symptôme : sous Windows, « Continuer » et « Créer l'école » illisibles, une fois sur la capture prise juste après la saisie. Dans le navigateur, rien.
+- Cause : le bouton passe d'éteint à allumé en 0,15 s ; l'essai mesurait au milieu. Le navigateur s'ouvrait sans animation, la vraie application avec.
+  Refait ici en remettant l'animation : même échec.
+- Correction : `emulateMedia` après l'ouverture de la page, le même réglage pour les deux.
+
+### E-278 · 2026-12-31 · Test · Un essai échoué laissait son serveur allumé
+- Symptôme : l'essai suivant ouvrait « Créer votre école » sans aucun cycle à cocher.
+- Cause : `tail -20` refuse plusieurs fichiers ; en échec, le ménage s'arrêtait là et le serveur restait. Le suivant ne pouvait plus prendre son port :
+  l'ancien répondait à sa place, sur une base encore vide.
+- Correction : `tail -n 20 … || true` avant le ménage ; l'essai refuse de commencer si son port est pris.

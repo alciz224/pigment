@@ -23,7 +23,10 @@ if (captures) mkdirSync(captures, { recursive: true });
 const navigateur = cdp ? await chromium.connectOverCDP(cdp) : await chromium.launch({ args: ["--lang=fr-FR"] });
 const page = cdp
   ? (navigateur.contexts()[0].pages()[0] ?? (await navigateur.contexts()[0].waitForEvent("page")))
-  : await navigateur.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: captures ? 2 : 1, locale: "fr-FR", colorScheme: "light", reducedMotion: "reduce" });
+  : await navigateur.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: captures ? 2 : 1, locale: "fr-FR" });
+// Sans animation : un bouton qui s'allume se mesurerait à moitié éteint. Ici, pour que la vraie
+// application le reçoive aussi (E-277).
+await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
 page.setDefaultTimeout(20_000);
 const erreurs = [];
 page.on("pageerror", (e) => erreurs.push(e.message));

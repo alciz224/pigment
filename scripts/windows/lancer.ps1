@@ -7,6 +7,10 @@ param(
   [Parameter(Mandatory = $true)] [string] $Config,
   [int] $Pause = 15
 )
+# Une ligne d'erreur du serveur n'est pas une erreur de ce script : elle ne doit pas l'arrêter.
+$ErrorActionPreference = 'Continue'
+# Le serveur écrit en UTF-8.
+try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 # Un arrêt avant que le serveur ouvre son journal (configuration illisible, programme bloqué par
 # Windows) ne laisserait aucune trace : on garde la raison du dernier arrêt à côté (E-275).
 $journaux = Join-Path (Split-Path -Parent $Config) 'journaux'

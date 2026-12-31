@@ -26,10 +26,12 @@ nettoyer() {
   admin "DROP DATABASE IF EXISTS $base WITH (FORCE)" >/dev/null
   rm -rf "$racine"
 }
-trap 'statut=$?; [ $statut -ne 0 ] && tail -20 "$racine"/*.log 2>/dev/null; nettoyer; exit $statut' EXIT
+trap 'statut=$?; [ $statut -ne 0 ] && { tail -n 20 "$racine"/*.log 2>/dev/null || true; }; nettoyer; exit $statut' EXIT
 # Une base neuve et le serveur, comme juste après l'installateur.
 ordinateur_neuf() {
   arreter
+  # Un serveur resté d'un essai interrompu répondrait à la place du nôtre (E-278).
+  if curl -s -o /dev/null "http://127.0.0.1:$port_serveur/"; then echo "ÉCHEC : le port $port_serveur est déjà pris"; exit 1; fi
   admin "DROP DATABASE IF EXISTS $base WITH (FORCE)" >/dev/null
   admin "CREATE DATABASE $base OWNER school" >/dev/null
   DATABASE_URL="postgres://school:school@localhost:5432/$base" ADRESSE_ECOUTE=0.0.0.0:$port_serveur \
