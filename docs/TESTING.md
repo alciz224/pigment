@@ -1373,3 +1373,16 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - À télécharger à la première visite : 37 Ko serrés (page, style, programme), sans les icônes.
 - Ensemble : 834 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur, parcours complet du bureau (clair et sombre) et du portail
   réussis. **Pas essayé** : un vrai téléphone, un vrai fournisseur de SMS, un relais HTTPS, iPhone (Safari).
+
+### Phase 10, portail web, deuxième tranche (2026-12-31, D-115)
+- `coeur/tests/portail_dossier.rs` (6 tests) : les notes d'une période et ce qui n'y compte pas, les bulletins (rang et absences cachés comme sur
+  le papier, retenu, en correction), les absences jour par jour, les frais et les reçus, la semaine de la classe sans le motif des changements, le
+  dossier et les autres années. `discipline.rs`, `examens_blancs.rs` et `examens_nationaux.rs` lisent aussi leur page.
+- `synchro/tests/portail_http.rs` : le dossier et chaque page par HTTP, un choix inventé, l'enfant d'une autre famille, sans connexion.
+- `scripts/essai-portail.sh` : huit pages et l'année d'avant, le bouton retour qui rend la place dans la page, une semaine à l'autre, le réseau coupé
+  sur une page déjà lue, une page refermée par l'école, un poste partagé (rien de la famille d'avant, même avec une réponse en retard). À chaque
+  capture : débordements, contraste, taille des cibles, en clair et en sombre, à 320, 360 et 1 280 pixels.
+- Contre-épreuves : 26 protections du moteur et 6 de l'écran retirées une à une. Trois n'étaient vues par aucun essai (une tranche payée, la mémoire
+  d'un poste partagé, deux fois) ; essais corrigés, toutes vues (E-264, E-265).
+- Ensemble : 840 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur, parcours complets du bureau et du portail réussis.
+  **Pas essayé** : un vrai téléphone, iPhone (Safari), un vrai fournisseur de SMS, un relais HTTPS.
