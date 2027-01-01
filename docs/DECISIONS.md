@@ -2833,6 +2833,7 @@ D-080, D-097, D-104.
    l'après-midi.
 7. **Un téléphone perdu ne livre rien** (T13) : fichiers chiffrés, clé dans le coffre d'Android, pas de copie chez un tiers. Le carnet n'a ni parent, ni
    numéro, ni note. Retiré par l'école, le téléphone efface les noms à son prochain passage.
+   L'application parle toujours par le **Wi-Fi** : celui d'une école hors ligne n'a pas Internet, et Android choisirait sinon les données mobiles.
 8. **Trois défauts du moteur corrigés, pour le bureau aussi** : le remplaçant du jour pouvait faire l'appel sans pouvoir voir la classe (D-050) ; en mode
    journée, le bureau proposait « Retard », que le moteur refuse (D59) ; un téléphone en avance pouvait dater un appel de demain (D-028).
 9. **Dépendances, justifiées** : Flutter et son habillage `material_ui` (D-035) ; `mobile_scanner`, pour lire l'image de l'école sans services Google (environ

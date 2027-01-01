@@ -1,5 +1,9 @@
 package gn.pigment.telephone
 
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import io.flutter.embedding.android.FlutterActivity
@@ -18,11 +22,27 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-/** L'application, et le coffre de ses fichiers (lib/classeur.dart, D-119). */
+/** L'application, le coffre de ses fichiers (lib/classeur.dart) et le Wi-Fi de l'école (D-119). */
 class MainActivity : FlutterActivity() {
+    private var wifi: Wifi? = null
+
+    override fun onStart() {
+        super.onStart()
+        wifi?.suivre()
+    }
+
+    override fun onStop() {
+        wifi?.laisser()
+        super.onStop()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messager = flutterEngine.dartExecutor.binaryMessenger
+        val canal = MethodChannel(messager, "gn.pigment/wifi")
+        wifi = Wifi(getSystemService(ConnectivityManager::class.java)) {
+            runOnUiThread { canal.invokeMethod("la", null) }
+        }
         // Jamais sauvegardé chez un tiers ; le chiffrement ne bloque pas l'écran.
         val coffre = Coffre(noBackupFilesDir)
         MethodChannel(
@@ -46,6 +66,47 @@ class MainActivity : FlutterActivity() {
                 reponse.error("COFFRE", e.javaClass.simpleName, null)
             }
         }
+    }
+}
+
+/**
+ * Le Wi-Fi d'une école n'a souvent pas Internet : Android envoie alors les demandes par les données
+ * mobiles, d'où le serveur de l'école ne répond pas. L'application ne parle qu'à lui : par le Wi-Fi,
+ * dès qu'il y en a un.
+ */
+class Wifi(private val reseaux: ConnectivityManager, private val la: () -> Unit) {
+    private val suivi = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            reseaux.bindProcessToNetwork(network)
+            la()
+        }
+
+        override fun onLost(network: Network) {
+            if (reseaux.boundNetworkForProcess == network) reseaux.bindProcessToNetwork(null)
+        }
+    }
+    private var suit = false
+
+    fun suivre() {
+        if (suit) return
+        val tous = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build()
+        // Refusé par certains téléphones : l'application marche quand même, par le réseau d'Android.
+        suit = try {
+            reseaux.registerNetworkCallback(tous, suivi)
+            true
+        } catch (e: RuntimeException) {
+            false
+        }
+    }
+
+    fun laisser() {
+        if (!suit) return
+        suit = false
+        reseaux.unregisterNetworkCallback(suivi)
+        reseaux.bindProcessToNetwork(null)
     }
 }
 

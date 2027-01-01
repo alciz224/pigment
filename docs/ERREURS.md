@@ -343,6 +343,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 207. Un écran qui ne montre que « le moment présent » cache ce qui reste à faire d'avant ; et un essai à l'heure réelle se pense pour toutes les heures.
 208. Un script de contre-épreuve peut être arrêté au milieu : vérifier `git diff` ensuite, et remettre la copie de sauvegarde.
 209. Sur un téléphone, une page reste ouverte des jours : avant d'enregistrer, vérifier qu'elle parle encore d'aujourd'hui.
+210. Un essai réseau imite le réseau de l'école, pas le nôtre : Wi-Fi sans Internet, données mobiles allumées. Là où l'essai réussirait de toute
+     façon, il ne prouve rien.
+211. Un fichier posé sous son nom définitif est d'abord forcé sur le disque (`fsync`), et se lit en supposant qu'il peut être vide.
 
 ## Journal
 
@@ -2224,3 +2227,15 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : trouvé en relisant, avant tout usage. Une feuille ouverte le soir, le téléphone posé, l'application réveillée le lendemain : « Enregistrer »
   datait l'appel d'aujourd'hui avec les absents d'hier, puisque l'appel se date de l'heure où il se fait (D174).
 - Correction : la feuille connaît son jour ; passé minuit, elle se ferme et le dit, au réveil comme à l'enregistrement. Parade : règle 209.
+
+### E-298 · 2027-01-01 · Téléphone · À l'école sans Internet, les données mobiles auraient caché le serveur
+- Symptôme : trouvé en relisant, avant tout usage. Quand un Wi-Fi n'a pas Internet, Android garde le Wi-Fi mais envoie les demandes par les données
+  mobiles : « Le serveur de l'école ne répond pas », devant le serveur, chez tout enseignant dont les données mobiles sont allumées.
+- Pourquoi aucun essai ne le voyait : le téléphone simulé a Internet par son Wi-Fi.
+- Correction : l'application se lie au Wi-Fi (`bindProcessToNetwork`), et passe à l'école dès qu'Android en trouve un. L'essai simulé reproduit
+  l'école hors ligne, et le serveur n'y répond que par le Wi-Fi. Parade : règle 210.
+
+### E-299 · 2027-01-01 · Téléphone · Une batterie vide à la première ouverture pouvait fermer le coffre pour toujours
+- Symptôme : trouvé en relisant. La clé des fichiers prenait son nom avant d'être sur le disque ; lue vide ensuite, le coffre répondait « panne »
+  à chaque ouverture, et l'application n'allait jamais plus loin que « Réessayer ».
+- Correction : la clé est forcée sur le disque d'abord ; un fichier trop court est perdu, pas en panne : on relie le téléphone. Parade : règle 211.

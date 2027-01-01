@@ -1,7 +1,9 @@
 /// Les écrans, sur un petit téléphone, avec un serveur d'essai : relier, entrer, faire l'appel.
 library;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:telephone/main.dart';
 import 'package:telephone/modele.dart';
 
 import 'faux_serveur.dart';
@@ -63,6 +65,26 @@ void main() {
     await t.attendre(find.text('Matin : fait par fanta à 08:05'));
     expect(s2.gestes, hasLength(1), reason: 'le premier, jamais parti, est remplacé');
     expect((s2.gestes.single['appel']['manquants'] as List), hasLength(1));
+  });
+
+  testWidgets("le Wi-Fi de l'école revient : l'appel part aussitôt, sans attendre", (t) async {
+    await t.taille(360, 740);
+    final (s, _) = await entrer(t, rythme: const Duration(hours: 1));
+    final port = s.port;
+    await t.runAsync(s.fermer);
+    await t.toucher('CM2 B');
+    await t.toucher('Tout le monde est là');
+    await t.voir("Un appel attend le réseau de l'école.");
+    final s2 = (await t.runAsync(() => FauxServeur.ouvrir(port: port)))!;
+    addTearDown(s2.fermer);
+    // Ce que `MainActivity.kt` dit quand Android trouve un Wi-Fi.
+    await t.binding.defaultBinaryMessenger.handlePlatformMessage(
+      canalWifi.name,
+      canalWifi.codec.encodeMethodCall(const MethodCall('la')),
+      (_) {},
+    );
+    await t.attendre(find.text('Matin : fait par fanta à 08:05'));
+    expect(s2.gestes, hasLength(1));
   });
 
   testWidgets("quitter sans enregistrer demande d'abord", (t) async {

@@ -15,7 +15,9 @@ l'école, jamais au cloud (D-035). Les parents, eux, ont le portail web (`docs/P
 
 ## Ce qui se passe sans la personne
 - L'application ouverte, elle essaie l'école toutes les 30 secondes s'il y a quelque chose à envoyer, sinon toutes les 5 minutes ; et chaque fois
-  qu'on y revient. **Fermée, elle n'envoie rien.**
+  qu'on y revient, et dès qu'Android retrouve un Wi-Fi. **Fermée, elle n'envoie rien.**
+- **Le Wi-Fi de l'école n'a souvent pas Internet** : Android enverrait alors les demandes par les données mobiles, d'où le serveur ne répond pas.
+  L'application passe donc toujours par le Wi-Fi quand il y en a un (`Wifi`, dans `MainActivity.kt`). Rien à régler pour l'enseignant.
 - À chaque passage : quelle école répond ? (une autre : rien ne part) ; les appels en attente ; puis le carnet, relu en entier.
 - Un appel jamais parti se remplace quand on le corrige. Parti, même sans réponse, il reste et le nouveau suit : l'école garde le plus récent.
 - Par paquets de 40. Un appel que l'école ne sait pas lire est refusé seul, sans retenir les autres.
@@ -33,7 +35,8 @@ Le carnet n'a ni parent, ni numéro, ni date de naissance, ni note, ni identifia
 |---|---|
 | `lib/modele.dart` | Ce que l'école envoie, et les appels faits ici |
 | `lib/serveur.dart` | Les demandes au serveur : délais, refus, hors de portée |
-| `lib/classeur.dart`, `MainActivity.kt` | Les fichiers, et le coffre qui les chiffre |
+| `lib/classeur.dart` | Les fichiers gardés |
+| `MainActivity.kt` | Ce que seul Android fait : le coffre qui chiffre, et le choix du Wi-Fi |
 | `lib/telephone.dart` | L'état de l'application et le passage à l'école ; aucun écran |
 | `lib/theme.dart`, `lib/composants.dart`, `lib/ecrans/` | Ce qui se voit. Les couleurs sont celles de `bureau/src/theme.css` (un essai les compare) |
 
@@ -45,7 +48,7 @@ Flutter 3.50.4 (la version essayée, aussi dans `.github/workflows/telephone.yml
 ```sh
 cd telephone && flutter test                    # sans serveur : faux serveur en mémoire, vraies prises réseau
 scripts/essai-application.sh                    # tout le parcours, contre un vrai serveur d'école
-PIGMENT_ANDROID=oui scripts/essai-application.sh  # le même, sur le téléphone Android branché
+PIGMENT_ANDROID=oui scripts/essai-application.sh  # le même, sur le téléphone Android branché ; simulé, il imite l'école hors ligne
 flutter build apk --release --split-per-abi     # les fichiers à installer (arm64-v8a : presque tous les téléphones)
 scripts/essai-apk.sh <fichier.apk> <captures>   # ce fichier, installé et ouvert
 ```

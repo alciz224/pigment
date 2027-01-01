@@ -18,6 +18,9 @@ void main() {
 
 const _rythme = Duration(seconds: 30);
 
+/// Android vient de trouver un Wi-Fi (`MainActivity.kt`) : peut-être celui de l'école.
+const canalWifi = MethodChannel('gn.pigment/wifi');
+
 class Application extends StatelessWidget {
   const Application({super.key, required this.ouvrir, this.clarte, this.rythme = _rythme});
 
@@ -63,6 +66,7 @@ class _OuvertureState extends State<_Ouverture> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    canalWifi.setMethodCallHandler((_) async => unawaited(_t?.synchroniser()));
     _ouvrir();
   }
 
@@ -82,6 +86,7 @@ class _OuvertureState extends State<_Ouverture> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    canalWifi.setMethodCallHandler(null);
     _minuteur?.cancel();
     _t
       ?..removeListener(_change)

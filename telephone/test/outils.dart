@@ -48,11 +48,16 @@ Future<void> chargerLesLettres() async {
 DateTime heure = DateTime.utc(2026, 11, 2, 8, 5);
 
 /// Jusqu'à la liste du jour.
-Future<(FauxServeur, CoffreDEssai)> entrer(WidgetTester t, {ThemeMode? clarte, FauxServeur? serveur}) async {
+Future<(FauxServeur, CoffreDEssai)> entrer(
+  WidgetTester t, {
+  ThemeMode? clarte,
+  FauxServeur? serveur,
+  Duration rythme = const Duration(seconds: 1),
+}) async {
   final s = serveur ?? (await t.runAsync(FauxServeur.ouvrir))!;
   addTearDown(s.fermer);
   final c = CoffreDEssai();
-  await t.ouvrir(c, heure: () => heure, clarte: clarte);
+  await t.ouvrir(c, heure: () => heure, clarte: clarte, rythme: rythme);
   await t.toucher('Taper le code');
   await t.taper("Adresse du serveur de l'école", s.adresse.replaceFirst('http://', ''));
   await t.taper("Code affiché à l'école", 'ABCD2345');

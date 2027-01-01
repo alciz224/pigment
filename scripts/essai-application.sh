@@ -22,7 +22,41 @@ admin() {
   if [ "$(id -u)" = 0 ]; then su postgres -c "psql -q -v ON_ERROR_STOP=1 -tAc \"$1\""
   else sudo -u postgres psql -q -v ON_ERROR_STOP=1 -tAc "$1"; fi
 }
+# L'école hors ligne, sur un téléphone simulé : son Wi-Fi n'a pas Internet, les données mobiles en
+# ont ; Android préfère donc les données mobiles, d'où le serveur de l'école ne répond pas.
+hors_ligne=
+regle="OUTPUT ! -o wlan0 -d 10.0.2.2 -p tcp --dport $port -j REJECT"
+sonde() { # L'adresse où Android vérifie qu'un réseau a Internet ; rien : la sienne.
+  for r in captive_portal_http_url captive_portal_https_url captive_portal_fallback_url captive_portal_other_fallback_urls; do
+    if [ -n "$1" ]; then adb shell settings put global $r "$1"; else adb shell settings delete global $r >/dev/null; fi
+  done
+  adb shell svc wifi disable; sleep 2; adb shell svc wifi enable
+}
+par_ou() { adb shell ip route get 10.0.2.2 | grep -oE 'dev [a-z0-9]+' | head -1; }
+couper_internet() {
+  if [ "$(adb shell getprop ro.kernel.qemu)$(adb shell getprop ro.boot.qemu)" = "" ] \
+    || ! adb shell ip -o -4 addr show wlan0 2>/dev/null | grep -q inet; then
+    echo "Pas de Wi-Fi simulé dans ce téléphone : l'école hors ligne n'est PAS essayée ici."
+    return 0
+  fi
+  adb root >/dev/null; adb wait-for-device
+  hors_ligne=oui
+  sonde "http://10.0.2.2:9/rien"
+  for _ in $(seq 1 60); do
+    if adb shell ip -o -4 addr show wlan0 | grep -q inet && [ "$(par_ou)" != "dev wlan0" ]; then
+      adb shell iptables -I $regle
+      echo "École hors ligne : Wi-Fi sans Internet, Android passe par « $(par_ou) »."
+      if adb shell "toybox nc -w 3 10.0.2.2 $port </dev/null" >/dev/null 2>&1; then
+        echo "ÉCHEC : le serveur répond par les données mobiles, l'essai ne prouverait rien"; exit 1
+      fi
+      return 0
+    fi
+    sleep 1
+  done
+  echo "ÉCHEC : Android n'a jamais préféré les données mobiles"; adb shell ip rule; adb shell ip -o -4 addr; exit 1
+}
 nettoyer() {
+  [ -z "$hors_ligne" ] || { adb shell iptables -D $regle; sonde ""; } >/dev/null 2>&1 || true
   [ -n "${pid:-}" ] && kill "$pid" 2>/dev/null || true
   admin "DROP DATABASE IF EXISTS $base WITH (FORCE)" >/dev/null
   rm -rf "$racine"
@@ -51,6 +85,7 @@ cd telephone
 flutter pub get >/dev/null
 if [ "${PIGMENT_ANDROID:-}" = oui ]; then
   echo "--- parcours sur le téléphone Android"
+  couper_internet
   # 10.0.2.2 : cette machine, vue d'un téléphone simulé.
   flutter test integration_test --no-pub -d "$(adb devices | sed -n 's/\tdevice$//p' | head -1)" --dart-define=PIGMENT_SERVEUR=10.0.2.2:$port --dart-define=PIGMENT_CLE="$cle"
 else
