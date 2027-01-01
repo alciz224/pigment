@@ -977,7 +977,7 @@ async fn mesurer_tout(pool: &PgPool, e: &Ecole) {
         m,
         "feuille d'appel d'une classe (D-058)",
         300,
-        coeur::vues::feuille_d_appel(pool, &ctx, classe, jour, None, None)
+        coeur::vues::feuille_d_appel(pool, &ctx, classe, jour, None, None, None)
     );
     let eleve_une: Uuid = sqlx::query_scalar("SELECT eleve_id FROM inscription WHERE id = $1")
         .bind(une.0)

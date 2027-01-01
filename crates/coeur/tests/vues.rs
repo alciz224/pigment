@@ -21,7 +21,7 @@ use time::macros::{date, datetime};
 async fn la_feuille_d_appel_est_pre_remplie(pool: PgPool) {
     let m = preparer(&pool).await;
     let lundi = date!(2026 - 11 - 02);
-    let f = feuille_d_appel(&pool, &m.prof, m.cm2a, lundi, None, None)
+    let f = feuille_d_appel(&pool, &m.prof, m.cm2a, lundi, None, None, None)
         .await
         .expect("feuille");
     assert_eq!(f.classe, "CM2 A");
@@ -78,7 +78,7 @@ async fn la_feuille_d_appel_est_pre_remplie(pool: PgPool) {
     .expect("appel");
 
     // Sans moment demandé : l'après-midi, encore à faire.
-    let f = feuille_d_appel(&pool, &m.prof, m.cm2a, lundi, None, None)
+    let f = feuille_d_appel(&pool, &m.prof, m.cm2a, lundi, None, None, None)
         .await
         .expect("feuille");
     assert_eq!(f.demi_journee, Some(DemiJournee::ApresMidi), "{f:?}");
@@ -98,6 +98,7 @@ async fn la_feuille_d_appel_est_pre_remplie(pool: PgPool) {
         lundi,
         Some(DemiJournee::Matin),
         None,
+        None,
     )
     .await
     .expect("feuille");
@@ -107,14 +108,22 @@ async fn la_feuille_d_appel_est_pre_remplie(pool: PgPool) {
     assert_eq!(f.resume, "3 élèves : 2 présents, 1 absent.");
 
     // Un dimanche : fermé, la raison en une phrase.
-    let f = feuille_d_appel(&pool, &m.prof, m.cm2a, date!(2026 - 11 - 08), None, None)
-        .await
-        .expect("feuille");
+    let f = feuille_d_appel(
+        &pool,
+        &m.prof,
+        m.cm2a,
+        date!(2026 - 11 - 08),
+        None,
+        None,
+        None,
+    )
+    .await
+    .expect("feuille");
     assert!(!f.ouvert && f.envoi.is_none());
     assert!(f.resume.starts_with("Pas d'appel : "), "{}", f.resume);
 
     // Pas sa classe : refusé (CM2 B n'a aucun de ses cours).
-    let refus = feuille_d_appel(&pool, &m.prof, m.cm2b, lundi, None, None)
+    let refus = feuille_d_appel(&pool, &m.prof, m.cm2b, lundi, None, None, None)
         .await
         .expect_err("refus");
     assert_eq!(refus.famille(), Famille::Interdit, "{refus:?}");
@@ -440,19 +449,19 @@ async fn le_mode_decide_du_cours_et_du_moment(pool: PgPool) {
         .expect("direction");
     assert!(toutes.lignes.iter().all(|l| l.attribution.is_some()));
     assert!(!toutes.lignes.is_empty(), "{toutes:?}");
-    let f = feuille_d_appel(&pool, &m.prof, m.cm2a, mardi, None, None)
+    let f = feuille_d_appel(&pool, &m.prof, m.cm2a, mardi, None, None, None)
         .await
         .expect("feuille");
     assert!(!f.ouvert && f.envoi.is_none());
     assert!(f.resume.contains("choisissez le cours"), "{}", f.resume);
-    let f = feuille_d_appel(&pool, &m.prof, m.cm2a, mardi, None, Some(m.maths))
+    let f = feuille_d_appel(&pool, &m.prof, m.cm2a, mardi, None, None, Some(m.maths))
         .await
         .expect("feuille");
     assert_eq!(f.envoi.as_ref().and_then(|e| e.attribution), Some(m.maths));
 
     // Journée : le premier appel, puis celui de fin de journée.
     regler(ModeAppel::Journee).await;
-    let f = feuille_d_appel(&pool, &m.ctx, m.cm2a, mardi, None, None)
+    let f = feuille_d_appel(&pool, &m.ctx, m.cm2a, mardi, None, None, None)
         .await
         .expect("feuille");
     let envoi = f.envoi.clone().expect("envoi");
@@ -480,6 +489,7 @@ async fn le_mode_decide_du_cours_et_du_moment(pool: PgPool) {
         m.cm2a,
         mardi,
         Some(DemiJournee::Journee),
+        None,
         None,
     )
     .await

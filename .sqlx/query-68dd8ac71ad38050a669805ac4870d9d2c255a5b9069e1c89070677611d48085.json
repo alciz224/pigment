@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT j AS \"jour!\", i.id AS \"inscription!\"\n             FROM sanction s\n             JOIN type_sanction t ON t.id = s.type_sanction_id AND t.nature = 'exclusion_temporaire'\n            CROSS JOIN LATERAL inscriptions_de_la_chaine(s.inscription_id) AS x (id)\n             JOIN inscription i ON i.id = x.id AND i.classe_id = ANY($1) AND i.deleted_at IS NULL\n            CROSS JOIN unnest($2::date[]) AS j\n            WHERE s.deleted_at IS NULL AND s.statut = 'prononcee'\n              AND j BETWEEN s.date_debut AND s.date_fin AND exclu_ce_jour_la(i.id, j)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jour!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "inscription!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "DateArray"
+      ]
+    },
+    "nullable": [
+      null,
+      false
+    ]
+  },
+  "hash": "68dd8ac71ad38050a669805ac4870d9d2c255a5b9069e1c89070677611d48085"
+}

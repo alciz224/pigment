@@ -2607,3 +2607,36 @@ vide : un autre enfant).
   d'ici ; un bulletin fait après l'arrivée du dossier les contient. L'aperçu et la fiche le disent.
 - `controler_transferts` (cloud) : reprend l'accusé d'une réception retirée (`retires`).
 - `accueil` : la carte `dossiers_a_verifier`, « Dossiers à vérifier ».
+
+## Phase 11 — le téléphone de l'enseignant (`vues::carnet`, `synchro::{appareil, http}`, D-119)
+Le téléphone montre et renvoie, il ne décide rien (D-008) : tout ce qu'il affiche sans réseau est écrit d'avance par le moteur.
+
+| Route du serveur d'école | Ce qu'elle fait |
+|---|---|
+| `GET /appareil/ecole` (sans session) | `{ecole, nom}` : quelle école répond à cette adresse. Demandé **avant** tout envoi (D173) : deux écoles peuvent avoir la même adresse sur deux réseaux. |
+| `GET /appareil/carnet` (session, `X-Heure-Appareil`) | Le carnet : aujourd'hui (heure du serveur) et les 14 jours qui suivent **[HYPOTHÈSE]**. |
+| `POST /appareil/relier`, `/appareil/session`, `/appareil/gestes`, `DELETE /appareil/session` | Inchangées (D-026). `conseil` s'ajoute à `horloge` : la phrase à montrer quand l'heure du téléphone est à régler (D174). |
+| `POST /bureau/compte/activer` | Première connexion avec le code de l'école ; servie aussi au téléphone. |
+
+- `carnet(pool, ctx, le)` : une seule image de l'école (`REPEATABLE READ`, lecture seule). `absence.saisir` : toutes les classes ;
+  `absence.saisir_siennes` : celles de la personne, et celles où elle remplace ce jour-là (D-050, point 5). Sans ces droits : `rien` dit
+  pourquoi, aucune classe.
+- Contenu : `ecole`, `personne`, `prepare_le`, `minutes_proposees`, `classes` (nom, élèves dans l'ordre de la feuille), `jours` (`titre`,
+  `rien`, `groupes` : « Vos cours du jour » avec leurs heures si un emploi du temps est publié **[AMÉLIORATION]**, puis « Vos autres classes »).
+  Chaque feuille : `choix`, `exclus` (D122), `pas_inscrits`, `moments` (`nom`, `des`, `ferme`, `fait`, `facultatif`, `envoi` prêt, `signales`).
+- Jamais dedans : tuteur, téléphone, date de naissance, note, identifiant de l'école.
+- `classes_a_appeler` et `feuille_d_appel` restent la référence : un essai compare chaque classe, chaque jour et chaque moment.
+
+**Corrigé en même temps, pour le bureau aussi** :
+- `appel_du_jour`, `feuille_d_appel`, `classes_a_appeler` : le remplaçant du jour voit la classe (il pouvait déjà l'appeler).
+- `feuille_d_appel(…, moment)` : en mode journée, deux moments (« Premier appel », « Fin de journée », facultatif) ; `choix` = présent ou
+  absent (les retards et départs se déduisent, D59) ; l'état montré suit le moment ; `detail` dit le reste ; `a_renvoyer` = la ligne à redire.
+- `faire_l_appel` d'un appareil : `DATE_FUTURE` quand son horloge date l'appel d'un jour à venir (D-028, point 4).
+
+| Dans l'application (`telephone/`) | Règle |
+|---|---|
+| Une saisie enregistrée | Un geste avec sa clé ; remplacé tant qu'il n'a jamais été envoyé, sinon un nouveau geste suit. |
+| Ordre | Les gestes partent **avant** la lecture du carnet ; celui d'une personne ne part que sous son compte. |
+| `SESSION_EXPIREE` | Rien n'est perdu : on se reconnecte, les gestes partent ensuite. |
+| `APPAREIL_NON_AUTORISE`, `CLE_APPAREIL_INCONNUE` | Le carnet est effacé du téléphone ; les appels non partis sont montrés, pas envoyés. |
+| Une autre école répond à l'adresse | Rien n'est envoyé. |

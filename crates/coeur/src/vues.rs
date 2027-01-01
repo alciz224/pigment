@@ -10,6 +10,7 @@ pub mod arretes;
 pub mod arrivees;
 pub mod bulletins;
 pub mod caisse;
+pub mod carnet;
 pub mod changements;
 pub mod classes;
 pub mod cloture;
@@ -64,6 +65,7 @@ use time::{Date, OffsetDateTime};
 use crate::Erreur;
 use crate::acces::droits;
 use crate::accueil::{annee_de_travail, gnf};
+use crate::assiduite::appel::LigneAppel;
 use crate::assiduite::date_fr;
 use crate::contexte::Contexte;
 
@@ -92,6 +94,10 @@ pub struct LigneDAppel {
     /// quels (réenregistrer l'appel retire ce qui n'est pas renvoyé).
     pub heure_depart: Option<time::Time>,
     pub commentaire: Option<String>,
+    /// « Parti à 10:30 », « Arrivé après le premier appel » : ce que l'état ne dit pas.
+    pub detail: Option<String>,
+    /// Une ligne qui ne se touche pas mais que l'appel doit redire, toute prête.
+    pub a_renvoyer: Option<LigneAppel>,
     /// L'absence déjà notée (pour la justifier) et sa version.
     pub absence: Option<AbsenceId>,
     pub version: Option<i64>,
@@ -102,6 +108,13 @@ pub struct LigneDAppel {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct MomentDAppel {
     pub demi_journee: DemiJournee,
+    /// En mode journée : le premier appel, ou celui de la fin (facultatif, D-030).
+    pub moment: Option<MomentAppel>,
+    /// « Matin », « Après-midi », « Premier appel », « Fin de journée ».
+    pub nom: &'static str,
+    /// À partir de quelle heure ce moment se propose de lui-même.
+    pub des: time::Time,
+    pub facultatif: bool,
     /// Pourquoi il n'y a pas cours, si c'est fermé.
     pub ferme: Option<String>,
     /// « Fait par Fanta Sylla à 08:12 », s'il est fait.
@@ -117,6 +130,10 @@ pub struct FeuilleDAppel {
     pub moments: Vec<MomentDAppel>,
     /// Le moment affiché : celui demandé, sinon le premier ouvert sans appel, sinon le premier.
     pub demi_journee: Option<DemiJournee>,
+    pub moment: Option<MomentAppel>,
+    /// Ce qu'on peut dire d'un élève. En mode journée, présent ou absent : retards et départs se
+    /// déduisent des deux appels (D59).
+    pub choix: &'static [Etat],
     pub attribution: Option<AttributionId>,
     pub lignes: Vec<LigneDAppel>,
     /// « 32 élèves : 30 présents, 2 absents. » ou la raison de la fermeture.
@@ -138,6 +155,114 @@ pub struct EnvoiAppel {
     pub moment: Option<MomentAppel>,
 }
 
+/// Les états proposés, selon le mode du jour (D59, `verifier_ligne`).
+pub(crate) fn choix(mode: ModeAppel) -> &'static [Etat] {
+    match mode {
+        ModeAppel::Journee => &[Etat::Present, Etat::Absent],
+        _ => &[Etat::Present, Etat::Absent, Etat::Retard],
+    }
+}
+
+/// Les moments d'un jour d'appel, dans l'ordre : demi-journée, moment, nom, heure où il se
+/// propose, facultatif. Midi partage la journée, comme à l'emploi du temps (`edt_demi`).
+type Moment = (
+    DemiJournee,
+    Option<MomentAppel>,
+    &'static str,
+    time::Time,
+    bool,
+);
+pub(crate) fn moments(mode: ModeAppel) -> [Moment; 2] {
+    use time::macros::time;
+    match mode {
+        ModeAppel::Journee => [
+            (
+                DemiJournee::Journee,
+                Some(MomentAppel::Debut),
+                "Premier appel",
+                time!(0:00),
+                false,
+            ),
+            (
+                DemiJournee::Journee,
+                Some(MomentAppel::Fin),
+                "Fin de journée",
+                time!(12:00),
+                true,
+            ),
+        ],
+        _ => [
+            (DemiJournee::Matin, None, "Matin", time!(0:00), false),
+            (
+                DemiJournee::ApresMidi,
+                None,
+                "Après-midi",
+                time!(12:00),
+                false,
+            ),
+        ],
+    }
+}
+
+/// Une absence déjà notée, vue du moment qu'on appelle.
+pub(crate) struct Notee<'a> {
+    pub genre: TypeAbsence,
+    pub hors_appel: bool,
+    pub heure_depart: Option<time::Time>,
+    pub commentaire: Option<&'a str>,
+}
+
+/// Ce que la feuille montre d'un élève signalé, et la ligne à redire telle quelle.
+///
+/// En mode journée, l'absence est la déduction de deux appels : au premier, un retard était un
+/// absent ; à la fin, un départ en est un. Un départ signalé pendant la journée ne se touche
+/// pas, et aucun appel de la journée n'a à le redire.
+pub(crate) fn vu_du_moment(
+    inscription: InscriptionId,
+    n: &Notee,
+    moment: Option<MomentAppel>,
+) -> (Etat, Option<String>, Option<LigneAppel>) {
+    use domaine::assiduite::{absent_a_la_fin, absent_au_debut};
+    let parti = || match n.heure_depart {
+        Some(h) => format!("Parti à {:02}:{:02}", h.hour(), h.minute()),
+        None => "Parti avant la fin".to_owned(),
+    };
+    match (moment, n.genre) {
+        (None, TypeAbsence::Absence) => (Etat::Absent, None, None),
+        (None, TypeAbsence::Retard) => (Etat::Retard, None, None),
+        (None, TypeAbsence::DepartAnticipe) => (
+            Etat::Depart,
+            Some(parti()),
+            Some(LigneAppel {
+                inscription,
+                genre: n.genre,
+                minutes_retard: None,
+                heure_depart: n.heure_depart,
+                commentaire: n.commentaire.map(str::to_owned),
+            }),
+        ),
+        (Some(_), TypeAbsence::DepartAnticipe) if n.hors_appel => {
+            (Etat::Depart, Some(parti()), None)
+        }
+        (Some(m), genre) => {
+            let absent = match m {
+                MomentAppel::Debut => absent_au_debut(genre),
+                MomentAppel::Fin => absent_a_la_fin(genre),
+            };
+            let detail = match genre {
+                TypeAbsence::Absence => None,
+                TypeAbsence::Retard => Some("Arrivé après le premier appel".to_owned()),
+                TypeAbsence::DepartAnticipe => Some("Parti avant la fin".to_owned()),
+            };
+            (
+                if absent { Etat::Absent } else { Etat::Present },
+                detail,
+                None,
+            )
+        }
+    }
+}
+
 /// La feuille d'appel d'une classe : tous les élèves présents à la date, **présents par
 /// défaut**, avec ce qui est déjà noté pour le moment affiché. Mêmes droits que
 /// `appel_du_jour` : la direction et la vie scolaire partout, l'enseignant dans ses classes.
@@ -147,6 +272,7 @@ pub async fn feuille_d_appel(
     classe: ClasseId,
     date: Date,
     demi_journee: Option<DemiJournee>,
+    moment: Option<MomentAppel>,
     attribution: Option<AttributionId>,
 ) -> Result<FeuilleDAppel, Erreur> {
     let jour = crate::assiduite::lecture::appel_du_jour(pool, ctx, classe, date).await?;
@@ -158,46 +284,47 @@ pub async fn feuille_d_appel(
     )
     .fetch_one(&mut *cx)
     .await?;
-    let ouverts: Vec<DemiJournee> = DemiJournee::TOUTES
-        .iter()
-        .copied()
-        .filter(|d| match jour.mode {
-            ModeAppel::Journee => *d == DemiJournee::Journee,
-            _ => *d != DemiJournee::Journee,
-        })
-        .collect();
-    let moments: Vec<MomentDAppel> = ouverts
-        .iter()
-        .map(|d| MomentDAppel {
-            demi_journee: *d,
+    let moments: Vec<MomentDAppel> = moments(jour.mode)
+        .into_iter()
+        .map(|(demi, moment, nom, des, facultatif)| MomentDAppel {
+            demi_journee: demi,
+            moment,
+            nom,
+            des,
+            facultatif,
             ferme: jour
                 .fermetures
                 .iter()
-                .find(|(f, _)| f == d)
+                .find(|(f, _)| *f == demi)
                 .map(|(_, l)| l.clone()),
             fait: jour
                 .appels
                 .iter()
-                .filter(|a| a.demi_journee == *d && a.attribution == attribution)
+                .filter(|a| {
+                    a.demi_journee == demi && a.moment == moment && a.attribution == attribution
+                })
                 .max_by_key(|a| a.fait_le)
-                .map(|a| format!("Fait par {} à {}", a.fait_par, heure(a.fait_le))),
+                .map(|a| fait_dit(&a.fait_par, a.fait_le)),
         })
         .collect();
-    let choisi = demi_journee
-        .filter(|d| ouverts.contains(d))
+    // Le moment demandé ; sinon le premier à faire ; sinon le premier.
+    let voulus = || {
+        moments.iter().filter(|m| {
+            demi_journee.is_none_or(|d| m.demi_journee == d)
+                && (moment.is_none() || m.moment == moment)
+        })
+    };
+    let choisi = voulus()
+        .find(|m| m.ferme.is_none() && m.fait.is_none())
+        .or_else(|| voulus().next())
         .or_else(|| {
             moments
                 .iter()
                 .find(|m| m.ferme.is_none() && m.fait.is_none())
-                .map(|m| m.demi_journee)
         })
-        .or_else(|| ouverts.first().copied());
-    let ferme = choisi.and_then(|d| {
-        moments
-            .iter()
-            .find(|m| m.demi_journee == d)
-            .and_then(|m| m.ferme.clone())
-    });
+        .or_else(|| moments.first())
+        .cloned();
+    let ferme = choisi.as_ref().and_then(|m| m.ferme.clone());
 
     let eleves = sqlx::query!(
         r#"SELECT i.id, e.nom, e.prenom, i.suffixe_homonyme
@@ -214,20 +341,26 @@ pub async fn feuille_d_appel(
     let mut lignes = Vec::with_capacity(eleves.len());
     for r in eleves {
         let i = InscriptionId(r.id);
-        let absence = choisi.and_then(|d| {
-            jour.absences
-                .iter()
-                .find(|a| a.inscription == i && a.demi_journee == d && a.attribution == attribution)
+        let absence = choisi.as_ref().and_then(|m| {
+            jour.absences.iter().find(|a| {
+                a.inscription == i
+                    && a.demi_journee == m.demi_journee
+                    && a.attribution == attribution
+            })
         });
-        let etat = if jour.exclus.contains(&i) {
-            Etat::Exclu
-        } else {
-            match absence.map(|a| a.genre) {
-                None => Etat::Present,
-                Some(TypeAbsence::Absence) => Etat::Absent,
-                Some(TypeAbsence::Retard) => Etat::Retard,
-                Some(_) => Etat::Depart,
-            }
+        let (etat, detail, a_renvoyer) = match absence {
+            _ if jour.exclus.contains(&i) => (Etat::Exclu, None, None),
+            None => (Etat::Present, None, None),
+            Some(a) => vu_du_moment(
+                i,
+                &Notee {
+                    genre: a.genre,
+                    hors_appel: a.hors_appel,
+                    heure_depart: a.heure_depart,
+                    commentaire: a.commentaire.as_deref(),
+                },
+                choisi.as_ref().and_then(|m| m.moment),
+            ),
         };
         lignes.push(LigneDAppel {
             inscription: i,
@@ -236,6 +369,8 @@ pub async fn feuille_d_appel(
             minutes_retard: absence.and_then(|a| a.minutes_retard),
             heure_depart: absence.and_then(|a| a.heure_depart),
             commentaire: absence.and_then(|a| a.commentaire.clone()),
+            detail,
+            a_renvoyer,
             absence: absence.map(|a| a.id),
             version: absence.map(|a| a.version),
             justifiee: absence.is_some_and(|a| a.statut != StatutAbsence::NonJustifiee),
@@ -266,21 +401,11 @@ pub async fn feuille_d_appel(
         }
     };
     let ouvert = choisi.is_some() && ferme.is_none() && !cours_a_choisir;
-    let envoi = choisi.filter(|_| ouvert).map(|d| EnvoiAppel {
+    let envoi = choisi.as_ref().filter(|_| ouvert).map(|m| EnvoiAppel {
         classe,
-        demi_journee: d,
+        demi_journee: m.demi_journee,
         attribution,
-        moment: (jour.mode == ModeAppel::Journee).then(|| {
-            let debut_fait = jour
-                .appels
-                .iter()
-                .any(|a| a.demi_journee == d && a.moment == Some(MomentAppel::Debut));
-            if debut_fait {
-                MomentAppel::Fin
-            } else {
-                MomentAppel::Debut
-            }
-        }),
+        moment: m.moment,
     });
     Ok(FeuilleDAppel {
         classe: nom,
@@ -288,24 +413,31 @@ pub async fn feuille_d_appel(
         mode: jour.mode,
         ouvert,
         envoi,
+        demi_journee: choisi.as_ref().map(|m| m.demi_journee),
+        moment: choisi.as_ref().and_then(|m| m.moment),
+        choix: choix(jour.mode),
         moments,
-        demi_journee: choisi,
         attribution,
         lignes,
         resume,
     })
 }
 
+/// « Fait par Fanta Sylla à 08:12 ».
+pub(crate) fn fait_dit(par: &str, le: OffsetDateTime) -> String {
+    format!("Fait par {par} à {}", heure(le))
+}
+
 pub(crate) fn heure(t: OffsetDateTime) -> String {
     format!("{:02}:{:02}", t.hour(), t.minute())
 }
 
-/// « lundi 28 décembre 2026 ».
+/// « lundi 28/12/2026 ».
 pub fn jour(d: Date) -> String {
     incidents::jour_fr(d)
 }
 
-/// « aujourd'hui à 14:05 », « hier à 08:30 », « lundi 28 décembre 2026 à 17:10 ».
+/// « aujourd'hui à 14:05 », « hier à 08:30 », « lundi 28/12/2026 à 17:10 ».
 pub fn quand(t: OffsetDateTime, maintenant: OffsetDateTime) -> String {
     let jour = match (maintenant.date() - t.date()).whole_days() {
         0 => "aujourd'hui".to_owned(),
@@ -873,8 +1005,9 @@ pub struct AppelsDuJour {
 
 /// L'entrée de « Faire l'appel » (B2, D-060) : la direction et la vie scolaire
 /// (`absence.saisir`) voient toutes les classes de l'année de travail qui ont des élèves ce
-/// jour-là ; l'enseignant (`absence.saisir_siennes`) ses classes. En mode par cours, une ligne
-/// par cours. Les mêmes droits que `feuille_d_appel` et `faire_l_appel`.
+/// jour-là ; l'enseignant (`absence.saisir_siennes`) ses classes, et celle où il remplace ce
+/// jour-là (D-050, point 5). En mode par cours, une ligne par cours. Les mêmes droits que
+/// `feuille_d_appel` et `faire_l_appel`.
 pub async fn classes_a_appeler(
     pool: &PgPool,
     ctx: &Contexte,
@@ -919,7 +1052,14 @@ pub async fn classes_a_appeler(
               AND ($6 OR EXISTS (
                      SELECT 1 FROM attribution a JOIN enseignant e ON e.id = a.enseignant_id
                       WHERE a.classe_id = c.id AND a.deleted_at IS NULL AND e.deleted_at IS NULL
-                        AND e.utilisateur_id = $3 AND (t.id IS NULL OR a.id = t.id)))
+                        AND e.utilisateur_id = $3 AND (t.id IS NULL OR a.id = t.id))
+                   OR EXISTS (
+                     SELECT 1 FROM modification_seance m
+                       JOIN seance s ON s.id = m.seance_id
+                       JOIN enseignant e ON e.id = m.enseignant_remplacant_id
+                      WHERE m.type = 'remplacement' AND m.date = $4 AND m.deleted_at IS NULL
+                        AND e.utilisateur_id = $3 AND e.deleted_at IS NULL
+                        AND s.classe_id = c.id AND (t.id IS NULL OR s.attribution_id = t.id)))
             ORDER BY c.nom, ma.libelle, t.id"#,
         ctx.ecole_id.0,
         annee.0,

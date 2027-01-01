@@ -56,7 +56,7 @@ impl Contexte {
         if appareil_actif != Some(true) {
             return Err(Erreur::metier(
                 "APPAREIL_NON_AUTORISE",
-                "Cet appareil n'est pas autorisé dans l'école (inconnu ou révoqué).",
+                "L'école ne reconnaît pas cet appareil, ou l'a retiré : le relier de nouveau.",
             ));
         }
         let compte_actif: Option<bool> = sqlx::query_scalar!(

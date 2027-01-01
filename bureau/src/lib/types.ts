@@ -66,13 +66,24 @@ export interface LigneDAppel {
   minutes_retard: number | null;
   heure_depart: string | null;
   commentaire: string | null;
+  /** « Parti à 10:30 », « Arrivé après le premier appel ». */
+  detail: string | null;
+  /** Une ligne qui ne se touche pas mais que l'appel redit telle quelle. */
+  a_renvoyer: Manquant | null;
   absence: string | null;
   version: number | null;
   justifiee: boolean;
 }
 
+export type MomentAppel = "debut" | "fin";
+
 export interface MomentDAppel {
   demi_journee: DemiJournee;
+  moment: MomentAppel | null;
+  /** « Matin », « Après-midi », « Premier appel », « Fin de journée ». */
+  nom: string;
+  des: string;
+  facultatif: boolean;
   ferme: string | null;
   fait: string | null;
 }
@@ -81,7 +92,7 @@ export interface EnvoiAppel {
   classe: string;
   demi_journee: DemiJournee;
   attribution: string | null;
-  moment: "debut" | "fin" | null;
+  moment: MomentAppel | null;
 }
 
 export interface FeuilleDAppel {
@@ -90,6 +101,9 @@ export interface FeuilleDAppel {
   mode: "demi_journee" | "cours" | "journee";
   moments: MomentDAppel[];
   demi_journee: DemiJournee | null;
+  moment: MomentAppel | null;
+  /** Les états proposés : en mode journée, présent ou absent seulement. */
+  choix: ("present" | "absent" | "retard")[];
   attribution: string | null;
   lignes: LigneDAppel[];
   resume: string;

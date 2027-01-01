@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT j AS \"jour!\", x.classe_id AS \"classe!\", x.attribution_id AS \"attribution!\",\n                  x.heure_debut AS \"debut!\", x.heure_fin AS \"fin!\"\n             FROM unnest($2::date[]) AS j\n            CROSS JOIN LATERAL edt_du_jour($1, j) AS x\n             JOIN enseignant e ON e.id = x.enseignant_id\n            WHERE e.utilisateur_id = $3 AND e.deleted_at IS NULL\n              AND x.etat NOT IN ('annulation', 'deplacement')\n            ORDER BY j, x.heure_debut, x.heure_fin",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jour!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "classe!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "attribution!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "debut!",
+        "type_info": "Time",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "fin!",
+        "type_info": "Time",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "DateArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "3d7f886000a10eb49da69803ef49781b9d06b7e896c4ca6726e35963eb23646c"
+}

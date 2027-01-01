@@ -958,6 +958,127 @@ async fn les_routes_des_appareils(pool: PgPool) {
     assert_eq!(r.status(), 401, "session fermée");
 }
 
+/// D-119 : le téléphone demande d'abord quelle école répond, lit son carnet, renvoie l'`envoi`
+/// d'un moment tel quel ; un téléphone mal réglé reçoit la phrase à montrer.
+#[sqlx::test(migrations = false)]
+async fn le_carnet_du_telephone_par_les_routes(pool: PgPool) {
+    let m = notes::preparer(&pool).await;
+    let a = inscrire(&pool, &m, "T02").await;
+    let ecoute = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("port");
+    let adresse = format!("http://{}", ecoute.local_addr().expect("adresse"));
+    let routes = synchro::http::routeur_ecole(pool.clone());
+    tokio::spawn(async move { axum::serve(ecoute, routes).await.expect("serveur") });
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let client = reqwest::Client::new();
+    let ecrite = |t: OffsetDateTime| {
+        t.format(&time::format_description::well_known::Rfc3339)
+            .expect("heure")
+    };
+    let ici: appareil::EcoleIci = client
+        .get(format!("{adresse}/appareil/ecole"))
+        .send()
+        .await
+        .expect("envoi")
+        .json()
+        .await
+        .expect("école");
+    assert_eq!(ici.ecole, a.ecole);
+    assert!(!ici.nom.is_empty());
+
+    let carnet = async |jeton: &str, heure: OffsetDateTime| {
+        client
+            .get(format!("{adresse}/appareil/carnet"))
+            .header("X-Heure-Appareil", ecrite(heure))
+            .bearer_auth(jeton)
+            .send()
+            .await
+            .expect("envoi")
+    };
+    assert_eq!(carnet("rien", maintenant()).await.status(), 401);
+    let s = ouvrir_session(&pool, &a.cle, PROF, MOT_DE_PASSE, maintenant())
+        .await
+        .expect("session");
+    let c: serde_json::Value = carnet(&s.jeton, maintenant())
+        .await
+        .json()
+        .await
+        .expect("carnet");
+    assert_eq!(c["ecole"], ici.nom);
+    assert_eq!(c["conseil"], serde_json::Value::Null);
+    assert_eq!(
+        c["classes"][0]["eleves"].as_array().expect("élèves").len(),
+        3
+    );
+    assert_eq!(c["jours"].as_array().expect("jours").len(), 15);
+    let c2: serde_json::Value = carnet(&s.jeton, maintenant() + Duration::minutes(20))
+        .await
+        .json()
+        .await
+        .expect("carnet");
+    assert!(
+        c2["conseil"]
+            .as_str()
+            .is_some_and(|t| t.contains("avance de 20 minutes")),
+        "{}",
+        c2["conseil"]
+    );
+
+    // Le premier moment ouvert, renvoyé tel quel avec un absent, daté du lundi 2 novembre.
+    let envoi = c["jours"]
+        .as_array()
+        .expect("jours")
+        .iter()
+        .flat_map(|j| j["groupes"].as_array().expect("groupes"))
+        .flat_map(|g| g["feuilles"].as_array().expect("feuilles"))
+        .flat_map(|f| f["moments"].as_array().expect("moments"))
+        .find(|m| !m["envoi"].is_null())
+        .expect("un jour de cours")["envoi"]
+        .clone();
+    let mut appel = envoi;
+    appel["manquants"] = serde_json::json!([{
+        "inscription": c["classes"][0]["eleves"][1]["inscription"],
+        "type": "retard",
+        "minutes_retard": c["minutes_proposees"][1],
+    }]);
+    let r: serde_json::Value = client
+        .post(format!("{adresse}/appareil/gestes"))
+        .header("X-Heure-Appareil", ecrite(maintenant()))
+        .bearer_auth(&s.jeton)
+        .json(&serde_json::json!([{
+            "cle": Uuid::now_v7(),
+            "fait_le": "2026-11-02T08:05:00Z",
+            "nature": "faire_l_appel",
+            "appel": appel,
+        }, {
+            // Daté de demain par un téléphone en avance : refusé, avec sa raison.
+            "cle": Uuid::now_v7(),
+            "fait_le": ecrite(maintenant() + Duration::days(1)),
+            "nature": "faire_l_appel",
+            "appel": appel,
+        }]))
+        .send()
+        .await
+        .expect("envoi")
+        .json()
+        .await
+        .expect("accusés");
+    assert_eq!(r["accuses"][0]["statut"], "applique", "{r}");
+    assert_eq!(r["accuses"][1]["statut"], "refuse", "{r}");
+    assert_eq!(r["accuses"][1]["code"], "DATE_FUTURE", "{r}");
+    assert_eq!(
+        compter(
+            &pool,
+            "SELECT count(*) FROM absence WHERE type = 'retard' AND minutes_retard = 10
+               AND date = '2026-11-02'"
+        )
+        .await,
+        1
+    );
+}
+
 /// T4 : l'appel fait sur le téléphone arrive au serveur et respecte les règles ; daté par
 /// l'horloge du téléphone (D174) ; chacun ne reçoit que les appels qu'il peut voir.
 #[sqlx::test(migrations = false)]

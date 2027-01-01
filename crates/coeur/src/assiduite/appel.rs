@@ -47,12 +47,15 @@ pub enum Quand {
     Rattrapage(Date),
 }
 
+/// L'avance d'horloge permise à un appareil (D-026, point 6).
+const AVANCE_TOLEREE: time::Duration = time::Duration::minutes(5);
+
 fn type_absence() -> TypeAbsence {
     TypeAbsence::Absence
 }
 
 /// Un élève qui manque, tel qu'il est signalé.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct LigneAppel {
     pub inscription: InscriptionId,
     #[serde(rename = "type", default = "type_absence")]
@@ -202,7 +205,16 @@ pub(super) fn dater(
         Quand::Appareil {
             fait_le,
             ecart_secondes,
-        } => Ok((jour(fait_le), fait_le, ecart_secondes)),
+        } => {
+            // Jamais un jour futur (D-028, point 4) : un téléphone en avance daterait de demain.
+            if jour(fait_le) > jour(maintenant + AVANCE_TOLEREE) {
+                return Err(Erreur::validation(
+                    "DATE_FUTURE",
+                    "L'heure de ce téléphone est en avance : la régler, puis refaire l'appel.",
+                ));
+            }
+            Ok((jour(fait_le), fait_le, ecart_secondes))
+        }
         Quand::Rattrapage(date) => {
             if !partout {
                 return Err(Erreur::interdit("absence.saisir"));

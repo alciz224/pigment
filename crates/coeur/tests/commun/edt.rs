@@ -57,7 +57,15 @@ pub async fn numero(pool: &PgPool, v: VersionEmploiDuTempsId) -> i64 {
 }
 
 pub async fn publiee(pool: &PgPool, m: &Monde) -> Publiee {
-    let semaine = [1, 2, 3, 4, 5];
+    publiee_le(pool, m, 1).await
+}
+
+/// Les trois séances un autre jour de la semaine (1 = lundi … 7 = dimanche).
+pub async fn publiee_le(pool: &PgPool, m: &Monde, jour: i16) -> Publiee {
+    let mut semaine = vec![1, 2, 3, 4, 5];
+    if jour > 5 {
+        semaine.push(jour);
+    }
     let c = |debut, fin, t| DemandeCreneau {
         jours: semaine.to_vec(),
         heure_debut: debut,
@@ -111,7 +119,7 @@ pub async fn publiee(pool: &PgPool, m: &Monde) -> Publiee {
         (m.francais, "09:00"),
         (attribution_maths_b, "10:15"),
     ] {
-        let p = placer_seance(pool, &m.ctx, version, a, &place(pool, 1, debut).await)
+        let p = placer_seance(pool, &m.ctx, version, a, &place(pool, jour, debut).await)
             .await
             .expect("séance");
         assert!(p.conflits.is_empty());

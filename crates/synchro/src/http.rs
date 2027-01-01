@@ -283,6 +283,19 @@ pub struct AvecHorloge<T> {
     #[serde(flatten)]
     pub reponse: T,
     pub horloge: appareil::Horloge,
+    /// À montrer tel quel quand l'heure de l'appareil est à régler.
+    #[serde(default)]
+    pub conseil: Option<String>,
+}
+
+impl<T> AvecHorloge<T> {
+    fn nouveau(reponse: T, horloge: appareil::Horloge) -> Self {
+        AvecHorloge {
+            reponse,
+            horloge,
+            conseil: horloge.conseil(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -311,6 +324,8 @@ pub fn routeur_ecole(pool: PgPool) -> Router {
             post(ouvrir_session).delete(fermer_session),
         )
         .route("/appareil/relier", post(relier_appareil))
+        .route("/appareil/ecole", get(ecole_ici))
+        .route("/appareil/carnet", get(carnet))
         .route("/appareil/tirage", get(tirage))
         .route("/appareil/gestes", post(gestes))
         .layer(DefaultBodyLimit::max(64 * 1024 * 1024))
@@ -347,7 +362,19 @@ async fn tirage(
         borner(d.limite),
     )
     .await?;
-    Ok(Json(AvecHorloge { reponse, horloge }))
+    Ok(Json(AvecHorloge::nouveau(reponse, horloge)))
+}
+
+async fn ecole_ici(State(pool): State<PgPool>) -> Resultat<appareil::EcoleIci> {
+    Ok(Json(appareil::ecole_ici(&pool).await?))
+}
+
+/// Tout ce qu'il faut pour faire l'appel sans réseau (D-119).
+async fn carnet(State(pool): State<PgPool>, en_tetes: HeaderMap) -> Result<Response, ErreurHttp> {
+    let (ctx, horloge) = session_de(&pool, &en_tetes).await?;
+    let le = time::OffsetDateTime::now_utc().date();
+    let reponse = coeur::vues::carnet::carnet(&pool, &ctx, le).await?;
+    Ok(Json(AvecHorloge::nouveau(reponse, horloge)).into_response())
 }
 
 async fn gestes(
@@ -357,10 +384,7 @@ async fn gestes(
 ) -> Resultat<AvecHorloge<Accuses>> {
     let (ctx, horloge) = session_de(&pool, &en_tetes).await?;
     let accuses = geste::recevoir_gestes(&pool, &ctx, horloge, &gestes).await?;
-    Ok(Json(AvecHorloge {
-        reponse: Accuses { accuses },
-        horloge,
-    }))
+    Ok(Json(AvecHorloge::nouveau(Accuses { accuses }, horloge)))
 }
 
 /// Ce qu'une école d'accueil demande au cloud : le dossier d'un exeat par son code (TR2a).

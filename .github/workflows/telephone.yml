@@ -1,0 +1,94 @@
+# D-119 : l'application des enseignants sur de vrais Android simulés, un ancien (Android 7) et un
+# récent, contre un vrai serveur d'école ; puis le fichier .apk tel qu'on l'installera.
+name: Téléphone — application des enseignants
+on:
+  push:
+    paths:
+      - "telephone/**"
+      - "bureau/src/theme.css"
+      - "crates/**"
+      - "migrations/**"
+      - "referentiels/**"
+      - "scripts/essai-application.sh"
+      - "scripts/essai-apk.sh"
+      - "Cargo.lock"
+      - ".github/workflows/telephone.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: telephone-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FLUTTER: "3.50.4"
+  FLUTTER_SUPPRESS_ANALYTICS: "true"
+  SQLX_OFFLINE: "true"
+jobs:
+  android:
+    name: Android ${{ matrix.android }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { android: "7", api: 24, image: default }
+          - { android: "14", api: 34, image: google_apis }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Flutter
+        run: |
+          git clone -q --depth 1 --branch "$FLUTTER" https://github.com/flutter/flutter "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+          "$HOME/flutter/bin/flutter" --version
+      - name: Analyse et essais de l'application
+        working-directory: telephone
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: L'application à installer
+        working-directory: telephone
+        run: |
+          flutter build apk --release --split-per-abi
+          ls -l build/app/outputs/flutter-apk/*.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/aapt" dump permissions build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+      - name: Le serveur d'école
+        run: |
+          sudo ./scripts/dev-db.sh
+          cargo build -q -p serveur-ecole
+          cargo test -q -p coeur --test ecole_d_essai --no-run
+      - name: Le droit de simuler un téléphone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Le parcours d'un enseignant, puis l'application installée
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 25
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.image }}
+          arch: x86_64
+          profile: pixel
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: |
+            PIGMENT_ANDROID=oui ./scripts/essai-application.sh
+            ./scripts/essai-apk.sh telephone/build/app/outputs/flutter-apk/app-x86_64-release.apk captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: telephone-android-${{ matrix.android }}
+          path: |
+            captures/
+            telephone/build/app/outputs/flutter-apk/*-release.apk
+          if-no-files-found: ignore
+          retention-days: 14

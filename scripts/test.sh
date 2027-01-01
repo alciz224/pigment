@@ -20,6 +20,9 @@ cargo build -q -p serveur-ecole
 ./scripts/essai-premiere.sh target/debug/serveur-ecole
 # D-114 : le portail web des familles, servi par un cloud installé pour de vrai, à la taille d'un téléphone.
 ./scripts/essai-portail.sh
+# D-119 : l'application des enseignants, sans serveur puis contre un vrai serveur d'école (sautée sans Flutter).
+if command -v flutter >/dev/null; then (cd telephone && flutter pub get >/dev/null && flutter analyze && flutter test); fi
+./scripts/essai-application.sh target/debug/serveur-ecole
 # La coquille Tauri (hors espace de travail) : seulement si les bibliothèques graphiques sont là.
 if pkg-config --exists webkit2gtk-4.1 2>/dev/null; then
   (cd bureau/src-tauri && cargo fmt --check && cargo clippy -q --all-targets -- -D warnings && cargo test -q)

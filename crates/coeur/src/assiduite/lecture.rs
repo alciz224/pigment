@@ -44,6 +44,8 @@ pub struct AbsenceVue {
     pub heure_depart: Option<Time>,
     pub statut: StatutAbsence,
     pub commentaire: Option<String>,
+    /// Un départ signalé pendant la journée : aucun appel ne le retire (D59).
+    pub hors_appel: bool,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -84,7 +86,11 @@ pub async fn appel_du_jour(
     .await?
     .ok_or(Erreur::Introuvable { entite: "classe" })?;
     let partout = d.exiger("absence.saisir").is_ok() || d.exiger("absence.justifier").is_ok();
-    let sienne = c.enseigne && d.exiger("absence.saisir_siennes").is_ok();
+    // Le remplaçant fait l'appel ce jour-là (D-050, point 5) : il doit aussi pouvoir le lire.
+    let sienne = d.exiger("absence.saisir_siennes").is_ok()
+        && (c.enseigne
+            || crate::emploi_du_temps::jour::remplace_ce_jour(&mut cx, ctx, classe, None, date)
+                .await?);
     if !partout && !sienne {
         return Err(Erreur::interdit("absence.saisir"));
     }
@@ -138,7 +144,7 @@ pub async fn appel_du_jour(
     for r in sqlx::query!(
         "SELECT a.id, a.version, a.inscription_id, e.nom, e.prenom, a.demi_journee,
                 a.attribution_id, a.type, a.minutes_retard, a.heure_depart, a.statut,
-                a.commentaire
+                a.commentaire, a.signale_hors_appel
            FROM absence a
            JOIN inscription i ON i.id = a.inscription_id
            JOIN eleve e ON e.id = i.eleve_id
@@ -163,6 +169,7 @@ pub async fn appel_du_jour(
             heure_depart: r.heure_depart,
             statut: r.statut.parse()?,
             commentaire: r.commentaire,
+            hors_appel: r.signale_hors_appel,
         });
     }
     let exclus = sqlx::query_scalar!(

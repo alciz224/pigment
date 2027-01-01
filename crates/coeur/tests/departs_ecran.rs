@@ -526,7 +526,7 @@ async fn le_dernier_jour_fait_foi(pool: PgPool) {
         seule(&v).quand
     );
     for (jour, la) in [(LE, true), (date!(2026 - 11 - 30), false)] {
-        let f = coeur::vues::feuille_d_appel(&pool, &m.ctx, m.cm2a, jour, None, None)
+        let f = coeur::vues::feuille_d_appel(&pool, &m.ctx, m.cm2a, jour, None, None, None)
             .await
             .expect("feuille");
         assert_eq!(

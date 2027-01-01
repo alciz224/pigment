@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT j.jour AS \"jour!\", c.id AS \"classe!\", t.id AS \"attribution?\",\n                  ma.libelle AS \"matiere?\"\n             FROM unnest($4::date[], $5::bool[]) AS j (jour, par_cours)\n             JOIN classe c ON c.ecole_id = $1 AND c.annee_scolaire_id = $2 AND c.deleted_at IS NULL\n             LEFT JOIN attribution t ON j.par_cours AND t.classe_id = c.id AND t.deleted_at IS NULL\n             LEFT JOIN programme p ON p.id = t.programme_id\n             LEFT JOIN matiere ma ON ma.id = p.matiere_id\n            WHERE (j.par_cours IS FALSE OR t.id IS NOT NULL)\n              AND EXISTS (SELECT 1 FROM inscription i\n                           WHERE i.classe_id = c.id AND i.deleted_at IS NULL\n                             AND i.date_entree <= j.jour\n                             AND (i.date_sortie IS NULL OR i.date_sortie >= j.jour))\n              AND ($6 OR EXISTS (\n                     SELECT 1 FROM attribution a JOIN enseignant e ON e.id = a.enseignant_id\n                      WHERE a.classe_id = c.id AND a.deleted_at IS NULL AND e.deleted_at IS NULL\n                        AND e.utilisateur_id = $3 AND (t.id IS NULL OR a.id = t.id))\n                   OR EXISTS (\n                     SELECT 1 FROM modification_seance m\n                       JOIN seance s ON s.id = m.seance_id\n                       JOIN enseignant e ON e.id = m.enseignant_remplacant_id\n                      WHERE m.type = 'remplacement' AND m.date = j.jour AND m.deleted_at IS NULL\n                        AND e.utilisateur_id = $3 AND e.deleted_at IS NULL\n                        AND s.classe_id = c.id AND (t.id IS NULL OR s.attribution_id = t.id)))\n            ORDER BY j.jour, c.nom, ma.libelle, t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jour!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "classe!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "attribution?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "attribution",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "matiere?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matiere",
+            "name": "libelle"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "DateArray",
+        "BoolArray",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "07c13de34d745be5467e0b2b09d83a80989a82ddb9c37b42f32f61a2bc28a1d5"
+}

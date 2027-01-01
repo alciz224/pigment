@@ -35,7 +35,7 @@ use coeur::vues::rentree::QuelleAnnee;
 use coeur::vues::suivi_envois as se;
 use coeur::{Erreur, acces as ac, annee as an, assiduite as asd, etablissement as et};
 use coeur::{evaluation as ev, finances as fi, messages as me, portail as po, scolarite as sc};
-use domaine::enums::{DemiJournee, StatutAbsence, StatutIncident, StatutInscription};
+use domaine::enums::{DemiJournee, MomentAppel, StatutAbsence, StatutIncident, StatutInscription};
 use domaine::finances::Echeance;
 use domaine::id::*;
 use sqlx::PgPool;
@@ -166,9 +166,9 @@ bureau! {
     // P9c (D-058) : les lectures d'écran.
     "/bureau/feuille_d_appel" => feuille_d_appel {
         classe: ClasseId, date: Option<Date>, demi_journee: Option<DemiJournee>,
-        attribution: Option<AttributionId>,
+        moment: Option<MomentAppel>, attribution: Option<AttributionId>,
     } |p, c, d| coeur::vues::feuille_d_appel(
-        &p, &c, d.classe, aujourd_hui(d.date), d.demi_journee, d.attribution,
+        &p, &c, d.classe, aujourd_hui(d.date), d.demi_journee, d.moment, d.attribution,
     );
     "/bureau/mes_cours" => mes_cours { le: Option<Date> }
         |p, c, d| coeur::vues::mes_cours(&p, &c, aujourd_hui(d.le));

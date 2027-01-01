@@ -2795,7 +2795,7 @@ Règles préalables (fiche écrite avant le code) : D81, D84, D148, D163, D166 d
 14. **Pas fait** : l'éditeur n'est pas signé, donc Windows prévient (« éditeur inconnu ») ; un certificat s'achète. Reprendre une école depuis le
     cloud reste une commande. Pas d'école de démonstration. L'essai sur un ordinateur d'école reste à faire.
 
-## D-118 · 2027-01-01 · PROPOSÉE — le cloud en ligne en une commande, et le portail sur un téléphone
+## D-118 · 2027-01-01 · VALIDÉE (porteur du projet) — le cloud en ligne en une commande, et le portail sur un téléphone
 Règles préalables (fiche écrite avant le code) : D79, T20 et T21 de la référence ; D-024, D-037, D-040, D-053, D-104, D-114, D-116, D-117.
 1. **Une commande met tout en ligne** **[AMÉLIORATION]** : sur une machine louée neuve, `en-ligne.sh familles.exemple.gn` pose la base, le cloud, le
    portail, les sauvegardes et le https. Elle se colle dans la case « script de démarrage » de l'hébergeur : un téléphone suffit. Relancée, elle met à jour.

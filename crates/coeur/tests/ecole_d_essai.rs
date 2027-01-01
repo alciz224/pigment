@@ -741,3 +741,78 @@ async fn des_comptes_de_familles() {
     }
     assert_eq!(appliquer_confirmations(&pool).await.expect("réponses"), 2);
 }
+
+/// D-119 : l'école de l'essai du téléphone. Aujourd'hui y est un jour de cours, quel qu'il soit :
+/// Fanta Sylla y a deux cours (maths en CM2 A puis en CM2 B), et CM2 A compte vingt-quatre élèves.
+#[tokio::test]
+#[ignore = "pour scripts/essai-application.sh"]
+async fn l_ecole_des_telephones() {
+    let adresse = std::env::var("PIGMENT_BASE_ESSAI").expect("PIGMENT_BASE_ESSAI");
+    let pool = base::ouvrir(&adresse, Serveur::Ecole).await.expect("base");
+    let m = commun::notes::preparer(&pool).await;
+    let jour = time::OffsetDateTime::now_utc()
+        .weekday()
+        .number_from_monday() as i16;
+    sqlx::query("UPDATE annee_scolaire SET jours_de_repos = ARRAY[$1]::smallint[]")
+        .bind(if jour == 7 { 6i16 } else { 7 })
+        .execute(&pool)
+        .await
+        .expect("jour de repos");
+    commun::edt::publiee_le(&pool, &m, jour).await;
+    let eleves = [
+        ("Bah", "Aïssatou", "F"),
+        ("Camara", "Mamadou Lamarana", "M"),
+        ("Diallo", "Kadiatou", "F"),
+        ("Baldé", "Alpha Oumar", "M"),
+        ("Bangoura", "M'Mah", "F"),
+        ("Barry", "Fatoumata Binta", "F"),
+        ("Condé", "Sékou", "M"),
+        ("Cissé", "Mariam", "F"),
+        ("Diaby", "Ousmane", "M"),
+        ("Doumbouya", "Nènè Aïcha", "F"),
+        ("Fofana", "Ibrahima Sory", "M"),
+        ("Guilavogui", "Cécé", "M"),
+        ("Haba", "Marie Claire", "F"),
+        ("Kaba", "Djénabou", "F"),
+        ("Keïta", "Mory", "M"),
+        ("Kourouma", "Saran", "F"),
+        ("Loua", "Jean Pierre", "M"),
+        ("Magassouba", "Hawa", "F"),
+        ("Oularé", "Fanta", "F"),
+        ("Soumah", "Abdoulaye", "M"),
+        ("Sow", "Thierno Souleymane", "M"),
+        ("Sylla", "M'Balia", "F"),
+        ("Touré", "Almamy", "M"),
+        ("Traoré", "Nagnouma", "F"),
+        // CM2 B
+        ("Béavogui", "Koikoi", "M"),
+        ("Dramé", "Hadja Kankou", "F"),
+        ("Yansané", "Lansana", "M"),
+    ];
+    for (i, (nom, prenom, sexe)) in eleves.into_iter().enumerate() {
+        let deja: Option<uuid::Uuid> = sqlx::query_scalar(
+            "SELECT eleve_id FROM inscription i JOIN eleve e ON e.id = i.eleve_id WHERE e.nom = $1",
+        )
+        .bind(nom)
+        .fetch_optional(&pool)
+        .await
+        .expect("élève");
+        if deja.is_none() {
+            let classe = if i < 24 { m.cm2a } else { m.cm2b };
+            commun::notes::eleve(&pool, &m.ctx, m.annee, nom, classe).await;
+        }
+        sqlx::query("UPDATE eleve SET prenom = $2, sexe = $3 WHERE nom = $1")
+            .bind(nom)
+            .bind(prenom)
+            .bind(sexe)
+            .execute(&pool)
+            .await
+            .expect("prénom");
+    }
+    sqlx::query(
+        "UPDATE utilisateur SET nom = 'Sylla', prenom = 'Fanta' WHERE prenom = '622000555'",
+    )
+    .execute(&pool)
+    .await
+    .expect("nom du compte");
+}

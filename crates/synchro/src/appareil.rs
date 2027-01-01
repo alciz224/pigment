@@ -171,6 +171,30 @@ impl Horloge {
             a_regler: ecart_secondes.unsigned_abs() > ECART_TOLERE.unsigned_abs(),
         }
     }
+
+    /// Ce que l'application dit quand l'heure est à régler (D174).
+    pub fn conseil(self) -> Option<String> {
+        self.a_regler.then(|| {
+            format!(
+                "L'heure de cet appareil est en {} : la régler, elle date les appels.",
+                ecart_dit(self.ecart_secondes)
+            )
+        })
+    }
+}
+
+/// « avance de 12 minutes », « retard de 2 heures ».
+pub(crate) fn ecart_dit(secondes: i32) -> String {
+    let s = secondes.unsigned_abs();
+    let combien = match s {
+        0..=5_399 => format!("{} minutes", (s + 30) / 60),
+        5_400..=129_599 => format!("{} heures", (s + 1_800) / 3_600),
+        _ => format!("{} jours", (s + 43_200) / 86_400),
+    };
+    format!(
+        "{} de {combien}",
+        if secondes > 0 { "avance" } else { "retard" }
+    )
 }
 
 /// Note l'heure donnée par l'appareil et l'écart avec le serveur.
@@ -356,4 +380,20 @@ pub async fn fermer_session(pool: &PgPool, jeton: &str) -> Result<(), Erreur> {
 pub async fn ecole_installee(pool: &PgPool) -> Result<EcoleId, Erreur> {
     let mut cx = pool.acquire().await?;
     Ok(contexte::installation(&mut cx).await?.0)
+}
+
+/// Quelle école répond à cette adresse (D173) : deux écoles peuvent avoir la même sur leurs
+/// deux réseaux. Le téléphone le demande avant d'envoyer quoi que ce soit.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct EcoleIci {
+    pub ecole: EcoleId,
+    pub nom: String,
+}
+
+pub async fn ecole_ici(pool: &PgPool) -> Result<EcoleIci, Erreur> {
+    let ecole = ecole_installee(pool).await?;
+    let nom = sqlx::query_scalar!("SELECT nom FROM ecole WHERE id = $1", ecole.0)
+        .fetch_one(pool)
+        .await?;
+    Ok(EcoleIci { ecole, nom })
 }

@@ -9,10 +9,10 @@
     AppelsDuJour,
     BilanAppel,
     ClasseAAppeler,
-    DemiJournee,
     FeuilleDAppel,
     LigneDAppel,
     Manquant,
+    MomentDAppel,
   } from "../lib/types";
   import Fait from "../composants/Fait.svelte";
   import Refus from "../composants/Refus.svelte";
@@ -37,11 +37,7 @@
   } = $props();
 
   type Choix = "present" | "absent" | "retard";
-  const NOMS: Record<DemiJournee, string> = {
-    matin: "Matin",
-    apres_midi: "Après-midi",
-    journee: "Journée",
-  };
+  const ETATS: Record<Choix, string> = { present: "Présent", absent: "Absent", retard: "Retard" };
   const MINUTES = [5, 10, 15, 30];
 
   let liste = $state<AppelsDuJour | null>(null);
@@ -54,9 +50,8 @@
   let refusLignes = $state<Record<string, string>>({});
 
   // Le moment affiché a déjà son appel : l'enregistrer de nouveau le corrige.
-  const dejaFait = $derived(
-    !!feuille?.moments.find((m) => m.demi_journee === feuille?.demi_journee)?.fait,
-  );
+  const affiche = $derived(feuille?.moments.find((m) => feuille && montre(feuille, m)));
+  const dejaFait = $derived(!!affiche?.fait);
   const touches = $derived(
     feuille ? feuille.lignes.filter((l) => modifiable(l) && saisie[l.inscription]?.etat !== "present").length : 0,
   );
@@ -68,19 +63,24 @@
     liste = l;
   });
 
+  function montre(f: FeuilleDAppel, m: MomentDAppel) {
+    return f.demi_journee === m.demi_journee && f.moment === m.moment;
+  }
+
   function modifiable(l: LigneDAppel) {
     return l.etat !== "exclu" && l.etat !== "depart";
   }
 
-  async function ouvrir(c: ClasseAAppeler, demi?: DemiJournee) {
+  async function ouvrir(c: ClasseAAppeler, moment?: MomentDAppel) {
     choisie = c;
     refus = "";
-    if (!demi) fait = "";
+    if (!moment) fait = "";
     refusLignes = {};
     const f = await lire<FeuilleDAppel>("/bureau/feuille_d_appel", {
       classe: c.classe,
       attribution: c.attribution,
-      demi_journee: demi ?? null,
+      demi_journee: moment?.demi_journee ?? null,
+      moment: moment?.moment ?? null,
     });
     if (!f) return;
     feuille = f;
@@ -104,17 +104,8 @@
 
   function manquants(f: FeuilleDAppel): Manquant[] {
     return f.lignes.flatMap((l): Manquant[] => {
-      // Un départ déjà signalé repart tel quel (sinon l'appel le retirerait).
-      if (l.etat === "depart")
-        return [
-          {
-            inscription: l.inscription,
-            type: "depart_anticipe",
-            heure_depart: l.heure_depart,
-            commentaire: l.commentaire,
-          },
-        ];
-      if (l.etat === "exclu") return [];
+      // Ce qui ne se touche pas repart comme le moteur le demande (sinon l'appel le retirerait).
+      if (!modifiable(l)) return l.a_renvoyer ? [l.a_renvoyer] : [];
       const s = saisie[l.inscription];
       if (s.etat === "absent")
         return [{ inscription: l.inscription, type: "absence", commentaire: l.commentaire }];
@@ -142,11 +133,10 @@
         demande: { ...feuille.envoi, manquants: manquants(feuille) },
       });
       const lignes = Object.fromEntries(bilan.refus.map((r) => [r.inscription, r.message]));
-      const demi = feuille.envoi.demi_journee;
-      fait = `Appel du ${NOMS[demi].toLowerCase()} enregistré.`;
+      const dit = `Appel enregistré : ${affiche?.nom.toLowerCase()}.`;
       // La feuille se relit : le moteur propose le moment suivant.
       await ouvrir(choisie);
-      fait = `Appel du ${NOMS[demi].toLowerCase()} enregistré.`;
+      fait = dit;
       refusLignes = lignes;
       await tick();
       document.querySelector(".refus-ligne")?.scrollIntoView({ block: "center" });
@@ -172,16 +162,16 @@
   </header>
 
   <div class="moments" role="tablist" aria-label="Moments de la journée">
-    {#each feuille.moments as m (m.demi_journee)}
+    {#each feuille.moments as m (m.nom)}
       <button
         role="tab"
-        aria-selected={feuille.demi_journee === m.demi_journee}
-        class={["moment", feuille.demi_journee === m.demi_journee && "actif"]}
-        onclick={() => choisie && ouvrir(choisie, m.demi_journee)}
+        aria-selected={montre(feuille, m)}
+        class={["moment", montre(feuille, m) && "actif"]}
+        onclick={() => choisie && ouvrir(choisie, m)}
       >
         {#if m.ferme}<Lock size={16} />{:else if m.fait}<CircleCheck size={16} />{:else}<Clock size={16} />{/if}
-        <span>{NOMS[m.demi_journee]}</span>
-        {#if m.fait}<small>{m.fait}</small>{:else if m.ferme}<small>Pas de cours</small>{/if}
+        <span>{m.nom}</span>
+        {#if m.fait}<small>{m.fait}</small>{:else if m.ferme}<small>Pas de cours</small>{:else if m.facultatif}<small>Facultatif</small>{/if}
       </button>
     {/each}
   </div>
@@ -196,11 +186,6 @@
       <div class="feuille-tete">
         <Users size={18} />
         <span>{feuille.resume}</span>
-        {#if feuille.envoi?.moment}
-          <span class="etiquette-douce">
-            {feuille.envoi.moment === "debut" ? "Premier appel" : "Appel de fin de journée"}
-          </span>
-        {/if}
       </div>
       <ul class="eleves">
         {#each feuille.lignes as l (l.inscription)}
@@ -209,19 +194,20 @@
             <span class="nom-eleve">
               {l.nom_affiche}
               {#if l.justifiee}<small class="justifiee">justifiée</small>{/if}
+              {#if l.detail && modifiable(l)}<small class="doux">{l.detail}</small>{/if}
               {#if refusLignes[l.inscription]}<small class="refus-ligne">{refusLignes[l.inscription]}</small>{/if}
             </span>
             {#if l.etat === "exclu"}
               <span class="etat-fixe"><Ban size={16} /> Exclu ce jour</span>
             {:else if l.etat === "depart"}
-              <span class="etat-fixe"><DoorOpen size={16} /> Parti{#if l.heure_depart}&nbsp;à {l.heure_depart.slice(0, 5)}{/if}</span>
+              <span class="etat-fixe"><DoorOpen size={16} /> {l.detail}</span>
             {:else if saisie[l.inscription]}
               <div class="choix" role="group" aria-label={`État de ${l.nom_affiche}`}>
-                {#each [["present", "Présent"], ["absent", "Absent"], ["retard", "Retard"]] as [code, nom] (code)}
+                {#each feuille.choix as code (code)}
                   <button
                     class={["option", code, saisie[l.inscription].etat === code && "choisi"]}
                     aria-pressed={saisie[l.inscription].etat === code}
-                    onclick={() => (saisie[l.inscription].etat = code as Choix)}>{nom}</button
+                    onclick={() => (saisie[l.inscription].etat = code)}>{ETATS[code]}</button
                   >
                 {/each}
               </div>

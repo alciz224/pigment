@@ -218,20 +218,6 @@ fn accorder(n: usize, un: &str, plusieurs: &str) -> String {
     format!("{n} {}", if n > 1 { plusieurs } else { un })
 }
 
-/// « avance de 12 minutes », « retard de 2 heures ».
-fn ecart_dit(secondes: i32) -> String {
-    let s = secondes.unsigned_abs();
-    let combien = match s {
-        0..=5_399 => format!("{} minutes", (s + 30) / 60),
-        5_400..=129_599 => format!("{} heures", (s + 1_800) / 3_600),
-        _ => format!("{} jours", (s + 43_200) / 86_400),
-    };
-    format!(
-        "{} de {combien}",
-        if secondes > 0 { "avance" } else { "retard" }
-    )
-}
-
 fn ligne(b: Brut, ctx: &Contexte, maintenant: OffsetDateTime) -> LigneAppareil {
     let genre = match b.genre.as_str() {
         "poste" => "poste",
@@ -296,7 +282,7 @@ fn ligne(b: Brut, ctx: &Contexte, maintenant: OffsetDateTime) -> LigneAppareil {
         b.ecart.map(|e| {
             format!(
                 "Son heure est en {} : la régler, elle date les appels.",
-                ecart_dit(e)
+                crate::appareil::ecart_dit(e)
             )
         })
     } else if let (Some(CodeDonne::EnAttente), Some(t)) = (code_donne, b.code_expire) {
@@ -938,6 +924,7 @@ pub async fn relier(pool: &PgPool, code: &str) -> Result<AppareilInscrit, Erreur
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::appareil::ecart_dit;
 
     #[test]
     fn les_notes_se_disent() {

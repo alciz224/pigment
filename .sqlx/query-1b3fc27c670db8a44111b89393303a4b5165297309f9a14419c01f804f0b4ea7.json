@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT j.jour AS \"jour!\", c AS \"classe!\", j.demi AS \"demi!\", f.raison AS \"raison!\"\n             FROM unnest($1::date[], $2::text[]) AS j (jour, demi)\n            CROSS JOIN unnest($3::uuid[]) AS c\n            CROSS JOIN LATERAL pas_de_cours(c, j.jour, j.demi) AS f (raison)\n            WHERE f.raison IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jour!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "classe!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "demi!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "raison!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "DateArray",
+        "TextArray",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "1b3fc27c670db8a44111b89393303a4b5165297309f9a14419c01f804f0b4ea7"
+}
