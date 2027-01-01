@@ -267,7 +267,7 @@ async function parcours() {
   assert.ok(!ecran().some(porte(/Mettre à jour|Recommencer/)), "à jour : plus rien n'est proposé");
   photo("appel-parti");
   etape("de retour à l'école : l'appel est parti, la direction le voit");
-  const pannes = essayer("logcat -d | grep -E 'FATAL EXCEPTION|Unhandled Exception|ANR in' -A 12 | head -60");
+  const pannes = essayer("logcat -d | grep -E 'FATAL EXCEPTION|Unhandled Exception' -A 12 | head -60") + essayer("logcat -d | grep 'ANR in gn.pigment'");
   assert.ok(!pannes.includes("pigment"), `une panne dans le journal :\n${pannes}`);
 }
 
