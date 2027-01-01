@@ -1471,15 +1471,16 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Installateurs : application posée, remplacée, gardée quand la mise à jour ne l'apporte pas, application d'essai refusée, configuration inchangée ; essais Windows
   et Linux d'ici, puis **un vrai Windows et un vrai Linux** sur GitHub (passage 53193785239, réussi).
 - `telephone/essais/installer.mjs`, sur des téléphones Android simulés, avec le fichier final, réduit et signé (clé d'essai) :
-  - **Android 7 : réussi** (passages 53191248145 et 53193785278). Posée par câble, ce téléphone simulé n'ayant pas de vrai navigateur ; reliée avec le code ; une
+  - **Android 7 : réussi** (sept passages sur sept, du 53191248145 au 53206608306). Posée par câble, ce téléphone simulé n'ayant pas de vrai navigateur ; reliée avec le code ; une
     version plus récente proposée, prise, remise à plus tard ; réseau coupé, un appel fait ; la mise à jour faite quand même ; l'école et le compte toujours là,
     l'appel aussi, reçu ensuite par la direction.
-  - **Android 14 : réussi** (passage 53198256824), avec Chrome : la page de l'école ouverte par l'adresse de l'image, le fichier pris, les questions d'Android (« Download
+  - **Android 14 : réussi** (passages 53198256824, 53203401968 et 53206608306), avec Chrome : la page de l'école ouverte par l'adresse de l'image, le fichier pris, les questions d'Android (« Download
     anyway », « Settings », « Allow from this source », puis « Install »), l'appareil photo, le code, et la même suite qu'Android 7. Après l'autorisation, la question
     d'installer revient seule ; après « Annuler », la page des réglages reste devant : touche retour.
-  - Quatre passages d'avant ont échoué sur Android 14, jamais par l'application : deux attentes mal écrites dans l'essai ; l'accueil du téléphone simulé qui ne répondait
-    plus ; Chrome disparu de l'écran. Au passage suivant, Chrome a disparu de nouveau et le journal dit pourquoi : arrêté avec un service de Google qui tombait.
-    L'essai écarte ces pannes et rouvre Chrome ; ce téléphone a maintenant 4 cœurs et 4 Go. Une panne de Pigment, elle, arrête toujours l'essai.
+  - Le dernier passage (53206608306) réussit en entier sur les deux, le parcours ordinaire compris, juste après. Ceux d'avant ont échoué, presque toujours sur Android 14, jamais par
+    l'application : des attentes mal écrites dans l'essai ; l'écran d'accueil du téléphone simulé figé, deux fois ; Chrome arrêté avec un service de Google qui tombait ;
+    les données mobiles laissées « sans Internet » par le premier essai (E-307) ; le clavier sur un bouton, sur les deux (E-308). L'essai relance l'accueil et Chrome, laisse le
+    téléphone finir de démarrer, et dispose de 4 cœurs et 4 Go. Une panne de Pigment, elle, l'arrête toujours.
 - Clé : créée, refusée dans le dépôt, jamais refaite par-dessus ; construction refusée quand l'empreinte n'est pas celle du dépôt.
 - Contre-épreuves : 12 protections du serveur (l'une, le code jamais envoyé par le navigateur, n'avait pas d'essai : ajouté) et 7 de l'application, toutes vues.
 - Ensemble : 876 tests du moteur et 50 de l'application, 0 échec ; format, clippy, parcours du bureau, du portail et de la première installation réussis.
