@@ -2817,7 +2817,7 @@ Règles préalables (fiche écrite avant le code) : D79, T20 et T21 de la réfé
 9. **Pas fait** : un vrai téléphone dans une vraie main, Safari lui-même, un vrai fournisseur de SMS. Le programme se construit sur la machine louée ;
    publier des programmes tout faits irait plus vite, mais c'est une publication, à décider.
 
-## D-119 · 2027-01-01 · PROPOSÉE — l'application des enseignants : faire l'appel sans réseau
+## D-119 · 2027-01-01 · VALIDÉE — l'application des enseignants : faire l'appel sans réseau
 Règles préalables (fiche écrite avant le code) : D59, D87, D122, D173, D174, T13, T17 de la référence ; D-008, D-026, D-028, D-030, D-035, D-050, D-060,
 D-080, D-097, D-104.
 1. **Première tranche : relier, entrer, faire l'appel, avec ou sans réseau.** Les notes sur le téléphone viendront ensuite.

@@ -102,6 +102,23 @@ class Accueil extends StatelessWidget {
           action: 'Voir pourquoi',
           geste: envois,
         ),
+      if (t.refusInstaller != null) Bandeau(Ton.attention, t.refusInstaller!),
+      if (t.avancement case final a?)
+        Bandeau(
+          Ton.info,
+          'Nouvelle version : ${(a * 100).round()} % reçus. Garder cette page ouverte.',
+          icone: LucideIcons.download,
+        )
+      else if (t.neuve case final m?)
+        Bandeau(
+          Ton.info,
+          t.aConfirmer
+              ? "Android demande de confirmer. L'application se ferme ensuite : la rouvrir."
+              : m.phrase,
+          icone: LucideIcons.download,
+          action: t.aConfirmer ? 'Recommencer' : 'Mettre à jour',
+          geste: t.mettreAJour,
+        ),
     ];
   }
 

@@ -1172,8 +1172,23 @@ try {
   const codeTel = await ajouterAppareil("Un téléphone ou une tablette", "Téléphone de Sylla");
   await page.locator(".appareil-dessin path").waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
+  assert.equal(await page.locator(".appareil-etapes li").count(), 2, "installer, puis relier (D-120)");
+  await page.locator(".appareil-remise", { hasText: "Couper les données mobiles" }).waitFor();
   await capture("131-appareil-telephone");
-  // Le téléphone : l'application n'existe pas encore, l'essai parle au serveur comme elle le fera.
+  // La page que l'image ouvre sur le téléphone d'un enseignant : claire, sombre, puis le fichier.
+  for (const colorScheme of ["light", "dark"]) {
+    const mobile = await page.context().browser().newPage({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, colorScheme });
+    await mobile.goto(`${process.env.PIGMENT_SERVEUR}/telephone#ABCD2345`);
+    await mobile.getByRole("link", { name: "Télécharger (25 Mo)" }).waitFor();
+    assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= 360), "rien ne déborde");
+    if (captures) await mobile.screenshot({ path: `${captures}/131-telephone-page-${colorScheme}.png`, fullPage: true });
+    if (colorScheme === "light") {
+      const [fichier] = await Promise.all([mobile.waitForEvent("download"), mobile.getByRole("link").click()]);
+      assert.equal(fichier.suggestedFilename(), "pigment.apk");
+    }
+    await mobile.close();
+  }
+  // Le téléphone : l'essai parle au serveur comme l'application (docs/TELEPHONE.md).
   const tel = async (methode, chemin, corps, jeton) => {
     const r = await fetch(url + chemin, {
       method: methode,

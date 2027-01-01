@@ -1421,6 +1421,8 @@ select option, select optgroup { background: var(--surface); color: var(--texte)
 
 /* Postes et téléphones (B38) */
 .appareil-remise .appareil-dessin { flex: none; width: 11.5rem; height: 11.5rem; border-radius: var(--rayon); background: #fff; }
+.appareil-etapes { display: grid; gap: 0.35rem; max-width: 46rem; margin: 0.3rem 0 0; padding-left: 1.3rem; line-height: 1.45; }
+.appareil-etapes li::marker { font-weight: 650; color: var(--lien); }
 .appareil-codes { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 2.4rem; margin: 0.4rem 0; }
 .appareil-codes dt { font-size: 0.86rem; color: var(--doux); }
 .appareil-codes dd { margin: 0; }

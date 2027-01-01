@@ -1,0 +1,245 @@
+// L'application telle qu'un enseignant la reçoit (D-120), sur un téléphone Android simulé : prise
+// avec Chrome sur la page du serveur d'école, installée avec les questions d'Android, reliée, puis
+// mise à jour depuis l'école alors qu'un appel n'est pas encore parti. On touche et on écrit par
+// Android, comme un doigt. Lancé par scripts/essai-application.sh (PIGMENT_APK) ; le parcours
+// complet de l'application est dans parcours.dart.
+//
+//   PIGMENT_ICI       le serveur d'école vu d'ici        http://127.0.0.1:18095
+//   PIGMENT_SERVEUR   le même, vu du téléphone           10.0.2.2:18095
+//   PIGMENT_CLE       clé du poste de la direction
+//   PIGMENT_APK       les deux versions, la plus ancienne d'abord (…-<numéro>.apk)
+//   PIGMENT_DONNE     le dossier que le serveur donne aux téléphones
+//   PIGMENT_CAPTURES  dossier des photos de l'écran
+
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdirSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const { PIGMENT_ICI: ici, PIGMENT_SERVEUR: la, PIGMENT_CLE: cle, PIGMENT_DONNE: donne, PIGMENT_CAPTURES: captures } = process.env;
+const versions = process.env.PIGMENT_APK.split(" ").map((fichier) => ({ fichier, numero: Number(fichier.match(/-(\d+)\.apk$/)[1]) }));
+assert.ok(versions.length === 2 && versions[0].numero < versions[1].numero, "deux versions, la plus ancienne d'abord");
+mkdirSync(captures, { recursive: true });
+const APPLI = "gn.pigment.telephone.essai";
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const adb = (...a) => execFileSync("adb", a, { encoding: "utf8", timeout: 120_000, maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "pipe"] }).trim();
+const sh = (commande) => adb("shell", commande);
+const essayer = (commande) => {
+  try {
+    return sh(commande);
+  } catch {
+    return "";
+  }
+};
+const android = Number(sh("getprop ro.build.version.sdk"));
+
+// --- Ce que l'écran dit, comme l'entend une personne qui ne voit pas.
+const entites = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'" };
+const ecran = () => {
+  const xml = essayer("rm -f /data/local/tmp/e.xml; uiautomator dump /data/local/tmp/e.xml >/dev/null 2>&1; cat /data/local/tmp/e.xml");
+  return [...xml.matchAll(/<node [^>]*>/g)].map(([n]) => {
+    const lire = (a) => (n.match(new RegExp(` ${a}="([^"]*)"`))?.[1] ?? "").replace(/&#(\d+);/g, (_, c) => String.fromCodePoint(c)).replace(/&\w+;/g, (e) => entites[e] ?? e);
+    const [g, h, d, b] = lire("bounds").match(/\d+/g).map(Number);
+    return { dit: [lire("text"), lire("content-desc"), lire("hint")].filter(Boolean).join(" "), champ: lire("class").endsWith("EditText"), x: (g + d) >> 1, y: (h + b) >> 1, plat: d <= g || b <= h };
+  }).filter((n) => !n.plat);
+};
+const porte = (texte) => (n) => (texte instanceof RegExp ? texte.test(n.dit) : n.dit.includes(texte));
+const taper = ({ x, y }) => sh(`input tap ${x} ${y}`);
+const voir = async (texte, secondes = 60) => {
+  for (const fin = Date.now() + secondes * 1000; Date.now() < fin; await pause(600)) {
+    const n = ecran().find(porte(texte));
+    if (n) return n;
+  }
+  throw new Error(`« ${texte} » n'est jamais venu à l'écran`);
+};
+const toucher = async (texte) => {
+  await voir(texte);
+  await pause(500); // l'écran finit d'arriver
+  taper(await voir(texte));
+};
+/** Répond aux questions du téléphone, une par une, jusqu'à ce que `but` soit là. */
+const repondre = async (but, questions, { secondes = 150, bloque } = {}) => {
+  let derniere = Date.now();
+  for (const fin = Date.now() + secondes * 1000; Date.now() < fin; await pause(900)) {
+    const e = ecran();
+    const but_ = e.find(porte(but));
+    if (but_) return but_;
+    for (const q of questions) {
+      const [texte, faire] = Array.isArray(q) ? q : [q, taper];
+      const n = e.find(porte(texte));
+      if (!n) continue;
+      console.log(`    le téléphone : « ${n.dit} »`);
+      await faire(n);
+      derniere = Date.now();
+      break;
+    }
+    if (bloque && Date.now() - derniere > 25_000) {
+      bloque();
+      derniere = Date.now();
+    }
+  }
+  throw new Error(`« ${but} » n'est jamais venu à l'écran`);
+};
+const photo = (nom) => execFileSync("bash", ["-c", 'adb exec-out screencap -p > "$1"', "_", `${captures}/${nom}.png`]);
+const clavier = () => /mInputShown=true/.test(sh("dumpsys input_method | grep mInputShown"));
+const ecrire = async (rang, texte) => {
+  const champs = ecran().filter((n) => n.champ);
+  assert.ok(champs[rang], `pas de champ ${rang + 1}`);
+  taper(champs[rang]);
+  await pause(1500);
+  sh(`input text '${texte}'`);
+  await pause(500);
+  if (clavier()) sh("input keyevent KEYCODE_BACK");
+  await pause(1200);
+};
+const retour = () => sh("input keyevent KEYCODE_BACK");
+
+// --- La direction, à son poste.
+const demander = async (chemin, corps = {}, jeton) => {
+  const r = await fetch(ici + chemin, { method: "POST", headers: { "Content-Type": "application/json", "X-Heure-Appareil": new Date().toISOString(), ...(jeton && { Authorization: `Bearer ${jeton}` }) }, body: JSON.stringify(corps) });
+  assert.ok(r.ok, `${chemin} : ${r.status} ${await r.clone().text()}`);
+  return r.json();
+};
+const { jeton } = await demander("/appareil/session", { cle, identifiant: "622000111", mot_de_passe: "rentree2026" });
+const direction = (chemin, corps) => demander(chemin, corps, jeton);
+const donner = (v) => copyFileSync(v.fichier, `${donne}/pigment-telephone-${v.numero}.apk`);
+const versionLa = () => Number(sh(`dumpsys package ${APPLI} | grep -m1 versionCode=`).match(/versionCode=(\d+)/)[1]);
+const joignable = (oui) => sh(`iptables -${oui ? "D" : "I"} OUTPUT -d ${la.split(":")[0]} -p tcp --dport ${la.split(":")[1]} -j REJECT`);
+
+const etape = (texte) => console.log(`- ${texte}`);
+const AUTORISER = [/^(Settings|SETTINGS)$/, async (n) => {
+  taper(n);
+  if (android < 26) {
+    // Avant Android 8 : un seul réglage, pour tout le téléphone, au fond de la page « Sécurité ».
+    await pause(2500);
+    photo("android-sources-inconnues");
+    sh("settings put secure install_non_market_apps 1");
+    retour();
+    return;
+  }
+  await toucher("Allow from this source");
+  await pause(1500);
+  photo("android-autoriser");
+  retour();
+}];
+const INSTALLER = /^(Install|INSTALL|Update|UPDATE|Next|NEXT)$/;
+
+async function parcours() {
+  essayer(`pm uninstall ${APPLI}`);
+  sh("logcat -c; svc power stayon true; input keyevent KEYCODE_WAKEUP");
+  console.log(`Android ${sh("getprop ro.build.version.release")}, versions ${versions.map((v) => v.numero).join(" puis ")}`);
+  donner(versions[0]);
+  const { remise } = await direction("/bureau/appareils/inscrire", { genre: "telephone", nom: "Téléphone de Fanta" });
+  assert.equal(remise.etapes.length, 2, "l'écran de la direction dit d'installer, puis de relier");
+
+  // --- Installer.
+  const chrome = essayer("pm path com.android.chrome") && android >= 26;
+  if (chrome) {
+    // Ce que l'écran de la direction conseille quand la page ne s'ouvre pas : le Wi-Fi de l'école
+    // n'a pas Internet, et Chrome, lui, passerait par les données mobiles.
+    sh("svc data disable");
+    sh("am set-debug-app --persistent com.android.chrome; echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line");
+    await pause(3000);
+    sh(`am start -W -a android.intent.action.VIEW -d 'http://${la}/telephone#${remise.code.replaceAll(" ", "")}' com.android.chrome >/dev/null`);
+    const bouton = await repondre(/^Télécharger \(/, ["No thanks", "Use without an account", "Accept & continue", "Got it", /^Reload$/]);
+    photo("page-de-l-ecole");
+    taper(bouton);
+    let parLesFichiers = false;
+    await repondre(INSTALLER, [AUTORISER, "Download anyway", /^Keep$/, /^(Allow|Continue)$/, /^(Open|OPEN)$/, ...[["pigment.apk", (n) => parLesFichiers && taper(n)]]], {
+      // Le message « Open » de Chrome ne reste que quelques secondes : par les téléchargements.
+      bloque: () => {
+        parLesFichiers = true;
+        sh("am start -a android.intent.action.VIEW_DOWNLOADS >/dev/null");
+      },
+    });
+    photo("android-installer");
+    await repondre(/^(Open|OPEN)$/, [INSTALLER, "Install without scanning", "More details", "Install anyway"]);
+    photo("android-installee");
+    taper(await voir(/^(Open|OPEN)$/));
+    sh("svc data enable");
+    etape("installée depuis la page de l'école, avec Chrome et les questions d'Android");
+  } else {
+    adb("install", versions[0].fichier);
+    sh(`am start -W -n ${APPLI}/gn.pigment.telephone.MainActivity >/dev/null`);
+    etape("installée par câble (ce téléphone simulé n'a pas de vrai navigateur)");
+  }
+  assert.equal(versionLa(), versions[0].numero);
+
+  // --- Ouverte : l'appareil photo, puis relier avec le code, et entrer.
+  await voir("Relier ce téléphone");
+  photo("ouverte");
+  sh(`pm grant ${APPLI} android.permission.CAMERA`);
+  await toucher("Scanner l'image");
+  await voir("au milieu de l");
+  await pause(2500);
+  photo("scanner");
+  retour();
+  await toucher("Taper le code");
+  await voir("Code affiché");
+  await ecrire(0, la);
+  await ecrire(1, remise.code.replaceAll(" ", ""));
+  await toucher(/^Relier$/);
+  await voir("Entrer avec votre compte");
+  await ecrire(0, "622000555");
+  await ecrire(1, "rentree2026");
+  await toucher(/^Entrer$/);
+  await voir("CM2 A");
+  assert.ok(!ecran().some(porte("Mettre à jour")), "à jour : rien n'est proposé");
+  etape("reliée avec le code de la direction, les classes sont là");
+
+  // --- L'école reçoit la suivante ; le téléphone la propose.
+  donner(versions[1]);
+  sh("input keyevent KEYCODE_HOME");
+  await pause(1500);
+  sh(`am start -n ${APPLI}/gn.pigment.telephone.MainActivity >/dev/null`);
+  await voir("Une nouvelle version");
+  photo("mise-a-jour-proposee");
+  await toucher("Mettre à jour");
+  // « Autoriser cette source » arrête l'application sur certains téléphones : on redemande.
+  await repondre(INSTALLER, [AUTORISER, "Mettre à jour"], { bloque: () => sh(`am start -n ${APPLI}/gn.pigment.telephone.MainActivity >/dev/null`) });
+  photo("android-mettre-a-jour");
+  taper(await voir(/^(Cancel|CANCEL)$/));
+  await voir("CM2 A");
+  etape("l'école donne la suivante : proposée, téléchargée, remise à plus tard");
+
+  // --- Loin de l'école : un appel attend, et la mise à jour se fait quand même.
+  joignable(false);
+  await toucher("CM2 A");
+  await toucher(/^Matin/);
+  await voir("BAH Aïssatou");
+  const absent = ecran().filter(porte(/Absent/))[0];
+  taper(absent);
+  await voir("1 absent");
+  await toucher("Enregistrer l'appel");
+  await voir("Un appel attend le réseau");
+  await repondre(INSTALLER, ["Mettre à jour", "Recommencer"]);
+  await repondre(/^(Open|OPEN)$/, [INSTALLER, "Install without scanning", "More details", "Install anyway"]);
+  taper(await voir(/^(Open|OPEN)$/));
+  await voir("Un appel attend le réseau");
+  assert.ok(ecran().some(porte("CM2 A")), "les classes sont toujours là");
+  assert.equal(versionLa(), versions[1].numero);
+  photo("mise-a-jour-faite");
+  etape("mise à jour loin de l'école : reliée, entrée, l'appel attend toujours");
+
+  joignable(true);
+  for (let i = 0; i < 60 && ecran().some(porte("Un appel attend le réseau")); i++) await pause(1000);
+  const classes = (await direction("/bureau/classes_a_appeler")).lignes;
+  const feuille = await direction("/bureau/feuille_d_appel", { classe: classes.find((c) => c.classe_nom === "CM2 A").classe, demi_journee: "matin", moment: null });
+  assert.deepEqual(feuille.lignes.filter((e) => e.etat !== "present").map((e) => `${e.nom_affiche} ${e.etat}`), ["BAH Aïssatou absent"]);
+  assert.ok(!ecran().some(porte(/Mettre à jour|Recommencer/)), "à jour : plus rien n'est proposé");
+  photo("appel-parti");
+  etape("de retour à l'école : l'appel est parti, la direction le voit");
+  const pannes = essayer("logcat -d | grep -E 'FATAL EXCEPTION|Unhandled Exception' -A 12 | head -60");
+  assert.ok(!pannes.includes("pigment"), `une panne dans le journal :\n${pannes}`);
+}
+
+try {
+  await parcours();
+  console.log("APPLICATION INSTALLÉE ET MISE À JOUR DEPUIS L'ÉCOLE");
+} catch (e) {
+  console.log(`ÉCHEC : ${e.message}`);
+  photo("echec");
+  console.log(`  l'écran : ${ecran().map((n) => n.dit).filter(Boolean).join(" | ").slice(0, 2500)}`);
+  console.log(`  devant : ${essayer("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'")}`);
+  console.log(essayer("logcat -d | grep -iE 'flutter|AndroidRuntime|FATAL|gn.pigment|PackageInstaller|ActivityManager: (Kill|Force)' | cut -c1-240 | tail -60"));
+  process.exitCode = 1;
+}

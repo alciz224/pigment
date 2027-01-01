@@ -74,13 +74,22 @@ $sortie = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\Program 
 Verifier 'elle se restaure, sans mot de passe à retrouver' ($LASTEXITCODE -eq 0 -and "$sortie" -like '*Restaurée : pigment_ecole_2*') "$sortie"
 
 # Relancer l'installation, comme pour une mise à jour --------------------------------------------------
-$avant = (Get-FileHash $config).Hash
+# Cette fois, avec l'application des enseignants à côté de l'installateur (D-120).
+function Reglages { (Get-Content $config -Encoding utf8 | Where-Object { $_ -notlike 'TELEPHONE_DOSSIER=*' }) -join "`n" }
+$avant = Reglages
+if (-not (Get-ChildItem $Kit -Filter 'pigment-telephone-*.apk')) {
+  [IO.File]::WriteAllText((Join-Path $Kit 'pigment-telephone-7.apk'), 'pour essai')
+}
+$telephone = Get-ChildItem $Kit -Filter 'pigment-telephone-*.apk' | Select-Object -First 1
 Copy-Item 'C:\Program Files\Pigment\serveur-ecole.exe' "$env:TEMP\avant.exe" -Force
 $env:PIGMENT_SANS_PAUSE = '1'
 & cmd.exe /c "`"$Kit\Installer Pigment.cmd`" -SansOuvrir"
 Verifier 'relancée pendant que le serveur tourne, l''installation réussit' ($LASTEXITCODE -eq 0)
-Verifier 'la configuration n''a pas changé' ((Get-FileHash $config).Hash -eq $avant)
+Verifier 'la configuration n''a pas changé' ((Reglages) -ceq $avant)
 Verifier 'le serveur répond de nouveau' (Attendre { Sante } 60)
+& curl.exe -s -o "$env:TEMP\recue.apk" "http://${ip}:8080/telephone/pigment.apk"
+Verifier 'par le réseau, il donne l''application aux téléphones' ((Get-FileHash "$env:TEMP\recue.apk").Hash -eq (Get-FileHash $telephone.FullName).Hash)
+Verifier 'sa page dit comment l''installer' ("$(& curl.exe -s "http://${ip}:8080/telephone")" -like '*/telephone/pigment.apk*')
 
 Write-Host ''
 Write-Host '--- fin du journal du serveur'

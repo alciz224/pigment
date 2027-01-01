@@ -25,7 +25,7 @@ use crate::restauration::{self, Curseur, PageRestauration};
 use crate::{
     Depot, Paquet, Partenaire, Sens, appliquer, dernier_recu, preparer_paquet, preparer_paquet_pour,
 };
-use crate::{appareil, geste, tirage};
+use crate::{appareil, application, geste, tirage};
 
 /// Taille de lot par défaut et plafond.
 pub const LIMITE_PAR_DEFAUT: i64 = 500;
@@ -325,6 +325,8 @@ pub fn routeur_ecole(pool: PgPool) -> Router {
         )
         .route("/appareil/relier", post(relier_appareil))
         .route("/appareil/ecole", get(ecole_ici))
+        .route("/telephone", get(application::montrer))
+        .route("/telephone/pigment.apk", get(application::donner))
         .route("/appareil/carnet", get(carnet))
         .route("/appareil/tirage", get(tirage))
         .route("/appareil/gestes", post(gestes))
@@ -365,8 +367,32 @@ async fn tirage(
     Ok(Json(AvecHorloge::nouveau(reponse, horloge)))
 }
 
-async fn ecole_ici(State(pool): State<PgPool>) -> Resultat<appareil::EcoleIci> {
-    Ok(Json(appareil::ecole_ici(&pool).await?))
+#[derive(Debug, serde::Deserialize)]
+struct DemandeEcole {
+    /// Le numéro de l'application qui demande. Du texte : illisible, il ne ferme pas l'école (T12).
+    application: Option<String>,
+}
+
+#[derive(Debug, serde::Serialize)]
+struct EcoleEtApplication {
+    #[serde(flatten)]
+    ecole: appareil::EcoleIci,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mise_a_jour: Option<application::MiseAJour>,
+}
+
+/// Dit ici, avant toute session : un téléphone trop ancien pour lire la suite se met à jour (D-120).
+async fn ecole_ici(
+    State(pool): State<PgPool>,
+    Query(d): Query<DemandeEcole>,
+) -> Resultat<EcoleEtApplication> {
+    Ok(Json(EcoleEtApplication {
+        ecole: appareil::ecole_ici(&pool).await?,
+        mise_a_jour: application::mise_a_jour(
+            d.application.as_deref(),
+            application::ici().as_ref(),
+        ),
+    }))
 }
 
 /// Tout ce qu'il faut pour faire l'appel sans réseau (D-119).

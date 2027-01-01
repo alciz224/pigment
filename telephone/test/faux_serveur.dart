@@ -4,9 +4,10 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:telephone/classeur.dart';
+import 'package:telephone/mise_a_jour.dart';
 import 'package:telephone/modele.dart';
 
 const matinA = '2026-11-02|cm2a|matin||';
@@ -149,6 +150,12 @@ class FauxServeur {
   Duration lenteur = Duration.zero;
   String? conseil;
 
+  /// L'application que l'école donne (D-120) : son numéro, son contenu ; et, pour un essai, après
+  /// combien d'octets la ligne se coupe.
+  ({int numero, List<int> octets})? application;
+  int? coupeApres;
+  final List<int> donneDepuis = [];
+
   /// Les gestes déjà vus : renvoyés, ils ne s'appliquent pas deux fois.
   final Map<String, Json> vus = {};
 
@@ -173,6 +180,8 @@ class FauxServeur {
     final chemin = '${q.method} ${q.uri.path}';
     final jeton = q.headers.value('authorization')?.replaceFirst('Bearer ', '');
     final corps = texte.isEmpty ? null : jsonDecode(texte);
+    if (chemin == 'GET /telephone/pigment.apk') return _donner(q);
+    version = q.uri.queryParameters['application'] ?? version;
     assert(q.headers.value('x-heure-appareil')!.endsWith('Z'));
     recus.add((chemin: chemin, jeton: jeton, corps: corps));
     if (lenteur > Duration.zero) await Future<void>.delayed(lenteur);
@@ -192,6 +201,36 @@ class FauxServeur {
       ..statusCode = r.$1
       ..headers.contentType = ContentType.json
       ..write(jsonEncode(r.$2));
+    await q.response.close();
+  }
+
+  /// Le numéro de version que le téléphone a donné.
+  String? version;
+
+  Future<void> _donner(HttpRequest q) async {
+    final a = application!;
+    final sceau = '"${a.numero}-${a.octets.length}"';
+    final range = q.headers.value('range');
+    final depuis = range != null && q.headers.value('if-range') == sceau
+        ? int.parse(range.substring('bytes='.length, range.length - 1))
+        : 0;
+    donneDepuis.add(depuis);
+    final suite = a.octets.sublist(depuis);
+    q.response
+      ..statusCode = depuis > 0 ? 206 : 200
+      ..contentLength = suite.length
+      ..headers.set('etag', sceau);
+    final coupe = coupeApres;
+    if (coupe != null) {
+      coupeApres = null;
+      final prise = await q.response.detachSocket();
+      prise.add(suite.sublist(0, coupe));
+      await prise.flush();
+      await prise.close();
+      prise.destroy();
+      return;
+    }
+    q.response.add(suite);
     await q.response.close();
   }
 
@@ -228,7 +267,17 @@ class FauxServeur {
   }
 
   Object? _reponse(String chemin, String? jeton, dynamic corps) => switch (chemin) {
-    'GET /appareil/ecole' => {'ecole': id, 'nom': nom},
+    'GET /appareil/ecole' => {
+      'ecole': id,
+      'nom': nom,
+      // Le vrai serveur compare les numéros ; ici aussi, pour que l'application n'ait rien à comparer.
+      if (application case final a? when int.parse(version ?? '${a.numero}') < a.numero)
+        'mise_a_jour': {
+          'numero': a.numero,
+          'taille': a.octets.length,
+          'phrase': "Une nouvelle version de l'application est prête à l'école (1 Mo).",
+        },
+    },
     'POST /appareil/relier' => {'appareil': 'a', 'code': 'T1', 'cle': 'cle-$id', 'ecole': id},
     'POST /appareil/session' => {
       'jeton': 'jeton-${(corps as Json)['identifiant']}-${recus.length}',
@@ -282,4 +331,26 @@ class CoffreDEssai implements Coffre {
   Future<Uint8List> dechiffrer(Uint8List chiffre) async => _brouiller(chiffre);
 
   Uint8List _brouiller(Uint8List o) => Uint8List.fromList([for (final x in o) x ^ 0x5a]);
+}
+
+/// Android, pour un essai : il garde ce qu'on lui demande d'installer.
+class InstallateurDEssai implements Installateur {
+  InstallateurDEssai(this.numero, [Directory? d])
+    : ou = d ?? Directory.systemTemp.createTempSync('pigment_apk_');
+  final int numero;
+  final Directory ou;
+  final List<List<int>> installes = [];
+  bool enPanne = false;
+
+  @override
+  Future<({int numero, String nom})?> version() async => (numero: numero, nom: '2026.11.$numero');
+  @override
+  Future<String> dossier() async => ou.path;
+  @override
+  Future<void> installer(String chemin) async {
+    if (enPanne) throw PlatformException(code: 'VERSION');
+    installes.add(await File(chemin).readAsBytes());
+  }
+
+  List<String> get fichiers => [for (final f in ou.listSync()) f.uri.pathSegments.last]..sort();
 }

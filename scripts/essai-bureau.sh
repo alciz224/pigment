@@ -59,8 +59,10 @@ DATABASE_URL="$url_cloud" ADRESSE_ECOUTE=127.0.0.1:$port_cloud "$cloud" > "$raci
 pid_cloud=$!
 
 echo "--- serveur d'école et interface"
-# Ouvert au réseau : l'écran « Postes et téléphones » donne une vraie adresse (D-097).
-ADRESSE_ECOUTE=0.0.0.0:$port_serveur "$binaire" > "$racine/serveur.log" 2>&1 &
+# Ouvert au réseau : l'écran « Postes et téléphones » donne une vraie adresse (D-097), et
+# l'application à installer (D-120) ; son contenu ne compte pas ici.
+mkdir "$racine/telephone"; head -c 24600000 /dev/zero > "$racine/telephone/pigment-telephone-7.apk"
+TELEPHONE_DOSSIER="$racine/telephone" ADRESSE_ECOUTE=0.0.0.0:$port_serveur "$binaire" > "$racine/serveur.log" 2>&1 &
 pid_serveur=$!
 cd bureau
 [ -d node_modules ] || npm ci --no-audit --no-fund >/dev/null
@@ -78,5 +80,5 @@ echo "--- parcours"
 PIGMENT_URL=http://127.0.0.1:$port_interface PIGMENT_CLE="$cle" \
   PIGMENT_IDENTIFIANT=622000111 PIGMENT_MOT_DE_PASSE=rentree2026 \
   PIGMENT_CLOUD=http://127.0.0.1:$port_cloud PIGMENT_CLOUD_CLE="$cle_cloud" PIGMENT_CLOUD_PID="$pid_cloud" \
-  PIGMENT_BASE_ESSAI="$DATABASE_URL" \
+  PIGMENT_BASE_ESSAI="$DATABASE_URL" PIGMENT_SERVEUR=http://127.0.0.1:$port_serveur \
   PIGMENT_CARTE=rentree PIGMENT_CAPTURES="$captures" node essais/parcours.mjs

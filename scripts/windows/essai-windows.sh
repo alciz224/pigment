@@ -46,11 +46,24 @@ ps scripts/windows/installer.ps1 -Binaire "$binaire" -PgBin "$pgbin" -AdminUrl "
   -Base $base -Racine "$racine" -SansWindows >/dev/null
 [ "$(sha256sum "$config")" = "$avant" ] || { echo "ÉCHEC : configuration réécrite"; exit 1; }
 
+echo "--- l'application des enseignants, posée puis remplacée (D-120)"
+kit="$racine/clé USB"; mkdir "$kit"
+poser() { ps scripts/windows/installer.ps1 -Binaire "$binaire" -PgBin "$pgbin" -AdminUrl "$admin_url" -Base $base -Racine "$racine" -SansWindows -DossierTelephone "$kit" >/dev/null; }
+printf 'essai' > "$kit/pigment-telephone-essai-11.apk"; poser
+if grep -q TELEPHONE_DOSSIER "$config"; then echo "ÉCHEC : une application d'essai est acceptée"; exit 1; fi
+printf 'la neuvième' > "$kit/pigment-telephone-9.apk"; poser
+printf 'la dixième !' > "$kit/pigment-telephone-10.apk"; poser
+[ "$(ls "$racine/Program Files/Pigment/telephone")" = pigment-telephone-10.apk ] || { echo "ÉCHEC : l'ancienne application reste"; exit 1; }
+[ "$(grep -c '^TELEPHONE_DOSSIER=' "$config")" = 1 ] || { echo "ÉCHEC : dossier de l'application mal écrit"; exit 1; }
+[ "$(grep -v '^TELEPHONE_DOSSIER=' "$config" | sha256sum | cut -d' ' -f1)" = "${avant%% *}" ] || { echo "ÉCHEC : configuration réécrite"; exit 1; }
+rm "$kit"/*.apk; poser; [ -f "$racine/Program Files/Pigment/telephone/pigment-telephone-10.apk" ] || { echo "ÉCHEC : application perdue"; exit 1; }
+
 echo "--- serveur lancé avec --config, journal dans un fichier"
 env -u DATABASE_URL -u RUST_LOG "$racine/Program Files/Pigment/serveur-ecole" --config "$config" &
 pid=$!
 for _ in $(seq 1 60); do curl -sf http://127.0.0.1:18081/sante >/dev/null && break; sleep 0.5; done
 curl -sf http://127.0.0.1:18081/sante | grep -q ok || { echo "ÉCHEC : pas de réponse"; exit 1; }
+[ "$(curl -sf -m 10 http://127.0.0.1:18081/telephone/pigment.apk)" = "la dixième !" ] || { echo "ÉCHEC : le serveur ne donne pas l'application"; exit 1; }
 kill "$pid"; wait "$pid" 2>/dev/null || true; pid=
 grep -q "serveur démarré" "$racine/ProgramData/Pigment/journaux/ecole.log" || { echo "ÉCHEC : journal vide"; exit 1; }
 

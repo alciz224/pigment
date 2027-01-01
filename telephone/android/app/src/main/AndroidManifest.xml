@@ -1,16 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Le serveur de l'école par son Wi-Fi, et l'image à scanner. Rien d'autre (D-119). -->
+    <!-- Le serveur de l'école par son Wi-Fi, l'image à scanner, et proposer sa propre mise à jour
+         (D-120 ; Android demande à chaque fois). Rien d'autre (D-119). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <!-- Pas de copie chez un tiers : les noms des élèves restent sur ce téléphone.
          Le serveur d'école répond en http sur le réseau de l'école. -->
     <application
-        android:label="Pigment"
+        android:label="${nom}"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/sans_copie"
         android:usesCleartextTraffic="true"
@@ -38,6 +40,16 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- La nouvelle version, montrée à l'installateur d'Android et à lui seul. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.versions"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/versions" />
+        </provider>
         <!-- La lecture des images (ML Kit) se fait sur le téléphone ; ses mesures d'usage ne
              partent pas chez Google : sans ce service, elles n'ont pas d'adresse. -->
         <service

@@ -26,6 +26,7 @@
   import SearchX from "@lucide/svelte/icons/search-x";
   import FilterX from "@lucide/svelte/icons/filter-x";
   import Scale from "@lucide/svelte/icons/scale";
+  import WifiOff from "@lucide/svelte/icons/wifi-off";
 
   let {
     lire,
@@ -160,11 +161,17 @@
       <div>
         <span>Relier <strong>{remise.nom}</strong></span>
         <span class="personnel-remise-aide">{remise.phrase}</span>
+        {#if remise.etapes.length}
+          <ol class="appareil-etapes">
+            {#each remise.etapes as e (e)}<li>{e}</li>{/each}
+          </ol>
+        {/if}
         <dl class="appareil-codes">
           {#if remise.adresse}<div><dt>Adresse</dt><dd class="appareil-adresse">{remise.adresse}</dd></div>{/if}
           <div><dt>Code</dt><dd><output class="personnel-code">{remise.code}</output></dd></div>
         </dl>
         <span class="personnel-remise-aide"><Clock size={15} /> {remise.limite}</span>
+        {#if remise.secours}<span class="personnel-remise-aide"><WifiOff size={15} /> {remise.secours}</span>{/if}
       </div>
       <button type="button" class="secondaire" onclick={() => { remise = null; clearTimeout(attente); }}><X size={17} /> Fermer</button>
     </section>

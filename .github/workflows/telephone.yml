@@ -1,5 +1,6 @@
 # D-119 : l'application des enseignants sur de vrais Android simulés, un ancien (Android 7) et un
-# récent, contre un vrai serveur d'école ; puis le fichier .apk tel qu'on l'installera.
+# récent, contre un vrai serveur d'école ; puis (D-120) le fichier .apk tel qu'on l'installera,
+# pris sur la page de l'école et mis à jour depuis elle.
 name: Téléphone — application des enseignants
 on:
   push:
@@ -10,7 +11,7 @@ on:
       - "migrations/**"
       - "referentiels/**"
       - "scripts/essai-application.sh"
-      - "scripts/essai-apk.sh"
+      - "scripts/construire-telephone.sh"
       - "Cargo.lock"
       - ".github/workflows/telephone.yml"
   workflow_dispatch:
@@ -56,13 +57,18 @@ jobs:
           flutter analyze
           flutter test
       - name: L'application à installer
-        working-directory: telephone
         run: |
-          flutter build apk --release --split-per-abi
-          ls -l build/app/outputs/flutter-apk/*.apk
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/aapt" dump permissions build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
-          # Celle des essais aussi, avant que le téléphone simulé ne tourne : les deux à la fois
-          # étouffaient la machine, et l'installation ne finissait plus (E-301).
+          aapt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt"
+          # Celle des vrais téléphones : elle se construit, et ne demande rien d'imprévu.
+          ./scripts/construire-telephone.sh target/telephone
+          "$aapt" dump badging target/telephone/*.apk | grep -E "^package|^uses-permission|^native|^application-label:"
+          # Deux versions qui se suivent, pour le téléphone simulé, et celle des essais : toutes
+          # avant qu'il ne tourne. Les deux à la fois étouffaient la machine, et l'installation ne
+          # finissait plus (E-301).
+          for n in 100 101; do
+            PIGMENT_NUMERO=$n PIGMENT_PROCESSEURS=android-x64 ./scripts/construire-telephone.sh target/telephone-$n
+          done
+          cd telephone
           flutter build apk --debug --target-platform android-x64
           android/gradlew -p android --stop
       - name: Le serveur d'école
@@ -76,7 +82,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Le parcours d'un enseignant, puis l'application installée
         uses: reactivecircus/android-emulator-runner@v2
-        timeout-minutes: 25
+        timeout-minutes: 35
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.image }}
@@ -85,14 +91,14 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           script: |
+            PIGMENT_APK="$(echo target/telephone-10[01]/*.apk)" ./scripts/essai-application.sh target/debug/serveur-ecole captures
             PIGMENT_ANDROID=oui ./scripts/essai-application.sh
-            ./scripts/essai-apk.sh telephone/build/app/outputs/flutter-apk/app-x86_64-release.apk captures
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: telephone-android-${{ matrix.android }}
           path: |
             captures/
-            telephone/build/app/outputs/flutter-apk/*-release.apk
+            target/telephone/*.apk
           if-no-files-found: ignore
           retention-days: 14

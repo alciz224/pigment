@@ -4,11 +4,13 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
 import 'classeur.dart';
+import 'mise_a_jour.dart';
 import 'modele.dart';
 import 'serveur.dart';
 
@@ -19,9 +21,10 @@ enum Reseau { jamais, enCours, aJour, horsDePortee, autreEcole, refus }
 const _garde = Duration(days: 14);
 
 class Telephone extends ChangeNotifier {
-  Telephone._(this._classeur, this.maintenant) : serveur = Serveur(maintenant);
+  Telephone._(this._classeur, this._installateur, this.maintenant) : serveur = Serveur(maintenant);
 
   final Classeur _classeur;
+  final Installateur? _installateur;
   final Serveur serveur;
 
   /// L'heure de ce téléphone.
@@ -39,8 +42,13 @@ class Telephone extends ChangeNotifier {
   Future<void>? _passage;
   bool _encore = false;
 
-  static Future<Telephone> ouvrir(Coffre coffre, {DateTime Function()? maintenant}) async {
-    final t = Telephone._(await Classeur.ouvrir(coffre), maintenant ?? DateTime.now);
+  static Future<Telephone> ouvrir(
+    Coffre coffre, {
+    Installateur? installateur,
+    DateTime Function()? maintenant,
+  }) async {
+    final t = Telephone._(await Classeur.ouvrir(coffre), installateur, maintenant ?? DateTime.now);
+    await t._quelleVersion();
     final garde = await t._classeur.lire('ecoles');
     if (garde is Json) {
       t.ecoles = [for (final e in garde['ecoles'] as List) EcoleReliee.lue(e as Json)];
@@ -79,13 +87,16 @@ class Telephone extends ChangeNotifier {
 
   // --- Relier, entrer, sortir ------------------------------------------------------------------
 
-  /// L'identité de l'école qui répond à cette adresse (D173).
-  Future<({String id, String nom})> _quiRepond(String adresse) async {
-    final r = await serveur.lire(adresse, '/appareil/ecole');
+  /// L'identité de l'école qui répond à cette adresse (D173), et si elle a une version plus récente
+  /// de cette application.
+  Future<({String id, String nom, MiseAJour? neuve})> _quiRepond(String adresse) async {
+    final ici = version == null ? '' : '?application=${version!.numero}';
+    final r = await serveur.lire(adresse, '/appareil/ecole$ici');
     if (r is! Json || r['ecole'] is! String || r['nom'] is! String) {
       throw Refus('PAS_UNE_ECOLE', "Cette adresse n'est pas celle d'un serveur d'école.");
     }
-    return (id: r['ecole'] as String, nom: r['nom'] as String);
+    final m = r['mise_a_jour'];
+    return (id: r['ecole'] as String, nom: r['nom'] as String, neuve: m is Json ? MiseAJour.lue(m) : null);
   }
 
   /// Le code court devient la clé de ce téléphone. Une école déjà reliée garde ses envois.
@@ -124,6 +135,7 @@ class Telephone extends ChangeNotifier {
 
   void _montrer(EcoleReliee? e) {
     ecole = e;
+    if (!telecharge) neuve = null;
     reseau = Reseau.jamais;
     refus = null;
     conseil = null;
@@ -275,6 +287,80 @@ class Telephone extends ChangeNotifier {
     notifyListeners();
   }
 
+  // --- Mettre l'application à jour (D-120) ------------------------------------------------------
+
+  /// La version de cette application ; rien hors d'un téléphone.
+  ({int numero, String nom})? version;
+
+  /// La version plus récente que l'école propose. Rien ne l'impose : l'appel se fait sans elle (T12).
+  MiseAJour? neuve;
+
+  /// Le téléchargement en cours : ce qui est arrivé, de 0 à 1.
+  double? avancement;
+  bool get telecharge => avancement != null;
+
+  /// Le fichier est remis à Android, qui demande de confirmer.
+  bool aConfirmer = false;
+  String? refusInstaller;
+
+  static final _unFichier = RegExp(r'pigment-(\d+)\.apk$');
+
+  Future<void> _quelleVersion() async {
+    try {
+      version = await _installateur?.version();
+      if (version == null) return;
+      // Installée, ou dépassée : le fichier ne sert plus.
+      await for (final f in Directory(await _installateur!.dossier()).list()) {
+        final n = _unFichier.firstMatch(f.path)?[1];
+        if (n != null && int.parse(n) <= version!.numero) await f.delete();
+      }
+    } on Exception {
+      // Sans cela, l'application marche : elle ne se mettra pas à jour seule.
+    }
+  }
+
+  Future<void> mettreAJour() async {
+    final (e, m, i) = (ecole, neuve, _installateur);
+    if (e == null || m == null || i == null || telecharge) return;
+    avancement = 0;
+    aConfirmer = false;
+    refusInstaller = null;
+    notifyListeners();
+    File? f;
+    try {
+      final fichier = f = File('${await i.dossier()}/pigment-${m.numero}.apk');
+      // Prise à l'école, elle s'installe aussi plus tard, loin de son réseau.
+      if (!await fichier.exists() || await fichier.length() != m.taille) {
+        await serveur.telecharger(
+          e.adresse,
+          '/telephone/pigment.apk',
+          fichier,
+          sceau: m.sceau,
+          avance: (recus, total) {
+            final a = (recus / total * 100).floor() / 100;
+            if (a == avancement) return;
+            avancement = a;
+            notifyListeners();
+          },
+        );
+      }
+      await i.installer(fichier.path);
+      aConfirmer = true;
+    } on HorsDePortee {
+      refusInstaller = "Le téléchargement s'est arrêté. Il reprendra où il en était.";
+    } on Refus catch (r) {
+      refusInstaller = r.message;
+    } on Exception {
+      // Plein, ou un fichier qu'Android ne lit pas : on ne garde pas ce qui ne servira pas.
+      await f?.delete().then((_) {}, onError: (_) {});
+      refusInstaller =
+          "Ce téléphone n'a pas pu prendre la nouvelle version. Vérifier qu'il lui reste de la place.";
+    } finally {
+      avancement = null;
+      notifyListeners();
+    }
+  }
+
   // --- La synchronisation ----------------------------------------------------------------------
 
   /// Un seul passage à la fois ; demandé pendant un autre, il recommence après.
@@ -319,6 +405,7 @@ class Telephone extends ChangeNotifier {
           "Le serveur trouvé ici est celui de « ${ici.nom} ». Rien n'a été envoyé.",
         );
       }
+      if (ecole == e && !telecharge) neuve = ici.neuve;
       // Les appels avant le carnet (T17) : il revient avec ce que l'école a gardé.
       final file = e.envois.where((x) => x.auteur == e.personne && x.etat == Envoi.attente).toList();
       var complet = true;

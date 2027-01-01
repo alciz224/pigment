@@ -22,7 +22,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-/** L'application, le coffre de ses fichiers (lib/classeur.dart) et le Wi-Fi de l'école (D-119). */
+/** L'application, le coffre de ses fichiers (lib/classeur.dart), le Wi-Fi de l'école (D-119), et sa version. */
 class MainActivity : FlutterActivity() {
     private var wifi: Wifi? = null
 
@@ -42,6 +42,22 @@ class MainActivity : FlutterActivity() {
         val canal = MethodChannel(messager, "gn.pigment/wifi")
         wifi = Wifi(getSystemService(ConnectivityManager::class.java)) {
             runOnUiThread { canal.invokeMethod("la", null) }
+        }
+        val version = Version(this)
+        MethodChannel(messager, "gn.pigment/application").setMethodCallHandler { appel, reponse ->
+            try {
+                when (appel.method) {
+                    "version" -> reponse.success(version.ici())
+                    "dossier" -> reponse.success(version.dossier.path)
+                    "installer" -> {
+                        version.installer(File(appel.arguments as String))
+                        reponse.success(null)
+                    }
+                    else -> reponse.notImplemented()
+                }
+            } catch (e: Exception) {
+                reponse.error("VERSION", e.javaClass.simpleName, null)
+            }
         }
         // Jamais sauvegardé chez un tiers ; le chiffrement ne bloque pas l'écran.
         val coffre = Coffre(noBackupFilesDir)

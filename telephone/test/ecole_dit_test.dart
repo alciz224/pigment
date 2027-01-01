@@ -153,4 +153,22 @@ void main() {
     await t.voir('Des appels de fanta attendent sur ce téléphone.');
     expect(find.text('CM2 A'), findsNothing);
   });
+
+  testWidgets("à l'écran : proposée sous le reste, puis Android demande", (t) async {
+    await t.taille(360, 740);
+    final apk = List.filled(1000, 7);
+    final s = (await t.runAsync(FauxServeur.ouvrir))!..application = (numero: 9, octets: apk);
+    final i = InstallateurDEssai(7);
+    await entrer(t, serveur: s, installateur: i);
+    await t.voir('Une nouvelle version');
+    expect(find.text('CM2 A'), findsOneWidget);
+    await t.photo('mise-a-jour');
+    await t.toucher('Mettre à jour');
+    await t.voir('Android demande de confirmer');
+    expect(i.installes.single, apk);
+    await t.tap(find.byTooltip('Menu'));
+    await t.calmer();
+    await t.toucher('Écoles');
+    await t.voir("Version 2026.11.7 de l'application");
+  });
 }

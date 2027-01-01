@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:telephone/classeur.dart';
 import 'package:telephone/composants.dart';
 import 'package:telephone/main.dart';
+import 'package:telephone/mise_a_jour.dart';
 import 'package:telephone/telephone.dart';
 
 import 'faux_serveur.dart';
@@ -52,12 +53,13 @@ Future<(FauxServeur, CoffreDEssai)> entrer(
   WidgetTester t, {
   ThemeMode? clarte,
   FauxServeur? serveur,
+  Installateur? installateur,
   Duration rythme = const Duration(seconds: 1),
 }) async {
   final s = serveur ?? (await t.runAsync(FauxServeur.ouvrir))!;
   addTearDown(s.fermer);
   final c = CoffreDEssai();
-  await t.ouvrir(c, heure: () => heure, clarte: clarte, rythme: rythme);
+  await t.ouvrir(c, heure: () => heure, clarte: clarte, rythme: rythme, installateur: installateur);
   await t.toucher('Taper le code');
   await t.taper("Adresse du serveur de l'école", s.adresse.replaceFirst('http://', ''));
   await t.taper("Code affiché à l'école", 'ABCD2345');
@@ -88,6 +90,7 @@ extension Conduire on WidgetTester {
     DateTime Function()? heure,
     ThemeMode? clarte,
     Duration rythme = const Duration(seconds: 1),
+    Installateur? installateur,
   }) async {
     await pumpWidget(
       RepaintBoundary(
@@ -96,7 +99,7 @@ extension Conduire on WidgetTester {
           key: UniqueKey(),
           clarte: clarte,
           rythme: rythme,
-          ouvrir: () => Telephone.ouvrir(coffre, maintenant: heure),
+          ouvrir: () => Telephone.ouvrir(coffre, installateur: installateur, maintenant: heure),
         ),
       ),
     );

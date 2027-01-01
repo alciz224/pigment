@@ -1,6 +1,7 @@
 # D-059, D-117 : le dossier à donner à une école (« Pigment-windows »), puis son essai sur un
 # Windows neuf : double-clic, école créée dans la vraie application, pannes, sauvegarde, mise à jour.
 # Le même essai sous Linux, sans la vraie application pilotée (D-053 : les deux systèmes).
+# L'application des enseignants entre dans le dossier si sa clé est dans les secrets du dépôt (D-120).
 name: Installation réelle — Windows et Linux
 on:
   push:
@@ -10,6 +11,7 @@ on:
       - "migrations/**"
       - "referentiels/**"
       - "scripts/**"
+      - "telephone/cle.sha256"
       - "docs/INSTALLER.md"
       - "Cargo.lock"
       - ".cargo/config.toml"
@@ -85,16 +87,53 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  telephone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CLE: ${{ secrets.PIGMENT_CLE_TELEPHONE_BASE64 }}
+    steps:
+      - name: La clé est-elle là ?
+        run: '[ -n "$CLE" ] || echo "::notice::Pas de clé : le dossier se fait sans l''application des enseignants (docs/TELEPHONE.md)."'
+      - uses: actions/checkout@v4
+        if: env.CLE != ''
+      - uses: actions/setup-java@v4
+        if: env.CLE != ''
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: L'application signée pour les écoles
+        if: env.CLE != ''
+        env:
+          PIGMENT_CLE_MOT_DE_PASSE: ${{ secrets.PIGMENT_CLE_MOT_DE_PASSE }}
+          FLUTTER_SUPPRESS_ANALYTICS: "true"
+        run: |
+          git clone -q --depth 1 --branch 3.50.4 https://github.com/flutter/flutter "$HOME/flutter"
+          export PATH="$HOME/flutter/bin:$PATH" PIGMENT_CLE_TELEPHONE="$RUNNER_TEMP/cle.p12"
+          trap 'rm -f "$PIGMENT_CLE_TELEPHONE"' EXIT
+          base64 -d <<< "$CLE" > "$PIGMENT_CLE_TELEPHONE"
+          ./scripts/construire-telephone.sh target/telephone
+      - uses: actions/upload-artifact@v4
+        if: env.CLE != ''
+        with:
+          name: telephone
+          path: target/telephone/*.apk
+          if-no-files-found: error
+          retention-days: 3
+
   # Un dossier complet, celui qu'on met sur une clé USB.
   dossier:
-    needs: [application, serveur]
+    needs: [application, serveur, telephone]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: programmes
-      - run: ./scripts/windows/construire.sh programmes/serveur/serveur-ecole.exe programmes/application/*-setup.exe && ls -la target/pigment-windows
+      - run: |
+          shopt -s nullglob
+          ./scripts/windows/construire.sh programmes/serveur/serveur-ecole.exe programmes/application/*-setup.exe programmes/telephone/*.apk
+          ls -la target/pigment-windows
       - uses: actions/upload-artifact@v4
         with:
           name: Pigment-windows
@@ -103,6 +142,7 @@ jobs:
           retention-days: 30
 
   linux:
+    needs: telephone
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -129,7 +169,13 @@ jobs:
         run: |
           sudo apt-get purge -y -q 'postgresql*' >/dev/null
           sudo rm -rf /var/lib/postgresql /etc/postgresql
-      - run: sudo ./scripts/essai-reel.sh target/release/serveur-ecole bureau/src-tauri/target/release/bundle/deb/*.deb
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: telephone
+          path: target/donne
+      - run: |
+          shopt -s nullglob
+          sudo ./scripts/essai-reel.sh target/release/serveur-ecole bureau/src-tauri/target/release/bundle/deb/*.deb target/donne/telephone/*.apk target/donne/*.apk
       - name: L'application s'ouvre
         run: |
           xvfb-run -a bash -c '/usr/bin/Pigment & sleep 12; xdotool search --name Pigment getwindowname %@ && kill -0 $!'
@@ -139,6 +185,7 @@ jobs:
           path: |
             target/release/serveur-ecole
             bureau/src-tauri/target/release/bundle/deb/*.deb
+            target/donne/
           retention-days: 30
 
   windows:

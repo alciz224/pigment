@@ -151,6 +151,10 @@ pub struct Remise {
     pub adresse: Option<String>,
     pub dessin: Option<Dessin>,
     pub phrase: String,
+    /// Pour un téléphone : quoi faire, dans l'ordre (D-120). Vide pour un poste.
+    pub etapes: Vec<&'static str>,
+    /// Quand la première étape ne marche pas.
+    pub secours: Option<&'static str>,
     pub limite: String,
     /// Ce que l'écran dit quand le code a servi, ou quand il est trop tard.
     pub relie: String,
@@ -641,18 +645,32 @@ async fn donner_code(cx: &mut PgConnection, appareil: Uuid) -> Result<String, Er
     Ok(code)
 }
 
+const ETAPES: [&str; 2] = [
+    "La première fois : lire l'image avec l'appareil photo du téléphone. Elle ouvre une page qui donne \
+     l'application à installer.",
+    "Dans l'application, « Scanner l'image » : c'est la même image. Ou recopier l'adresse et le code.",
+];
+/// Android passe par les données mobiles quand le Wi-Fi n'a pas Internet (E-298).
+const SECOURS: &str =
+    "La page ne s'ouvre pas ? Couper les données mobiles du téléphone, le temps d'installer.";
+
 fn remise(appareil: &str, nom: &str, genre: Genre, code: &str) -> Remise {
     let adresse = adresse();
     let lisible = format!("{} {}", &code[..4], &code[4..]);
+    let guide =
+        genre == Genre::Telephone && adresse.is_some() && crate::application::ici().is_some();
     Remise {
         appareil: appareil.to_owned(),
         nom: nom.to_owned(),
         // Ce que le téléphone lit : où est le serveur, et le code. L'école elle-même se
-        // présente à l'échange (D173).
+        // présente à l'échange (D173). Une seule image pour installer puis relier (D-120) :
+        // l'appareil photo ouvre la page de l'application, et n'envoie pas ce qui suit « # ».
         dessin: match (genre, &adresse) {
-            (Genre::Telephone, Some(a)) => dessiner(&format!("pigment:{a}/{code}")),
+            (Genre::Telephone, Some(a)) => dessiner(&format!("http://{a}/telephone#{code}")),
             _ => None,
         },
+        etapes: if guide { ETAPES.to_vec() } else { Vec::new() },
+        secours: guide.then_some(SECOURS),
         phrase: match (genre, adresse.is_some()) {
             (_, false) => {
                 "Ce serveur n'est pas encore ouvert au réseau de l'école : aucun autre appareil ne peut \
@@ -661,9 +679,11 @@ fn remise(appareil: &str, nom: &str, genre: Genre, code: &str) -> Remise {
             (Genre::Poste, _) => {
                 "Ouvrir Pigment sur ce poste, puis y recopier l'adresse et le code."
             }
+            (Genre::Telephone, _) if guide => "Le téléphone doit être sur le Wi-Fi de l'école.",
             (Genre::Telephone, _) => {
-                "Avec le téléphone, sur le réseau de l'école : scanner l'image, ou recopier \
-                 l'adresse et le code."
+                "L'application des téléphones n'est pas encore sur ce serveur : voir la personne qui \
+                 l'a installé. Un téléphone qui l'a déjà, sur le Wi-Fi de l'école, peut scanner \
+                 l'image ou recopier l'adresse et le code."
             }
         }
         .into(),

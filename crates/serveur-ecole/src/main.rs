@@ -113,6 +113,14 @@ async fn demarrer(config: &Configuration, arguments: Vec<String>) -> Result<(), 
         synchro::passe::cadence(config.valeur("SYNCHRO_MINUTES").as_deref()),
         synchro::passe::reprise(),
     ));
+    // D-120 : l'application des enseignants, posée par l'installateur. Sans elle, l'école marche.
+    if let Some(d) = config.valeur("TELEPHONE_DOSSIER") {
+        synchro::application::noter_dossier(d.into());
+        match synchro::application::ici() {
+            Some(a) => tracing::info!(numero = a.numero, "application des téléphones"),
+            None => tracing::warn!("application des téléphones : aucune dans le dossier annoncé"),
+        }
+    }
     let routes = Router::new()
         .route("/sante", get(|| async { "ok" }))
         .merge(synchro::http::routeur_ecole(pool.clone()))

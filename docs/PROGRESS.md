@@ -696,7 +696,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-En cours (phase 11) : l'application des enseignants (`telephone/`, Flutter ; `docs/TELEPHONE.md`). Première tranche faite, D-119 proposée : relier le
+En cours (phase 11) : l'application des enseignants (`telephone/`, Flutter ; `docs/TELEPHONE.md`). Première tranche faite, D-119 validée : relier le
 téléphone, entrer, faire l'appel sans réseau, l'envoi qui part seul (`vues/carnet.rs`, `synchro/appareil.rs`, `.github/workflows/telephone.yml` ;
 E-291 à E-301). Ensuite : l'installer depuis l'école et sa clé de signature, puis les notes sur le téléphone.
 Ensuite : ouvrir le portail sur le téléphone du porteur du projet. Il faut une petite machine louée (Ubuntu 24.04, 2 processeurs, 4 Go) ; la

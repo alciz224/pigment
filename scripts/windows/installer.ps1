@@ -15,7 +15,9 @@
     1. le rôle `pigment` (mot de passe tiré au hasard), son droit de mode réplique
        (réception d'une synchronisation, D-024 point 4) et la base `pigment_ecole` ;
     2. le binaire dans C:\Program Files\Pigment, la configuration dans
-       C:\ProgramData\Pigment\ecole.env (lisible par SYSTEM et les administrateurs seuls) ;
+       C:\ProgramData\Pigment\ecole.env (lisible par SYSTEM et les administrateurs seuls) ; et
+       l'application des enseignants, si elle est posée à côté de ce script
+       (pigment-telephone-….apk) : le serveur la donnera à leurs téléphones (D-120) ;
     3. la tâche « Pigment école » : démarre avec le PC, sans session ouverte, redémarre après
        une panne ; la tâche « Pigment sauvegarde » (13 h 30 et 19 h) ;
     4. le pare-feu ouvert sur le port du serveur, pour le réseau de l'école (privé) ;
@@ -36,6 +38,8 @@ param(
   [string] $Base = 'pigment_ecole',
   [string] $Ecoute = '0.0.0.0:8080',
   [string] $Racine = '',
+  # Où est l'application des enseignants ; à côté de ce script, sauf pour l'essai.
+  [string] $DossierTelephone = $PSScriptRoot,
   [switch] $SansWindows,
   # Où écrire ce qui s'est passé, pour qui a lancé l'installation sans voir cette fenêtre.
   [string] $Journal = ''
@@ -192,6 +196,22 @@ if (-not $SansWindows) {
 }
 Copy-Item -Force $Binaire $cible
 Copy-Item -Force (Join-Path $PSScriptRoot 'sauvegarder.ps1'), (Join-Path $PSScriptRoot 'restaurer.ps1'), (Join-Path $PSScriptRoot 'lancer.ps1') $programme
+
+$telephone = Get-ChildItem $DossierTelephone -Filter 'pigment-telephone-*.apk' -ErrorAction SilentlyContinue |
+  Where-Object { $_.Name -match '^pigment-telephone-\d+\.apk$' } |
+  Sort-Object { [int] ($_.BaseName -replace '\D', '') } -Descending | Select-Object -First 1
+if ($telephone) {
+  $la = Join-Path $programme 'telephone'
+  New-Item -ItemType Directory -Force -Path $la | Out-Null
+  # Posée sous son nom une fois entière ; l'ancienne part ensuite.
+  Copy-Item -Force $telephone.FullName (Join-Path $la "$($telephone.Name).nouveau")
+  Move-Item -Force (Join-Path $la "$($telephone.Name).nouveau") (Join-Path $la $telephone.Name)
+  Get-ChildItem $la -Filter 'pigment-telephone-*.apk' | Where-Object { $_.Name -ne $telephone.Name } | Remove-Item -Force
+  if (-not (Select-String -Path $configuration -Pattern '^TELEPHONE_DOSSIER=' -Quiet)) {
+    Add-Content -Path $configuration -Encoding utf8 -Value "TELEPHONE_DOSSIER=$la"
+  }
+  Etape "Application des téléphones : $($telephone.Name)"
+}
 
 if ($SansWindows) {
   Etape 'Tâches, pare-feu et veille laissés de côté (-SansWindows).'

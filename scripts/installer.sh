@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installe un serveur Pigment sur une machine Linux (Ubuntu 24.04 ; il faut PostgreSQL 16) — D-053.
 #
-#   sudo ./scripts/installer.sh ecole <binaire serveur-ecole> [application Pigment_….deb]
+#   sudo ./scripts/installer.sh ecole <binaire serveur-ecole> [Pigment_….deb] [pigment-telephone-….apk]
 #   sudo ./scripts/installer.sh cloud <binaire serveur-cloud> [dossier du portail web construit] [adresse]
 #
 # Fait, sans rien écraser de ce qui existe déjà (relançable) :
@@ -11,7 +11,9 @@
 #   3. le binaire dans /usr/local/bin, la configuration dans /etc/pigment/<serveur>.env
 #      (lisible par root et le service seulement) ; pour le cloud, le portail web des familles
 #      (`portail/dist`, D-114) dans /usr/local/share/pigment/portail ; pour l'école, l'application
-#      du bureau si on donne son paquet : elle s'ouvre sur « Créer votre école » (D-117) ;
+#      du bureau si on donne son paquet : elle s'ouvre sur « Créer votre école » (D-117), et celle
+#      des enseignants, que le serveur donnera à leurs téléphones (D-120), dans
+#      /usr/local/share/pigment/telephone ;
 #   4. le service systemd `pigment-<serveur>` (migrations appliquées au démarrage, ménage
 #      chaque heure) et la sauvegarde quotidienne (`pigment-sauvegarde-<serveur>.timer`) ;
 #   5. pour le cloud, si on donne son adresse (familles.exemple.gn) : le relais HTTPS (Caddy, paquet
@@ -35,17 +37,28 @@ serveur="${1:-}"
 binaire="${2:-}"
 portail=
 application=
+telephone=
 adresse=
-if [ "$serveur" = ecole ]; then application="${3:-}"; else portail="${3:-}"; adresse="${4:-}"; fi
+if [ "$serveur" = ecole ]; then
+  # Chacune se reconnaît à son nom : l'ordre ne compte pas.
+  for f in "${@:3}"; do case "$f" in *.apk) telephone="$f" ;; *) application="$f" ;; esac; done
+else
+  portail="${3:-}"; adresse="${4:-}"
+fi
 case "$serveur" in
   ecole|cloud) ;;
-  *) echo "Usage : $0 ecole <binaire> [application.deb] | cloud <binaire> [portail] [adresse]" >&2; exit 2 ;;
+  *) echo "Usage : $0 ecole <binaire> [application.deb] [application.apk] | cloud <binaire> [portail] [adresse]" >&2; exit 2 ;;
 esac
 if [ -n "$application" ]; then
   case "$application" in
     *.deb) [ -f "$application" ] || { echo "Application introuvable : $application" >&2; exit 2; } ;;
     *) echo "L'application du bureau est un paquet .deb : $application (le portail web des familles, lui, est servi par le cloud)." >&2; exit 2 ;;
   esac
+fi
+if [ -n "$telephone" ]; then
+  # Une application d'essai (pigment-telephone-essai-….apk) ne se donne pas à une école.
+  [[ "$(basename "$telephone")" =~ ^pigment-telephone-[0-9]+\.apk$ ]] && [ -s "$telephone" ] \
+    || { echo "L'application des téléphones est un fichier pigment-telephone-<numéro>.apk : $telephone" >&2; exit 2; }
 fi
 if [ -n "$portail" ]; then
   [ -f "$portail/index.html" ] || { echo "Portail web introuvable (pas d'index.html) : $portail" >&2; exit 2; }
@@ -143,6 +156,19 @@ if [ -n "$portail" ]; then
   mv "$racine$dossier.nouveau" "$racine$dossier"
   grep -q '^PORTAIL_DOSSIER=' "$configuration" || echo "PORTAIL_DOSSIER=$dossier" >> "$configuration"
   etape "Portail web des familles : $dossier"
+fi
+
+if [ -n "$telephone" ]; then
+  dossier=/usr/local/share/pigment/telephone
+  nom=$(basename "$telephone")
+  mkdir -p "$racine$dossier"
+  # Posée sous son nom une fois entière ; l'ancienne part ensuite. Le serveur suit sans redémarrer.
+  install -m 0644 "$telephone" "$racine$dossier/$nom.nouveau"
+  mv "$racine$dossier/$nom.nouveau" "$racine$dossier/$nom"
+  find "$racine$dossier" -maxdepth 1 -name 'pigment-telephone-*.apk' ! -name "$nom" -delete
+  chmod a+rx "$racine/usr/local/share/pigment" "$racine$dossier"
+  grep -q '^TELEPHONE_DOSSIER=' "$configuration" || echo "TELEPHONE_DOSSIER=$dossier" >> "$configuration"
+  etape "Application des téléphones : $nom"
 fi
 
 # 4. Services ------------------------------------------------------------------------------

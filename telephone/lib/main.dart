@@ -9,11 +9,12 @@ import 'composants.dart';
 import 'ecrans/accueil.dart';
 import 'ecrans/connexion.dart';
 import 'ecrans/relier.dart';
+import 'mise_a_jour.dart';
 import 'telephone.dart';
 import 'theme.dart';
 
 void main() {
-  runApp(Application(ouvrir: () => Telephone.ouvrir(CoffreAndroid())));
+  runApp(Application(ouvrir: () => Telephone.ouvrir(CoffreAndroid(), installateur: InstallateurAndroid())));
 }
 
 const _rythme = Duration(seconds: 30);

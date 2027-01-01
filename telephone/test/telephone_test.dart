@@ -41,11 +41,17 @@ void main() {
   setUp(() => _heure = DateTime.utc(2026, 11, 2, 8, 5));
 
   test("l'image de l'école et les adresses", () {
-    expect(lireImage('pigment:192.168.1.10:8080/ABCD2345'), (
-      adresse: 'http://192.168.1.10:8080',
-      code: 'ABCD2345',
-    ));
+    for (final image in [
+      'http://192.168.1.10:8080/telephone#ABCD2345',
+      'pigment:192.168.1.10:8080/ABCD2345',
+    ]) {
+      expect(lireImage(image), (adresse: 'http://192.168.1.10:8080', code: 'ABCD2345'), reason: image);
+    }
     for (final faux in [
+      'http://192.168.1.10:8080/telephone',
+      'http://192.168.1.10:8080/telephone#',
+      'http://192.168.1.10:8080/autre#ABCD2345',
+      'http://192.168.1.10:8080/telephone#A/B',
       'https://exemple.gn',
       'pigment:',
       'pigment:192.168.1.10',

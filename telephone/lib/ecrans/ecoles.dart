@@ -100,6 +100,11 @@ class _EcolesState extends State<Ecoles> {
             if (_fait) const Bandeau(Ton.succes, "L'adresse est gardée."),
             if (change) Principal('Garder cette adresse', attente: _attente, geste: _garder),
           ],
+          // Pour qui aide au téléphone : la première chose qu'il demandera.
+          if (t.version case final v?)
+            Center(
+              child: Text("Version ${v.nom} de l'application", style: TextStyle(fontSize: 14, color: c.doux)),
+            ),
         ],
       );
     },

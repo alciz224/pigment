@@ -1990,6 +1990,8 @@ export interface EcranAppareils {
     adresse: string | null;
     dessin: { cote: number; trace: string } | null;
     phrase: string;
+    etapes: string[];
+    secours: string | null;
     limite: string;
     relie: string;
     trop_tard: string;

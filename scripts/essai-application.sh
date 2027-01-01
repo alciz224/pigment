@@ -4,7 +4,9 @@
 # retrouve, et se fait retirer par l'école. Ne touche à aucune base du projet.
 #   scripts/essai-application.sh [binaire] [dossier-des-captures]
 # PIGMENT_ANDROID=oui : sur le téléphone Android branché (`adb`, un téléphone simulé convient)
-# au lieu de cette machine. Sans Flutter, l'essai est sauté avec un message.
+# au lieu de cette machine. Avec PIGMENT_APK="<version>.apk <suivante>.apk", l'essai est un autre :
+# installer l'application depuis la page de l'école, puis la mettre à jour (D-120,
+# telephone/essais/installer.mjs). Sans Flutter, l'essai est sauté avec un message.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 binaire="${1:-target/debug/serveur-ecole}"
@@ -85,12 +87,21 @@ cle=$(echo "rentree2026" | "$binaire" inscrire-poste 622000111 E01 "Poste de la 
 [ -n "$cle" ] || { echo "ÉCHEC : pas de clé de poste"; exit 1; }
 
 echo "--- serveur d'école"
-ADRESSE_ECOUTE=0.0.0.0:$port "$binaire" > "$racine/serveur.log" 2>&1 &
+mkdir "$racine/donne"
+TELEPHONE_DOSSIER="$racine/donne" ADRESSE_ECOUTE=0.0.0.0:$port "$binaire" > "$racine/serveur.log" 2>&1 &
 pid=$!
 for _ in $(seq 1 50); do
   curl -sf -m 5 --noproxy '*' -o /dev/null "http://127.0.0.1:$port/appareil/ecole" && break
   sleep 0.2
 done
+
+if [ -n "${PIGMENT_APK:-}" ]; then
+  echo "--- installer depuis l'école, puis mettre à jour, sur le téléphone Android"
+  couper_internet
+  PIGMENT_ICI=http://127.0.0.1:$port PIGMENT_SERVEUR=10.0.2.2:$port PIGMENT_CLE="$cle" PIGMENT_DONNE="$racine/donne" \
+    PIGMENT_CAPTURES="${captures:-$racine/captures}" timeout --kill-after=10 900 node telephone/essais/installer.mjs
+  exit
+fi
 
 cd telephone
 flutter pub get >/dev/null

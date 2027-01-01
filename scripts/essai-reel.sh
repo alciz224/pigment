@@ -2,10 +2,10 @@
 # L'essai sur un vrai Linux avec systemd (D-117), le pendant de scripts/windows/essai-reel.ps1 :
 # l'installateur, l'école créée, une panne, la sauvegarde, la mise à jour. Lancé par
 # .github/workflows/installation.yml ; il installe et casse exprès : jamais dans une école.
-#   sudo scripts/essai-reel.sh <serveur-ecole> <Pigment_….deb>
+#   sudo scripts/essai-reel.sh <serveur-ecole> <Pigment_….deb> [pigment-telephone-….apk]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-binaire="$1"; application="$2"
+binaire="$1"; application="$2"; telephone="${3:-}"
 echecs=0
 verifier() { local quoi="$1"; shift; if "$@" >/dev/null 2>&1; then echo "- $quoi"; else echo "ÉCHEC - $quoi"; echecs=$((echecs + 1)); fi; }
 sante() { curl -sf -m 10 http://127.0.0.1:8080/sante | grep -q ok; }
@@ -33,10 +33,15 @@ systemctl start pigment-sauvegarde-ecole.service
 dump=$(ls -1t /var/lib/pigment/sauvegardes/*.dump | head -1)
 verifier "la sauvegarde écrit un fichier" test -s "$dump"
 
-avant=$(sha256sum "$env"); pid=$(pgrep -x serveur-ecole)
-./scripts/installer.sh ecole "$binaire" "$application" > /dev/null
-verifier "la mise à jour garde la configuration" test "$(sha256sum "$env")" = "$avant"
+# La mise à jour, cette fois avec l'application des enseignants (D-120).
+reglages() { grep -v '^TELEPHONE_DOSSIER=' "$env"; }
+if [ -z "$telephone" ]; then telephone=$(mktemp -d)/pigment-telephone-7.apk; echo "pour essai" > "$telephone"; fi
+avant=$(reglages); pid=$(pgrep -x serveur-ecole)
+./scripts/installer.sh ecole "$binaire" "$application" "$telephone" > /dev/null
+verifier "la mise à jour garde la configuration" test "$(reglages)" = "$avant"
 verifier "elle lance le nouveau programme" test "$(pgrep -x serveur-ecole)" != "$pid"
+verifier "par le réseau, il donne l'application aux téléphones" cmp "$telephone" <(curl -sf -m 30 "http://$ip:8080/telephone/pigment.apk")
+verifier "sa page dit comment l'installer" grep -q '/telephone/pigment.apk' <(curl -sf -m 10 "http://$ip:8080/telephone")
 verifier "l'école est toujours là" grep -q '"installe"' <(appel 127.0.0.1 '{}' '')
 
 journalctl -u pigment-ecole --no-pager -n 8
