@@ -158,8 +158,15 @@ async function parcours() {
     sh("svc data disable");
     sh("am set-debug-app --persistent com.android.chrome; echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line");
     await pause(3000);
-    sh(`am start -W -a android.intent.action.VIEW -d 'http://${la}/telephone#${remise.code.replaceAll(" ", "")}' com.android.chrome >/dev/null`);
-    const bouton = await repondre(/^Télécharger \(/, ["No thanks", "Use without an account", "Accept & continue", "Got it", /^Reload$/]);
+    const ouvrir = () => sh(`am start -W -a android.intent.action.VIEW -d 'http://${la}/telephone#${remise.code.replaceAll(" ", "")}' com.android.chrome >/dev/null`);
+    ouvrir();
+    const bouton = await repondre(/^Télécharger \(/, ["No thanks", "Use without an account", "Accept & continue", "Got it", /^Reload$/], {
+      // Chrome s'arrête parfois seul dans ce téléphone simulé (E-300) : on lit l'image de nouveau.
+      bloque: () => {
+        console.log(`    Chrome ne montre pas la page (${dire().slice(0, 120)}) : ${essayer("logcat -d | grep -E 'com.android.chrome' | grep -iE 'died|crash|Killing|Force finishing|FATAL|ANR' | grep -v sandboxed | tail -4 | cut -c1-220")}`);
+        ouvrir();
+      },
+    });
     photo("page-de-l-ecole");
     taper(bouton);
     let parLesFichiers = false;

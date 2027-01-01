@@ -33,8 +33,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { android: "7", api: 24, image: default }
-          - { android: "14", api: 34, image: google_apis }
+          - { android: "7", api: 24, image: default, coeurs: 2, memoire: "" }
+          # Chrome et les services de Google y tournent aussi : à l'étroit, ils s'arrêtaient seuls.
+          - { android: "14", api: 34, image: google_apis, coeurs: 4, memoire: 4096M }
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -88,6 +89,8 @@ jobs:
           target: ${{ matrix.image }}
           arch: x86_64
           profile: pixel
+          cores: ${{ matrix.coeurs }}
+          ram-size: ${{ matrix.memoire }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           script: |
