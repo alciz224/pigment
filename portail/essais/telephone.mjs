@@ -107,13 +107,20 @@ const attendre = async (quoi, vrai) => {
   assert.fail(quoi);
 };
 
-/** Une étape. Une qui échoue n'empêche pas les suivantes : un essai dit tout ce qu'il a vu. */
+/** Une étape. Une qui échoue n'empêche pas les suivantes : un essai dit tout ce qu'il a vu.
+ *  `rouvre` : elle commence par rouvrir Chrome. Si le téléphone simulé l'arrête en route (E-300), on
+ *  dit pourquoi et on recommence, une fois. */
 let echecs = 0;
-const etape = async (texte, faire) => {
+const etape = async (texte, faire, { rouvre = false } = {}) => {
   try {
     console.log(`- ${texte}${(await faire()) ?? ""}`);
     return true;
   } catch (e) {
+    if (rouvre && /has been closed/.test(e.message)) {
+      const pourquoi = adb("logcat -d -t 6000 | grep -E 'Killing .*chrome|Force stopping com.android.chrome|Fatal signal|lowmemorykiller|chrome.* has died' | tail -6 || true");
+      console.log(`  (Chrome s'est arrêté seul, l'étape recommence : ${pourquoi || "le téléphone n'en dit rien"})`);
+      return etape(texte, faire);
+    }
     echecs += 1;
     console.log(`ÉCHEC - ${texte} : ${e.message}`);
     await photo(`echec-${echecs}`).catch(() => {});
@@ -255,7 +262,7 @@ if (await entrer()) {
     await page.goto(url);
     await titre("Bonjour Mariama");
     await regarder("12-rouvert");
-  });
+  }, { rouvre: true });
   await etape("de nuit, le portail passe en sombre avec le téléphone", async () => {
     adb("cmd uimode night yes");
     await pause(3000);
@@ -265,7 +272,7 @@ if (await entrer()) {
     await regarder("13-sombre");
     assert.ok(await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches), "Chrome ne suit pas le téléphone");
     assert.ok(await page.evaluate(() => document.documentElement.classList.contains("sombre")), "le portail reste clair");
-  });
+  }, { rouvre: true });
   adb("cmd uimode night no");
 }
 for (const p of problemes) console.log(`problème : ${p}`);

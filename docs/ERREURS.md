@@ -2239,3 +2239,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : trouvé en relisant. La clé des fichiers prenait son nom avant d'être sur le disque ; lue vide ensuite, le coffre répondait « panne »
   à chaque ouverture, et l'application n'allait jamais plus loin que « Réessayer ».
 - Correction : la clé est forcée sur le disque d'abord ; un fichier trop court est perdu, pas en panne : on relie le téléphone. Parade : règle 211.
+
+### E-300 · 2027-01-01 · Essai du portail · Chrome s'arrête seul dans le téléphone simulé
+- Symptôme : sur GitHub, une fois, sans changement du portail : « Target page, context or browser has been closed », juste après que la page a bien
+  paru ; l'écran montre l'accueil du téléphone. Les étapes avant et après réussissent.
+- Cause : pas connue. Le programme Chrome du téléphone simulé s'est arrêté ; l'outil d'essai ne l'a pas fermé (lu dans son code).
+- Correction : l'essai écrit maintenant ce que le téléphone dit de cet arrêt, et recommence une fois les étapes qui rouvrent Chrome elles-mêmes. Tout
+  autre échec reste un échec.
