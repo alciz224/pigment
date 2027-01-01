@@ -163,6 +163,25 @@ void main() {
     expect(t.reseau, Reseau.aJour);
   });
 
+  test("un appel que l'école ne sait pas lire ne retient pas les autres", () async {
+    final (t, s, _) = await _pret();
+    final port = s.port;
+    await s.fermer();
+    final m = Moment(moment('2026-11-02|illisible|matin||', 'Matin', '00:00:00.0'));
+    await t.enregistrer(m, 'Une classe', []);
+    for (var i = 0; i < 90; i++) {
+      await t.enregistrer(Moment(moment('j$i|cm2a|matin||', 'Matin', '00:00:00.0')), 'Jour $i', []);
+    }
+    await t.synchroniser();
+    expect(t.enAttente, 91);
+    final s2 = await FauxServeur.ouvrir(port: port);
+    addTearDown(s2.fermer);
+    await t.synchroniser();
+    expect((t.enAttente, t.refuses), (0, 1));
+    expect(s2.vus, hasLength(90));
+    expect(t.envois.last.message, 'Le corps de la demande ne convient pas.');
+  });
+
   test("les élèves que l'école n'a pas pris sont nommés", () async {
     final (t, s, _) = await _pret();
     s.accuse = (g) => {
@@ -274,6 +293,16 @@ void main() {
     await passage;
     expect(t.ecole!.carnet, isNull);
     expect((await _ouvrir(c)).ecole!.carnet, isNull);
+  });
+
+  test("l'application fermée pendant un échange : l'échange se termine sans bruit", () async {
+    final (t, s, c) = await _pret();
+    s.lenteur = const Duration(milliseconds: 50);
+    await t.enregistrer(_matin(t), 'CM2 A, matin', [_absent('bah')]);
+    final passage = t.synchroniser();
+    t.dispose();
+    await passage;
+    expect((await _ouvrir(c)).enAttente, 0, reason: "l'appel est parti, et c'est noté");
   });
 
   test('deux écoles restent à part ; une seule est ouverte', () async {

@@ -728,6 +728,13 @@ impl Compter for coeur::vues::FeuilleDAppel {
         self.lignes.len()
     }
 }
+impl Compter for coeur::vues::carnet::Carnet {
+    /// Les feuilles de toute la quinzaine.
+    fn compter(&self) -> usize {
+        let groupes = self.jours.iter().flat_map(|j| &j.groupes);
+        groupes.map(|g| g.feuilles.len()).sum()
+    }
+}
 impl Compter for coeur::vues::FicheEleve {
     fn compter(&self) -> usize {
         1
@@ -978,6 +985,20 @@ async fn mesurer_tout(pool: &PgPool, e: &Ecole) {
         "feuille d'appel d'une classe (D-058)",
         300,
         coeur::vues::feuille_d_appel(pool, &ctx, classe, jour, None, None, None)
+    );
+    // D-119 : le pire téléphone, celui de la direction, avec toutes les classes et deux semaines.
+    mesurer!(
+        m,
+        "carnet du téléphone, toute l'école (D-119)",
+        1_500,
+        coeur::vues::carnet::carnet(pool, &ctx, jour)
+    );
+    let carnet = coeur::vues::carnet::carnet(pool, &ctx, jour)
+        .await
+        .expect("carnet");
+    println!(
+        "carnet de toute l'école : {} Ko",
+        serde_json::to_vec(&carnet).expect("json").len() / 1024
     );
     let eleve_une: Uuid = sqlx::query_scalar("SELECT eleve_id FROM inscription WHERE id = $1")
         .bind(une.0)

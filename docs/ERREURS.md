@@ -337,6 +337,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
      la chaîne, pas seulement le nôtre.
 202. Dans un essai d'écran, compter ou lire tout de suite n'attend rien : attendre d'abord ce qu'on va compter, lire ou cocher.
 203. Un `curl` dans un script a toujours un délai (`-m`) : sans lui, une connexion perdue attend sans fin et le script paraît mort.
+204. Les choix qu'un écran propose viennent du moteur, et le moteur les accepte tous : un essai les envoie un à un, dans chaque mode.
+205. Une heure donnée par un appareil se compare à celle du serveur **avant** de dater quoi que ce soit, pas seulement pour prévenir.
+206. Ce qui prévient des écrans peut être fermé pendant une attente réseau : il finit son travail, et ne prévient plus.
+207. Un écran qui ne montre que « le moment présent » cache ce qui reste à faire d'avant ; et un essai à l'heure réelle se pense pour toutes les heures.
+208. Un script de contre-épreuve peut être arrêté au milieu : vérifier `git diff` ensuite, et remettre la copie de sauvegarde.
+209. Sur un téléphone, une page reste ouverte des jours : avant d'enregistrer, vérifier qu'elle parle encore d'aujourd'hui.
 
 ## Journal
 
@@ -2183,3 +2189,38 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Correction : Caddy est relancé au lieu d'être rechargé ; chaque question a un délai et se repose. L'essai refait l'installation dix fois de suite sur la
   machine neuve et montre ce qui tourne si l'une se bloque.
   Parade : règle 203.
+
+### E-291 · 2027-01-01 · Métier · Le remplaçant du jour faisait l'appel sans voir la classe
+- Symptôme : `faire_l_appel` l'acceptait ce jour-là (D-050, point 5), mais `appel_du_jour`, `feuille_d_appel` et `classes_a_appeler` lui refusaient la
+  classe. Aucun écran ne l'y menait.
+- Cause : la règle écrite dans le service, oubliée dans ses lectures (règle 137, déjà tirée une fois).
+- Correction : la même question (`remplace_ce_jour`) dans les lectures ; un essai fait l'appel et le relit avec le compte du remplaçant.
+
+### E-292 · 2027-01-01 · Métier · En mode journée, le bureau proposait « Retard », que le moteur refuse
+- Symptôme : enregistrer un retard était refusé ; après les deux appels du jour, un élève paraissait deux fois ou dans le mauvais état ; un seul onglet pour
+  deux appels.
+- Cause : l'écran avait sa propre liste d'états et de moments, pensée pour la demi-journée (D59 oubliée).
+- Correction : `choix`, `moments`, `detail` et `a_renvoyer` viennent du moteur. Parade : règle 204.
+
+### E-293 · 2027-01-01 · Métier · Un téléphone en avance pouvait dater un appel de demain
+- Symptôme : l'écart d'horloge était dit, mais l'appel s'enregistrait au jour du téléphone, même à venir (contraire à D-028, point 4).
+- Correction : `DATE_FUTURE`, avec la marche à suivre. Parade : règle 205.
+
+### E-294 · 2027-01-01 · Téléphone · « A Telephone was used after being disposed », sur la machine de GitHub seulement
+- Cause : l'application fermée pendant un échange avec l'école ; à la fin de l'échange, elle prévenait un écran qui n'existait plus. Ici, l'échange
+  finissait toujours avant.
+- Correction : l'échange se termine et se range, sans prévenir personne ; un essai ferme l'application exprès à ce moment-là. Parade : règle 206.
+
+### E-295 · 2027-01-01 · Téléphone · À midi, l'appel du matin oublié disparaissait de la liste
+- Symptôme : l'essai avec le vrai serveur, réussi à 11 h 59, échoue à 12 h 04 : la liste du jour ne parlait plus que de l'après-midi.
+- Cause : un seul état par classe, celui du moment présent.
+- Correction : un état par moment déjà commencé. Parade : règle 207.
+
+### E-296 · 2027-01-01 · Méthode · Une protection retirée est restée retirée
+- Symptôme : le script qui retire une protection, lance l'essai et la remet a été arrêté par son délai, entre les deux. Vu aussitôt dans `git diff`.
+- Parade : règle 208 ; ces scripts se lancent sans délai, en arrière-plan.
+
+### E-297 · 2027-01-01 · Téléphone · La feuille d'hier, restée ouverte, aurait noté aujourd'hui
+- Symptôme : trouvé en relisant, avant tout usage. Une feuille ouverte le soir, le téléphone posé, l'application réveillée le lendemain : « Enregistrer »
+  datait l'appel d'aujourd'hui avec les absents d'hier, puisque l'appel se date de l'heure où il se fait (D174).
+- Correction : la feuille connaît son jour ; passé minuit, elle se ferme et le dit, au réveil comme à l'enregistrement. Parade : règle 209.

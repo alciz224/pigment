@@ -24,9 +24,11 @@ migrations ; requêtes vérifiées à la compilation, cache `.sqlx/`, D-016), To
 - Deux exécutables (D-008) : `serveur-ecole` (une école, hors ligne) et `serveur-cloud` (global).
 - `api` : Axum, frontière HTTP mince.
 - `bureau/` : l'application desktop (Tauri 2 + Svelte 5, D-059), écrans seulement, aucune règle
-  métier ; elle suit `docs/ECRANS.md`. Téléphones : Flutter (D-035).
+  métier ; elle suit `docs/ECRANS.md`.
 - `portail/` : le portail web des familles (Svelte 5, D-111, D-114), servi par `serveur-cloud` ; écrans
   seulement (`docs/PORTAIL.md`). L'administration ne se refait pas sur le web.
+- `telephone/` : l'application Android des enseignants (Flutter, D-035, D-119), servie par le serveur d'école ; elle montre le
+  « carnet » que le moteur prépare, sans aucune règle (`docs/TELEPHONE.md`).
 Pas d'abstraction (trait de repository, etc.) sans besoin réel.
 
 ## Règles non négociables

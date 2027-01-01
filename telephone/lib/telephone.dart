@@ -53,6 +53,20 @@ class Telephone extends ChangeNotifier {
     return t;
   }
 
+  bool _ferme = false;
+
+  /// L'application peut se fermer pendant un échange : il se termine, sans plus rien montrer.
+  @override
+  void notifyListeners() {
+    if (!_ferme) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _ferme = true;
+    super.dispose();
+  }
+
   Future<void> _garder() => _classeur.ecrire('ecoles', {
     'ouverte': ecole?.id,
     'ecoles': [for (final e in ecoles) e.json],
@@ -313,11 +327,11 @@ class Telephone extends ChangeNotifier {
           x.tente = true;
         }
         await _garder();
-        final r = await serveur.envoyer(e.adresse, '/appareil/gestes', [
-          for (final x in file) x.geste,
-        ], jeton: jeton);
-        complet = _ranger(e, (r as Json)['accuses'] as List) == file.length;
-        await _garder();
+        for (var i = 0; i < file.length; i += _parEnvoi) {
+          final lot = file.skip(i).take(_parEnvoi).toList();
+          if (await _envoyer(e, jeton, lot) != lot.length) complet = false;
+          await _garder();
+        }
         notifyListeners();
       }
       if (!encoreLa()) return;
@@ -344,8 +358,35 @@ class Telephone extends ChangeNotifier {
     }
   }
 
+  /// Une longue absence part en plusieurs fois, chacune rangée avant la suivante.
+  static const _parEnvoi = 40;
+
   static const _aReessayer =
       "L'école n'a pas encore pu ranger tous les appels. Ils repartiront au prochain passage.";
+
+  /// Rend le nombre d'envois réglés. Un appel que l'école ne sait pas lire est refusé, seul : il ne
+  /// retient pas les autres.
+  Future<int> _envoyer(EcoleReliee e, String jeton, List<Envoi> lot) async {
+    try {
+      final r = await serveur.envoyer(e.adresse, '/appareil/gestes', [
+        for (final x in lot) x.geste,
+      ], jeton: jeton);
+      return _ranger(e, (r as Json)['accuses'] as List);
+    } on Refus catch (r) {
+      if (r.code != 'CORPS_INVALIDE') rethrow;
+      if (lot.length == 1) {
+        lot.single
+          ..etat = Envoi.refuse
+          ..message = r.message;
+        return 1;
+      }
+      var regles = 0;
+      for (final x in lot) {
+        regles += await _envoyer(e, jeton, [x]);
+      }
+      return regles;
+    }
+  }
 
   /// Chaque accusé à son envoi. Rend le nombre d'envois réglés.
   int _ranger(EcoleReliee e, List accuses) {

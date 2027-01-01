@@ -7,6 +7,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMethodCodec
 import java.io.File
+import java.io.FileOutputStream
 import java.security.KeyStore
 import java.security.SecureRandom
 import java.security.UnrecoverableKeyException
@@ -77,7 +78,11 @@ class Coffre(val dossier: File) {
     private fun nouvelleCle(): SecretKey {
         val octets = ByteArray(32).also { SecureRandom().nextBytes(it) }
         val neuf = File(dossier, "cle.neuf")
-        neuf.writeBytes(chiffrer(cleDuTelephone(), octets))
+        // Sur le disque avant de prendre son nom : une batterie vide ne laisse pas une clé à moitié écrite.
+        FileOutputStream(neuf).use {
+            it.write(chiffrer(cleDuTelephone(), octets))
+            it.fd.sync()
+        }
         check(neuf.renameTo(fichierDeCle)) { "clé non gardée" }
         return SecretKeySpec(octets, "AES")
     }
@@ -107,11 +112,14 @@ class Coffre(val dossier: File) {
             iv + doFinal(clair)
         }
 
-    private fun dechiffrer(cle: SecretKey, chiffre: ByteArray): ByteArray =
-        Cipher.getInstance(MODE).run {
+    private fun dechiffrer(cle: SecretKey, chiffre: ByteArray): ByteArray {
+        // Plus court que l'IV et le sceau : un fichier abîmé, perdu lui aussi.
+        if (chiffre.size < 28) throw AEADBadTagException()
+        return Cipher.getInstance(MODE).run {
             init(Cipher.DECRYPT_MODE, cle, GCMParameterSpec(128, chiffre, 0, 12))
             doFinal(chiffre, 12, chiffre.size - 12)
         }
+    }
 
     private companion object {
         const val ALIAS = "pigment"

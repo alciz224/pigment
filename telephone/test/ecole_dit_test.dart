@@ -78,6 +78,67 @@ void main() {
     await t.voir('avance de 12 minutes');
   });
 
+  testWidgets('première visite : le code donné par l\'école devient un mot de passe', (t) async {
+    await t.taille(360, 740);
+    final (s, _) = await entrer(t);
+    await t.tap(find.byTooltip('Menu'));
+    await t.calmer();
+    await t.toucher('Sortir');
+    await t.toucher("J'ai un code de l'école");
+    await t.taper('Téléphone ou nom de connexion', 'moussa');
+    await t.taper("Code donné par l'école", 'ABCD-EFGH');
+    await t.taper('Nouveau mot de passe', 'mon secret');
+    s.refus['POST /bureau/compte/activer'] = (422, 'X', 'Ce mot de passe est trop court.');
+    await t.toucher('Entrer');
+    await t.voir('Ce mot de passe est trop court.');
+    s.refus.clear();
+    await t.toucher('Entrer');
+    await t.voir('Vos cours du jour');
+    expect(find.text('moussa'), findsOneWidget);
+  });
+
+  testWidgets('deux écoles, et un serveur qui a changé d\'adresse', (t) async {
+    await t.taille(360, 740);
+    final (s, _) = await entrer(t);
+    final autre = await FauxServeur.ouvrir(id: 'ecole-2')
+      ..nom = 'Lycée Donka';
+    addTearDown(autre.fermer);
+    Future<void> ecoles() async {
+      await t.tap(find.byTooltip('Menu'));
+      await t.calmer();
+      await t.toucher('Écoles');
+    }
+
+    // L'adresse d'une autre école ne se garde pas ; la même école ailleurs, si.
+    await ecoles();
+    await t.taper('Adresse de Groupe scolaire Kaloum', autre.adresse);
+    await t.toucher('Garder cette adresse');
+    await t.voir('Lycée Donka');
+    await t.photo('ecoles-refus');
+    final ailleurs = await FauxServeur.ouvrir();
+    addTearDown(ailleurs.fermer);
+    await t.taper('Adresse de Groupe scolaire Kaloum', ailleurs.adresse);
+    await t.toucher('Garder cette adresse');
+    await t.voir("L'adresse est gardée.");
+    await t.photo('ecoles');
+    // Une seconde école, puis retour à la première.
+    await t.toucher('Relier une autre école');
+    await t.toucher('Taper le code');
+    await t.taper("Adresse du serveur de l'école", autre.adresse);
+    await t.taper("Code affiché à l'école", 'ABCD2345');
+    await t.toucher('Relier');
+    await t.voir('Lycée Donka');
+    await t.taper('Téléphone ou nom de connexion', 'fanta');
+    await t.taper('Mot de passe', 'secret');
+    await t.toucher('Entrer');
+    await t.voir('Vos cours du jour');
+    await ecoles();
+    await t.toucher('Appuyer pour ouvrir');
+    await t.voir('Vos cours du jour');
+    expect(find.text('Groupe scolaire Kaloum'), findsOneWidget);
+    await s.fermer();
+  });
+
   testWidgets('sortir avec un appel en attente prévient', (t) async {
     await t.taille(360, 740);
     final (s, _) = await entrer(t);

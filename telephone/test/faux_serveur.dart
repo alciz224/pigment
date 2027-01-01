@@ -176,7 +176,12 @@ class FauxServeur {
     assert(q.headers.value('x-heure-appareil')!.endsWith('Z'));
     recus.add((chemin: chemin, jeton: jeton, corps: corps));
     if (lenteur > Duration.zero) await Future<void>.delayed(lenteur);
-    final (int, Object?) r = refus[chemin] != null
+    final illisible =
+        chemin == 'POST /appareil/gestes' &&
+        (corps as List).any((g) => (g as Json)['appel']['classe'] == 'illisible');
+    final (int, Object?) r = illisible
+        ? (422, {'code': 'CORPS_INVALIDE', 'message': 'Le corps de la demande ne convient pas.'})
+        : refus[chemin] != null
         ? (refus[chemin]!.$1, {'code': refus[chemin]!.$2, 'message': refus[chemin]!.$3})
         : (200, _reponse(chemin, jeton, corps));
     if (coupes.contains(chemin)) {

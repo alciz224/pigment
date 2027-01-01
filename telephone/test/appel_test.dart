@@ -111,6 +111,25 @@ void main() {
     expect([for (final l in m.cast<Json>()) l['inscription']], ['bah']);
   });
 
+  testWidgets("une feuille restée ouverte la nuit se ferme : elle noterait aujourd'hui", (t) async {
+    await t.taille(360, 740);
+    final (s, _) = await entrer(t);
+    await t.toucher('CM2 A');
+    await t.dire('BAH Aïssatou', 'Absent');
+    heure = DateTime.utc(2026, 11, 3, 7, 50);
+    await t.toucher("Enregistrer l'appel");
+    await t.voir("Cette feuille était d'un autre jour");
+    await t.voir('Mardi 3 novembre 2026');
+    expect(s.gestes, isEmpty);
+    // Au réveil du téléphone aussi, sans rien toucher.
+    heure = DateTime.utc(2026, 11, 2, 9);
+    await t.reprendre();
+    await t.toucher('CM2 A');
+    heure = DateTime.utc(2026, 11, 3, 7, 50);
+    await t.reprendre();
+    await t.voir('Mardi 3 novembre 2026');
+  });
+
   testWidgets("exclu et parti ne se touchent pas ; ce qui doit être redit l'est", (t) async {
     await t.taille(360, 740);
     final s = (await t.runAsync(FauxServeur.ouvrir))!;

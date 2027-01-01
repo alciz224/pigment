@@ -14,8 +14,11 @@ const _present = (etat: 'present', minutes: 5);
 
 /// La feuille d'appel : tout le monde est présent, on ne touche que les autres (D-060).
 class PageFeuille extends StatefulWidget {
-  const PageFeuille(this.t, this.feuille, this.classe, this.moment, {super.key});
+  const PageFeuille(this.t, this.jour, this.feuille, this.classe, this.moment, {super.key});
   final Telephone t;
+
+  /// Le jour de cette feuille : une feuille restée ouverte la nuit ne sert plus.
+  final String jour;
   final Feuille feuille;
   final Classe classe;
   final String moment;
@@ -49,7 +52,7 @@ class _PageFeuilleState extends State<PageFeuille> {
   /// à dire n'est jamais défait ; sans saisie, la feuille suit l'école.
   void _change() {
     final carnet = widget.t.ecole?.carnet;
-    if (carnet == null || !mounted) return;
+    if (carnet == null || !mounted || _jourPasse()) return;
     for (final j in carnet.jours) {
       for (final g in j.groupes) {
         for (final f in g.feuilles) {
@@ -65,6 +68,24 @@ class _PageFeuilleState extends State<PageFeuille> {
         }
       }
     }
+  }
+
+  /// L'appel se date de l'heure où on l'enregistre (D174) : celui d'hier noterait aujourd'hui.
+  bool _jourPasse() {
+    if (widget.t.ecole?.carnet?.jour(widget.t.maintenant().toUtc())?.date == widget.jour) return false;
+    // Pendant un dessin, on ne ferme pas une page : juste après.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            const SnackBar(content: Text("Cette feuille était d'un autre jour : elle est fermée.")),
+          );
+        Navigator.of(context).popUntil((r) => r.isFirst);
+      })
+      ..ensureVisualUpdate();
+    return true;
   }
 
   List<Eleve> get _eleves =>
@@ -156,6 +177,7 @@ class _PageFeuilleState extends State<PageFeuille> {
   }
 
   Future<void> _enregistrer() async {
+    if (_jourPasse()) return;
     setState(() => _attente = true);
     final navigateur = Navigator.of(context);
     final messager = ScaffoldMessenger.of(context);

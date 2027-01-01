@@ -2816,3 +2816,28 @@ Règles préalables (fiche écrite avant le code) : D79, T20 et T21 de la réfé
    d'Ubuntu ne se relançait pas après une panne, et l'installation a pu rester bloquée une fois (E-285, E-290).
 9. **Pas fait** : un vrai téléphone dans une vraie main, Safari lui-même, un vrai fournisseur de SMS. Le programme se construit sur la machine louée ;
    publier des programmes tout faits irait plus vite, mais c'est une publication, à décider.
+
+## D-119 · 2027-01-01 · PROPOSÉE — l'application des enseignants : faire l'appel sans réseau
+Règles préalables (fiche écrite avant le code) : D59, D87, D122, D173, D174, T13, T17 de la référence ; D-008, D-026, D-028, D-030, D-035, D-050, D-060,
+D-080, D-097, D-104.
+1. **Première tranche : relier, entrer, faire l'appel, avec ou sans réseau.** Les notes sur le téléphone viendront ensuite.
+2. **Le moteur prépare un « carnet »** **[AMÉLIORATION]** : les classes de la personne, les moments à appeler, ce qui est fermé et pourquoi, pour aujourd'hui
+   et les 14 jours qui suivent **[HYPOTHÈSE]**. Le téléphone le garde et le montre ; il ne décide rien (D-008).
+3. **Écart avec D-026 (point 3), signalé** : le téléphone n'utilise pas encore le tirage ligne à ligne. Il aurait fallu refaire dans le téléphone les règles
+   de l'appel. Le carnet est relu en entier : 958 Ko au pire (direction, 3 000 élèves), 90 ms au serveur. Le tirage reste là.
+4. **Un appel fait sans réseau attend, puis part seul, une seule fois**, l'application ouverte. Il ne part que sous le compte de son auteur, et jamais vers
+   une autre école qui répondrait à la même adresse. « Mes envois » dit ce que l'école a reçu, et pourquoi elle a refusé.
+5. **Sur la feuille, « Absent » et « Retard » seulement** **[ADAPTATION]** de D-060 : tout le monde est présent d'office, appuyer de nouveau remet présent.
+   Au bureau, trois boutons par élève ; sur un petit écran, c'était trop long pour une classe de soixante.
+6. **Ses cours du jour d'abord**, avec leurs heures, si un emploi du temps est publié **[AMÉLIORATION]** ; puis ses autres classes. Un matin oublié se voit encore
+   l'après-midi.
+7. **Un téléphone perdu ne livre rien** (T13) : fichiers chiffrés, clé dans le coffre d'Android, pas de copie chez un tiers. Le carnet n'a ni parent, ni
+   numéro, ni note. Retiré par l'école, le téléphone efface les noms à son prochain passage.
+8. **Trois défauts du moteur corrigés, pour le bureau aussi** : le remplaçant du jour pouvait faire l'appel sans pouvoir voir la classe (D-050) ; en mode
+   journée, le bureau proposait « Retard », que le moteur refuse (D59) ; un téléphone en avance pouvait dater un appel de demain (D-028).
+9. **Dépendances, justifiées** : Flutter et son habillage `material_ui` (D-035) ; `mobile_scanner`, pour lire l'image de l'école sans services Google (environ
+   4 Mo ; écrire un lecteur nous-mêmes n'aurait pas de sens) ; `lucide_icons_flutter`, les icônes du bureau et du portail. Le coffre est écrit en Kotlin,
+   80 lignes, avec ce qu'Android fournit : un paquet de moins à suivre pour la partie la plus sensible.
+10. **À savoir** : sur le réseau de l'école, tout passe en http, comme pour les postes du bureau ; quelqu'un d'outillé sur ce Wi-Fi peut lire ce qui passe, mot
+    de passe compris. Une parade existe (l'empreinte du serveur dans l'image à scanner), à faire avec les postes.
+11. **Pas fait** : envoyer l'application fermée, l'installer depuis l'école, la clé de signature, l'iPhone, un vrai téléphone dans une vraie main.

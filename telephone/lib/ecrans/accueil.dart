@@ -162,7 +162,10 @@ class Accueil extends StatelessWidget {
               ),
             ),
           ),
-        for (final f in g.feuilles) ...[_Classe(t, carnet, f, maintenant), const SizedBox(height: 10)],
+        for (final f in g.feuilles) ...[
+          _Classe(t, carnet, jour.date, f, maintenant),
+          const SizedBox(height: 10),
+        ],
       ],
     ];
   }
@@ -212,9 +215,10 @@ String quand(DateTime t, DateTime maintenant) {
 }
 
 class _Classe extends StatelessWidget {
-  const _Classe(this.t, this.carnet, this.feuille, this.maintenant);
+  const _Classe(this.t, this.carnet, this.jour, this.feuille, this.maintenant);
   final Telephone t;
   final Carnet carnet;
+  final String jour;
   final Feuille feuille;
   final DateTime maintenant;
 
@@ -234,9 +238,8 @@ class _Classe extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute<void>(builder: (_) => PageFeuille(t, feuille, classe, m.cle))),
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => PageFeuille(t, jour, feuille, classe, m.cle))),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
             child: Row(

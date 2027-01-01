@@ -49,11 +49,13 @@ void main() {
     expect(ferme.length, clair.length + 28);
     expect(await c.chiffrer(clair), isNot(ferme), reason: 'jamais deux fois le même');
     expect(await c.dechiffrer(ferme), clair);
-    ferme[5000] ^= 1;
-    await expectLater(
-      c.dechiffrer(ferme),
-      throwsA(isA<PlatformException>().having((e) => e.code, 'code', 'PERDU')),
-    );
+    final abime = Uint8List.fromList(ferme)..[5000] ^= 1;
+    for (final x in [abime, Uint8List(0), Uint8List(20)]) {
+      await expectLater(
+        c.dechiffrer(x),
+        throwsA(isA<PlatformException>().having((e) => e.code, 'code', 'PERDU')),
+      );
+    }
   });
 
   parcours(coffre: CoffreAndroid.new, scanner: _scanner);
