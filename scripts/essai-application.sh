@@ -50,6 +50,10 @@ couper_internet() {
   jusqua 120 wifi_la "pas de Wi-Fi dans ce téléphone simulé"
   adb root >/dev/null; adb wait-for-device
   adb shell svc wifi disable
+  # Un essai déjà passé sur ce téléphone les a laissées notées « sans Internet » : rebranchées, elles
+  # se vérifient de nouveau.
+  for _ in $(seq 1 20); do mobile_sert && break; sleep 1; done
+  mobile_sert || adb shell "svc data disable; sleep 3; svc data enable"
   jusqua 90 mobile_sert "pas de données mobiles"
   # Où Android vérifie qu'un réseau a Internet : désormais nulle part. Le Wi-Fi n'en aura donc pas.
   for r in $sondes; do adb shell settings put global "$r" "http://10.0.2.2:9/rien"; done
