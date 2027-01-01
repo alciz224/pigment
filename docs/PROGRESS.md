@@ -699,7 +699,7 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
 En cours (phase 11) : l'application des enseignants (`telephone/`, Flutter ; `docs/TELEPHONE.md`). Première tranche faite, D-119 validée : relier le
 téléphone, entrer, faire l'appel sans réseau, l'envoi qui part seul (`vues/carnet.rs`, `synchro/appareil.rs`, `.github/workflows/telephone.yml` ;
 E-291 à E-301). Deuxième tranche faite, **D-120 proposée** : l'installer depuis l'école et l'y mettre à jour, et de quoi la signer (`synchro/application.rs`,
-`telephone/lib/mise_a_jour.dart`, `scripts/construire-telephone.sh`, `scripts/cle-telephone.sh` ; E-302 à E-306). **Avant de la donner à une école** : créer
+`telephone/lib/mise_a_jour.dart`, `scripts/construire-telephone.sh`, `scripts/cle-telephone.sh` ; E-302 à E-307). **Avant de la donner à une école** : créer
 la clé et l'inscrire chez Google (décision du porteur du projet, `docs/TELEPHONE.md`). Ensuite : les notes sur le téléphone.
 Ensuite : ouvrir le portail sur le téléphone du porteur du projet. Il faut une petite machine louée (Ubuntu 24.04, 2 processeurs, 4 Go) ; la
 commande est prête (`docs/EXPLOITATION.md`, « En ligne en une commande »). Avant de brancher un fournisseur de SMS : le choisir, et revoir les limites

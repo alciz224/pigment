@@ -1460,3 +1460,27 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - Ensemble : 869 tests du moteur et 42 de l'application, 0 échec ; format, clippy, essais Windows et Linux du serveur, parcours du bureau, du portail et de la
   première installation réussis.
   **Pas essayé** : un vrai téléphone dans une main, le Wi-Fi et la box d'une vraie école, un téléphone très lent.
+
+### Phase 11, l'application installée depuis l'école et mise à jour (2027-01-01, D-120)
+- `synchro::application` (5 tests) et `synchro/tests/application.rs` (le réseau) : quel fichier se donne, et jamais un fichier à moitié copié, vide ou d'essai ;
+  la page sans script, aux couleurs du bureau ; un téléchargement coupé reprend le même fichier, ou recommence s'il a changé ; la mise à jour dite à la version
+  plus ancienne seulement ; un numéro illisible ne ferme pas l'école (T12).
+- `telephone/test/mise_a_jour_test.dart` et `ecole_dit_test.dart` (8 essais, vraies prises réseau) : fichier entier remis à Android, coupure puis reprise, fichier
+  changé pendant la coupure, installation remise à plus tard et faite loin de l'école, fichier qu'Android ne lit pas, ménage après l'installation, autre école.
+- Bureau : les deux étapes et le conseil à l'écran ; la page ouverte sur un petit écran, claire et sombre, puis le fichier pris.
+- Installateurs : application posée, remplacée, gardée quand la mise à jour ne l'apporte pas, application d'essai refusée, configuration inchangée ; essais Windows
+  et Linux d'ici, puis **un vrai Windows et un vrai Linux** sur GitHub (passage 53193785239, réussi).
+- `telephone/essais/installer.mjs`, sur des téléphones Android simulés, avec le fichier final, réduit et signé (clé d'essai) :
+  - **Android 7 : réussi** (passages 53191248145 et 53193785278). Posée par câble, ce téléphone simulé n'ayant pas de vrai navigateur ; reliée avec le code ; une
+    version plus récente proposée, prise, remise à plus tard ; réseau coupé, un appel fait ; la mise à jour faite quand même ; l'école et le compte toujours là,
+    l'appel aussi, reçu ensuite par la direction.
+  - **Android 14 : réussi** (passage 53198256824), avec Chrome : la page de l'école ouverte par l'adresse de l'image, le fichier pris, les questions d'Android (« Download
+    anyway », « Settings », « Allow from this source », puis « Install »), l'appareil photo, le code, et la même suite qu'Android 7. Après l'autorisation, la question
+    d'installer revient seule ; après « Annuler », la page des réglages reste devant : touche retour.
+  - Quatre passages d'avant ont échoué sur Android 14, jamais par l'application : deux attentes mal écrites dans l'essai ; l'accueil du téléphone simulé qui ne répondait
+    plus ; Chrome disparu de l'écran. Au passage suivant, Chrome a disparu de nouveau et le journal dit pourquoi : arrêté avec un service de Google qui tombait.
+    L'essai écarte ces pannes et rouvre Chrome ; ce téléphone a maintenant 4 cœurs et 4 Go. Une panne de Pigment, elle, arrête toujours l'essai.
+- Clé : créée, refusée dans le dépôt, jamais refaite par-dessus ; construction refusée quand l'empreinte n'est pas celle du dépôt.
+- Contre-épreuves : 12 protections du serveur (l'une, le code jamais envoyé par le navigateur, n'avait pas d'essai : ajouté) et 7 de l'application, toutes vues.
+- Ensemble : 876 tests du moteur et 50 de l'application, 0 échec ; format, clippy, parcours du bureau, du portail et de la première installation réussis.
+  **Pas essayé** : un vrai téléphone ; la construction sur GitHub avec la vraie clé, qui n'existe pas encore ; les téléphones soumis à la règle de Google de 2027.

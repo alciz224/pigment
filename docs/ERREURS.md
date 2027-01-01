@@ -352,6 +352,7 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 215. Après la construction d'une application Android, lire ce qu'elle contient (`aapt dump badging`, `unzip -l`) : droits, nom, processeurs. (E-304)
 216. Un service relancé par systemd peut échouer au premier essai : on attend qu'il réponde, on n'arrête pas sur sa première réponse. (E-305)
 217. PowerShell 5.1 : `$PSScriptRoot` est vide dans `param()` ; le lire dans le corps du script. Un essai sous Linux ne le voit pas. (E-306)
+218. Un essai qui dérègle une machine (réseau, réglages) la rend comme il l'a trouvée, ou le suivant la remet d'aplomb : les essayer l'un après l'autre. (E-307)
 
 ## Journal
 
@@ -2288,3 +2289,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : `$PSScriptRoot` écrit comme valeur par défaut d'un paramètre ; Windows PowerShell 5.1 ne le connaît pas encore à ce moment. Aucun message : pas de
   fichier trouvé, donc rien à poser.
 - Correction : lu dans le corps du script, comme le programme à côté. Parade : règle 217.
+
+### E-307 · 2027-01-01 · Essais · Le deuxième essai trouvait le téléphone simulé sans données mobiles
+- Symptôme : sur Android 14, l'installation depuis l'école réussit, puis le parcours ordinaire s'arrête : « pas de données mobiles ».
+- Cause : le premier essai rebranche les données mobiles pendant que la vérification d'Internet est détournée ; Android les garde notées « sans Internet » et ne
+  revérifie que bien plus tard. Défaut de l'essai, pas de l'application.
+- Correction : rebranchées une fois la vérification rétablie, si elles ne servent pas après 20 secondes. Parade : règle 218.
