@@ -223,7 +223,10 @@ async function parcours() {
   await repondre(INSTALLER, [AUTORISER, "Mettre à jour", "Recommencer"], { bloque: () => sh(`am start -n ${APPLI}/gn.pigment.telephone.MainActivity >/dev/null`) });
   photo("android-mettre-a-jour");
   taper(await voir(/^(Cancel|CANCEL)$/));
-  await voir("CM2 A");
+  // Android 14 laisse ouverte derrière la page où l'on vient d'autoriser : touche retour.
+  await repondre("CM2 A", [[/Install unknown apps|Allow from this source/, async () => { retour(); await pause(2000); }]], {
+    bloque: () => sh(`am start -n ${APPLI}/gn.pigment.telephone.MainActivity >/dev/null`),
+  });
   etape("l'école donne la suivante : proposée, téléchargée, remise à plus tard");
 
   // --- Loin de l'école : un appel attend, et la mise à jour se fait quand même.
