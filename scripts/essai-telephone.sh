@@ -19,4 +19,4 @@ adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run'
 adb shell am set-debug-app --persistent com.android.chrome
 adb shell settings put secure show_ime_with_hard_keyboard 1
 PIGMENT_URL="https://$(cat "$echange/adresse")" PIGMENT_PAPIER="$(paste -sd' ' "$echange/papier")" PIGMENT_CAPTURES="$captures" \
-  timeout 600 node portail/essais/telephone.mjs
+  timeout 900 node portail/essais/telephone.mjs

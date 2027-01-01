@@ -2,6 +2,7 @@
 // Google, le cloud mis en ligne par scripts/essai-cloud-reel.sh, son nom et son https. Ce que le
 // navigateur d'un ordinateur ne montre pas : la version de Chrome du téléphone, la touche retour,
 // l'écran couché, la grande écriture, le clavier, le mode avion, Chrome fermé puis rouvert.
+// On touche et on écrit par Android (`input tap`, `input text`), comme un doigt, pas par le navigateur.
 //
 //   PIGMENT_URL       https://…, l'adresse du cloud
 //   PIGMENT_PAPIER    « nom de connexion » et « code » remis par l'école
@@ -20,19 +21,18 @@ const captures = process.env.PIGMENT_CAPTURES;
 mkdirSync(captures, { recursive: true });
 const MOT_DE_PASSE = "mangue-verte";
 
-const adb = (...a) => execFileSync("adb", ["shell", ...a], { encoding: "utf8" }).trim();
+const adb = (...a) => execFileSync("adb", ["shell", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
 const [telephone] = await _android.devices();
 assert.ok(telephone, "pas de téléphone");
 telephone.setDefaultTimeout(60_000);
-console.log(`Android ${adb("getprop", "ro.build.version.release")}, ${adb("dumpsys package com.android.chrome | grep -m1 versionName")}, ${adb("wm", "size")}, ${adb("wm", "density")}`);
+console.log(`Android ${adb("getprop ro.build.version.release")}, ${adb("dumpsys package com.android.chrome | grep -m1 versionName")}, ${adb("wm size")}, ${adb("wm density")}`);
 
 const problemes = [];
-const etape = (texte) => console.log(`- ${texte}`);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 let navigateur, page;
 const ouvrirChrome = async () => {
-  navigateur = await telephone.launchBrowser({ hasTouch: true }); // sans quoi Playwright refuse de toucher l'écran
-  navigateur.setDefaultTimeout(60_000);
+  navigateur = await telephone.launchBrowser();
+  navigateur.setDefaultTimeout(25_000);
   page = await navigateur.newPage();
   page.on("pageerror", (e) => problemes.push(`erreur : ${e.message}`));
   page.on("console", (m) => /Content.Security|Refused/i.test(m.text()) && problemes.push(`console : ${m.text()}`));
@@ -41,6 +41,28 @@ const ouvrirChrome = async () => {
 const titre = (texte) => page.getByRole("heading", { level: 1, name: texte }).waitFor();
 const ecrit = async () => (await page.locator("main").innerText()).replaceAll("\u00a0", " ").replaceAll("\u202f", " ");
 const photo = (fichier) => telephone.screenshot({ path: `${captures}/${fichier}.png` });
+
+/** Un doigt sur l'écran. Où la page commence sous la barre de Chrome : un premier toucher, retenu
+ *  par la page, le dit. */
+const toucher = async (quoi) => {
+  await quoi.scrollIntoViewIfNeeded();
+  await page.evaluate(() => {
+    window.touche = null;
+    addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.touche = { x: e.touches[0].clientX, y: e.touches[0].clientY, points: devicePixelRatio };
+    }, { once: true, capture: true, passive: false });
+  });
+  const essai = { x: 400, y: 500 };
+  adb(`input tap ${essai.x} ${essai.y}`);
+  const t = await (await page.waitForFunction(() => window.touche)).jsonValue();
+  const ou = await quoi.evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  adb(`input tap ${Math.round(essai.x + (ou.x - t.x) * t.points)} ${Math.round(essai.y + (ou.y - t.y) * t.points)}`);
+};
 /** L'écran tel qu'il est : rien ne déborde, tout se lit, tout se touche. Puis la photo. */
 const regarder = async (fichier) => {
   await page.locator("main[aria-busy=true]").waitFor({ state: "detached" });
@@ -56,126 +78,176 @@ const regarder = async (fichier) => {
   await photo(fichier);
   return m;
 };
-const retour = () => adb("input", "keyevent", "KEYCODE_BACK");
+const retour = () => adb("input keyevent KEYCODE_BACK");
+const clavierOuvert = () => /mInputShown=true/.test(adb("dumpsys input_method"));
+const attendre = async (quoi, vrai) => {
+  for (let i = 0; i < 20; i++) {
+    if (vrai()) return;
+    await pause(500);
+  }
+  assert.fail(quoi);
+};
 
-try {
-  await ouvrirChrome();
+/** Une étape. Une qui échoue n'empêche pas les suivantes : un essai dit tout ce qu'il a vu. */
+let echecs = 0;
+const etape = async (texte, faire) => {
+  try {
+    console.log(`- ${texte}${(await faire()) ?? ""}`);
+    return true;
+  } catch (e) {
+    echecs += 1;
+    console.log(`ÉCHEC - ${texte} : ${e.message}`);
+    await photo(`echec-${echecs}`).catch(() => {});
+    console.log(`  la page : ${await page?.locator("body").innerText().then((t) => t.replace(/\s+/g, " ").slice(0, 900), () => "?")}`);
+    try {
+      const ecran = adb("uiautomator dump /sdcard/ecran.xml >/dev/null; cat /sdcard/ecran.xml");
+      console.log(`  l'écran : ${[...ecran.matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]).join(" | ").slice(0, 900)}`);
+    } catch {
+      console.log("  l'écran : ?");
+    }
+    return false;
+  }
+};
+/** Le dossier d'Aïssatou, d'où partent les étapes. */
+const auDossier = async () => {
   await page.goto(url);
-  await titre("Suivre la scolarité");
-  assert.equal(await page.evaluate(() => isSecureContext), true);
-  const ecran = await regarder("1-connexion");
-  etape(`le portail s'ouvre en https : ${ecran.large} × ${ecran.haut}, ${await page.evaluate(() => navigator.userAgent.match(/Chrome\/[\d.]+/)[0])}`);
-
-  // Le dessin du papier : l'appareil photo ouvre cette adresse, le nom est déjà écrit.
-  await page.goto(`${url}/#nom=${nom}`);
-  await page.reload();
-  await titre("J'ai un code");
-  assert.equal(await page.getByLabel("Nom de connexion").inputValue(), nom);
-  // Le clavier du téléphone s'ouvre : le champ où l'on écrit reste visible.
-  const champ = page.getByLabel("Choisir un mot de passe");
-  await champ.tap();
-  await pause(1500);
-  const vu = await champ.evaluate((e) => {
-    const r = e.getBoundingClientRect();
-    return { bas: r.bottom, visible: visualViewport.offsetTop + visualViewport.height, haut: r.top - visualViewport.offsetTop, plein: innerHeight };
-  });
-  assert.ok(vu.haut >= 0 && vu.bas <= vu.visible, `le clavier cache le champ : ${JSON.stringify(vu)}`);
-  await photo("2-clavier");
-  const clavier = adb("dumpsys input_method | grep -m1 mInputShown");
-  etape(`le champ reste visible sous le doigt (${clavier})`);
-  await page.getByLabel("Code", { exact: true }).fill(code);
-  await champ.fill(MOT_DE_PASSE);
-  // Son propre téléphone : rester connecté.
-  await page.getByText("Rester connecté").tap();
-  assert.equal(await page.getByLabel("Rester connecté").isChecked(), true);
-  await page.getByRole("button", { name: "Entrer" }).tap();
   await titre("Bonjour Mariama");
-  await page.getByRole("region", { name: "Aïssatou BAH" }).waitFor();
-  await regarder("3-accueil");
-  etape("le papier de l'école ouvre le portail");
-
-  // Les rubriques, au doigt, et la touche retour du téléphone.
-  await page.getByRole("region", { name: "Aïssatou BAH" }).getByRole("button", { name: "Tout son dossier" }).tap();
+  await toucher(page.getByRole("region", { name: "Aïssatou BAH" }).getByRole("button", { name: "Tout son dossier" }));
   await titre("Aïssatou BAH");
   await page.getByText("Ses autres années").waitFor();
-  await regarder("4-dossier");
-  for (const [rubrique, entete, attendu, fichier] of [
-    [/^Notes/, "Notes", "Dictée", "5-notes"],
-    [/^Emploi du temps/, "Emploi du temps", "Mathématiques", "6-emploi-du-temps"],
-    [/^Absences/, "Absences et retards", "Retard de 10 minutes", "7-absences"],
-    [/^Frais/, "Frais de l'école", "75 000 GNF", "8-frais"],
-  ]) {
-    await page.locator("ul.faits").first().getByRole("button", { name: rubrique }).tap();
-    await titre(entete);
-    await page.getByText(attendu).first().waitFor();
-    await regarder(fichier);
+};
+const rubrique = (r) => page.locator("ul.faits").first().getByRole("button", { name: r });
+
+const entrer = async () => {
+  await ouvrirChrome();
+  const ouvert = await etape("le portail s'ouvre en https", async () => {
+    await page.goto(url);
+    await titre("Suivre la scolarité");
+    assert.equal(await page.evaluate(() => isSecureContext), true);
+    const ecran = await regarder("1-connexion");
+    return ` : ${ecran.large} × ${ecran.haut}, ${await page.evaluate(() => navigator.userAgent.match(/Chrome\/[\d.]+/)[0])}`;
+  });
+  if (!ouvert) return false;
+  const champ = page.getByLabel("Choisir un mot de passe");
+  await etape("le clavier du téléphone s'ouvre, et le champ reste visible", async () => {
+    // Le dessin du papier : l'appareil photo ouvre cette adresse, le nom est déjà écrit.
+    await page.goto(`${url}/#nom=${nom}`);
+    await page.reload();
+    await titre("J'ai un code");
+    assert.equal(await page.getByLabel("Nom de connexion").inputValue(), nom);
+    await toucher(champ);
+    await attendre("le clavier ne s'ouvre pas", clavierOuvert);
+    await pause(1500);
+    const vu = await champ.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return { haut: r.top - visualViewport.offsetTop, bas: r.bottom - visualViewport.offsetTop, visible: visualViewport.height, plein: innerHeight };
+    });
+    assert.ok(vu.haut >= 0 && vu.bas <= vu.visible, `le clavier cache le champ : ${JSON.stringify(vu)}`);
+    await photo("2-clavier");
+    adb(`input text ${MOT_DE_PASSE}`);
+    await page.waitForFunction((m) => document.activeElement.value === m, MOT_DE_PASSE);
+    return ` (${Math.round(vu.visible)} sur ${vu.plein})`;
+  });
+  return etape("le papier de l'école ouvre le portail, « Rester connecté » coché", async () => {
+    await page.getByLabel("Code", { exact: true }).fill(code);
+    await champ.fill(MOT_DE_PASSE);
+    if (clavierOuvert()) retour();
+    await attendre("le clavier ne se ferme pas", () => !clavierOuvert());
+    await pause(800);
+    // Son propre téléphone : rester connecté.
+    await toucher(page.getByText("Rester connecté"));
+    await page.getByRole("checkbox", { name: "Rester connecté", checked: true }).waitFor();
+    await toucher(page.getByRole("button", { name: "Entrer" }));
+    await titre("Bonjour Mariama");
+    await page.getByRole("region", { name: "Aïssatou BAH" }).waitFor();
+    await regarder("3-accueil");
+  });
+};
+
+if (await entrer()) {
+  await etape("quatre rubriques au doigt, et la touche retour ramène au dossier", async () => {
+    await auDossier();
+    await regarder("4-dossier");
+    for (const [r, entete, attendu, fichier] of [
+      [/^Notes/, "Notes", "Dictée", "5-notes"],
+      [/^Emploi du temps/, "Emploi du temps", "Mathématiques", "6-emploi-du-temps"],
+      [/^Absences/, "Absences et retards", "Retard de 10 minutes", "7-absences"],
+      [/^Frais/, "Frais de l'école", "75 000 GNF", "8-frais"],
+    ]) {
+      await toucher(rubrique(r));
+      await titre(entete);
+      await page.getByText(attendu).first().waitFor();
+      await regarder(fichier);
+      retour();
+      await titre("Aïssatou BAH");
+    }
+  });
+  await etape("le téléphone couché", async () => {
+    await auDossier();
+    adb("settings put system accelerometer_rotation 0");
+    adb("settings put system user_rotation 1");
+    await page.waitForFunction(() => innerWidth > innerHeight);
+    const m = await regarder("9-couche");
+    return ` : ${m.large} × ${m.haut}`;
+  });
+  adb("settings put system user_rotation 0");
+  await pause(2000);
+  await etape("la plus grande écriture du téléphone", async () => {
+    adb("settings put system font_scale 1.3");
+    await pause(3000);
+    await auDossier();
+    await regarder("10-grande-ecriture");
+  });
+  adb("settings put system font_scale 1.0");
+  await pause(3000);
+  const avion = (o) => adb(`cmd connectivity airplane-mode ${o ? "enable" : "disable"}`);
+  await etape("mode avion : ce qui est déjà lu reste lisible, et le portail le dit", async () => {
+    await auDossier();
+    await toucher(rubrique(/^Notes/));
+    await page.getByText("Dictée").first().waitFor();
     retour();
     await titre("Aïssatou BAH");
-  }
-  etape("quatre rubriques, et la touche retour ramène au dossier");
-
-  // Le téléphone couché, puis la plus grande écriture du système.
-  adb("settings", "put", "system", "accelerometer_rotation", "0");
-  adb("settings", "put", "system", "user_rotation", "1");
-  await page.waitForFunction(() => innerWidth > innerHeight);
-  await regarder("9-couche");
-  adb("settings", "put", "system", "user_rotation", "0");
-  await page.waitForFunction(() => innerWidth < innerHeight);
-  adb("settings", "put", "system", "font_scale", "1.3");
-  await pause(3000);
-  await titre("Aïssatou BAH");
-  await regarder("10-grande-ecriture");
-  adb("settings", "put", "system", "font_scale", "1.0");
-  etape("couché, et en grande écriture : rien ne déborde");
-
-  // Mode avion : ce qu'on a lu reste là, et le portail le dit.
-  await pause(2000);
-  const avion = (o) => adb("cmd", "connectivity", "airplane-mode", o ? "enable" : "disable");
-  avion(true);
-  await page.waitForFunction(() => !navigator.onLine);
-  await page.locator("ul.faits").first().getByRole("button", { name: /^Notes/ }).tap();
-  await titre("Notes");
-  await page.getByText("Pas de connexion Internet").waitFor();
-  assert.ok((await ecrit()).includes("Dictée"));
-  await photo("11-mode-avion");
-  avion(false);
-  await page.waitForFunction(() => navigator.onLine);
-  await pause(3000);
-  await page.getByRole("button", { name: "Réessayer" }).tap();
-  await page.getByText("Pas de connexion Internet").waitFor({ state: "detached" });
-  etape("mode avion : ce qui est déjà lu reste lisible, puis le réseau revient");
-
-  // Chrome fermé (le téléphone le fait de lui-même), puis rouvert : on est toujours connecté.
-  await navigateur.close();
-  adb("am", "force-stop", "com.android.chrome");
-  await ouvrirChrome();
-  await page.goto(url);
-  await titre("Bonjour Mariama").catch(async (e) => {
-    // Playwright rouvre Chrome avec une mémoire vide : on l'écrit, on ne l'invente pas.
-    if (!(await page.getByText("Suivre la scolarité").count())) throw e;
-    console.log("  Chrome rouvert à neuf par l'outil d'essai : reconnexion au mot de passe");
-    await page.getByLabel("Téléphone, e-mail ou nom de connexion").fill(nom);
-    await page.getByLabel("Mot de passe", { exact: true }).fill(MOT_DE_PASSE);
-    await page.getByRole("button", { name: "Entrer" }).tap();
-    await titre("Bonjour Mariama");
+    avion(true);
+    await page.waitForFunction(() => !navigator.onLine);
+    await toucher(rubrique(/^Notes/));
+    await titre("Notes");
+    await page.getByText("Pas de connexion Internet").waitFor();
+    assert.ok((await ecrit()).includes("Dictée"));
+    await photo("11-mode-avion");
   });
-  await regarder("12-rouvert");
-  etape("Chrome fermé puis rouvert");
-
-  // De nuit : le téléphone passe en sombre, le portail aussi.
-  adb("cmd", "uimode", "night", "yes");
-  await pause(3000);
-  console.log(`  sombre : ${await page.evaluate(() => `${matchMedia("(prefers-color-scheme: dark)").matches} / portail ${document.documentElement.classList.contains("sombre")}`)}`);
-  await regarder("13-sombre");
-  adb("cmd", "uimode", "night", "no");
-  assert.deepEqual(problemes, []);
-  console.log("PORTAIL SUR ANDROID : TOUT EST BON");
-} catch (e) {
-  for (const p of problemes) console.log(`problème : ${p}`);
-  await photo("echec").catch(() => {});
-  console.log(await page?.locator("body").innerText().catch(() => ""));
-  throw e;
-} finally {
-  await navigateur?.close().catch(() => {});
-  await telephone.close();
+  await etape("le réseau revient : « Réessayer » suffit", async () => {
+    avion(false);
+    await page.waitForFunction(() => navigator.onLine);
+    await pause(3000);
+    await toucher(page.getByRole("button", { name: "Réessayer" }));
+    await page.getByText("Pas de connexion Internet").waitFor({ state: "detached" });
+  });
+  await etape("Chrome fermé puis rouvert : toujours connecté", async () => {
+    adb("input keyevent KEYCODE_HOME");
+    await pause(6000);
+    await navigateur.close();
+    adb("am force-stop com.android.chrome");
+    await ouvrirChrome();
+    await page.goto(url);
+    await titre("Bonjour Mariama");
+    await regarder("12-rouvert");
+  });
+  await etape("de nuit, le portail passe en sombre avec le téléphone", async () => {
+    adb("cmd uimode night yes");
+    await pause(3000);
+    await page.goto(url);
+    await titre("Bonjour Mariama");
+    await regarder("13-sombre");
+    assert.ok(await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches), "Chrome ne suit pas le téléphone");
+    assert.ok(await page.evaluate(() => document.documentElement.classList.contains("sombre")), "le portail reste clair");
+  });
+  adb("cmd uimode night no");
 }
+for (const p of problemes) console.log(`problème : ${p}`);
+await navigateur?.close().catch(() => {});
+await telephone.close();
+if (echecs || problemes.length) {
+  console.log(`${echecs} étape(s) en échec, ${problemes.length} problème(s)`);
+  process.exit(1);
+}
+console.log("PORTAIL SUR ANDROID : TOUT EST BON");
