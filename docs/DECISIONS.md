@@ -2769,7 +2769,7 @@ D-102, D-103, D-104, D-111, D-114, D-115.
 11. **L'élève n'a ni messages ni demandes** (D131) : « Tes parents écrivent à l'école, depuis leur compte. »
 12. **Pas fait, exprès** : répondre à un message, tout marquer lu, joindre une photo, écrire à un enseignant.
 
-## D-117 · 2026-12-31 · PROPOSÉE — installer une école sans aucune commande, et l'essayer sur un vrai Windows
+## D-117 · 2026-12-31 · VALIDÉE (porteur du projet, 2027-01-01) — installer une école sans aucune commande, et l'essayer sur un vrai Windows
 Règles préalables (fiche écrite avant le code) : D81, D84, D148, D163, D166 de la référence ; D-008, D-012, D-041, D-053, D-059, D-093, D-096, D-097.
 1. **Un double-clic installe tout** **[AMÉLIORATION]** : « Installer Pigment » pose PostgreSQL s'il manque, le serveur, puis l'application, qui
    s'ouvre. Avant, il fallait un terminal, un fichier à écrire et une longue clé à recopier. Les commandes marchent toujours (D-041).
@@ -2794,3 +2794,22 @@ Règles préalables (fiche écrite avant le code) : D81, D84, D148, D163, D166 d
     s'arrêtait aussitôt (E-275). Il se construit maintenant sous Windows, comme l'application.
 14. **Pas fait** : l'éditeur n'est pas signé, donc Windows prévient (« éditeur inconnu ») ; un certificat s'achète. Reprendre une école depuis le
     cloud reste une commande. Pas d'école de démonstration. L'essai sur un ordinateur d'école reste à faire.
+
+## D-118 · 2027-01-01 · PROPOSÉE — le cloud en ligne en une commande, et le portail sur un téléphone
+Règles préalables (fiche écrite avant le code) : D79, T20 et T21 de la référence ; D-024, D-037, D-040, D-053, D-104, D-114, D-116, D-117.
+1. **Une commande met tout en ligne** **[AMÉLIORATION]** : sur une machine louée neuve, `en-ligne.sh familles.exemple.gn` pose la base, le cloud, le
+   portail, les sauvegardes et le https. Elle se colle dans la case « script de démarrage » de l'hébergeur : un téléphone suffit. Relancée, elle met à jour.
+2. **Le certificat se demande et se renouvelle seul.** Nouvelle dépendance, justifiée : **Caddy**, le paquet d'Ubuntu, devant le cloud. Comparé à :
+   nginx avec certbot (deux outils et deux réglages à tenir), ou le https dans notre programme (une dépendance Rust de plus, et un programme qui écoute
+   sur Internet avec ses propres droits). Le cloud, lui, n'écoute toujours que sur sa machine.
+3. **Une machine à nous, pas une base louée** : recevoir une synchronisation demande un droit PostgreSQL (D-024) que les bases louées refusent souvent.
+4. **Un même réseau ne demande pas sans fin** (D-114, point 11) : 60 codes par heure, 100 mots de passe faux en 15 minutes **[HYPOTHÈSE]**. C'est
+   large exprès : chez un opérateur mobile, des milliers de familles sortent par la même adresse. Chaque personne garde sa limite de 5 (D-037).
+5. **Une fuite fermée** (D79) : à la sixième demande, seul un compte qui existe répondait « trop de codes » ; on pouvait donc deviner qui a un compte.
+   Chaque demande est maintenant comptée avant de chercher le compte.
+6. **L'adresse Internet d'une famille ne se garde qu'un jour** **[AMÉLIORATION]**, le temps de compter ; le relais n'écrit aucun journal des visites.
+7. **Une école inventée pour essayer** : `--essai` donne le papier d'un parent, à ouvrir sur son propre téléphone. Les SMS restent simulés (D-040).
+8. **Essayé à chaque changement sur GitHub** : la mise en ligne sur une machine neuve, le portail dans le Chrome d'un Android simulé, et tout le
+   parcours dans le moteur de l'iPhone.
+9. **Pas fait** : un vrai téléphone dans une vraie main, Safari lui-même, un vrai fournisseur de SMS. Le programme se construit sur la machine louée ;
+   publier des programmes tout faits irait plus vite, mais c'est une publication, à décider.

@@ -1252,7 +1252,9 @@ traitement d'une demande (statut, réponse).
   fermée le ; `gardee` (D-114) : sur un appareil à soi, ou de passage.
 - Index `utilisateur_nom_de_connexion` (cloud, D-114) : le nom de connexion sans majuscules, espaces ni tirets.
 - `tentative_connexion` (cloud, locale) : identifiant normalisé, réussie ou non, date ;
-  sert la garde des 5 essais en 15 minutes.
+  sert la garde des 5 essais en 15 minutes. `reseau` (D-118) : l'adresse Internet de qui essaie, ou les 64 premiers bits en IPv6.
+- `demande_de_code` (cloud, locale, D-118) : but, identifiant nommé, `reseau`, date. Une ligne par code demandé, que le compte existe ou non.
+- Le ménage efface `reseau` après un jour (donnée personnelle) et marque les demandes de code d'hier.
 
 ### Mise en œuvre de P4a (2026-12-22, D-038)
 - `tuteur` : `email`, `whatsapp`, `canal_prefere` (sms par défaut), `consentement_whatsapp`,

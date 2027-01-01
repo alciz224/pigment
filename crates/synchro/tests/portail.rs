@@ -70,6 +70,7 @@ async fn sync(pool: &PgPool) -> (Bilan, Bilan) {
 async fn compte_au_cloud(cloud: &PgPool, telephone: &str) -> UtilisateurId {
     let emis = comptes::demander_compte(
         cloud,
+        None,
         &DemandeInscription {
             nom: "Diallo".into(),
             prenom: "Aïssatou".into(),
@@ -527,17 +528,17 @@ async fn la_creation_d_un_compte_et_le_mot_de_passe_oublie(pool: PgPool) {
         mot_de_passe: "motdepasse1".into(),
     };
     assert_eq!(
-        code(comptes::demander_compte(c, &d("fatou.sow")).await),
+        code(comptes::demander_compte(c, None, &d("fatou.sow")).await),
         "CONTACT_REQUIS"
     );
     let mut court = d("622000009");
     court.mot_de_passe = "court".into();
     assert_eq!(
-        code(comptes::demander_compte(c, &court).await),
+        code(comptes::demander_compte(c, None, &court).await),
         "MOT_DE_PASSE_TROP_COURT"
     );
 
-    let emis = comptes::demander_compte(c, &d("622000009"))
+    let emis = comptes::demander_compte(c, None, &d("622000009"))
         .await
         .expect("demande");
     assert_eq!(emis.canal, CanalCode::Sms);
@@ -570,13 +571,13 @@ async fn la_creation_d_un_compte_et_le_mot_de_passe_oublie(pool: PgPool) {
     let mut dernier = None;
     for _ in 0..4 {
         dernier = Some(
-            comptes::demander_compte(c, &d("622000009"))
+            comptes::demander_compte(c, None, &d("622000009"))
                 .await
                 .expect("demande"),
         );
     }
     assert_eq!(
-        code(comptes::demander_compte(c, &d("622000009")).await),
+        code(comptes::demander_compte(c, None, &d("622000009")).await),
         "TROP_DE_CODES"
     );
     let dernier = dernier.expect("code");
@@ -598,19 +599,21 @@ async fn la_creation_d_un_compte_et_le_mot_de_passe_oublie(pool: PgPool) {
 
     // Mot de passe oublié : un identifiant inconnu ne se trahit pas.
     assert!(
-        comptes::demander_code_mot_de_passe(c, "622999999", None)
+        comptes::demander_code_mot_de_passe(c, None, "622999999", None)
             .await
             .expect("rien")
             .is_none()
     );
     assert!(
-        comptes::demander_code_mot_de_passe(c, "622000009", Some(CanalCode::Email))
+        comptes::demander_code_mot_de_passe(c, None, "622000009", Some(CanalCode::Email))
             .await
             .expect("pas d'e-mail vérifié")
             .is_none()
     );
-    executer(c, "DELETE FROM code_verification").await;
-    let oubli = comptes::demander_code_mot_de_passe(c, "622000009", None)
+    for table in ["code_verification", "demande_de_code"] {
+        executer(c, &format!("DELETE FROM {table}")).await;
+    }
+    let oubli = comptes::demander_code_mot_de_passe(c, None, "622000009", None)
         .await
         .expect("code")
         .expect("vers le téléphone vérifié");
@@ -637,7 +640,7 @@ async fn la_creation_d_un_compte_et_le_mot_de_passe_oublie(pool: PgPool) {
     );
     // L'identifiant est pris : une nouvelle demande est refusée.
     assert_eq!(
-        code(comptes::demander_compte(c, &d("622000009")).await),
+        code(comptes::demander_compte(c, None, &d("622000009")).await),
         "IDENTIFIANT_DEJA_UTILISE"
     );
     cloud.fermer().await;
@@ -1326,7 +1329,7 @@ async fn le_code_remis_par_l_ecole_et_le_mot_de_passe_de_la_famille(pool: PgPool
     comptes::activer_compte_portail(cloud, &remis.identifiant, &remis.code, "motdepasse1")
         .await
         .expect("activer");
-    let session = se_connecter(cloud, &remis.identifiant, "motdepasse1", false)
+    let session = se_connecter(cloud, None, &remis.identifiant, "motdepasse1", false)
         .await
         .expect("session");
 

@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (SELECT count(*) FROM demande_de_code\n                  WHERE identifiant = $1 AND but = $2 AND deleted_at IS NULL\n                    AND le > now() - interval '1 hour') AS \"du_compte!\",\n                (SELECT count(*) FROM demande_de_code\n                  WHERE reseau = $3 AND le > now() - interval '1 hour') AS \"du_reseau!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "du_compte!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "du_reseau!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "3d48c5cecb552d4f0aa77f16a4380ff5653199b20e71ba21d112d7cb74063421"
+}

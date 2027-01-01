@@ -2,7 +2,7 @@
 # Installe un serveur Pigment sur une machine Linux (Ubuntu 24.04 ; il faut PostgreSQL 16) — D-053.
 #
 #   sudo ./scripts/installer.sh ecole <binaire serveur-ecole> [application Pigment_….deb]
-#   sudo ./scripts/installer.sh cloud <binaire serveur-cloud> [dossier du portail web construit]
+#   sudo ./scripts/installer.sh cloud <binaire serveur-cloud> [dossier du portail web construit] [adresse]
 #
 # Fait, sans rien écraser de ce qui existe déjà (relançable) :
 #   1. PostgreSQL 16 (paquet de la distribution) s'il manque, démarré ;
@@ -13,7 +13,10 @@
 #      (`portail/dist`, D-114) dans /usr/local/share/pigment/portail ; pour l'école, l'application
 #      du bureau si on donne son paquet : elle s'ouvre sur « Créer votre école » (D-117) ;
 #   4. le service systemd `pigment-<serveur>` (migrations appliquées au démarrage, ménage
-#      chaque heure) et la sauvegarde quotidienne (`pigment-sauvegarde-<serveur>.timer`).
+#      chaque heure) et la sauvegarde quotidienne (`pigment-sauvegarde-<serveur>.timer`) ;
+#   5. pour le cloud, si on donne son adresse (familles.exemple.gn) : le relais HTTPS (Caddy, paquet
+#      de la distribution, D-118), qui demande et renouvelle seul le certificat. Le nom doit mener à
+#      cette machine, et ses ports 80 et 443 être ouverts.
 #
 # Variables facultatives :
 #   PIGMENT_RACINE   préfixe des fichiers écrits (essai : un dossier vide ; défaut /)
@@ -24,16 +27,19 @@
 #                    pour le cloud (derrière un relais HTTPS)
 #   PIGMENT_BASE     nom de la base (défaut pigment_<serveur>)
 #   PIGMENT_SAUVEGARDES dossier des sauvegardes (défaut /var/lib/pigment/sauvegardes)
+#   PIGMENT_ACME     qui signe le certificat du cloud, pour les essais seulement : `maison` (le relais
+#                    lui-même, aucun navigateur n'y croit) ou l'adresse d'une autorité d'essai
 set -euo pipefail
 
 serveur="${1:-}"
 binaire="${2:-}"
 portail=
 application=
-if [ "$serveur" = ecole ]; then application="${3:-}"; else portail="${3:-}"; fi
+adresse=
+if [ "$serveur" = ecole ]; then application="${3:-}"; else portail="${3:-}"; adresse="${4:-}"; fi
 case "$serveur" in
   ecole|cloud) ;;
-  *) echo "Usage : $0 ecole <binaire> [application.deb] | cloud <binaire> [portail]" >&2; exit 2 ;;
+  *) echo "Usage : $0 ecole <binaire> [application.deb] | cloud <binaire> [portail] [adresse]" >&2; exit 2 ;;
 esac
 if [ -n "$application" ]; then
   case "$application" in
@@ -43,6 +49,12 @@ if [ -n "$application" ]; then
 fi
 if [ -n "$portail" ]; then
   [ -f "$portail/index.html" ] || { echo "Portail web introuvable (pas d'index.html) : $portail" >&2; exit 2; }
+fi
+if [ -n "$adresse" ]; then
+  # Un nom, comme il s'écrit sur le papier des familles : ni https://, ni chemin, ni port.
+  if [ "${#adresse}" -gt 253 ] || ! [[ "$adresse" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$ ]]; then
+    echo "Adresse du cloud : un nom en minuscules, comme familles.exemple.gn (reçu : $adresse)" >&2; exit 2
+  fi
 fi
 [ -x "$binaire" ] || { echo "Binaire introuvable ou non exécutable : $binaire" >&2; exit 2; }
 
@@ -191,6 +203,68 @@ if [ -z "${PIGMENT_SANS_SYSTEMD:-}" ] && command -v systemctl >/dev/null 2>&1; t
   etape "Services actifs : pigment-$serveur, pigment-sauvegarde-$serveur.timer"
 else
   etape "Services écrits sans être activés (PIGMENT_SANS_SYSTEMD)"
+fi
+# 5. Relais HTTPS du cloud -----------------------------------------------------------------
+if [ -n "$adresse" ]; then
+  if ! command -v caddy >/dev/null 2>&1; then
+    etape "Installation du relais HTTPS (Caddy)"
+    apt-get install -y -q caddy
+  fi
+  relais="$racine/etc/caddy"
+  mkdir -p "$relais"
+  ecoute="${ADRESSE_ECOUTE:-$ecoute}"
+  globales=
+  case "${PIGMENT_ACME:-}" in
+    "") ;;
+    maison) globales=$'\tlocal_certs\n' ;;
+    *) globales=$'\tacme_ca '"$PIGMENT_ACME"$'\n' ;;
+  esac
+  cat > "$relais/pigment.nouveau" <<EOF
+# Pigment — relais HTTPS du cloud (D-118). Écrit par scripts/installer.sh, qui le réécrit.
+# Le certificat se demande et se renouvelle seul ; http:// mène à https://. Le relais dit au cloud
+# l'adresse de qui demande, et n'écrit aucun journal des visites.
+{
+${globales}	grace_period 10s
+}
+
+$adresse {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy 127.0.0.1:${ecoute##*:}
+}
+EOF
+  caddy validate --adapter caddyfile --config "$relais/pigment.nouveau" >/dev/null 2>&1 \
+    || { echo "Relais HTTPS : configuration refusée par Caddy ($relais/pigment.nouveau)" >&2; exit 1; }
+  # Un réglage écrit par quelqu'un d'autre ne s'efface pas : on le met de côté.
+  if [ -f "$relais/Caddyfile" ] && ! grep -q '^# Pigment — relais' "$relais/Caddyfile"; then
+    mv "$relais/Caddyfile" "$relais/Caddyfile.avant-pigment"
+    etape "Ancienne configuration de Caddy gardée : $relais/Caddyfile.avant-pigment"
+  fi
+  mv "$relais/pigment.nouveau" "$relais/Caddyfile"
+  chmod 0644 "$relais/Caddyfile"
+  if [ -z "${PIGMENT_SANS_SYSTEMD:-}" ] && command -v systemctl >/dev/null 2>&1; then
+    # Le pare-feu d'Ubuntu, s'il est en service, laisse passer le portail.
+    if command -v ufw >/dev/null 2>&1 && ufw status | grep -q '^Status: active'; then
+      ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
+    fi
+    systemctl enable -q --now caddy
+    systemctl reload-or-restart caddy
+    repond=
+    for _ in $(seq 1 60); do
+      curl -sf --resolve "$adresse:443:127.0.0.1" "https://$adresse/sante" >/dev/null 2>&1 && { repond=1; break; }
+      sleep 1
+    done
+    if [ -n "$repond" ]; then
+      etape "Portail en ligne : https://$adresse"
+    else
+      # Pas un échec : le relais redemande le certificat de lui-même, tant que le nom ne mène pas ici.
+      echo "Le certificat de $adresse n'est pas encore là. Vérifier que ce nom mène à cette machine" >&2
+      echo "(il mène à : $(getent ahosts "$adresse" | awk '{print $1}' | sort -u | paste -sd' ' || true)) et que" >&2
+      echo "les ports 80 et 443 sont ouverts chez l'hébergeur. Il sera redemandé tout seul : journalctl -u caddy" >&2
+    fi
+  else
+    etape "Relais HTTPS écrit sans être lancé : $relais/Caddyfile"
+  fi
 fi
 if [ -n "$application" ]; then
   # apt installe aussi ce dont elle a besoin ; il veut un chemin, pas un nom de paquet.

@@ -1364,6 +1364,16 @@ Règles reprises : D72 à D77, D84 ; D39 et D-006 (écritures du cloud) ; D-024 
 | `code_de_liaison` | compte → `CodeLiaison` (QR, code court, expire le) | QR : `PGL1.<compte>.<expiration>.<signature>` signé Ed25519 par la clé de la plateforme. Code court : 8 caractères, empreinte seule gardée. 7 jours **[HYPOTHÈSE]**. Un nouveau code remplace l'ancien | — |
 
 Trop de codes : plus de 5 en une heure pour une même destination **[HYPOTHÈSE]**.
+
+**Depuis un même réseau (D-118).** `demander_compte`, `demander_code_mot_de_passe`, `ouvrir_session` et `activer_et_ouvrir` reçoivent `reseau:
+Option<&Reseau>`, d'où vient la demande (`synchro::portail` : l'adresse de la connexion ou, si elle vient du relais de la même machine, la
+dernière de `X-Forwarded-For`).
+- Chaque demande de code est comptée **avant** de regarder si le compte existe : 5 par heure pour un même identifiant et un même but, 60 par heure
+  pour un même réseau **[HYPOTHÈSE]** → `TROP_DE_CODES` (429). La réponse est donc la même pour un compte vrai ou inventé (D79). Un verrou par
+  identifiant puis par réseau : des demandes simultanées comptent l'une après l'autre.
+- Mot de passe oublié, quand le contact a déjà reçu ses 5 codes par un autre chemin : rien ne part, et la réponse ne le dit pas.
+- 100 échecs en 15 minutes depuis un même réseau, tous comptes confondus **[HYPOTHÈSE]** → `TROP_D_ESSAIS` (429), même avec le bon mot de passe. Un
+  compte pas encore activé (`COMPTE_NON_ACTIVE`) compte pour le réseau, pas pour la personne.
 La clé de la plateforme : la graine reste au cloud (`cle_privee_plateforme`, locale) ; la clé
 publique est un référentiel national (`cle_plateforme`) qui descend vers les écoles avec les
 autres.

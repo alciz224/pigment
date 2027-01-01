@@ -1,0 +1,104 @@
+# D-118 : le cloud mis en ligne sur une machine neuve par la commande qu'on donnera à l'hébergeur,
+# puis le portail des familles dans le vrai Chrome d'un Android, et dans le moteur de l'iPhone.
+name: Portail réel — cloud et téléphones
+on:
+  push:
+    paths:
+      - "portail/**"
+      - "bureau/src/theme.css"
+      - "crates/**"
+      - "migrations/**"
+      - "referentiels/**"
+      - "scripts/installer.sh"
+      - "scripts/en-ligne.sh"
+      - "scripts/essai-portail.sh"
+      - "scripts/essai-cloud-reel.sh"
+      - "scripts/essai-telephone.sh"
+      - "Cargo.lock"
+      - ".github/workflows/portail.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: portail-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Une machine neuve (sans ce que GitHub y a mis)
+        run: |
+          sudo apt-get purge -y -q 'postgresql*' >/dev/null
+          sudo rm -rf /var/lib/postgresql /etc/postgresql
+          sudo systemctl disable --now apache2 nginx 2>/dev/null || true
+          free -m | head -2; nproc
+      - name: Le cloud en ligne, en une commande
+        timeout-minutes: 30
+        run: sudo ./scripts/essai-cloud-reel.sh
+      - name: Le droit de simuler un téléphone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo chown -R "$USER" portail
+          cd portail && npm install --no-save --no-audit --no-fund --silent playwright
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Le portail sur un téléphone Android
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 20
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_3a
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: ./scripts/essai-telephone.sh captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-android
+          path: captures/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  iphone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SQLX_OFFLINE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portail/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: Ce qu'il faut à l'essai
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q caddy >/dev/null
+          sudo systemctl disable --now caddy
+          echo "127.0.0.1 familles.localhost" | sudo tee -a /etc/hosts
+          (cd portail && npm ci --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright && npx playwright install --with-deps webkit) > /dev/null
+          (cd bureau && npm ci --no-audit --no-fund --silent)
+          cargo build -q -p serveur-cloud && cargo test -q -p synchro --test famille_d_essai --no-run
+      - name: Tout le parcours d'un parent dans le moteur de l'iPhone
+        timeout-minutes: 20
+        env:
+          PIGMENT_MOTEUR: webkit
+        run: |
+          sudo --preserve-env=PATH,HOME,PIGMENT_MOTEUR,CARGO_HOME,RUSTUP_HOME,SQLX_OFFLINE ./scripts/dev-db.sh
+          sudo --preserve-env=PATH,HOME,PIGMENT_MOTEUR,CARGO_HOME,RUSTUP_HOME,SQLX_OFFLINE ./scripts/essai-portail.sh "$PWD/captures"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-iphone
+          path: captures/
+          if-no-files-found: ignore
+          retention-days: 14

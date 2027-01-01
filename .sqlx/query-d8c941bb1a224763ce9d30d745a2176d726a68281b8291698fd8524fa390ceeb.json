@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE demande_de_code SET deleted_at = $1, reseau = NULL\n                      WHERE le < $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d8c941bb1a224763ce9d30d745a2176d726a68281b8291698fd8524fa390ceeb"
+}

@@ -7,6 +7,7 @@
 //   PIGMENT_BASE_CLOUD base du cloud, pour avancer l'heure d'une session
 //   PIGMENT_CLOUD_PID  le cloud, pour le mettre en pause (réseau coupé)
 //   PIGMENT_CAPTURES   dossier des captures (facultatif)
+//   PIGMENT_MOTEUR     chromium (Android, par défaut) ou webkit (iPhone)
 
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -14,15 +15,17 @@ import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { boitesTropPleines, textesIllisibles } from "../../bureau/essais/lisible.mjs";
 
-const { chromium } = createRequire(import.meta.url)("playwright");
+const moteurs = createRequire(import.meta.url)("playwright");
+const moteur = process.env.PIGMENT_MOTEUR || "chromium";
+const iphone = moteur === "webkit";
 const url = process.env.PIGMENT_URL;
 const [nomPapier, codePapier] = process.env.PIGMENT_PAPIER.split(" ");
 const captures = process.env.PIGMENT_CAPTURES;
 if (captures) for (const d of ["", "/sombre", "/large"]) mkdirSync(captures + d, { recursive: true });
 
-const navigateur = await chromium.launch({ args: ["--lang=fr-FR"], env: { ...process.env, LC_ALL: "C.UTF-8", LANGUAGE: "fr" } });
-// Un petit téléphone Android : 360 pixels de large, le doigt.
-const TELEPHONE = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true };
+const navigateur = await moteurs[moteur].launch({ args: iphone ? [] : ["--lang=fr-FR"], env: { ...process.env, LC_ALL: "C.UTF-8", LANGUAGE: "fr" } });
+// Un petit téléphone Android : 360 pixels de large, le doigt. Le certificat du relais d'essai est fait maison.
+const TELEPHONE = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, ignoreHTTPSErrors: true, ...(iphone && { userAgent: moteurs.devices["iPhone SE"].userAgent }) };
 const contexte = (plus = {}) =>
   navigateur.newContext({ ...TELEPHONE, deviceScaleFactor: captures ? 2 : 1, locale: "fr-FR", colorScheme: "light", reducedMotion: "reduce", ...plus });
 const problemes = [];

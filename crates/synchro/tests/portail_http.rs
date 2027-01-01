@@ -54,6 +54,20 @@ impl Banc {
         (r.status().as_u16(), r.json().await.unwrap_or(Value::Null))
     }
 
+    /// Comme le relais HTTPS du cloud : il ajoute l'adresse de l'appelant à la fin de ce que
+    /// celui-ci prétend.
+    async fn poster_de(&self, chemin: &str, corps: Value, suite: &str) -> (u16, Value) {
+        let r = self
+            .http
+            .post(self.url(chemin))
+            .header("X-Forwarded-For", suite)
+            .json(&corps)
+            .send()
+            .await
+            .expect("requête");
+        (r.status().as_u16(), r.json().await.unwrap_or(Value::Null))
+    }
+
     async fn lire(&self, chemin: &str, jeton: Option<&str>) -> (u16, Value) {
         let mut r = self.http.get(self.url(chemin));
         if let Some(j) = jeton {
@@ -94,7 +108,9 @@ async fn ouvrir(pool: &PgPool) -> Banc {
         synchro::extraction::completer(synchro::http::routeur_cloud(cloud.pool.clone()).merge(
             synchro::portail::routeur_portail(cloud.pool.clone(), Some(expediteur)),
         ));
-    tokio::spawn(async move { axum::serve(ecoute, routes).await.expect("serveur") });
+    // Comme `serveur-cloud` : l'adresse de l'appelant arrive avec la demande (D-118).
+    let service = routes.into_make_service_with_connect_info::<std::net::SocketAddr>();
+    tokio::spawn(async move { axum::serve(ecoute, service).await.expect("serveur") });
     let cle = liaison::declarer_ecole(&cloud.pool, "Groupe scolaire Kaloum")
         .await
         .expect("déclarer");
@@ -1196,5 +1212,235 @@ async fn ecrire_a_l_ecole_et_lire_sa_reponse(pool: PgPool) {
             "{chemin} : {r}"
         );
     }
+    b.cloud.fermer().await;
+}
+
+// --- D-118 : un même réseau ne demande pas sans fin ---------------------------------------------
+
+async fn deja_demandes(b: &Banc, n: i64, reseau: &str) {
+    commun::executer(
+        &b.cloud.pool,
+        &format!(
+            "INSERT INTO demande_de_code (id, but, identifiant, reseau)
+             SELECT gen_random_uuid(), 'creation', '+2246210000' || n, '{reseau}'
+               FROM generate_series(10, 9 + {n}) n"
+        ),
+    )
+    .await;
+}
+
+fn oubli(n: usize) -> Value {
+    json!({ "identifiant": format!("6229990{n:02}") })
+}
+
+/// 60 codes par heure et par réseau : le suivant est refusé, même pour un autre compte et même si
+/// l'appelant s'invente une adresse ; un autre réseau n'est pas touché, et rien ne part.
+#[sqlx::test(migrations = false)]
+async fn un_reseau_ne_demande_pas_des_codes_sans_fin(pool: PgPool) {
+    let b = ouvrir(&pool).await;
+    deja_demandes(&b, 59, "41.77.1.1").await;
+    let code = "/portail/mot-de-passe/code";
+    let (s, r) = b.poster_de(code, oubli(1), "41.77.1.1").await;
+    assert_eq!(s, 200, "le soixantième passe : {r}");
+    for suite in ["41.77.1.1", "9.9.9.9, 41.77.1.1", "::ffff:41.77.1.1"] {
+        let (s, r) = b.poster_de(code, oubli(2), suite).await;
+        assert_eq!(
+            (s, r["code"].as_str()),
+            (429, Some("TROP_DE_CODES")),
+            "{suite} : {r}"
+        );
+    }
+    let creer = json!({"nom": "Bah", "prenom": "Mariama", "identifiant": "622000701",
+                       "mot_de_passe": "motdepasse1"});
+    let (s, _) = b
+        .poster_de("/portail/compte", creer.clone(), "41.77.1.1")
+        .await;
+    assert_eq!(s, 429, "créer un compte compte avec");
+    assert!(b.codes.lock().expect("codes").is_empty(), "aucun SMS parti");
+    let (s, _) = b
+        .poster_de("/portail/compte", creer, "41.77.1.1, 41.77.1.2")
+        .await;
+    assert_eq!(s, 200, "le voisin n'est pas touché");
+    // L'heure passée, le réseau redemande.
+    commun::executer(
+        &b.cloud.pool,
+        "UPDATE demande_de_code SET le = le - interval '61 minutes'",
+    )
+    .await;
+    assert_eq!(b.poster_de(code, oubli(2), "41.77.1.1").await.0, 200);
+    b.cloud.fermer().await;
+}
+
+/// Une adresse qui n'est pas celle du relais ne se fait pas passer pour une autre.
+#[sqlx::test(migrations = false)]
+async fn sans_le_relais_on_ne_croit_que_la_connexion(pool: PgPool) {
+    let mut b = ouvrir(&pool).await;
+    for (appelant, dit) in [
+        ("41.77.1.9:5000", "9.9.9.9"),
+        ("127.0.0.1:5000", "pas une adresse"),
+        ("[::1]:5000", "2c0f:f248:1:2:aaaa::1"),
+    ] {
+        let appelant: std::net::SocketAddr = appelant.parse().expect("adresse");
+        let routes =
+            synchro::portail::routeur_portail(b.cloud.pool.clone(), Some(Arc::new(|_| {}))).layer(
+                axum::middleware::from_fn(
+                    move |mut r: axum::extract::Request, suite: axum::middleware::Next| async move {
+                        r.extensions_mut()
+                            .insert(axum::extract::ConnectInfo(appelant));
+                        suite.run(r).await
+                    },
+                ),
+            );
+        let ecoute = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("port");
+        b.adresse = format!("http://{}", ecoute.local_addr().expect("adresse"));
+        tokio::spawn(async move { axum::serve(ecoute, routes).await.expect("serveur") });
+        let (s, _) = b
+            .poster_de("/portail/mot-de-passe/code", oubli(1), dit)
+            .await;
+        assert_eq!(s, 200);
+    }
+    let vus: Vec<String> = sqlx::query_scalar("SELECT reseau FROM demande_de_code ORDER BY le, id")
+        .fetch_all(&b.cloud.pool)
+        .await
+        .expect("réseaux");
+    assert_eq!(vus, ["41.77.1.9", "127.0.0.1", "2c0f:f248:1:2::/64"]);
+    b.cloud.fermer().await;
+}
+
+/// D79 : la sixième demande est refusée pareil que le compte existe ou non. Avant D-118, seul un
+/// compte vrai finissait par répondre « trop de codes ».
+#[sqlx::test(migrations = false)]
+async fn demander_un_code_ne_dit_pas_si_le_compte_existe(pool: PgPool) {
+    let b = ouvrir(&pool).await;
+    let (_, r) = b
+        .poster(
+            "/portail/compte",
+            json!({"nom": "Bah", "prenom": "Mariama", "identifiant": "622000701",
+                   "mot_de_passe": "motdepasse1"}),
+            None,
+        )
+        .await;
+    let (s, _) = b
+        .poster(
+            "/portail/compte/confirmation",
+            json!({"demande": r["demande"], "code": b.dernier_code(), "identifiant": "622000701",
+                   "mot_de_passe": "motdepasse1"}),
+            None,
+        )
+        .await;
+    assert_eq!(s, 200);
+    let mut reponses = [Vec::new(), Vec::new()];
+    for (i, qui) in ["622000701", "622999999"].into_iter().enumerate() {
+        for _ in 0..6 {
+            let (s, mut r) = b
+                .poster(
+                    "/portail/mot-de-passe/code",
+                    json!({ "identifiant": qui }),
+                    None,
+                )
+                .await;
+            if s == 200 {
+                assert!(r["demande"].is_string());
+                r["demande"] = Value::Null;
+            }
+            reponses[i].push((s, r));
+        }
+    }
+    assert_eq!(reponses[0], reponses[1]);
+    assert_eq!(reponses[0][4].0, 200);
+    assert_eq!(reponses[0][5].0, 429);
+    // Un code pour créer le compte, puis quatre : le téléphone n'en reçoit jamais plus de cinq
+    // dans l'heure, et la réponse ne le dit pas.
+    assert_eq!(b.codes.lock().expect("codes").len(), 5);
+    b.cloud.fermer().await;
+}
+
+/// Dix demandes en même temps, cinq places : cinq passent, pas six.
+#[sqlx::test(migrations = false)]
+async fn dix_demandes_en_meme_temps(pool: PgPool) {
+    let b = ouvrir(&pool).await;
+    deja_demandes(&b, 55, "41.77.1.1").await;
+    let b = Arc::new(b);
+    let mut demandes = tokio::task::JoinSet::new();
+    for n in 0..10 {
+        let b = b.clone();
+        demandes.spawn(async move {
+            b.poster_de("/portail/mot-de-passe/code", oubli(n), "41.77.1.1")
+                .await
+                .0
+        });
+    }
+    let statuts = demandes.join_all().await;
+    assert_eq!(
+        statuts.iter().filter(|s| **s == 200).count(),
+        5,
+        "{statuts:?}"
+    );
+    assert_eq!(
+        statuts.iter().filter(|s| **s == 429).count(),
+        5,
+        "{statuts:?}"
+    );
+    assert_eq!(
+        compter(&b.cloud.pool, "SELECT count(*) FROM demande_de_code").await,
+        60
+    );
+    let b = Arc::into_inner(b).expect("plus personne ne s'en sert");
+    b.cloud.fermer().await;
+}
+
+/// Un robot essaie un mot de passe sur beaucoup de comptes : après 100 échecs, son réseau attend,
+/// même avec un bon mot de passe ou un code de l'école ; les autres familles entrent.
+#[sqlx::test(migrations = false)]
+async fn un_reseau_n_essaie_pas_des_mots_de_passe_sans_fin(pool: PgPool) {
+    let b = ouvrir(&pool).await;
+    let (identifiant, code) = compte_remis(&b, &pool).await;
+    commun::executer(
+        &b.cloud.pool,
+        "INSERT INTO tentative_connexion (id, identifiant, reseau, reussie)
+         SELECT gen_random_uuid(), 'compte' || n, '41.77.1.1', false FROM generate_series(1, 98) n",
+    )
+    .await;
+    let entrer =
+        |mdp: &'static str| json!({"identifiant": "kaloum-622000701", "mot_de_passe": mdp});
+    let activer = json!({"identifiant": identifiant, "code": code, "mot_de_passe": "motdepasse1"});
+    // Le centième échec est encore un échec ordinaire ; un compte pas encore activé compte aussi :
+    // un robot chercherait lesquels attendent leur code.
+    let inconnu = json!({"identifiant": "622999999", "mot_de_passe": "mauvais"});
+    let (s, _) = b.poster_de("/portail/session", inconnu, "41.77.1.1").await;
+    assert_eq!(s, 401);
+    let (s, r) = b
+        .poster_de("/portail/session", entrer("mauvais"), "41.77.1.1")
+        .await;
+    assert_eq!((s, r["code"].as_str()), (422, Some("COMPTE_NON_ACTIVE")));
+    // La famille qui se trompe de bouton six fois peut encore taper son code.
+    for _ in 0..6 {
+        let (s, _) = b
+            .poster_de("/portail/session", entrer("motdepasse1"), "41.77.1.2")
+            .await;
+        assert_eq!(s, 422);
+    }
+    let (s, r) = b
+        .poster_de("/portail/compte/activation", activer.clone(), "41.77.1.1")
+        .await;
+    assert_eq!((s, r["code"].as_str()), (429, Some("TROP_D_ESSAIS")), "{r}");
+    let (s, r) = b
+        .poster_de("/portail/compte/activation", activer, "41.77.1.2")
+        .await;
+    assert_eq!(s, 200, "{r}");
+    assert_eq!(
+        b.poster_de("/portail/session", entrer("motdepasse1"), "41.77.1.1")
+            .await
+            .0,
+        429
+    );
+    assert_eq!(
+        b.poster_de("/portail/session", entrer("motdepasse1"), "41.77.1.2")
+            .await
+            .0,
+        200
+    );
     b.cloud.fermer().await;
 }

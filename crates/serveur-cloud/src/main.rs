@@ -156,7 +156,9 @@ async fn demarrer(config: &Configuration, arguments: Vec<String>) -> Result<(), 
         .await
         .map_err(|e| format!("Impossible d'écouter sur {adresse} : {e}"))?;
     tracing::info!(%adresse, "serveur démarré");
-    axum::serve(ecoute, routes)
+    // D-118 : l'adresse de l'appelant, pour limiter les demandes d'un même réseau.
+    let service = routes.into_make_service_with_connect_info::<std::net::SocketAddr>();
+    axum::serve(ecoute, service)
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
         })

@@ -7,9 +7,12 @@
 //! l'envoi réel de P5. Une réponse ne contient jamais le code, et une destination n'y
 //! paraît que masquée.
 
+use std::convert::Infallible;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 
-use axum::extract::State;
+use axum::extract::{ConnectInfo, FromRequestParts, State};
+use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue, header};
 use axum::response::Response;
 use axum::routing::{delete, get, post};
@@ -34,6 +37,7 @@ use coeur::portail::session::{self, SessionPortail};
 use domaine::id::{
     DemandeCodeId, DemandePortailId, DestinataireMessageId, InscriptionId, UtilisateurId,
 };
+use domaine::portail::Reseau;
 use sqlx::PgPool;
 use time::format_description::well_known::Iso8601;
 use time::{Date, OffsetDateTime};
@@ -106,6 +110,36 @@ impl Etat {
                 "Le portail n'envoie pas encore de codes par SMS. Demander un code au secrétariat de l'école.",
             )
         })?)
+    }
+}
+
+/// D'où vient la demande (D-118). Le cloud n'est joint que par son relais HTTPS, sur la même
+/// machine : lui seul dit la vraie adresse, et c'est la **dernière** de `X-Forwarded-For` (les
+/// premières, l'appelant les écrit lui-même). À quelqu'un qui arrive sans le relais, on ne croit que
+/// l'adresse de sa connexion. Sans relais bien réglé, tout le monde compte pour un seul réseau : la
+/// dépense reste bornée.
+struct DOu(Option<Reseau>);
+
+impl<S: Send + Sync> FromRequestParts<S> for DOu {
+    type Rejection = Infallible;
+
+    async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Infallible> {
+        let Some(ConnectInfo(appelant)) = parts.extensions.get::<ConnectInfo<SocketAddr>>() else {
+            return Ok(DOu(None));
+        };
+        let appelant = appelant.ip().to_canonical();
+        let dite = parts
+            .headers
+            .get_all("x-forwarded-for")
+            .iter()
+            .next_back()
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.rsplit(',').next())
+            .and_then(|v| v.trim().parse::<IpAddr>().ok());
+        Ok(DOu(Some(Reseau::de(match dite {
+            Some(a) if appelant.is_loopback() => a,
+            _ => appelant,
+        }))))
     }
 }
 
@@ -232,10 +266,11 @@ fn envoye(expediteur: &Expediteur, c: &CodeEmis) -> CodeEnvoye {
 
 async fn demander_compte(
     State(e): State<Etat>,
+    DOu(reseau): DOu,
     Lu(d): Lu<DemandeInscription>,
 ) -> Resultat<CodeEnvoye> {
     let expediteur = e.expediteur()?;
-    let c = comptes::demander_compte(&e.pool, &d).await?;
+    let c = comptes::demander_compte(&e.pool, reseau.as_ref(), &d).await?;
     Ok(Json(envoye(expediteur, &c)))
 }
 
@@ -243,11 +278,19 @@ async fn demander_compte(
 /// écran de moins sur un téléphone modeste.
 async fn confirmer_compte(
     State(e): State<Etat>,
+    DOu(reseau): DOu,
     Lu(d): Lu<DemandeConfirmation>,
 ) -> Resultat<SessionPortail> {
     comptes::confirmer_compte(&e.pool, DemandeCodeId(d.demande), &d.code).await?;
     Ok(Json(
-        session::ouvrir_session(&e.pool, &d.identifiant, &d.mot_de_passe, d.garder).await?,
+        session::ouvrir_session(
+            &e.pool,
+            reseau.as_ref(),
+            &d.identifiant,
+            &d.mot_de_passe,
+            d.garder,
+        )
+        .await?,
     ))
 }
 
@@ -275,11 +318,19 @@ pub struct DemandeActivation {
 /// Le compte créé en secours par l'école s'active avec le code remis en main propre.
 async fn activer_compte(
     State(e): State<Etat>,
+    DOu(reseau): DOu,
     Lu(d): Lu<DemandeActivation>,
 ) -> Resultat<SessionPortail> {
     Ok(Json(
-        session::activer_et_ouvrir(&e.pool, &d.identifiant, &d.code, &d.mot_de_passe, d.garder)
-            .await?,
+        session::activer_et_ouvrir(
+            &e.pool,
+            reseau.as_ref(),
+            &d.identifiant,
+            &d.code,
+            &d.mot_de_passe,
+            d.garder,
+        )
+        .await?,
     ))
 }
 
@@ -291,15 +342,20 @@ pub struct DemandeOubli {
 }
 
 /// La réponse est la même que l'identifiant existe ou non (D79) : rien n'est trahi.
-async fn code_mot_de_passe(State(e): State<Etat>, Lu(d): Lu<DemandeOubli>) -> Resultat<CodeEnvoye> {
+async fn code_mot_de_passe(
+    State(e): State<Etat>,
+    DOu(reseau): DOu,
+    Lu(d): Lu<DemandeOubli>,
+) -> Resultat<CodeEnvoye> {
     let expediteur = e.expediteur()?;
-    let demande = comptes::demander_code_mot_de_passe(&e.pool, &d.identifiant, d.canal)
-        .await?
-        .map(|c| {
-            expediteur(&c);
-            c.demande.0
-        })
-        .unwrap_or_else(Uuid::now_v7);
+    let demande =
+        comptes::demander_code_mot_de_passe(&e.pool, reseau.as_ref(), &d.identifiant, d.canal)
+            .await?
+            .map(|c| {
+                expediteur(&c);
+                c.demande.0
+            })
+            .unwrap_or_else(Uuid::now_v7);
     Ok(Json(CodeEnvoye {
         demande: Some(demande),
         canal: None,
@@ -342,10 +398,18 @@ pub struct DemandeConnexion {
 
 async fn ouvrir_session(
     State(e): State<Etat>,
+    DOu(reseau): DOu,
     Lu(d): Lu<DemandeConnexion>,
 ) -> Resultat<SessionPortail> {
     Ok(Json(
-        session::ouvrir_session(&e.pool, &d.identifiant, &d.mot_de_passe, d.garder).await?,
+        session::ouvrir_session(
+            &e.pool,
+            reseau.as_ref(),
+            &d.identifiant,
+            &d.mot_de_passe,
+            d.garder,
+        )
+        .await?,
     ))
 }
 

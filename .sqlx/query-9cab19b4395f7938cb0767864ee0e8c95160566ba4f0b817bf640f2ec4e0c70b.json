@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tentative_connexion SET reseau = NULL WHERE le < $1 AND reseau IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9cab19b4395f7938cb0767864ee0e8c95160566ba4f0b817bf640f2ec4e0c70b"
+}

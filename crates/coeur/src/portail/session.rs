@@ -6,8 +6,8 @@
 use domaine::connexion::Identifiant;
 use domaine::id::UtilisateurId;
 use domaine::portail::{
-    DUREE_SESSION_DE_PASSAGE, DUREE_SESSION_PORTAIL, ECHECS_PERMIS, FENETRE_ECHECS,
-    REPOS_SESSION_DE_PASSAGE,
+    DUREE_SESSION_DE_PASSAGE, DUREE_SESSION_PORTAIL, ECHECS_PERMIS, ECHECS_PERMIS_RESEAU,
+    FENETRE_ECHECS, REPOS_SESSION_DE_PASSAGE, Reseau,
 };
 use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
@@ -48,11 +48,17 @@ async fn echecs(cx: &mut PgConnection, identifiant: &str) -> Result<i64, Erreur>
     .await?)
 }
 
-async fn noter(cx: &mut PgConnection, identifiant: &str, reussie: bool) -> Result<(), Erreur> {
+async fn noter(
+    cx: &mut PgConnection,
+    identifiant: &str,
+    reseau: Option<&Reseau>,
+    reussie: bool,
+) -> Result<(), Erreur> {
     sqlx::query!(
-        "INSERT INTO tentative_connexion (id, identifiant, reussie) VALUES ($1, $2, $3)",
+        "INSERT INTO tentative_connexion (id, identifiant, reseau, reussie) VALUES ($1, $2, $3, $4)",
         Uuid::now_v7(),
         identifiant,
+        reseau.map(Reseau::as_str),
         reussie
     )
     .execute(&mut *cx)
@@ -86,10 +92,24 @@ async fn designer(pool: &PgPool, saisi: &str) -> Result<Option<String>, Erreur> 
     }))
 }
 
-/// La porte est-elle fermée à cet identifiant (trop d'échecs) ?
-async fn exiger_porte_ouverte(pool: &PgPool, cle: &str, sinon: &str) -> Result<(), Erreur> {
+/// La porte est-elle fermée à cet identifiant (trop d'échecs) ? Ou à ce réseau (D-118) : un
+/// robot essaie un mot de passe sur mille comptes, aucun ne voit plus d'un échec.
+async fn exiger_porte_ouverte(
+    pool: &PgPool,
+    cle: &str,
+    reseau: Option<&Reseau>,
+    sinon: &str,
+) -> Result<(), Erreur> {
     let mut cx = pool.acquire().await?;
-    if echecs(&mut cx, cle).await? >= ECHECS_PERMIS {
+    let du_reseau = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "n!" FROM tentative_connexion
+            WHERE reseau = $1 AND NOT reussie AND le > now() - $2::bigint * interval '1 second'"#,
+        reseau.map(Reseau::as_str),
+        secondes(FENETRE_ECHECS)
+    )
+    .fetch_one(&mut *cx)
+    .await?;
+    if du_reseau >= ECHECS_PERMIS_RESEAU || echecs(&mut cx, cle).await? >= ECHECS_PERMIS {
         return Err(Erreur::metier(
             "TROP_D_ESSAIS",
             format!(
@@ -105,6 +125,7 @@ async fn exiger_porte_ouverte(pool: &PgPool, cle: &str, sinon: &str) -> Result<(
 /// code faux compte comme un mot de passe faux : on n'essaie pas des codes au hasard.
 pub async fn activer_et_ouvrir(
     pool: &PgPool,
+    reseau: Option<&Reseau>,
     identifiant: &str,
     code: &str,
     mot_de_passe: &str,
@@ -113,7 +134,7 @@ pub async fn activer_et_ouvrir(
     let cle = designer(pool, identifiant).await?;
     let identifiant = cle.as_deref().unwrap_or(identifiant);
     if let Some(cle) = &cle {
-        exiger_porte_ouverte(pool, cle, ", ou demander un nouveau code à l'école").await?;
+        exiger_porte_ouverte(pool, cle, reseau, ", ou demander un nouveau code à l'école").await?;
     }
     if let Err(e) = activer_compte_portail(pool, identifiant, code, mot_de_passe).await {
         if let Some(cle) = &cle
@@ -122,17 +143,18 @@ pub async fn activer_et_ouvrir(
                 "CODE_ACTIVATION_INCORRECT" | "AUCUN_COMPTE_A_ACTIVER"
             )
         {
-            noter(&mut *pool.acquire().await?, cle, false).await?;
+            noter(&mut *pool.acquire().await?, cle, reseau, false).await?;
         }
         return Err(e);
     }
-    ouvrir_session(pool, identifiant, mot_de_passe, garder).await
+    ouvrir_session(pool, reseau, identifiant, mot_de_passe, garder).await
 }
 
 /// Se connecter à son portail. Un identifiant mal écrit est refusé comme un mauvais mot de
 /// passe, sans rien noter.
 pub async fn ouvrir_session(
     pool: &PgPool,
+    reseau: Option<&Reseau>,
     identifiant: &str,
     mot_de_passe: &str,
     garder: bool,
@@ -143,20 +165,33 @@ pub async fn ouvrir_session(
             .err()
             .unwrap_or_else(|| Erreur::Introuvable { entite: "compte" }));
     };
-    exiger_porte_ouverte(pool, &cle, ", ou demander un code (mot de passe oublié)").await?;
+    exiger_porte_ouverte(
+        pool,
+        &cle,
+        reseau,
+        ", ou demander un code (mot de passe oublié)",
+    )
+    .await?;
     let utilisateur = match se_connecter_portail(pool, &cle, mot_de_passe).await {
         Ok(u) => u,
         Err(e) => {
             // L'échec est noté hors de toute transaction : il reste, même si on s'arrête là.
-            if e.code() == "IDENTIFIANTS_INCORRECTS" {
-                noter(&mut *pool.acquire().await?, &cle, false).await?;
+            // Un compte pas encore activé le dit : compté pour le réseau (un robot chercherait
+            // lesquels attendent leur code), pas pour la personne, qui va taper le sien.
+            let sous = match e.code() {
+                "IDENTIFIANTS_INCORRECTS" => Some(cle),
+                "COMPTE_NON_ACTIVE" => Some(format!("{cle} (à activer)")),
+                _ => None,
+            };
+            if let Some(sous) = sous {
+                noter(&mut *pool.acquire().await?, &sous, reseau, false).await?;
             }
             return Err(e);
         }
     };
     let jeton = securite::jeton()?;
     let mut tx = pool.begin().await?;
-    noter(&mut tx, &cle, true).await?;
+    noter(&mut tx, &cle, reseau, true).await?;
     let duree = if garder {
         DUREE_SESSION_PORTAIL
     } else {

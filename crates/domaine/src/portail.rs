@@ -1,6 +1,8 @@
 //! Comptes des portails : forme du code de liaison et règles du rattachement (D77, D84 ;
 //! D-034 ; SERVICES.md « Sous-étape P1 »). La signature elle-même est dans `coeur::securite`.
 
+use std::net::{IpAddr, Ipv6Addr};
+
 use time::{Date, Duration, OffsetDateTime};
 use uuid::Uuid;
 
@@ -37,6 +39,31 @@ pub const REPOS_SESSION_DE_PASSAGE: Duration = Duration::minutes(30);
 /// jusqu'à la fin de la fenêtre (essai de mots de passe au hasard).
 pub const ECHECS_PERMIS: i64 = 5;
 pub const FENETRE_ECHECS: Duration = Duration::minutes(15);
+/// **[HYPOTHÈSE]** Depuis un même réseau, tous comptes confondus (D-118). Large exprès : chez un
+/// opérateur mobile, des milliers de familles sortent par la même adresse.
+pub const CODES_PAR_HEURE_RESEAU: i64 = 60;
+pub const ECHECS_PERMIS_RESEAU: i64 = 100;
+
+/// D'où vient une demande sans session : une adresse Internet. En IPv6, un abonné en a des
+/// milliards, toutes avec les mêmes 64 premiers bits : elles comptent pour une.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reseau(String);
+
+impl Reseau {
+    pub fn de(adresse: IpAddr) -> Reseau {
+        Reseau(match adresse.to_canonical() {
+            IpAddr::V4(a) => a.to_string(),
+            IpAddr::V6(a) => {
+                let [b0, b1, b2, b3, ..] = a.segments();
+                format!("{}/64", Ipv6Addr::new(b0, b1, b2, b3, 0, 0, 0, 0))
+            }
+        })
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
 
 fn refus(code: &'static str, message: &str) -> RefusScolarite {
     RefusScolarite {
@@ -432,6 +459,16 @@ mod tests {
 
     fn compte() -> Uuid {
         Uuid::parse_str("0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b").expect("uuid")
+    }
+
+    #[test]
+    fn un_reseau_est_une_adresse_ou_les_64_premiers_bits() {
+        let r = |a: &str| Reseau::de(a.parse().expect("adresse")).0;
+        assert_eq!(r("41.77.1.1"), "41.77.1.1");
+        assert_eq!(r("::ffff:41.77.1.1"), "41.77.1.1", "IPv4 écrite en IPv6");
+        assert_eq!(r("2c0f:f248:1:2::1"), "2c0f:f248:1:2::/64");
+        assert_eq!(r("2c0f:f248:1:2:ffff::9"), r("2c0f:f248:1:2::1"));
+        assert_ne!(r("2c0f:f248:1:3::1"), r("2c0f:f248:1:2::1"));
     }
 
     #[test]

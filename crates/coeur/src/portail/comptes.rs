@@ -11,8 +11,8 @@ use domaine::connexion::{
 };
 use domaine::id::{DemandeCodeId, UtilisateurId};
 use domaine::portail::{
-    CODES_PAR_HEURE, DUREE_CODE_LIAISON, DUREE_CODE_VERIFICATION, ESSAIS_PERMIS,
-    LONGUEUR_CODE_COURT, LONGUEUR_CODE_VERIFICATION, ecrire_qr, message_qr,
+    CODES_PAR_HEURE, CODES_PAR_HEURE_RESEAU, DUREE_CODE_LIAISON, DUREE_CODE_VERIFICATION,
+    ESSAIS_PERMIS, LONGUEUR_CODE_COURT, LONGUEUR_CODE_VERIFICATION, Reseau, ecrire_qr, message_qr,
 };
 use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
@@ -89,11 +89,63 @@ async fn limiter(cx: &mut PgConnection, destination: &str) -> Result<(), Erreur>
     .fetch_one(&mut *cx)
     .await?;
     if n >= CODES_PAR_HEURE {
-        return Err(Erreur::metier(
-            "TROP_DE_CODES",
-            "Trop de codes envoyés à ce contact : réessayer dans une heure.",
-        ));
+        return Err(trop_de_codes());
     }
+    Ok(())
+}
+
+fn trop_de_codes() -> Erreur {
+    Erreur::metier(
+        "TROP_DE_CODES",
+        "Trop de codes demandés : réessayer dans une heure, ou passer au secrétariat de l'école.",
+    )
+}
+
+/// D-118 : chaque demande compte, pour le compte nommé et pour le réseau d'où elle vient, **avant**
+/// de regarder si le compte existe : la réponse est la même dans les deux cas (D79). Sa propre
+/// transaction : une demande refusée plus loin a compté quand même. Verrous toujours dans le même
+/// ordre : dix demandes en même temps comptent l'une après l'autre.
+async fn compter_la_demande(
+    pool: &PgPool,
+    but: &str,
+    identifiant: &str,
+    reseau: Option<&Reseau>,
+) -> Result<(), Erreur> {
+    let reseau = reseau.map(Reseau::as_str);
+    let mut tx = pool.begin().await?;
+    for cle in [Some(identifiant), reseau].into_iter().flatten() {
+        sqlx::query!(
+            "SELECT pg_advisory_xact_lock(hashtextextended('demande_de_code:' || $1::text, 0))",
+            cle
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    let n = sqlx::query!(
+        "SELECT (SELECT count(*) FROM demande_de_code
+                  WHERE identifiant = $1 AND but = $2 AND deleted_at IS NULL
+                    AND le > now() - interval '1 hour') AS \"du_compte!\",
+                (SELECT count(*) FROM demande_de_code
+                  WHERE reseau = $3 AND le > now() - interval '1 hour') AS \"du_reseau!\"",
+        identifiant,
+        but,
+        reseau
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if n.du_compte >= CODES_PAR_HEURE || n.du_reseau >= CODES_PAR_HEURE_RESEAU {
+        return Err(trop_de_codes());
+    }
+    sqlx::query!(
+        "INSERT INTO demande_de_code (id, but, identifiant, reseau) VALUES ($1, $2, $3, $4)",
+        Uuid::now_v7(),
+        but,
+        identifiant,
+        reseau
+    )
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
     Ok(())
 }
 
@@ -133,10 +185,15 @@ pub fn phrase_du_code(ou: Option<(CanalCode, &str)>) -> String {
 }
 
 /// D84 : la demande d'un compte. Le compte n'existera qu'avec le bon code.
-pub async fn demander_compte(pool: &PgPool, d: &DemandeInscription) -> Result<CodeEmis, Erreur> {
+pub async fn demander_compte(
+    pool: &PgPool,
+    reseau: Option<&Reseau>,
+    d: &DemandeInscription,
+) -> Result<CodeEmis, Erreur> {
     let compte = NouveauCompte::verifier(&d.nom, &d.prenom, &d.identifiant)?;
     let canal = canal_de(&compte.identifiant)?;
     verifier_mot_de_passe(&d.mot_de_passe)?;
+    compter_la_demande(pool, "creation", compte.identifiant.as_str(), reseau).await?;
     // Argon2 est lent exprès : hors de la transaction.
     let mot_de_passe_hash = securite::hacher(&d.mot_de_passe)?;
     let code = code_verification()?;
@@ -291,12 +348,14 @@ pub async fn confirmer_compte(
 /// dit pas si le compte existe.
 pub async fn demander_code_mot_de_passe(
     pool: &PgPool,
+    reseau: Option<&Reseau>,
     identifiant: &str,
     canal: Option<CanalCode>,
 ) -> Result<Option<CodeEmis>, Erreur> {
     let Ok(identifiant) = Identifiant::nouveau(identifiant) else {
         return Ok(None);
     };
+    compter_la_demande(pool, "mot_de_passe", identifiant.as_str(), reseau).await?;
     let code = code_verification()?;
     let code_hash = securite::hacher(&code)?;
     rejouer!(async {
@@ -323,7 +382,11 @@ pub async fn demander_code_mot_de_passe(
         let Some((canal, destination)) = choix else {
             return Ok(None);
         };
-        limiter(&mut tx, &destination).await?;
+        // Ce contact a déjà reçu ses codes par un autre compte : rien ne part, et rien ne le dit.
+        match limiter(&mut tx, &destination).await {
+            Err(e) if e.code() == "TROP_DE_CODES" => return Ok(None),
+            autre => autre?,
+        }
         let id = Uuid::now_v7();
         sqlx::query!(
             "INSERT INTO code_verification (id, but, utilisateur_id, canal, destination, code_hash, expire_le)
