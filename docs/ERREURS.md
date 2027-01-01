@@ -353,6 +353,7 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 216. Un service relancé par systemd peut échouer au premier essai : on attend qu'il réponde, on n'arrête pas sur sa première réponse. (E-305)
 217. PowerShell 5.1 : `$PSScriptRoot` est vide dans `param()` ; le lire dans le corps du script. Un essai sous Linux ne le voit pas. (E-306)
 218. Un essai qui dérègle une machine (réseau, réglages) la rend comme il l'a trouvée, ou le suivant la remet d'aplomb : les essayer l'un après l'autre. (E-307)
+219. Dans un essai d'écran, rien ne se dessine entre « je vois le bouton » et « je le touche » : le clavier du téléphone va à son rythme. (E-308)
 
 ## Journal
 
@@ -2295,3 +2296,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : le premier essai rebranche les données mobiles pendant que la vérification d'Internet est détournée ; Android les garde notées « sans Internet » et ne
   revérifie que bien plus tard. Défaut de l'essai, pas de l'application.
 - Correction : rebranchées une fois la vérification rétablie, si elles ne servent pas après 20 secondes. Parade : règle 218.
+
+### E-308 · 2027-01-01 · Essais · Le clavier recouvrait le bouton entre le voir et le toucher
+- Symptôme : sur les deux Android le même jour, à deux endroits du parcours : « Bad state: No element », alors qu'il passait une heure plus tôt.
+- Cause : l'essai voyait le bouton, laissait passer quelques images, puis touchait ; le clavier, qui s'ouvrait ou se fermait, pouvait l'avoir recouvert. Défaut de
+  l'essai : une personne, elle, attend que le clavier ait fini.
+- Correction : vérifier et toucher au même instant. Reproduit avec un bouton recouvert toutes les 45 ms : l'ancien tombe au premier passage, le nouveau touche 40
+  fois sur 40, cinq fois de suite. Parade : règle 219.

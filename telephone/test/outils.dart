@@ -162,19 +162,25 @@ extension Conduire on WidgetTester {
     }
   }
 
+  /// Rend la main à l'instant où [f] peut se toucher. Sur un téléphone, le clavier va et vient à son
+  /// rythme et recouvre un bouton entre deux images : aucune ne se dessine entre ce retour et le geste.
+  Future<Finder> _sousLeDoigt(Finder f) async {
+    for (final fin = DateTime.now().add(const Duration(seconds: 15)); ;) {
+      await calmer();
+      await montrer(f);
+      if (f.hitTestable().evaluate().isNotEmpty) return f.hitTestable().last;
+      if (DateTime.now().isAfter(fin)) await attendre(f.hitTestable(), secondes: 0);
+    }
+  }
+
   Future<void> toucher(String texte) async {
-    final f = find.text(texte);
-    await montrer(f);
-    await attendre(f.hitTestable());
-    await tap(f.hitTestable().last);
+    await tap(await _sousLeDoigt(find.text(texte)));
     await calmer();
   }
 
   /// « Absent » sur la ligne de cet élève.
   Future<void> dire(String eleve, String etat) async {
-    final f = find.bySemanticsLabel('$etat, $eleve');
-    await montrer(f);
-    await tap(f);
+    await tap(await _sousLeDoigt(find.bySemanticsLabel('$etat, $eleve')));
     await calmer();
   }
 
