@@ -190,6 +190,7 @@ try {
       noms.push(nom);
     };
     const espaces = page.locator("nav.menu button.espace");
+    await espaces.first().waitFor(); // compter n'attend pas que le menu soit là
     const combien = await espaces.count();
     for (let i = 0; i < combien; i++) {
       await ouvrir(espaces.nth(i));

@@ -335,6 +335,7 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 200. Un essai de demandes simultanées prouve quelque chose seulement si, le verrou retiré, il échoue : assez de tâches, parties ensemble, près de la limite.
 201. Un service posé par un paquet du système ne se relance pas toujours seul : lire son réglage, et l'essai arrête brutalement **chaque** programme de
      la chaîne, pas seulement le nôtre.
+202. Dans un essai d'écran, compter ou lire tout de suite n'attend rien : attendre d'abord ce qu'on va compter, lire ou cocher.
 
 ## Journal
 
@@ -2155,3 +2156,20 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : l'outil envoyait le toucher au navigateur, sans passer par le téléphone, et l'essai regardait la case sans attendre.
 - Correction : l'essai touche et écrit par Android (`input tap`, `input text`), et attend ce qu'il doit voir. Une étape qui échoue n'arrête plus les
   suivantes : un seul passage dit tout.
+
+### E-287 · 2027-01-01 · Exploitation · Construire le cloud étouffait une petite machine
+- Symptôme : mesuré avant de conseiller une machine à louer, sans qu'un essai échoue : 6,3 Go de mémoire, sur une machine qui en aurait 4.
+- Cause : Cargo lance une tâche par processeur, et deux de nos parties demandent chacune jusqu'à 3,5 Go. La mémoire d'appoint, elle, n'était pas reprise
+  après un redémarrage.
+- Correction : autant de tâches que la mémoire en permet (une seule sur 4 Go) ; l'appoint est repris à chaque mise à jour.
+
+### E-288 · 2027-01-01 · Test · Sous Windows, « 0 espaces, 0 écrans », parfois
+- Symptôme : l'essai de la première installation échoue sous Windows, alors que le menu est bien à l'écran ; les passages d'avant avaient réussi.
+- Cause : l'essai comptait les entrées du menu juste après la connexion. Compter n'attend pas : sur une machine lente, rien n'était encore affiché.
+- Correction : attendre la première entrée avant de compter.
+  Parade : règle 202.
+
+### E-289 · 2027-01-01 · Exploitation · Une écriture d'`awk` acceptée ici, refusée là-bas
+- Symptôme : sur la machine neuve, « syntax error » avant la construction.
+- Cause : `print t > n` : l'`awk` d'ici (mawk) y lit une comparaison, celui de là-bas (gawk) un fichier où écrire.
+- Correction : le calcul se fait dans le shell.

@@ -2799,6 +2799,7 @@ Règles préalables (fiche écrite avant le code) : D81, D84, D148, D163, D166 d
 Règles préalables (fiche écrite avant le code) : D79, T20 et T21 de la référence ; D-024, D-037, D-040, D-053, D-104, D-114, D-116, D-117.
 1. **Une commande met tout en ligne** **[AMÉLIORATION]** : sur une machine louée neuve, `en-ligne.sh familles.exemple.gn` pose la base, le cloud, le
    portail, les sauvegardes et le https. Elle se colle dans la case « script de démarrage » de l'hébergeur : un téléphone suffit. Relancée, elle met à jour.
+   Pour un essai sans acheter de nom : `auto`, l'adresse se tire du numéro de la machine par un service gratuit (sslip.io). Jamais pour de vraies écoles.
 2. **Le certificat se demande et se renouvelle seul.** Nouvelle dépendance, justifiée : **Caddy**, le paquet d'Ubuntu, devant le cloud. Comparé à :
    nginx avec certbot (deux outils et deux réglages à tenir), ou le https dans notre programme (une dépendance Rust de plus, et un programme qui écoute
    sur Internet avec ses propres droits). Le cloud, lui, n'écoute toujours que sur sa machine.

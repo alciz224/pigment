@@ -71,7 +71,10 @@ export SQLX_OFFLINE=true
 cibles=(-p serveur-cloud --bin serveur-cloud)
 [ -z "$essai" ] || cibles+=(-p synchro --test famille_d_essai)
 # Mesuré : une tâche peut demander 3,5 Go. Deux à la fois sur une machine de 4 Go, et tout s'étouffe.
-taches=$(awk -v n="$(nproc)" '/^MemTotal/ {t = int($2 / 1024 / 3500); print t < 1 ? 1 : t > n ? n : t}' /proc/meminfo)
+memoire=$(sed -n 's/^MemTotal: *\([0-9]*\) kB/\1/p' /proc/meminfo)
+taches=$((memoire / 1024 / 3500)); processeurs=$(nproc)
+[ "$taches" -ge 1 ] || taches=1
+[ "$taches" -le "$processeurs" ] || taches=$processeurs
 # Cargo dit lui-même où il range le programme de l'école d'essai : cela change d'une version à l'autre.
 construit=$(cargo build -j"$taches" --release --locked --message-format=json-render-diagnostics "${cibles[@]}")
 ecole_essai=$(sed -n 's/.*"executable":"\([^"]*famille_d_essai[^"]*\)".*/\1/p' <<< "$construit" | tail -1)
