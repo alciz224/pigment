@@ -165,6 +165,7 @@ void main() {
     await t.photo('mise-a-jour');
     await t.toucher('Mettre à jour');
     await t.voir('Android demande de confirmer');
+    await t.photo('mise-a-jour-confirmer');
     expect(i.installes.single, apk);
     await t.tap(find.byTooltip('Menu'));
     await t.calmer();

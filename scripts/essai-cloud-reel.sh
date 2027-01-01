@@ -94,7 +94,7 @@ verifier "après dix installations de suite, le portail répond" sante
 systemctl stop caddy
 depuis=$(date '+%Y-%m-%d %H:%M:%S')
 trebuche() { journalctl -u caddy --since "$depuis" -o cat | grep -q 'address already in use'; }
-timeout 90 python3 -c "import socket, time; s = socket.socket(socket.AF_INET6); s.bind(('::', 443)); s.listen(); time.sleep(90)" & pris=$!
+timeout 90 python3 -c "import socket, time; s = socket.socket(socket.AF_INET6); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(('::', 443)); s.listen(); time.sleep(90)" & pris=$!
 (attendre 60 trebuche || true; kill "$pris") 2>/dev/null &
 PIGMENT_ACME=https://localhost:14000/dir timeout 90 ./scripts/installer.sh cloud target/release/serveur-cloud portail/dist "$adresse" > "$echange/tour.log" 2>&1 || tail -5 "$echange/tour.log"
 verifier "le port 443 était pris au démarrage du relais" trebuche

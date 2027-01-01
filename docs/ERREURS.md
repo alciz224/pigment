@@ -346,6 +346,12 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 210. Un essai réseau imite le réseau de l'école, pas le nôtre : Wi-Fi sans Internet, données mobiles allumées. Là où l'essai réussirait de toute
      façon, il ne prouve rien.
 211. Un fichier posé sous son nom définitif est d'abord forcé sur le disque (`fsync`), et se lit en supposant qu'il peut être vide.
+212. Construire avant de démarrer le téléphone simulé, jamais pendant ; toute attente a une fin, et dit ce qu'elle voyait. (E-301)
+213. Ce qu'un canal d'Android rend est une valeur simple ou `null` : jamais le résultat d'une fonction Kotlin qui ne rend rien. (E-302)
+214. Un flux écrit dans un fichier puis coupé : écrire morceau par morceau (`RandomAccessFile`), et fermer toujours ; `IOSink.addStream` garde la main. (E-303)
+215. Après la construction d'une application Android, lire ce qu'elle contient (`aapt dump badging`, `unzip -l`) : droits, nom, processeurs. (E-304)
+216. Un service relancé par systemd peut échouer au premier essai : on attend qu'il réponde, on n'arrête pas sur sa première réponse. (E-305)
+217. PowerShell 5.1 : `$PSScriptRoot` est vide dans `param()` ; le lire dans le corps du script. Un essai sous Linux ne le voit pas. (E-306)
 
 ## Journal
 
@@ -2253,3 +2259,32 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   l'application construite d'avance : six réussites.
 - Cause probable : l'application se construisait pendant que le téléphone simulé tournait, sur une machine de 16 Go.
 - Correction : tout se construit avant ; l'essai a une fin certaine et donne le journal du téléphone.
+
+### E-302 · 2027-01-01 · Téléphone · La mise à jour aurait dit « refusée » alors qu'Android la proposait
+- Symptôme : trouvé en relisant, avant tout essai. Le canal d'Android rendait le résultat d'une fonction Kotlin sans résultat (`Unit`), que Flutter ne sait pas
+  transmettre : une erreur, donc un message de refus, derrière la question d'Android.
+- Correction : `null` rendu explicitement. Parade : règle 213.
+
+### E-303 · 2027-01-01 · Téléphone · Un téléchargement coupé accusait le manque de place
+- Symptôme : l'essai « coupé, il reprend » recevait « Vérifier qu'il lui reste de la place ».
+- Cause : `IOSink.addStream` garde le fichier quand le flux tombe ; le fermer levait une autre erreur, qui cachait la coupure.
+- Correction : écriture morceau par morceau. Parade : règle 214.
+
+### E-304 · 2027-01-01 · Téléphone · Le fichier se disait fait pour un processeur où il ne s'ouvre pas
+- Symptôme : vu en lisant le fichier construit. Le lecteur d'image apportait ses morceaux pour les processeurs d'ordinateur (x86), sans l'application : un
+  appareil de ce genre l'aurait installée sans pouvoir l'ouvrir. Et rien n'était comprimé : 50 Mo à prendre sur le Wi-Fi.
+- Correction : les seuls processeurs pour qui l'on construit ; fichiers comprimés : 22 Mo. Parade : règle 215.
+
+### E-305 · 2027-01-01 · Installation · Un port pris un instant arrêtait la mise en ligne du cloud
+- Symptôme : sur GitHub, une fois : Caddy ne démarre pas, « address already in use » sur le port 443, et l'installation s'arrête sans phrase. Une seconde après, le
+  port était libre.
+- Cause : ce qui tenait le port n'est pas connu. Le défaut, lui, est à nous : systemd relance Caddy toutes les deux secondes, mais le script sortait au
+  premier échec.
+- Correction : on attend qu'il réponde ; s'il ne démarre toujours pas, le script dit quel programme tient les ports. L'essai prend le port exprès. Parade :
+  règle 216.
+
+### E-306 · 2027-01-01 · Installation · Sous un vrai Windows, l'application des téléphones n'était pas posée
+- Symptôme : essai sur un vrai Windows : installation réussie, mais le serveur ne donnait pas l'application. L'essai de Windows fait sous Linux réussissait.
+- Cause : `$PSScriptRoot` écrit comme valeur par défaut d'un paramètre ; Windows PowerShell 5.1 ne le connaît pas encore à ce moment. Aucun message : pas de
+  fichier trouvé, donc rien à poser.
+- Correction : lu dans le corps du script, comme le programme à côté. Parade : règle 217.

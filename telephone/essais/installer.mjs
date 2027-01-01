@@ -34,7 +34,8 @@ const android = Number(sh("getprop ro.build.version.sdk"));
 
 // --- Ce que l'écran dit, comme l'entend une personne qui ne voit pas.
 const entites = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'" };
-const ecran = () => {
+const taper = ({ x, y }) => sh(`input tap ${x} ${y}`);
+const lireEcran = () => {
   const xml = essayer("rm -f /data/local/tmp/e.xml; uiautomator dump /data/local/tmp/e.xml >/dev/null 2>&1; cat /data/local/tmp/e.xml");
   return [...xml.matchAll(/<node [^>]*>/g)].map(([n]) => {
     const lire = (a) => (n.match(new RegExp(` ${a}="([^"]*)"`))?.[1] ?? "").replace(/&#(\d+);/g, (_, c) => String.fromCodePoint(c)).replace(/&\w+;/g, (e) => entites[e] ?? e);
@@ -42,8 +43,21 @@ const ecran = () => {
     return { dit: [lire("text"), lire("content-desc"), lire("hint")].filter(Boolean).join(" "), champ: lire("class").endsWith("EditText"), x: (g + d) >> 1, y: (h + b) >> 1, plat: d <= g || b <= h };
   }).filter((n) => !n.plat);
 };
+/** Une panne du téléphone simulé (« Pixel Launcher isn't responding ») s'écarte d'abord, comme une
+ *  personne le ferait ; une panne de notre application, elle, arrête l'essai. */
+const ecran = () => {
+  for (let i = 0; ; i++) {
+    const e = lireEcran();
+    const panne = e.find((n) => /(isn't responding|keeps stopping|has stopped)/.test(n.dit));
+    if (!panne || i === 5) return e;
+    assert.ok(!panne.dit.includes("Pigment"), panne.dit);
+    console.log(`    (écarté : « ${panne.dit} »)`);
+    const suite = e.find((n) => /^(Wait|OK)$/i.test(n.dit)) ?? e.find((n) => /^Close app$/i.test(n.dit));
+    if (suite) taper(suite);
+    sh("sleep 1.5");
+  }
+};
 const porte = (texte) => (n) => (texte instanceof RegExp ? texte.test(n.dit) : n.dit.includes(texte));
-const taper = ({ x, y }) => sh(`input tap ${x} ${y}`);
 const voir = async (texte, secondes = 60) => {
   for (const fin = Date.now() + secondes * 1000; Date.now() < fin; await pause(600)) {
     const n = ecran().find(porte(texte));
@@ -241,6 +255,7 @@ async function parcours() {
 
 try {
   await parcours();
+  essayer(`pm uninstall ${APPLI}`); // le parcours qui suit pose la sienne, d'un numéro plus petit
   console.log("APPLICATION INSTALLÉE ET MISE À JOUR DEPUIS L'ÉCOLE");
 } catch (e) {
   console.log(`ÉCHEC : ${e.message}`);
