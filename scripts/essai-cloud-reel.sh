@@ -39,6 +39,7 @@ debut=$SECONDS
 PIGMENT_ACME=https://localhost:14000/dir ./scripts/en-ligne.sh "$adresse" --essai | tee "$echange/en-ligne.log"
 echo "Mise en ligne : $((SECONDS - debut)) s"
 
+[ ! -e /dev/vcs1 ] || verifier "le papier du parent se lit sur l'écran de la machine" grep -qaF "$(sed -n 's/^ *Code : *//p' /root/pigment-essai.txt)" /dev/vcs1
 verifier "le portail répond en https, avec un certificat reconnu" sante
 verifier "il a été signé par l'autorité d'essai" bash -c "echo | openssl s_client -connect $adresse:443 -servername $adresse 2>/dev/null | openssl x509 -noout -issuer | grep -q Pebble"
 verifier "http mène à https" test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "http://$adresse/")" = "308 https://$adresse/"

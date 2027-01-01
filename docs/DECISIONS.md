@@ -2806,7 +2806,8 @@ Règles préalables (fiche écrite avant le code) : D79, T20 et T21 de la réfé
 4. **Un même réseau ne demande pas sans fin** (D-114, point 11) : 60 codes par heure, 100 mots de passe faux en 15 minutes **[HYPOTHÈSE]**. C'est
    large exprès : chez un opérateur mobile, des milliers de familles sortent par la même adresse. Chaque personne garde sa limite de 5 (D-037).
 5. **Une fuite fermée** (D79) : à la sixième demande, seul un compte qui existe répondait « trop de codes » ; on pouvait donc deviner qui a un compte.
-   Chaque demande est maintenant comptée avant de chercher le compte.
+   Chaque demande est maintenant comptée avant de chercher le compte. En **créant** un compte, un numéro déjà pris se dit toujours : la personne
+   doit savoir qu'elle a déjà le sien.
 6. **L'adresse Internet d'une famille ne se garde qu'un jour** **[AMÉLIORATION]**, le temps de compter ; le relais n'écrit aucun journal des visites.
 7. **Une école inventée pour essayer** : `--essai` donne le papier d'un parent, à ouvrir sur son propre téléphone. Les SMS restent simulés (D-040).
 8. **Essayé à chaque changement sur GitHub** : la mise en ligne sur une machine neuve, le portail dans le Chrome d'un Android simulé, et tout le

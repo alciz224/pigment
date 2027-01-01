@@ -113,7 +113,13 @@ async fn compter_la_demande(
 ) -> Result<(), Erreur> {
     let reseau = reseau.map(Reseau::as_str);
     let mut tx = pool.begin().await?;
-    for cle in [Some(identifiant), reseau].into_iter().flatten() {
+    // « compte » et « reseau » : un nom de connexion peut ressembler à une adresse, et deux demandes
+    // croisées s'attendraient l'une l'autre.
+    let cles = [
+        Some(format!("compte:{identifiant}")),
+        reseau.map(|r| format!("reseau:{r}")),
+    ];
+    for cle in cles.iter().flatten() {
         sqlx::query!(
             "SELECT pg_advisory_xact_lock(hashtextextended('demande_de_code:' || $1::text, 0))",
             cle

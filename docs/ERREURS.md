@@ -331,6 +331,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 197. Ce qui relance un programme garde la raison de son dernier arrêt : un arrêt avant l'ouverture du journal ne laisse sinon aucune trace.
 198. Une réponse qui ne doit rien trahir se compare **sur la durée**, refus compris : la même suite de demandes pour un compte vrai et un compte inventé
      doit donner la même suite de réponses.
+199. Deux verrous pris l'un après l'autre portent chacun leur sorte (`compte:`, `reseau:`) : deux valeurs de sortes différentes peuvent s'écrire pareil.
+200. Un essai de demandes simultanées prouve quelque chose seulement si, le verrou retiré, il échoue : assez de tâches, parties ensemble, près de la limite.
+201. Un service posé par un paquet du système ne se relance pas toujours seul : lire son réglage, et l'essai arrête brutalement **chaque** programme de
+     la chaîne, pas seulement le nôtre.
 
 ## Journal
 
@@ -2116,3 +2120,32 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : `curl` attendait sans fin, puis le navigateur perdait la connexion, alors que le relais répondait.
 - Cause : sur cette machine, tout nom qui n'est pas local passe par un mandataire. Une adresse en chiffres y échappait ; un nom inventé, non.
 - Correction : l'essai s'appelle `familles.localhost`, qui mène partout à la machine elle-même ; `curl` reçoit `--noproxy` et un délai.
+
+### E-281 · 2027-01-01 · Concurrence · Deux demandes croisées s'attendaient sans fin
+- Symptôme : trouvé en relisant le verrou des demandes de code. Un nom de connexion écrit comme l'adresse d'un autre, et l'inverse en même temps :
+  PostgreSQL coupait l'une des deux (erreur 500).
+- Cause : le compte et le réseau se verrouillaient sous leur seul texte. L'ordre « compte, puis réseau » ne protège plus si les textes se croisent.
+- Correction : la clé porte sa sorte. Essai : `des_demandes_croisees_ne_se_bloquent_pas`, qui échoue sans elle.
+  Parade : règle 199.
+
+### E-282 · 2027-01-01 · Test · L'essai des demandes simultanées passait aussi sans verrou
+- Symptôme : contre-épreuve sans effet : le verrou retiré, l'essai restait bon.
+- Cause : dix demandes partant d'une table vide, peu nombreuses, qui se suivaient en fait.
+- Correction : douze demandes sur quatre réseaux, à cinq places de la limite (`douze_demandes_en_meme_temps`). Sans verrou, huit passent au lieu de cinq.
+  Parade : règle 200.
+
+### E-283 · 2027-01-01 · Exploitation · Le programme de l'école d'essai cherché au mauvais endroit
+- Symptôme : sur la machine neuve, tout se met en ligne, puis « No such file or directory ».
+- Cause : le nom du dossier où Cargo range un programme d'essai était deviné ; il n'est pas le même là-bas (Cargo 1.101 ; 1.97 ici).
+- Correction : Cargo dit lui-même le chemin (`--message-format=json`).
+
+### E-284 · 2027-01-01 · Test · Le moteur de l'iPhone refusait le style de l'outil de photo
+- Symptôme : tout le parcours réussit, puis l'essai échoue sur « Refused to apply a stylesheet ».
+- Cause : pour une photo, Playwright ajoute son propre style à la page ; la règle de sécurité du portail le refuse, et WebKit le dit. Chrome se tait.
+- Correction : ce message-là n'est ignoré que pendant une photo, et dans ce moteur seulement ; ailleurs il fait toujours échouer l'essai.
+
+### E-285 · 2027-01-01 · Exploitation · Le relais HTTPS ne revenait pas après une panne
+- Symptôme : sur la machine neuve, Caddy arrêté brutalement : trente secondes plus tard, le portail était toujours fermé. Le cloud, lui, revenait.
+- Cause : le service du paquet d'Ubuntu n'a pas de `Restart=`. Nous l'avions supposé.
+- Correction : `installer.sh` ajoute ce réglage à côté du sien (`caddy.service.d/pigment.conf`), sans toucher au fichier du paquet.
+  Parade : règle 201.

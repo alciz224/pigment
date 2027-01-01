@@ -1386,6 +1386,30 @@ async fn douze_demandes_en_meme_temps(pool: PgPool) {
     b.cloud.fermer().await;
 }
 
+/// Un nom de connexion qui ressemble à l'adresse d'un autre : les demandes croisées passent toutes,
+/// aucune n'attend l'autre sans fin.
+#[sqlx::test(migrations = false)]
+async fn des_demandes_croisees_ne_se_bloquent_pas(pool: PgPool) {
+    let b = Arc::new(ouvrir(&pool).await);
+    let mut demandes = tokio::task::JoinSet::new();
+    for n in 0..10 {
+        let (qui, reseau) = match n % 2 {
+            0 => ("41.77.1.1", "41.77.1.2"),
+            _ => ("41.77.1.2", "41.77.1.1"),
+        };
+        let b = b.clone();
+        demandes.spawn(async move {
+            let qui = json!({ "identifiant": qui });
+            b.poster_de("/portail/mot-de-passe/code", qui, reseau)
+                .await
+                .0
+        });
+    }
+    assert_eq!(demandes.join_all().await, [200; 10]);
+    let b = Arc::into_inner(b).expect("plus personne ne s'en sert");
+    b.cloud.fermer().await;
+}
+
 /// Un robot essaie un mot de passe sur beaucoup de comptes : après 100 échecs, son réseau attend,
 /// même avec un bon mot de passe ou un code de l'école ; les autres familles entrent.
 #[sqlx::test(migrations = false)]

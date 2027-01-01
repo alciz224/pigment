@@ -242,11 +242,17 @@ EOF
   fi
   mv "$relais/pigment.nouveau" "$relais/Caddyfile"
   chmod 0644 "$relais/Caddyfile"
+  # Le service d'Ubuntu ne relance pas Caddy quand il tombe : le portail resterait fermé jusqu'à ce
+  # que quelqu'un s'en aperçoive.
+  mkdir -p "$unites/caddy.service.d"
+  printf '[Unit]\nStartLimitIntervalSec=0\n\n[Service]\nRestart=always\nRestartSec=2\n' \
+    > "$unites/caddy.service.d/pigment.conf"
   if [ -z "${PIGMENT_SANS_SYSTEMD:-}" ] && command -v systemctl >/dev/null 2>&1; then
     # Le pare-feu d'Ubuntu, s'il est en service, laisse passer le portail.
     if command -v ufw >/dev/null 2>&1 && ufw status | grep -q '^Status: active'; then
       ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
     fi
+    systemctl daemon-reload
     systemctl enable -q --now caddy
     systemctl reload-or-restart caddy
     repond=
