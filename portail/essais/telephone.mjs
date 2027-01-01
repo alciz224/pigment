@@ -31,7 +31,7 @@ const etape = (texte) => console.log(`- ${texte}`);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 let navigateur, page;
 const ouvrirChrome = async () => {
-  navigateur = await telephone.launchBrowser();
+  navigateur = await telephone.launchBrowser({ hasTouch: true }); // sans quoi Playwright refuse de toucher l'écran
   navigateur.setDefaultTimeout(60_000);
   page = await navigateur.newPage();
   page.on("pageerror", (e) => problemes.push(`erreur : ${e.message}`));
