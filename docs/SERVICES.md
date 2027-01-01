@@ -2633,6 +2633,18 @@ Le téléphone montre et renvoie, il ne décide rien (D-008) : tout ce qu'il aff
   absent (les retards et départs se déduisent, D59) ; l'état montré suit le moment ; `detail` dit le reste ; `a_renvoyer` = la ligne à redire.
 - `faire_l_appel` d'un appareil : `DATE_FUTURE` quand son horloge date l'appel d'un jour à venir (D-028, point 4).
 
+**Donner l'application et sa mise à jour** (`synchro::application`, D-120). Le dossier est dit par `TELEPHONE_DOSSIER` ; relu à chaque demande, le fichier
+`pigment-telephone-<numéro>.apk` au plus grand numéro est donné ; tout autre nom (à moitié copié, d'essai, renommé) est ignoré.
+
+| Route du serveur d'école, sans session | Ce qu'elle fait |
+|---|---|
+| `GET /telephone` | La page à ouvrir sur le téléphone : télécharger, ouvrir, scanner. Aucun script ; sans application posée, elle le dit. |
+| `GET /telephone/pigment.apk` | Le fichier, lu au fur et à mesure. `Range: bytes=N-` avec `If-Range` : la suite, si c'est encore le même ; sinon tout. |
+| `GET /appareil/ecole?application=N` | Ajoute `mise_a_jour {numero, taille, phrase}` si l'école a plus récent que N. N illisible ou absent : rien, et l'école répond quand même (T12). |
+
+`remise` d'un téléphone (`inscrire`, `nouveau_code`) : l'image devient `http://<adresse>/telephone#<code>` ; `etapes` et `secours` s'ajoutent quand l'application
+est là. Un poste n'en a pas.
+
 | Dans l'application (`telephone/`) | Règle |
 |---|---|
 | Une saisie enregistrée | Un geste avec sa clé ; remplacé tant qu'il n'a jamais été envoyé, sinon un nouveau geste suit. |

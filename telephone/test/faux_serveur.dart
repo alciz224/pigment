@@ -341,11 +341,14 @@ class InstallateurDEssai implements Installateur {
   final Directory ou;
   final List<List<int>> installes = [];
   bool enPanne = false;
+  final List<bool> allume = [];
 
   @override
   Future<({int numero, String nom})?> version() async => (numero: numero, nom: '2026.11.$numero');
   @override
   Future<String> dossier() async => ou.path;
+  @override
+  Future<void> garderAllume(bool oui) async => allume.add(oui);
   @override
   Future<void> installer(String chemin) async {
     if (enPanne) throw PlatformException(code: 'VERSION');

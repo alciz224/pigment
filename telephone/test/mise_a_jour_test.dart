@@ -34,6 +34,7 @@ void main() {
     expect(i.installes.single, _apk);
     expect(vus, containsAll([0, 1, null]));
     expect((t.aConfirmer, t.refusInstaller, t.telecharge), (true, null, false));
+    expect(i.allume, [true, false]);
   });
 
   test('coupé, il reprend où il en était ; le même fichier à la fin', () async {
@@ -41,6 +42,7 @@ void main() {
     s.coupeApres = 120000;
     await t.mettreAJour();
     expect(t.refusInstaller, contains('reprendra'));
+    expect(i.allume.last, false, reason: "l'écran peut s'éteindre de nouveau");
     expect(i.installes, isEmpty);
     await t.mettreAJour();
     expect(s.donneDepuis, [0, inInclusiveRange(1, 120000)]);

@@ -331,6 +331,7 @@ class Telephone extends ChangeNotifier {
       final fichier = f = File('${await i.dossier()}/pigment-${m.numero}.apk');
       // Prise à l'école, elle s'installe aussi plus tard, loin de son réseau.
       if (!await fichier.exists() || await fichier.length() != m.taille) {
+        await i.garderAllume(true);
         await serveur.telecharger(
           e.adresse,
           '/telephone/pigment.apk',
@@ -356,6 +357,7 @@ class Telephone extends ChangeNotifier {
       refusInstaller =
           "Ce téléphone n'a pas pu prendre la nouvelle version. Vérifier qu'il lui reste de la place.";
     } finally {
+      await i.garderAllume(false).then((_) {}, onError: (_) {});
       avancement = null;
       notifyListeners();
     }

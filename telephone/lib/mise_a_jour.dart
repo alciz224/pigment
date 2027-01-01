@@ -29,6 +29,9 @@ abstract interface class Installateur {
   /// Où ranger le fichier, le temps de l'installer : Android peut le vider.
   Future<String> dossier();
 
+  /// L'écran allumé le temps du téléchargement : éteint, Android laisse le Wi-Fi et tout s'arrête.
+  Future<void> garderAllume(bool oui);
+
   /// Montre la question d'Android.
   Future<void> installer(String chemin);
 }
@@ -44,6 +47,8 @@ class InstallateurAndroid implements Installateur {
 
   @override
   Future<String> dossier() async => (await _canal.invokeMethod<String>('dossier'))!;
+  @override
+  Future<void> garderAllume(bool oui) => _canal.invokeMethod('garder_allume', oui);
   @override
   Future<void> installer(String chemin) => _canal.invokeMethod('installer', chemin);
 }

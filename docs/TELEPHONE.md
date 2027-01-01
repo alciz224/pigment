@@ -1,4 +1,4 @@
-# L'application des enseignants (`telephone/`, D-119)
+# L'application des enseignants (`telephone/`, D-119, D-120)
 
 Flutter, Android 7 et plus. Première tranche : **faire l'appel, avec ou sans réseau**. Elle parle au **serveur de l'école**, sur le réseau de
 l'école, jamais au cloud (D-035). Les parents, eux, ont le portail web (`docs/PORTAIL.md`).
@@ -11,7 +11,34 @@ l'école, jamais au cloud (D-035). Les parents, eux, ont le portail web (`docs/P
 | Aujourd'hui | Ses cours du jour dans l'ordre des heures, puis ses autres classes ; où en est chaque appel. |
 | La feuille | Tout le monde est présent ; on touche « Absent » ou « Retard ». Exclus et partis ne se touchent pas. |
 | Mes envois | Chaque appel fait ici : reçu par l'école, en attente du réseau, ou refusé et pourquoi. |
-| Écoles | Plusieurs écoles sur un téléphone, une seule ouverte (D173) ; corriger l'adresse du serveur. |
+| Écoles | Plusieurs écoles sur un téléphone, une seule ouverte (D173) ; corriger l'adresse du serveur ; la version de l'application. |
+
+## L'installer et la mettre à jour (D-120)
+**La première fois.** Au bureau, « Postes et téléphones », « Ajouter un téléphone » : une image, une adresse, un code.
+1. Le téléphone, sur le Wi-Fi de l'école, lit l'image avec son appareil photo : elle ouvre la page `/telephone` du serveur de l'école, qui donne le fichier.
+   Android prévient que l'application ne vient pas de son magasin : accepter.
+2. Dans l'application, « Scanner l'image » : la même image relie le téléphone.
+
+La page ne s'ouvre pas ? Le Wi-Fi n'a pas Internet et le téléphone passe par les données mobiles : les couper le temps d'installer. Après, plus besoin :
+l'application, elle, passe toujours par le Wi-Fi. Sur un téléphone sans lecteur d'image, taper l'adresse suivie de `/telephone` dans le navigateur.
+
+**Ensuite.** À chaque passage, l'application donne son numéro et le serveur dit s'il a mieux. Une ligne le propose sur « Aujourd'hui » ; rien n'est imposé, et
+les appels partent d'abord (T12). Le fichier vient par le Wi-Fi de l'école ; coupé, il reprend où il en était ; entier, il s'installe aussi plus tard, loin de
+l'école. Android demande de confirmer. Les écoles reliées, le compte et les appels en attente restent.
+
+**Ce que l'école a à faire** : rien de plus que mettre Pigment à jour. L'installateur (Windows et Linux) pose le fichier `pigment-telephone-<numéro>.apk` qu'il
+trouve à côté de lui ; le serveur donne le plus grand numéro, sans redémarrer. Une école en retard sur une autre ne fait jamais reculer un téléphone.
+
+## La clé de signature
+Android n'accepte une mise à jour que si elle est signée par la même clé. C'est ce qui protège les téléphones : un fichier glissé par quelqu'un d'autre sur le Wi-Fi
+est refusé.
+- **La créer, une seule fois** : `scripts/cle-telephone.sh <dossier hors du dépôt>`. Il donne la clé, son mot de passe et son empreinte.
+- **La garder en deux copies**, chez deux personnes de confiance. Perdue, plus aucune mise à jour : chaque téléphone désinstalle et recommence. Volée,
+  quelqu'un peut fabriquer une fausse mise à jour. Elle n'entre jamais dans ce dépôt, qui est public.
+- **L'empreinte** (`telephone/cle.sha256`) est publique et se commite : la construction refuse toute autre clé.
+- **GitHub construit l'application des écoles** quand la clé est dans deux secrets du dépôt, `PIGMENT_CLE_TELEPHONE_BASE64` et `PIGMENT_CLE_MOT_DE_PASSE` : elle
+  entre alors dans le dossier « Pigment-windows » et dans « Pigment-linux » (`installation.yml`).
+- **Sans clé**, on construit « Pigment (essai) » : une application à part, à côté de la vraie, que l'installateur refuse de donner à une école.
 
 ## Ce qui se passe sans la personne
 - L'application ouverte, elle essaie l'école toutes les 30 secondes s'il y a quelque chose à envoyer, sinon toutes les 5 minutes ; et chaque fois
@@ -49,9 +76,11 @@ Flutter 3.50.4 (la version essayée, aussi dans `.github/workflows/telephone.yml
 cd telephone && flutter test                    # sans serveur : faux serveur en mémoire, vraies prises réseau
 scripts/essai-application.sh                    # tout le parcours, contre un vrai serveur d'école
 PIGMENT_ANDROID=oui scripts/essai-application.sh  # le même, sur le téléphone Android branché ; simulé, il imite l'école hors ligne
-flutter build apk --release --split-per-abi     # les fichiers à installer (arm64-v8a : presque tous les téléphones)
-scripts/essai-apk.sh <fichier.apk> <captures>   # ce fichier, installé et ouvert
+scripts/construire-telephone.sh                 # le fichier à installer, un seul pour tous les téléphones (22 Mo) ; d'essai, sans la clé
+PIGMENT_APK="<version>.apk <suivante>.apk" scripts/essai-application.sh target/debug/serveur-ecole <captures>
+                                                # sur un téléphone simulé : prise à l'école avec Chrome, installée, reliée, mise à jour
 ```
+Le numéro de version grandit tout seul : les minutes écoulées entre le 1er janvier 2026 et le dernier commit. Le nom est la date de ce commit.
 
 ## À savoir
 - **Android 17 et plus** : une application qui vise la version 37 doit demander le droit d'atteindre le réseau local. Nous visons 36, où ce droit
@@ -59,4 +88,10 @@ scripts/essai-apk.sh <fichier.apk> <captures>   # ce fichier, installé et ouver
 - **http, pas https**, sur le réseau de l'école, comme les postes du bureau : quelqu'un de branché sur ce Wi-Fi, avec des outils, peut lire ce qui
   passe, mot de passe compris. Parade possible : l'empreinte du serveur dans l'image à scanner.
 - **ML Kit** (Google) lit l'image sur le téléphone, sans Internet ni services Google ; l'envoi de ses mesures d'usage est coupé dans le manifeste.
-- La signature est encore celle d'essai. La vraie clé se crée une fois et se garde : la perdre oblige à désinstaller partout.
+- **Google, 2027** : sur les téléphones certifiés (Android 8 et plus), une application dont l'éditeur n'est pas inscrit chez Google ne s'installera plus
+  qu'après une démarche en plusieurs étapes, avec **24 heures d'attente**, d'où qu'elle vienne. La règle s'étend au monde entier en 2027 ; aucune date trouvée pour
+  la Guinée. L'éditeur doit donc inscrire le nom de l'application (`gn.pigment.telephone`) et la clé : 25 $, une pièce d'identité et une preuve d'adresse. Un
+  compte gratuit existe, limité à 50 téléphones. Pages officielles, lues le 2027-01-01 : https://developer.android.com/developer-verification et
+  https://developer.android.com/developer-verification/guides/faq. Ce que fait un téléphone **sans Internet** au moment d'installer n'y est pas dit.
+- **La première installation passe en http**, comme le reste : sur ce Wi-Fi, quelqu'un d'outillé pourrait donner un autre fichier à sa place. Les mises à
+  jour, elles, sont protégées par la clé.

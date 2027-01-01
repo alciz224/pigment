@@ -2842,3 +2842,25 @@ D-080, D-097, D-104.
 10. **À savoir** : sur le réseau de l'école, tout passe en http, comme pour les postes du bureau ; quelqu'un d'outillé sur ce Wi-Fi peut lire ce qui passe, mot
     de passe compris. Une parade existe (l'empreinte du serveur dans l'image à scanner), à faire avec les postes.
 11. **Pas fait** : envoyer l'application fermée, l'installer depuis l'école, la clé de signature, l'iPhone, un vrai téléphone dans une vraie main.
+
+## D-120 · 2027-01-01 · PROPOSÉE — l'application des enseignants s'installe depuis l'école et s'y met à jour
+Règles préalables (fiche écrite avant le code) : T11, T12, T13, T17, D173 de la référence ; D-008, D-053, D-097, D-104, D-117, D-119.
+1. **L'école donne elle-même l'application**, sans magasin ni Internet (T11). Le serveur d'école sert une page, `/telephone`, et le fichier à installer.
+2. **Une seule image pour tout** **[AMÉLIORATION]** de D-097 : lue par l'appareil photo, elle ouvre la page qui donne l'application ; lue par l'application,
+   elle relie le téléphone. Le code est après « # » : le navigateur ne l'envoie pas. L'écran « Postes et téléphones » dit les deux étapes, et quoi faire
+   si la page ne s'ouvre pas (couper les données mobiles). Les anciennes images se lisent toujours.
+3. **La mise à jour se propose, elle ne s'impose jamais** (T12) **[AMÉLIORATION]** : une ligne sur « Aujourd'hui », les appels partent d'abord. Le fichier vient
+   par le Wi-Fi de l'école, reprend après une coupure, et s'installe aussi plus tard, loin de l'école. Rien n'est perdu : écoles, compte, appels en attente.
+4. **Le serveur compare les versions** (D-008), sans session : même un téléphone trop ancien pour lire la suite apprend qu'il y a mieux. Un téléphone plus
+   récent que l'école (deux écoles, D173) garde sa version.
+5. **Rien de nouveau à faire pour l'école** : l'installateur, Windows comme Linux (D-053), pose le fichier qu'il trouve à côté de lui. Un seul fichier pour tous
+   les téléphones, 22 Mo : l'école ne peut pas savoir lequel demande.
+6. **Une clé de signature, créée une fois, gardée hors du dépôt** : c'est elle qui empêche une fausse mise à jour. La construction refuse toute autre clé ; sans
+   elle, on obtient une application d'essai, à part, que l'installateur refuse de donner (`docs/TELEPHONE.md`).
+7. **Dépendance** : `futures-util`, pour donner le fichier au fur et à mesure sans remplir la mémoire ; déjà dans l'arbre, par axum.
+8. **À décider par le porteur du projet** : créer la clé et choisir les deux personnes qui la gardent ; l'inscription chez Google. **En 2027, Google étend au
+   monde entier une règle** : sans éditeur inscrit (25 $, pièce d'identité), installer demandera 24 heures d'attente et plusieurs étapes à chaque enseignant.
+   Aucune date trouvée pour la Guinée.
+9. **À savoir** : la première installation passe en http sur le Wi-Fi de l'école, comme le reste (D-119, point 10) ; seules les mises à jour sont protégées par
+   la clé.
+10. **Pas fait** : l'iPhone ; une liste, au bureau, des téléphones restés sur une ancienne version ; un vrai téléphone dans une vraie main.

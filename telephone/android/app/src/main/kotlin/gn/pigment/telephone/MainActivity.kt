@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -49,6 +50,11 @@ class MainActivity : FlutterActivity() {
                 when (appel.method) {
                     "version" -> reponse.success(version.ici())
                     "dossier" -> reponse.success(version.dossier.path)
+                    "garder_allume" -> {
+                        val oui = appel.arguments as Boolean
+                        window.setFlags(if (oui) FLAG_KEEP_SCREEN_ON else 0, FLAG_KEEP_SCREEN_ON)
+                        reponse.success(null)
+                    }
                     "installer" -> {
                         version.installer(File(appel.arguments as String))
                         reponse.success(null)

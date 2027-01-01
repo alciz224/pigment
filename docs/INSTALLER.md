@@ -24,10 +24,19 @@ Pour la personne qui prépare l'ordinateur de l'école, sans commande à taper. 
 2. Sur l'ordinateur principal, écran « Postes et téléphones », « Ajouter un poste » : il donne une adresse et un code.
 3. Les recopier sur l'autre ordinateur. C'est tout.
 
-Tous doivent être sur le même réseau. Dans les réglages de Windows, le réseau de l'école doit être « **privé** ».
+## Les téléphones des enseignants
+1. Sur l'ordinateur principal, écran « Postes et téléphones », ajouter le téléphone : une image, une adresse et un code s'affichent.
+2. Mettre le téléphone sur le Wi-Fi de l'école et lire l'image avec son appareil photo : une page donne l'application à installer. Android prévient qu'elle ne
+   vient pas de son magasin : accepter.
+3. Ouvrir Pigment sur le téléphone, « Scanner l'image » : c'est la même.
+
+La page ne s'ouvre pas : couper les données mobiles du téléphone, le temps d'installer. Il faut un téléphone Android, version 7 ou plus.
+Si l'écran dit que l'application n'est pas sur ce serveur : poser le fichier **pigment-telephone-….apk** dans le dossier Pigment, puis « Installer Pigment ».
+
+Ordinateurs et téléphones doivent être sur le même réseau. Dans les réglages de Windows, le réseau de l'école doit être « **privé** ».
 
 ## Mettre à jour
-Recommencer l'étape 1 avec le nouveau dossier. Rien n'est perdu.
+Recommencer l'étape 1 avec le nouveau dossier. Rien n'est perdu. Les téléphones se voient ensuite proposer la nouvelle version, chacun à son rythme.
 
 ## Si quelque chose ne va pas
 - **« Le serveur ne répond pas »** : redémarrer l'ordinateur principal, attendre deux minutes.

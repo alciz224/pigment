@@ -79,12 +79,15 @@ const repondre = async (but, questions, { secondes = 150, bloque } = {}) => {
   }
   throw new Error(`« ${but} » n'est jamais venu à l'écran`);
 };
+const dire = () => ecran().map((n) => n.dit).filter(Boolean).join(" | ").replace(/\s+/g, " ");
 const photo = (nom) => execFileSync("bash", ["-c", 'adb exec-out screencap -p > "$1"', "_", `${captures}/${nom}.png`]);
 const clavier = () => /mInputShown=true/.test(sh("dumpsys input_method | grep mInputShown"));
+/** Par leur rang : uiautomator ne donne pas l'étiquette d'un champ. */
 const ecrire = async (rang, texte) => {
-  const champs = ecran().filter((n) => n.champ);
-  assert.ok(champs[rang], `pas de champ ${rang + 1}`);
-  taper(champs[rang]);
+  let champ;
+  for (let i = 0; i < 30 && !(champ = ecran().filter((n) => n.champ)[rang]); i++) await pause(700);
+  assert.ok(champ, `pas de champ ${rang + 1}`);
+  taper(champ);
   await pause(1500);
   sh(`input text '${texte}'`);
   await pause(500);
@@ -119,7 +122,9 @@ const AUTORISER = [/^(Settings|SETTINGS)$/, async (n) => {
   await toucher("Allow from this source");
   await pause(1500);
   photo("android-autoriser");
-  retour();
+  if (ecran().some(porte("Allow from this source"))) retour();
+  await pause(2500);
+  console.log(`    autorisé ; l'écran d'après : ${dire().slice(0, 200)}`);
 }];
 const INSTALLER = /^(Install|INSTALL|Update|UPDATE|Next|NEXT)$/;
 
@@ -174,7 +179,6 @@ async function parcours() {
   photo("scanner");
   retour();
   await toucher("Taper le code");
-  await voir("Code affiché");
   await ecrire(0, la);
   await ecrire(1, remise.code.replaceAll(" ", ""));
   await toucher(/^Relier$/);
@@ -195,7 +199,7 @@ async function parcours() {
   photo("mise-a-jour-proposee");
   await toucher("Mettre à jour");
   // « Autoriser cette source » arrête l'application sur certains téléphones : on redemande.
-  await repondre(INSTALLER, [AUTORISER, "Mettre à jour"], { bloque: () => sh(`am start -n ${APPLI}/gn.pigment.telephone.MainActivity >/dev/null`) });
+  await repondre(INSTALLER, [AUTORISER, "Mettre à jour", "Recommencer"], { bloque: () => sh(`am start -n ${APPLI}/gn.pigment.telephone.MainActivity >/dev/null`) });
   photo("android-mettre-a-jour");
   taper(await voir(/^(Cancel|CANCEL)$/));
   await voir("CM2 A");
@@ -205,9 +209,7 @@ async function parcours() {
   joignable(false);
   await toucher("CM2 A");
   await toucher(/^Matin/);
-  await voir("BAH Aïssatou");
-  const absent = ecran().filter(porte(/Absent/))[0];
-  taper(absent);
+  await toucher("Absent, BAH Aïssatou");
   await voir("1 absent");
   await toucher("Enregistrer l'appel");
   await voir("Un appel attend le réseau");
@@ -221,10 +223,15 @@ async function parcours() {
   etape("mise à jour loin de l'école : reliée, entrée, l'appel attend toujours");
 
   joignable(true);
-  for (let i = 0; i < 60 && ecran().some(porte("Un appel attend le réseau")); i++) await pause(1000);
-  const classes = (await direction("/bureau/classes_a_appeler")).lignes;
-  const feuille = await direction("/bureau/feuille_d_appel", { classe: classes.find((c) => c.classe_nom === "CM2 A").classe, demi_journee: "matin", moment: null });
-  assert.deepEqual(feuille.lignes.filter((e) => e.etat !== "present").map((e) => `${e.nom_affiche} ${e.etat}`), ["BAH Aïssatou absent"]);
+  const { classe } = (await direction("/bureau/classes_a_appeler")).lignes.find((c) => c.classe_nom === "CM2 A");
+  let signales = [];
+  for (let i = 0; i < 70 && !signales.length; i++) {
+    await pause(1000);
+    const feuille = await direction("/bureau/feuille_d_appel", { classe, demi_journee: "matin", moment: null });
+    signales = feuille.lignes.filter((e) => e.etat !== "present").map((e) => `${e.nom_affiche} ${e.etat}`);
+  }
+  assert.deepEqual(signales, ["BAH Aïssatou absent"]);
+  await pause(1500);
   assert.ok(!ecran().some(porte(/Mettre à jour|Recommencer/)), "à jour : plus rien n'est proposé");
   photo("appel-parti");
   etape("de retour à l'école : l'appel est parti, la direction le voit");
@@ -238,8 +245,8 @@ try {
 } catch (e) {
   console.log(`ÉCHEC : ${e.message}`);
   photo("echec");
-  console.log(`  l'écran : ${ecran().map((n) => n.dit).filter(Boolean).join(" | ").slice(0, 2500)}`);
+  console.log(`  l'écran : ${dire().slice(0, 2500)}`);
   console.log(`  devant : ${essayer("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'")}`);
-  console.log(essayer("logcat -d | grep -iE 'flutter|AndroidRuntime|FATAL|gn.pigment|PackageInstaller|ActivityManager: (Kill|Force)' | cut -c1-240 | tail -60"));
+  console.log(essayer("logcat -d | grep -iE 'flutter|AndroidRuntime|FATAL|gn.pigment|PackageInstaller|ActivityManager: (Kill|Force)' | grep -vE ' [DI] AndroidRuntime' | cut -c1-240 | tail -50"));
   process.exitCode = 1;
 }

@@ -38,8 +38,8 @@ param(
   [string] $Base = 'pigment_ecole',
   [string] $Ecoute = '0.0.0.0:8080',
   [string] $Racine = '',
-  # Où est l'application des enseignants ; à côté de ce script, sauf pour l'essai.
-  [string] $DossierTelephone = $PSScriptRoot,
+  # Où est l'application des enseignants ; vide : à côté de ce script.
+  [string] $DossierTelephone = '',
   [switch] $SansWindows,
   # Où écrire ce qui s'est passé, pour qui a lancé l'installation sans voir cette fenêtre.
   [string] $Journal = ''
@@ -53,7 +53,9 @@ function Chemin([string] $windows) {
 }
 
 if ($Journal) { Start-Transcript -Path $Journal -Force | Out-Null }
+# Ici, pas dans param() : Windows PowerShell 5.1 n'y connaît pas encore $PSScriptRoot (E-306).
 if (-not $Binaire) { $Binaire = Join-Path $PSScriptRoot 'serveur-ecole.exe' }
+if (-not $DossierTelephone) { $DossierTelephone = $PSScriptRoot }
 if (-not (Test-Path $Binaire)) { throw "Binaire introuvable : $Binaire" }
 if (-not $SansWindows) {
   $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(

@@ -17,7 +17,7 @@ montrer() {
   echo "--- bloqué : ce qui tourne"
   ps -eo pid,etimes,stat,wchan:20,args | grep -E 'curl|caddy|systemctl|installer|en-ligne' | grep -v grep || true
   systemctl list-jobs --no-pager || true
-  ss -tnp | grep -E ':(443|80|8080) ' || true
+  ss -tanp | grep -E ':(443|80|8080) ' || true
   curl -sv -m 5 "https://$adresse/sante" 2>&1 | tail -15 || true
   journalctl -u caddy -u pigment-cloud --no-pager -n 60 -o cat | cut -c1-300 || true
 }
@@ -90,6 +90,15 @@ for tour in $(seq 1 10); do
   grep -q 'Portail en ligne' "$echange/tour.log" || { echo "ÉCHEC - installation $tour ($((SECONDS - debut)) s)"; echecs=$((echecs + 1)); tail -5 "$echange/tour.log"; }
 done
 verifier "après dix installations de suite, le portail répond" sante
+# Un autre programme tient le port 443, le temps que le relais trébuche dessus (E-305).
+systemctl stop caddy
+depuis=$(date '+%Y-%m-%d %H:%M:%S')
+trebuche() { journalctl -u caddy --since "$depuis" -o cat | grep -q 'address already in use'; }
+timeout 90 python3 -c "import socket, time; s = socket.socket(socket.AF_INET6); s.bind(('::', 443)); s.listen(); time.sleep(90)" & pris=$!
+(attendre 60 trebuche || true; kill "$pris") 2>/dev/null &
+PIGMENT_ACME=https://localhost:14000/dir timeout 90 ./scripts/installer.sh cloud target/release/serveur-cloud portail/dist "$adresse" > "$echange/tour.log" 2>&1 || tail -5 "$echange/tour.log"
+verifier "le port 443 était pris au démarrage du relais" trebuche
+verifier "un port pris un instant n'arrête pas l'installation" grep -q 'Portail en ligne' "$echange/tour.log"
 verifier "une seule école inventée" test "$(sql "SELECT count(*) FROM ecole")" = 1
 
 # Pour les téléphones, qui s'essaient sans droits d'administrateur.

@@ -282,7 +282,8 @@ EOF
     systemctl enable -q caddy
     # Relancé, et non rechargé : pendant un rechargement, l'ancien et le nouveau réglage se partagent
     # les ports, et une demande peut rester entre les deux. Le cloud vient de redémarrer, lui aussi.
-    systemctl restart caddy
+    # Un port encore pris un instant n'arrête pas l'installation : systemd le relance (E-305).
+    systemctl restart caddy || true
     repond=
     for _ in $(seq 1 60); do
       curl -sf -m 5 --resolve "$adresse:443:127.0.0.1" "https://$adresse/sante" >/dev/null 2>&1 && { repond=1; break; }
@@ -290,6 +291,11 @@ EOF
     done
     if [ -n "$repond" ]; then
       etape "Portail en ligne : https://$adresse"
+    elif ! systemctl is-active -q caddy; then
+      echo "Le relais HTTPS ne démarre pas. Ce qui tient les ports 80 et 443 :" >&2
+      ss -Hltnp '( sport = :80 or sport = :443 )' >&2 || true
+      journalctl -u caddy --no-pager -n 3 -o cat >&2 || true
+      exit 1
     else
       # Pas un échec : le relais redemande le certificat de lui-même, tant que le nom ne mène pas ici.
       echo "Le certificat de $adresse n'est pas encore là. Vérifier que ce nom mène à cette machine" >&2

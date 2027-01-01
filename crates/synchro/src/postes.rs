@@ -654,6 +654,13 @@ const ETAPES: [&str; 2] = [
 const SECOURS: &str =
     "La page ne s'ouvre pas ? Couper les données mobiles du téléphone, le temps d'installer.";
 
+/// Ce que le téléphone lit : où est le serveur, et le code. L'école elle-même se présente à
+/// l'échange (D173). Une seule image pour installer puis relier (D-120) : l'appareil photo ouvre la
+/// page de l'application, et un navigateur n'envoie pas ce qui suit « # ».
+fn image_du_telephone(adresse: &str, code: &str) -> String {
+    format!("http://{adresse}/telephone#{code}")
+}
+
 fn remise(appareil: &str, nom: &str, genre: Genre, code: &str) -> Remise {
     let adresse = adresse();
     let lisible = format!("{} {}", &code[..4], &code[4..]);
@@ -662,11 +669,8 @@ fn remise(appareil: &str, nom: &str, genre: Genre, code: &str) -> Remise {
     Remise {
         appareil: appareil.to_owned(),
         nom: nom.to_owned(),
-        // Ce que le téléphone lit : où est le serveur, et le code. L'école elle-même se
-        // présente à l'échange (D173). Une seule image pour installer puis relier (D-120) :
-        // l'appareil photo ouvre la page de l'application, et n'envoie pas ce qui suit « # ».
         dessin: match (genre, &adresse) {
-            (Genre::Telephone, Some(a)) => dessiner(&format!("http://{a}/telephone#{code}")),
+            (Genre::Telephone, Some(a)) => dessiner(&image_du_telephone(a, code)),
             _ => None,
         },
         etapes: if guide { ETAPES.to_vec() } else { Vec::new() },
@@ -960,6 +964,16 @@ mod tests {
         assert_eq!(ecart_dit(720), "avance de 12 minutes");
         assert_eq!(ecart_dit(-7_200), "retard de 2 heures");
         assert_eq!(ecart_dit(-172_800), "retard de 2 jours");
+    }
+
+    /// La même image que dans les essais de l'application (telephone/test/telephone_test.dart).
+    #[test]
+    fn l_image_ouvre_la_page_sans_donner_le_code() {
+        let image = image_du_telephone("192.168.1.10:8080", "ABCD2345");
+        assert_eq!(image, "http://192.168.1.10:8080/telephone#ABCD2345");
+        let (envoye, garde) = image.split_once('#').expect("une adresse, puis le code");
+        assert!(!envoye.contains("ABCD2345"));
+        assert_eq!(garde, "ABCD2345");
     }
 
     #[test]

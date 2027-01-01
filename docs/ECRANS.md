@@ -438,7 +438,8 @@ fois sur cet ordinateur : une personne de la direction se connecte d'abord ». A
 ### 5.36 Postes et téléphones (`reglages.appareils`, B38, D-097)
 S'il y en a, d'abord les notes à trancher : sur le téléphone, ici, deux boutons et une confirmation. « Ajouter un
 poste ou un téléphone… » : la sorte et le nom ; puis l'adresse et le code en grand, avec l'image à scanner pour un
-téléphone ; l'écran se relit seul et dit « est relié ». Cartes Tous, Postes, Téléphones, À relier, Retirés ;
+téléphone ; l'écran se relit seul et dit « est relié ». Pour un téléphone, deux étapes numérotées (installer
+l'application, puis la relier : la même image) et quoi faire si la page ne s'ouvre pas (D-120). Cartes Tous, Postes, Téléphones, À relier, Retirés ;
 recherche ; une ligne par appareil (qui, quand, état, numéro), qui s'ouvre : nouveau code, nom, retirer. En bas,
 repliées, les saisies refusées des trente derniers jours.
 
