@@ -52,7 +52,7 @@ const ecran = () => {
     if (!panne || i === 5) return e;
     assert.ok(!panne.dit.includes("Pigment"), panne.dit);
     console.log(`    (écarté : « ${panne.dit} »)`);
-    const suite = e.find((n) => /^(Wait|OK)$/i.test(n.dit)) ?? e.find((n) => /^Close app$/i.test(n.dit));
+    const suite = e.find((n) => /^(Close app|OK)$/i.test(n.dit)) ?? e.find((n) => /^Wait$/i.test(n.dit)); // « Wait » la ramène sans fin
     if (suite) taper(suite);
     sh("sleep 1.5");
   }
@@ -145,6 +145,14 @@ const INSTALLER = /^(Install|INSTALL|Update|UPDATE|Next|NEXT)$/;
 async function parcours() {
   essayer(`pm uninstall ${APPLI}`);
   sh("logcat -c; svc power stayon true; input keyevent KEYCODE_WAKEUP");
+  // Les pannes des autres applications du téléphone simulé se règlent sans question : Android les
+  // relance. Celles de Pigment se lisent à la fin, dans le journal.
+  essayer("settings put global hide_error_dialogs 1");
+  // Il finit de démarrer : trop chargé, son écran d'accueil se fige et Chrome s'arrête.
+  const charge = () => Number(essayer("cat /proc/loadavg").split(" ")[0]) || 0;
+  const avant = charge();
+  for (const fin = Date.now() + 60_000; charge() > 3 && Date.now() < fin; await pause(3000));
+  console.log(`    charge du téléphone simulé : ${avant}, puis ${charge()}`);
   console.log(`Android ${sh("getprop ro.build.version.release")}, versions ${versions.map((v) => v.numero).join(" puis ")}`);
   donner(versions[0]);
   const { remise } = await direction("/bureau/appareils/inscrire", { genre: "telephone", nom: "Téléphone de Fanta" });
@@ -259,7 +267,7 @@ async function parcours() {
   assert.ok(!ecran().some(porte(/Mettre à jour|Recommencer/)), "à jour : plus rien n'est proposé");
   photo("appel-parti");
   etape("de retour à l'école : l'appel est parti, la direction le voit");
-  const pannes = essayer("logcat -d | grep -E 'FATAL EXCEPTION|Unhandled Exception' -A 12 | head -60");
+  const pannes = essayer("logcat -d | grep -E 'FATAL EXCEPTION|Unhandled Exception|ANR in' -A 12 | head -60");
   assert.ok(!pannes.includes("pigment"), `une panne dans le journal :\n${pannes}`);
 }
 
