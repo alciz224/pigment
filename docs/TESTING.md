@@ -1452,8 +1452,9 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - `scripts/essai-application.sh` : le parcours entier contre un **vrai serveur d'école**. Code refusé, mot de passe faux, appel lu ensuite par la
   direction au bureau, réseau coupé, application fermée puis rouverte, un seul envoi, téléphone retiré et noms effacés.
 - `.github/workflows/telephone.yml`, à chaque changement, sur un Android 7 et un Android 14 simulés : le même parcours, l'image à scanner lue pour de
-  vrai, le coffre d'Android (fichier abîmé, vide), puis le fichier à installer, réduit : posé, ouvert, appareil photo atteint.
-  **Réussi le 2027-01-01 sur les deux** (passage 53137674917). À installer : 26 Mo (22 Mo pour les vieux téléphones 32 bits).
+  vrai, le coffre d'Android (fichier abîmé, vide), puis le fichier à installer, réduit : posé, ouvert, appareil photo atteint. Le téléphone y vit dans une
+  **école hors ligne** : Wi-Fi sans Internet, données mobiles allumées et préférées par Android, serveur joignable par le Wi-Fi seulement (E-298).
+  **Réussi le 2027-01-01 sur les deux** (passage 53144559986). À installer : 26 Mo (22 Mo pour les vieux téléphones 32 bits).
 - Contre-épreuves : 6 protections du moteur et 13 de l'application retirées une à une, toutes vues.
 - Grosse école (3 000 élèves) : le carnet de la direction, toutes les classes et deux semaines, 90 ms et 958 Ko.
 - Ensemble : 869 tests du moteur et 42 de l'application, 0 échec ; format, clippy, essais Windows et Linux du serveur, parcours du bureau, du portail et de la
