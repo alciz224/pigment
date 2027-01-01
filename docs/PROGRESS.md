@@ -696,8 +696,13 @@ Mode de déploiement validé : D-004 (cloud + local par école + téléphones).
   plusieurs pauses ; E-111 et E-112 corrigées.
 
 ## Prochaine tâche
-Ensuite : essayer le portail sur un vrai téléphone (il faut un serveur cloud en HTTPS, choix du porteur du projet). Avant de brancher un fournisseur de SMS :
-limiter les demandes de code par adresse Internet (D-114 point 11). À essayer sur l'ordinateur d'une école : Windows 10 ou 11, « Enregistrer sous », l'impression.
+Ensuite : ouvrir le portail sur le téléphone du porteur du projet. Il faut une petite machine louée (Ubuntu 24.04, 2 processeurs, 4 Go) ; la
+commande est prête (`docs/EXPLOITATION.md`, « En ligne en une commande »). Avant de brancher un fournisseur de SMS : le choisir, et revoir les limites
+par réseau avec les adresses partagées des opérateurs mobiles (D-118, point 4). À essayer sur l'ordinateur d'une école : Windows 10 ou 11,
+« Enregistrer sous », l'impression.
+Fait : le cloud en ligne en une commande, son relais HTTPS, les limites par réseau, et l'essai du portail sur une machine neuve, un Android simulé et
+le moteur de l'iPhone à chaque changement ; D-118 proposée (`scripts/en-ligne.sh`, `scripts/installer.sh`, `portail/comptes.rs`, `portail/session.rs`,
+`.github/workflows/portail.yml` ; E-279 à E-286). 863 tests.
 Fait : « Installer Pigment », l'école créée depuis l'application, et l'essai sur un vrai Windows et un vrai Linux à chaque changement ; D-117 validée
 (`synchro/installation.rs`, `vues/premiere.rs`, `Creer.svelte`, `scripts/windows/`, `docs/INSTALLER.md`, `.github/workflows/installation.yml` ;
 E-271 à E-278). 856 tests. Le serveur Windows se construit maintenant sous Windows : celui fait depuis Linux n'y démarrait pas.

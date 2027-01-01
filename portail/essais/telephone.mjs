@@ -42,9 +42,26 @@ const titre = (texte) => page.getByRole("heading", { level: 1, name: texte }).wa
 const ecrit = async () => (await page.locator("main").innerText()).replaceAll("\u00a0", " ").replaceAll("\u202f", " ");
 const photo = (fichier) => telephone.screenshot({ path: `${captures}/${fichier}.png` });
 
+const ecranDuTelephone = () => adb("uiautomator dump /sdcard/ecran.xml >/dev/null; cat /sdcard/ecran.xml");
+/** Une fenêtre du système devant Chrome (« … isn't responding », une permission) : on l'écarte,
+ *  comme une personne. Un téléphone simulé en montre quand la machine est lente. */
+const chromeDevant = async () => {
+  for (let i = 0; i < 15; i++) {
+    if (adb("dumpsys window | grep mCurrentFocus").includes("com.android.chrome")) return;
+    const bouton = ecranDuTelephone().match(/text="(Wait|Don.t allow|No thanks|Not now|Got it)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+    if (bouton) {
+      const [, mot, g, h, d, b] = bouton;
+      console.log(`  (une fenêtre du téléphone écartée : « ${mot} »)`);
+      adb(`input tap ${(+g + +d) >> 1} ${(+h + +b) >> 1}`);
+    }
+    await pause(1500);
+  }
+};
+
 /** Un doigt sur l'écran. Où la page commence sous la barre de Chrome : un premier toucher, retenu
  *  par la page, le dit. */
 const toucher = async (quoi) => {
+  await chromeDevant();
   await quoi.scrollIntoViewIfNeeded();
   await page.evaluate(() => {
     window.touche = null;
@@ -100,8 +117,7 @@ const etape = async (texte, faire) => {
     await photo(`echec-${echecs}`).catch(() => {});
     console.log(`  la page : ${await page?.locator("body").innerText().then((t) => t.replace(/\s+/g, " ").slice(0, 900), () => "?")}`);
     try {
-      const ecran = adb("uiautomator dump /sdcard/ecran.xml >/dev/null; cat /sdcard/ecran.xml");
-      console.log(`  l'écran : ${[...ecran.matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]).join(" | ").slice(0, 900)}`);
+      console.log(`  l'écran : ${[...ecranDuTelephone().matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]).join(" | ").slice(0, 900)}`);
     } catch {
       console.log("  l'écran : ?");
     }

@@ -38,9 +38,10 @@ export HOME="${HOME:-/root}"
 etape "Outils"
 apt-get -o DPkg::Lock::Timeout=600 update -q >/dev/null
 installer_paquets build-essential pkg-config curl ca-certificates xz-utils
-# Construire demande de la mémoire : une petite machine emprunte au disque.
-if [ "$(awk '/^(MemTotal|SwapTotal)/ {t += $2} END {print int(t / 1024)}' /proc/meminfo)" -lt 5500 ] && [ ! -e /swap-pigment ]; then
-  fallocate -l 4G /swap-pigment && chmod 600 /swap-pigment && mkswap -q /swap-pigment && swapon /swap-pigment \
+# Construire demande de la mémoire : une petite machine emprunte au disque, de nouveau après chaque
+# redémarrage (le cloud, lui, n'en a pas besoin pour servir).
+if [ "$(awk '/^(MemTotal|SwapTotal)/ {t += $2} END {print int(t / 1024)}' /proc/meminfo)" -lt 5500 ] && ! grep -q '^/swap-pigment ' /proc/swaps; then
+  { [ -e /swap-pigment ] || { fallocate -l 4G /swap-pigment && chmod 600 /swap-pigment && mkswap -q /swap-pigment; }; } && swapon /swap-pigment \
     || { rm -f /swap-pigment; echo "Pas de mémoire d'appoint sur cette machine : on continue sans." >&2; }
 fi
 if ! command -v cargo >/dev/null; then

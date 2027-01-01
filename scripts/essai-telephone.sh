@@ -18,5 +18,8 @@ adb shell "chown -R system:system $autorites && chmod 755 $autorites && chmod 64
 adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"
 adb shell am set-debug-app --persistent com.android.chrome
 adb shell settings put secure show_ime_with_hard_keyboard 1
+# Une machine lente fait dire à Android qu'une de ses applications ne répond pas, par-dessus Chrome.
+adb shell settings put global hide_error_dialogs 1
+adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS || true
 PIGMENT_URL="https://$(cat "$echange/adresse")" PIGMENT_PAPIER="$(paste -sd' ' "$echange/papier")" PIGMENT_CAPTURES="$captures" \
   timeout 900 node portail/essais/telephone.mjs

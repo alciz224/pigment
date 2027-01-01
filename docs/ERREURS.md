@@ -2149,3 +2149,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : le service du paquet d'Ubuntu n'a pas de `Restart=`. Nous l'avions supposé.
 - Correction : `installer.sh` ajoute ce réglage à côté du sien (`caddy.service.d/pigment.conf`), sans toucher au fichier du paquet.
   Parade : règle 201.
+
+### E-286 · 2027-01-01 · Test · Toucher par l'outil n'est pas toucher le téléphone
+- Symptôme : sur l'Android simulé, la case « Rester connecté » restait vide et le clavier ne s'ouvrait pas.
+- Cause : l'outil envoyait le toucher au navigateur, sans passer par le téléphone, et l'essai regardait la case sans attendre.
+- Correction : l'essai touche et écrit par Android (`input tap`, `input text`), et attend ce qu'il doit voir. Une étape qui échoue n'arrête plus les
+  suivantes : un seul passage dit tout.
