@@ -30,8 +30,10 @@ console.log(`Android ${adb("getprop ro.build.version.release")}, ${adb("dumpsys 
 const problemes = [];
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 let navigateur, page;
+/** Un réglage du téléphone (grande écriture, nuit) recommence Chrome : on le rouvre après. */
 const ouvrirChrome = async () => {
-  navigateur = await telephone.launchBrowser();
+  await navigateur?.close().catch(() => {});
+  navigateur = await telephone.launchBrowser({ colorScheme: null }); // clair ou sombre : au téléphone de le dire
   navigateur.setDefaultTimeout(25_000);
   page = await navigateur.newPage();
   page.on("pageerror", (e) => problemes.push(`erreur : ${e.message}`));
@@ -153,16 +155,32 @@ const entrer = async () => {
     assert.equal(await page.getByLabel("Nom de connexion").inputValue(), nom);
     await toucher(champ);
     await attendre("le clavier ne s'ouvre pas", clavierOuvert);
-    await pause(1500);
-    const vu = await champ.evaluate((e) => {
-      const r = e.getBoundingClientRect();
-      return { haut: r.top - visualViewport.offsetTop, bas: r.bottom - visualViewport.offsetTop, visible: visualViewport.height, plein: innerHeight };
-    });
-    assert.ok(vu.haut >= 0 && vu.bas <= vu.visible, `le clavier cache le champ : ${JSON.stringify(vu)}`);
+    // Chrome remonte la page quand le clavier est en place : on lui laisse six secondes.
+    const debut = Date.now();
+    let vu;
+    do {
+      await pause(300);
+      vu = await champ.evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return { haut: r.top - visualViewport.offsetTop, bas: r.bottom - visualViewport.offsetTop, visible: visualViewport.height, plein: innerHeight };
+      });
+    } while (Date.now() - debut < 6000 && !(vu.visible < vu.plein && vu.haut >= 0 && vu.bas <= vu.visible));
+    const delai = Date.now() - debut;
     await photo("2-clavier");
+    if (vu.bas > vu.visible) {
+      const remede = await champ.evaluate(async (e) => {
+        const defile = scrollY;
+        e.scrollIntoView({ block: "center" });
+        await new Promise((r) => setTimeout(r, 800));
+        const r = e.getBoundingClientRect();
+        return { defile, apres: scrollY, haut: r.top - visualViewport.offsetTop, bas: r.bottom - visualViewport.offsetTop, actif: document.activeElement === e };
+      });
+      console.log(`  ramené par la page : ${JSON.stringify(remede)}`);
+    }
+    assert.ok(vu.haut >= 0 && vu.bas <= vu.visible, `le clavier cache le champ : ${JSON.stringify(vu)}`);
     adb(`input text ${MOT_DE_PASSE}`);
     await page.waitForFunction((m) => document.activeElement.value === m, MOT_DE_PASSE);
-    return ` (${Math.round(vu.visible)} sur ${vu.plein})`;
+    return ` (${Math.round(vu.visible)} sur ${vu.plein}, en ${delai} ms)`;
   });
   return etape("le papier de l'école ouvre le portail, « Rester connecté » coché", async () => {
     await page.getByLabel("Code", { exact: true }).fill(code);
@@ -211,11 +229,13 @@ if (await entrer()) {
   await etape("la plus grande écriture du téléphone", async () => {
     adb("settings put system font_scale 1.3");
     await pause(3000);
+    await ouvrirChrome();
     await auDossier();
     await regarder("10-grande-ecriture");
   });
   adb("settings put system font_scale 1.0");
   await pause(3000);
+  await ouvrirChrome();
   const avion = (o) => adb(`cmd connectivity airplane-mode ${o ? "enable" : "disable"}`);
   await etape("mode avion : ce qui est déjà lu reste lisible, et le portail le dit", async () => {
     await auDossier();
@@ -241,9 +261,7 @@ if (await entrer()) {
   await etape("Chrome fermé puis rouvert : toujours connecté", async () => {
     adb("input keyevent KEYCODE_HOME");
     await pause(6000);
-    await navigateur.close();
-    adb("am force-stop com.android.chrome");
-    await ouvrirChrome();
+    await ouvrirChrome(); // l'outil arrête Chrome, puis le relance
     await page.goto(url);
     await titre("Bonjour Mariama");
     await regarder("12-rouvert");
@@ -251,6 +269,7 @@ if (await entrer()) {
   await etape("de nuit, le portail passe en sombre avec le téléphone", async () => {
     adb("cmd uimode night yes");
     await pause(3000);
+    await ouvrirChrome();
     await page.goto(url);
     await titre("Bonjour Mariama");
     await regarder("13-sombre");

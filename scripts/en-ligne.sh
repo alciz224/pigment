@@ -70,8 +70,10 @@ etape "Construction du cloud (le plus long)"
 export SQLX_OFFLINE=true
 cibles=(-p serveur-cloud --bin serveur-cloud)
 [ -z "$essai" ] || cibles+=(-p synchro --test famille_d_essai)
+# Mesuré : une tâche peut demander 3,5 Go. Deux à la fois sur une machine de 4 Go, et tout s'étouffe.
+taches=$(awk -v n="$(nproc)" '/^MemTotal/ {t = int($2 / 1024 / 3500); print t < 1 ? 1 : t > n ? n : t}' /proc/meminfo)
 # Cargo dit lui-même où il range le programme de l'école d'essai : cela change d'une version à l'autre.
-construit=$(cargo build --release --locked --message-format=json-render-diagnostics "${cibles[@]}")
+construit=$(cargo build -j"$taches" --release --locked --message-format=json-render-diagnostics "${cibles[@]}")
 ecole_essai=$(sed -n 's/.*"executable":"\([^"]*famille_d_essai[^"]*\)".*/\1/p' <<< "$construit" | tail -1)
 [ -z "$essai" ] || [ -x "$ecole_essai" ] || { echo "Le programme de l'école d'essai manque." >&2; exit 1; }
 etape "Construction du portail"
