@@ -2246,3 +2246,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : pas connue. Le programme Chrome du téléphone simulé s'est arrêté ; l'outil d'essai ne l'a pas fermé (lu dans son code).
 - Correction : l'essai écrit maintenant ce que le téléphone dit de cet arrêt, et recommence une fois les étapes qui rouvrent Chrome elles-mêmes. Tout
   autre échec reste un échec.
+
+### E-301 · 2027-01-01 · Essai de l'application · L'installation dans le téléphone simulé ne finissait plus
+- Symptôme : sur GitHub, trois fois sur six, `adb install` ou le démarrage ne rendait jamais la main ; `flutter test` attendait sans fin.
+- Recherche : l'application n'était pas encore installée la première fois, donc pas en cause ; six téléphones simulés à la fois, préparés de trois façons,
+  l'application construite d'avance : six réussites.
+- Cause probable : l'application se construisait pendant que le téléphone simulé tournait, sur une machine de 16 Go.
+- Correction : tout se construit avant ; l'essai a une fin certaine et donne le journal du téléphone.

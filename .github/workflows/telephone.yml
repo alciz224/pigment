@@ -61,6 +61,10 @@ jobs:
           flutter build apk --release --split-per-abi
           ls -l build/app/outputs/flutter-apk/*.apk
           "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/aapt" dump permissions build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          # Celle des essais aussi, avant que le téléphone simulé ne tourne : les deux à la fois
+          # étouffaient la machine, et l'installation ne finissait plus (E-301).
+          flutter build apk --debug --target-platform android-x64
+          android/gradlew -p android --stop
       - name: Le serveur d'école
         run: |
           sudo ./scripts/dev-db.sh

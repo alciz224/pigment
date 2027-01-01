@@ -26,38 +26,48 @@ admin() {
 # ont ; Android préfère donc les données mobiles, d'où le serveur de l'école ne répond pas.
 hors_ligne=
 regle="OUTPUT ! -o wlan0 -d 10.0.2.2 -p tcp --dport $port -j REJECT"
-sonde() { # L'adresse où Android vérifie qu'un réseau a Internet ; rien : la sienne.
-  for r in captive_portal_http_url captive_portal_https_url captive_portal_fallback_url captive_portal_other_fallback_urls; do
-    if [ -n "$1" ]; then adb shell settings put global $r "$1"; else adb shell settings delete global $r >/dev/null; fi
-  done
-  adb shell svc wifi disable; sleep 2; adb shell svc wifi enable
+sondes="captive_portal_http_url captive_portal_https_url captive_portal_fallback_url captive_portal_other_fallback_urls"
+par_ou() { adb shell ip route get 10.0.2.2 2>/dev/null | grep -oE 'dev [a-z0-9]+' | head -1 || true; }
+wifi_la() { [ -n "$(adb shell ip -o -4 addr show wlan0 2>/dev/null | grep inet)" ]; }
+mobile_sert() { # Android a vérifié que les données mobiles ont Internet, et passe par elles.
+  local p; p=$(par_ou)
+  [ -n "$p" ] && [ "$p" != "dev wlan0" ] && [ -n "$(adb shell dumpsys connectivity | grep -E 'Transports: CELLULAR[^]]*VALIDATED')" ]
 }
-par_ou() { adb shell ip route get 10.0.2.2 | grep -oE 'dev [a-z0-9]+' | head -1; }
+jusqua() { # jusqua <secondes> <condition> <ce qui manque>
+  for _ in $(seq 1 "$1"); do if $2; then return 0; fi; sleep 1; done
+  echo "ÉCHEC : $3"
+  adb shell "ip -o -4 addr; ip rule; dumpsys connectivity | grep -E 'Active default|NetworkAgentInfo'" | cut -c1-400
+  exit 1
+}
 couper_internet() {
-  if [ "$(adb shell getprop ro.kernel.qemu)$(adb shell getprop ro.boot.qemu)" = "" ] \
-    || ! adb shell ip -o -4 addr show wlan0 2>/dev/null | grep -q inet; then
-    echo "Pas de Wi-Fi simulé dans ce téléphone : l'école hors ligne n'est PAS essayée ici."
-    adb shell "getprop ro.kernel.qemu; getprop ro.boot.qemu; ip -o -4 addr; ip rule" || true
+  if [ -z "$(adb shell getprop ro.kernel.qemu)$(adb shell getprop ro.boot.qemu)" ]; then
+    echo "Vrai téléphone : ses réglages ne sont pas touchés, l'école hors ligne n'est pas imitée."
     return 0
   fi
+  # Le Wi-Fi simulé arrive après le démarrage.
+  jusqua 120 wifi_la "pas de Wi-Fi dans ce téléphone simulé"
   adb root >/dev/null; adb wait-for-device
+  adb shell svc wifi disable
+  jusqua 90 mobile_sert "pas de données mobiles"
+  # Où Android vérifie qu'un réseau a Internet : désormais nulle part. Le Wi-Fi n'en aura donc pas.
+  for r in $sondes; do adb shell settings put global "$r" "http://10.0.2.2:9/rien"; done
+  adb shell settings put global captive_portal_server 10.0.2.2:9
   hors_ligne=oui
-  sonde "http://10.0.2.2:9/rien"
-  for _ in $(seq 1 60); do
-    if adb shell ip -o -4 addr show wlan0 | grep -q inet && [ "$(par_ou)" != "dev wlan0" ]; then
-      adb shell iptables -I $regle
-      echo "École hors ligne : Wi-Fi sans Internet, Android passe par « $(par_ou) »."
-      if adb shell "toybox nc -w 3 10.0.2.2 $port </dev/null" >/dev/null 2>&1; then
-        echo "ÉCHEC : le serveur répond par les données mobiles, l'essai ne prouverait rien"; exit 1
-      fi
-      return 0
-    fi
-    sleep 1
-  done
-  echo "ÉCHEC : Android n'a jamais préféré les données mobiles"; adb shell ip rule; adb shell ip -o -4 addr; exit 1
+  adb shell svc wifi enable
+  jusqua 90 wifi_la "le Wi-Fi n'est pas revenu"
+  sleep 10
+  jusqua 30 mobile_sert "Android ne préfère pas les données mobiles"
+  adb shell iptables -I $regle
+  echo "École hors ligne : Wi-Fi sans Internet, Android passe par « $(par_ou) »."
+  if timeout 10 adb shell "toybox nc -w 3 10.0.2.2 $port </dev/null" >/dev/null 2>&1; then
+    echo "ÉCHEC : le serveur répond par les données mobiles, l'essai ne prouverait rien"; exit 1
+  fi
 }
 nettoyer() {
-  [ -z "$hors_ligne" ] || { adb shell iptables -D $regle; sonde ""; } >/dev/null 2>&1 || true
+  # Sans couper le Wi-Fi de nouveau : il se vérifiera à sa prochaine connexion.
+  if [ -n "$hors_ligne" ]; then
+    timeout 20 adb shell "iptables -D $regle; for r in $sondes captive_portal_server; do settings delete global \$r; done" >/dev/null 2>&1 || true
+  fi
   [ -n "${pid:-}" ] && kill "$pid" 2>/dev/null || true
   admin "DROP DATABASE IF EXISTS $base WITH (FORCE)" >/dev/null
   rm -rf "$racine"
@@ -93,8 +103,9 @@ if [ "${PIGMENT_ANDROID:-}" = oui ]; then
   timeout --kill-after=10 400 flutter test integration_test --no-pub -d "$(adb devices | sed -n 's/\tdevice$//p' | head -1)" \
     --dart-define=PIGMENT_SERVEUR=10.0.2.2:$port --dart-define=PIGMENT_CLE="$cle" || {
     echo "ÉCHEC du parcours ; ce que le téléphone en dit :"
-    adb logcat -d | grep -iE "flutter|AndroidRuntime|FATAL|gn.pigment|ActivityManager.*pigment| DEBUG " | cut -c1-260 | tail -90
-    adb shell "ip -o -4 addr; ip rule" || true
+    timeout 30 adb logcat -d | grep -iE "flutter|AndroidRuntime|FATAL|gn.pigment|ActivityManager.*pigment| DEBUG " | cut -c1-260 | tail -90
+    timeout 20 adb shell "ip -o -4 addr; ip rule" || true
+    free -m
     exit 1
   }
 else
