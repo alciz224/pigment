@@ -1420,3 +1420,26 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   Ensuite, seuls des scripts et l'essai ont changé ; leurs essais ont été refaits.
   **Pas essayé** : Windows 10 ou 11 (la machine d'essai est un Windows Server), l'installation sans Internet, « Enregistrer sous » et l'impression sous
   Windows, l'ordinateur d'une école.
+
+### Phase 10, le cloud en ligne et le portail sur un téléphone (2027-01-01, D-118)
+- `synchro/tests/portail_http.rs` (6 de plus) : un réseau ne demande pas des codes sans fin, ni n'essaie des mots de passe sans fin ; on ne croit que
+  le relais sur l'adresse de quelqu'un ; la même suite de demandes, pour un compte vrai et un inventé, donne la même suite de réponses ; douze demandes
+  en même temps à cinq places de la limite ; des demandes croisées. `domaine` : une adresse, son réseau en IPv6. `exploitation.rs` : l'adresse effacée
+  après un jour.
+- `scripts/essai-portail.sh` : tout le parcours passe maintenant par un vrai relais HTTPS (Caddy) posé par `installer.sh` ; renvoi de `http` vers
+  `https`, en-têtes, adresse du visiteur, réglage de quelqu'un d'autre mis de côté.
+- `.github/workflows/portail.yml`, à chaque changement, sur des machines neuves :
+  **Réussi le 2027-01-01** (passage 53120362629) :
+  - le cloud en ligne par la commande, sur un Ubuntu 24.04 sans PostgreSQL, ni Node.js, ni Rust : 6 minutes (4 processeurs, 16 Go) ; puis 19 contrôles :
+    certificat demandé à une autorité d'essai (Pebble), programme et base invisibles du dehors, droits des fichiers, adresse du visiteur, arrêts
+    brutaux du cloud et du relais, sauvegarde, mise à jour, dix installations de suite ;
+  - le portail sur un Android 14 simulé, dans son Chrome 113, touché et écrit comme par un doigt : clavier, papier de l'école, quatre rubriques et
+    touche retour, écran couché, grande écriture, mode avion, Chrome fermé puis rouvert (toujours connecté), nuit ;
+  - tout le parcours d'un parent, celui d'ici, dans le moteur de l'iPhone (WebKit).
+- Une petite machine, imitée ici (2 processeurs, 3,5 Go pour construire) : 17 minutes pour notre code, 0,7 Go pris sur le disque.
+- Contre-épreuves : 7 protections du moteur retirées une à une. Une n'était vue par aucun essai (E-282) ; essai refait, toutes vues.
+- Ce que seule la machine neuve a montré : E-283, E-285, E-289, E-290.
+- Ensemble : 863 tests, 0 échec ; format, clippy, essais Windows et Linux du serveur, parcours du bureau, du portail et de la première installation
+  réussis. Ensuite, seuls des scripts et des essais ont changé ; leurs essais ont été refaits.
+  **Pas essayé** : un vrai téléphone dans une main, Safari lui-même (seulement son moteur), la location chez un vrai hébergeur et le vrai Let's Encrypt,
+  l'adresse `auto`, un vrai fournisseur de SMS.

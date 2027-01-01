@@ -2153,8 +2153,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   Parade : règle 201.
 
 ### E-286 · 2027-01-01 · Test · Toucher par l'outil n'est pas toucher le téléphone
-- Symptôme : sur l'Android simulé, la case « Rester connecté » restait vide et le clavier ne s'ouvrait pas.
-- Cause : l'outil envoyait le toucher au navigateur, sans passer par le téléphone, et l'essai regardait la case sans attendre.
+- Symptôme : sur l'Android simulé, la case « Rester connecté » restait vide, le clavier ne s'ouvrait pas, puis il cachait le champ.
+- Cause : l'outil envoyait le toucher au navigateur, sans passer par le téléphone, et l'essai regardait sans attendre : Chrome remonte la page un peu plus
+  d'une seconde après le clavier.
 - Correction : l'essai touche et écrit par Android (`input tap`, `input text`), et attend ce qu'il doit voir. Une étape qui échoue n'arrête plus les
   suivantes : un seul passage dit tout.
 

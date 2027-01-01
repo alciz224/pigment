@@ -2812,6 +2812,7 @@ Règles préalables (fiche écrite avant le code) : D79, T20 et T21 de la réfé
 6. **L'adresse Internet d'une famille ne se garde qu'un jour** **[AMÉLIORATION]**, le temps de compter ; le relais n'écrit aucun journal des visites.
 7. **Une école inventée pour essayer** : `--essai` donne le papier d'un parent, à ouvrir sur son propre téléphone. Les SMS restent simulés (D-040).
 8. **Essayé à chaque changement sur GitHub** : la mise en ligne sur une machine neuve, le portail dans le Chrome d'un Android simulé, et tout le
-   parcours dans le moteur de l'iPhone.
+   parcours dans le moteur de l'iPhone. Les trois réussissent le 2027-01-01 (`docs/TESTING.md`). Ce que seule la machine neuve a montré : le relais
+   d'Ubuntu ne se relançait pas après une panne, et l'installation a pu rester bloquée une fois (E-285, E-290).
 9. **Pas fait** : un vrai téléphone dans une vraie main, Safari lui-même, un vrai fournisseur de SMS. Le programme se construit sur la machine louée ;
    publier des programmes tout faits irait plus vite, mais c'est une publication, à décider.

@@ -167,16 +167,6 @@ const entrer = async () => {
     } while (Date.now() - debut < 6000 && !(vu.visible < vu.plein && vu.haut >= 0 && vu.bas <= vu.visible));
     const delai = Date.now() - debut;
     await photo("2-clavier");
-    if (vu.bas > vu.visible) {
-      const remede = await champ.evaluate(async (e) => {
-        const defile = scrollY;
-        e.scrollIntoView({ block: "center" });
-        await new Promise((r) => setTimeout(r, 800));
-        const r = e.getBoundingClientRect();
-        return { defile, apres: scrollY, haut: r.top - visualViewport.offsetTop, bas: r.bottom - visualViewport.offsetTop, actif: document.activeElement === e };
-      });
-      console.log(`  ramené par la page : ${JSON.stringify(remede)}`);
-    }
     assert.ok(vu.haut >= 0 && vu.bas <= vu.visible, `le clavier cache le champ : ${JSON.stringify(vu)}`);
     adb(`input text ${MOT_DE_PASSE}`);
     await page.waitForFunction((m) => document.activeElement.value === m, MOT_DE_PASSE);

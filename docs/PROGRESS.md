@@ -702,7 +702,7 @@ par réseau avec les adresses partagées des opérateurs mobiles (D-118, point 4
 « Enregistrer sous », l'impression.
 Fait : le cloud en ligne en une commande, son relais HTTPS, les limites par réseau, et l'essai du portail sur une machine neuve, un Android simulé et
 le moteur de l'iPhone à chaque changement ; D-118 proposée (`scripts/en-ligne.sh`, `scripts/installer.sh`, `portail/comptes.rs`, `portail/session.rs`,
-`.github/workflows/portail.yml` ; E-279 à E-286). 863 tests.
+`.github/workflows/portail.yml` ; E-279 à E-290). 863 tests.
 Fait : « Installer Pigment », l'école créée depuis l'application, et l'essai sur un vrai Windows et un vrai Linux à chaque changement ; D-117 validée
 (`synchro/installation.rs`, `vues/premiere.rs`, `Creer.svelte`, `scripts/windows/`, `docs/INSTALLER.md`, `.github/workflows/installation.yml` ;
 E-271 à E-278). 856 tests. Le serveur Windows se construit maintenant sous Windows : celui fait depuis Linux n'y démarrait pas.
