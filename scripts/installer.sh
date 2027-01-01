@@ -198,7 +198,7 @@ if [ -z "${PIGMENT_SANS_SYSTEMD:-}" ] && command -v systemctl >/dev/null 2>&1; t
   ecoute="${ADRESSE_ECOUTE:-$ecoute}"
   port="${ecoute##*:}"
   repond=
-  for _ in $(seq 1 60); do curl -sf "http://127.0.0.1:$port/sante" >/dev/null 2>&1 && { repond=1; break; }; sleep 1; done
+  for _ in $(seq 1 60); do curl -sf -m 5 "http://127.0.0.1:$port/sante" >/dev/null 2>&1 && { repond=1; break; }; sleep 1; done
   [ -n "$repond" ] || { echo "Le serveur ne répond pas : journalctl -u pigment-$serveur" >&2; exit 1; }
   etape "Services actifs : pigment-$serveur, pigment-sauvegarde-$serveur.timer"
 else
@@ -253,11 +253,13 @@ EOF
       ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
     fi
     systemctl daemon-reload
-    systemctl enable -q --now caddy
-    systemctl reload-or-restart caddy
+    systemctl enable -q caddy
+    # Relancé, et non rechargé : pendant un rechargement, l'ancien et le nouveau réglage se partagent
+    # les ports, et une demande peut rester entre les deux. Le cloud vient de redémarrer, lui aussi.
+    systemctl restart caddy
     repond=
     for _ in $(seq 1 60); do
-      curl -sf --resolve "$adresse:443:127.0.0.1" "https://$adresse/sante" >/dev/null 2>&1 && { repond=1; break; }
+      curl -sf -m 5 --resolve "$adresse:443:127.0.0.1" "https://$adresse/sante" >/dev/null 2>&1 && { repond=1; break; }
       sleep 1
     done
     if [ -n "$repond" ]; then

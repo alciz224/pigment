@@ -79,7 +79,7 @@ cle_cloud=$("$cloud" declarer-ecole "Groupe scolaire Kaloum" 2>/dev/null \
 PORTAIL_CODES_JOURNAL=1 "$cloud" > "$racine/cloud.log" 2>&1 &
 pid_cloud=$!
 for _ in $(seq 1 50); do
-  curl -sf -o /dev/null "http://127.0.0.1:$port_cloud/sante" && break
+  curl -sf -m 10 -o /dev/null "http://127.0.0.1:$port_cloud/sante" && break
   sleep 0.2
 done
 
@@ -101,7 +101,7 @@ if command -v caddy >/dev/null; then
   for attendu in 'strict-transport-security: max-age=31536000' 'content-security-policy: default-src' 'content-encoding: gzip' 'cache-control: no-store'; do
     grep -qi "^$attendu" "$racine/entetes" || { echo "ÉCHEC : il manque « $attendu »"; cat "$racine/entetes"; exit 1; }
   done
-  [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $adresse" "http://127.0.0.1:$port_http/")" = 308 ] \
+  [ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' -H "Host: $adresse" "http://127.0.0.1:$port_http/")" = 308 ] \
     || { echo "ÉCHEC : http ne mène pas à https"; exit 1; }
   # Le cloud voit l'adresse de qui demande, celle que le relais a vue et non celle qu'il prétend.
   relais -o /dev/null -H 'X-Forwarded-For: 9.9.9.9' -H 'Content-Type: application/json' \

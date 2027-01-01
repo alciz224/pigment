@@ -55,9 +55,9 @@ if ! node -e 'process.exit(+process.versions.node.split(".")[0] >= 22 ? 0 : 1)' 
     case "$(uname -m)" in x86_64) puce=x64 ;; aarch64) puce=arm64 ;; *) echo "Processeur inconnu : $(uname -m)" >&2; exit 2 ;; esac
     temporaire=$(mktemp -d)
     source=https://nodejs.org/dist/latest-v22.x
-    curl -fsSL "$source/SHASUMS256.txt" -o "$temporaire/SHASUMS256.txt"
+    curl -fsSL --connect-timeout 20 --retry 3 "$source/SHASUMS256.txt" -o "$temporaire/SHASUMS256.txt"
     archive=$(grep -o "node-v22[^ ]*-linux-$puce.tar.xz" "$temporaire/SHASUMS256.txt")
-    curl -fsSL "$source/$archive" -o "$temporaire/$archive"
+    curl -fsSL --connect-timeout 20 --retry 3 "$source/$archive" -o "$temporaire/$archive"
     (cd "$temporaire" && grep " $archive\$" SHASUMS256.txt | sha256sum --check --quiet)
     mkdir -p "$outils/node"
     tar -xJf "$temporaire/$archive" -C "$outils/node" --strip-components=1
@@ -87,7 +87,7 @@ etape "Construction du portail"
 papiers=/root/pigment-essai.txt
 if [ -n "$essai" ] && [ ! -s "$papiers" ]; then
   etape "École d'essai (inventée)"
-  curl -sf "https://$adresse/sante" >/dev/null \
+  curl -sf -m 20 "https://$adresse/sante" >/dev/null \
     || { echo "https://$adresse ne répond pas encore : relancer la même commande une fois le certificat arrivé." >&2; exit 1; }
   base=pigment_ecole_essai
   DATABASE_URL=$(sed -n 's/^DATABASE_URL=//p' /etc/pigment/cloud.env)

@@ -8,9 +8,9 @@ cd "$(dirname "$0")/.."
 binaire="$1"; application="$2"
 echecs=0
 verifier() { local quoi="$1"; shift; if "$@" >/dev/null 2>&1; then echo "- $quoi"; else echo "ÉCHEC - $quoi"; echecs=$((echecs + 1)); fi; }
-sante() { curl -sf http://127.0.0.1:8080/sante | grep -q ok; }
+sante() { curl -sf -m 10 http://127.0.0.1:8080/sante | grep -q ok; }
 attendre() { local s="$1"; shift; for _ in $(seq 1 "$s"); do "$@" && return 0; sleep 1; done; return 1; }
-appel() { curl -s -X POST -H "X-Heure-Appareil: $(date -u +%Y-%m-%dT%H:%M:%SZ)" -d "$2" "http://$1:8080/bureau/installation$3"; }
+appel() { curl -s -m 10 -X POST -H "X-Heure-Appareil: $(date -u +%Y-%m-%dT%H:%M:%SZ)" -d "$2" "http://$1:8080/bureau/installation$3"; }
 env=/etc/pigment/ecole.env
 
 ./scripts/installer.sh ecole "$binaire" "$application"

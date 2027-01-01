@@ -336,6 +336,7 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 201. Un service posé par un paquet du système ne se relance pas toujours seul : lire son réglage, et l'essai arrête brutalement **chaque** programme de
      la chaîne, pas seulement le nôtre.
 202. Dans un essai d'écran, compter ou lire tout de suite n'attend rien : attendre d'abord ce qu'on va compter, lire ou cocher.
+203. Un `curl` dans un script a toujours un délai (`-m`) : sans lui, une connexion perdue attend sans fin et le script paraît mort.
 
 ## Journal
 
@@ -2173,3 +2174,11 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : sur la machine neuve, « syntax error » avant la construction.
 - Cause : `print t > n` : l'`awk` d'ici (mawk) y lit une comparaison, celui de là-bas (gawk) un fichier où écrire.
 - Correction : le calcul se fait dans le shell.
+
+### E-290 · 2027-01-01 · Exploitation · L'installation du cloud est restée bloquée une fois
+- Symptôme : sur une machine neuve, après cinq passages réussis, plus rien après la pose du relais HTTPS : treize minutes, jusqu'à l'arrêt à la main.
+- Cause : pas prouvée. Cent quatre-vingt-cinq rechargements refaits ici ne l'ont pas reproduite. Une seule chose pouvait attendre aussi longtemps à cet
+  endroit : `curl`, sans délai, sur une connexion ouverte pendant que Caddy passait de l'ancien réglage au nouveau.
+- Correction : Caddy est relancé au lieu d'être rechargé ; chaque question a un délai et se repose. L'essai refait l'installation dix fois de suite sur la
+  machine neuve et montre ce qui tourne si l'une se bloque.
+  Parade : règle 203.

@@ -70,7 +70,7 @@ PIGMENT_SERVEUR=http://127.0.0.1:$port_serveur ./node_modules/.bin/vite preview 
   > "$racine/interface.log" 2>&1 &
 pid_interface=$!
 for _ in $(seq 1 50); do
-  curl -sf -o /dev/null "http://127.0.0.1:$port_interface/" && break
+  curl -sf -m 10 -o /dev/null "http://127.0.0.1:$port_interface/" && break
   sleep 0.2
 done
 
