@@ -329,6 +329,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 195. Un programme long dit chaque étape au moment où elle commence, et un essai long a une limite de temps et montre ce qui tournait : sans cela, un blocage ne se comprend pas.
 196. Un programme livré se construit et **se lance** sur le système où il servira. « Il compile » et « il marche sous Wine » ne prouvent rien pour un vrai Windows.
 197. Ce qui relance un programme garde la raison de son dernier arrêt : un arrêt avant l'ouverture du journal ne laisse sinon aucune trace.
+198. Une réponse qui ne doit rien trahir se compare **sur la durée**, refus compris : la même suite de demandes pour un compte vrai et un compte inventé
+     doit donner la même suite de réponses.
 
 ## Journal
 
@@ -2101,3 +2103,16 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : `tail -20` refuse plusieurs fichiers ; en échec, le ménage s'arrêtait là et le serveur restait. Le suivant ne pouvait plus prendre son port :
   l'ancien répondait à sa place, sur une base encore vide.
 - Correction : `tail -n 20 … || true` avant le ménage ; l'essai refuse de commencer si son port est pris.
+
+### E-279 · 2027-01-01 · Sécurité · « Mot de passe oublié » disait qui a un compte
+- Symptôme : trouvé en relisant D79 avant d'ouvrir le cloud à Internet, sans qu'un essai échoue. À la sixième demande dans l'heure, un compte vrai
+  répondait « trop de codes » ; un numéro inconnu répondait toujours pareil.
+- Cause : les codes étaient comptés au moment de les envoyer, donc seulement pour un compte qui existe.
+- Correction : chaque demande est comptée avant de chercher le compte ; un contact qui a déjà eu ses codes ne reçoit rien, sans que la réponse le dise.
+  Essai : `demander_un_code_ne_dit_pas_si_le_compte_existe`.
+  Parade : règle 198.
+
+### E-280 · 2027-01-01 · Test · L'essai en https passait par le mandataire de la machine
+- Symptôme : `curl` attendait sans fin, puis le navigateur perdait la connexion, alors que le relais répondait.
+- Cause : sur cette machine, tout nom qui n'est pas local passe par un mandataire. Une adresse en chiffres y échappait ; un nom inventé, non.
+- Correction : l'essai s'appelle `familles.localhost`, qui mène partout à la machine elle-même ; `curl` reçoit `--noproxy` et un délai.

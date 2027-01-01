@@ -1,4 +1,4 @@
-# Le portail web des familles (D-111, D-114 à D-116)
+# Le portail web des familles (D-111, D-114 à D-116, D-118)
 
 Écrans seulement : le moteur décide et écrit les textes. Dossier `portail/` ; servi par `serveur-cloud`.
 
@@ -14,7 +14,11 @@
 - `src/lib/code.svelte.ts` : le code montré à l'école, gardé tant qu'on est connecté (en demander un autre remplace le premier).
 - `src/lib/appareil.svelte.ts` : l'icône à poser sur l'écran du téléphone.
 - `src/style.css` : le dessin, pensé pour 360 pixels ; les couleurs viennent de `bureau/src/theme.css`.
-- `essais/parcours.mjs` : le parcours dans un vrai navigateur, contre un vrai cloud (`scripts/essai-portail.sh`).
+- `essais/parcours.mjs` : le parcours dans un vrai navigateur, contre un vrai cloud et derrière son relais HTTPS (`scripts/essai-portail.sh`).
+  `PIGMENT_MOTEUR=webkit` : dans le moteur de l'iPhone.
+- `essais/telephone.mjs` : le portail dans le Chrome d'un Android simulé (`scripts/essai-telephone.sh`) : clavier, touche retour, écran couché, grande
+  écriture, mode avion, mode sombre. Les deux se lancent sur GitHub à chaque changement (`.github/workflows/portail.yml`, D-118).
+- Le mettre en ligne et l'ouvrir sur son propre téléphone : `docs/EXPLOITATION.md`, « En ligne en une commande ».
 
 ## Écrans faits
 | Écran | Ce qu'il fait |

@@ -24,6 +24,11 @@ if ! command -v pwsh >/dev/null 2>&1; then
   rm -f "$deb"
 fi
 
+# Caddy, le relais HTTPS du cloud, pour l'essai du portail (D-118).
+if ! command -v caddy >/dev/null 2>&1; then
+  { apt-get update -q; DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends caddy; } >/dev/null 2>&1 || true
+fi
+
 # À chaque session, et d'abord : la base démarre (le conteneur peut l'avoir arrêtée) et .env existe.
 ./scripts/dev-db.sh
 

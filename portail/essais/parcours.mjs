@@ -2,6 +2,7 @@
 // téléphone, contre un vrai cloud relié à une petite école. Lancé par scripts/essai-portail.sh.
 //
 //   PIGMENT_URL        adresse du cloud, qui sert aussi le portail
+//   PIGMENT_CLOUD      le même cloud, sans passer par son relais HTTPS
 //   PIGMENT_PAPIER     « nom de connexion » et « code » remis par l'école
 //   PIGMENT_JOURNAL    journal du cloud : les codes des SMS simulés s'y lisent
 //   PIGMENT_BASE_CLOUD base du cloud, pour avancer l'heure d'une session
@@ -29,14 +30,27 @@ const TELEPHONE = { viewport: { width: 360, height: 740 }, isMobile: true, hasTo
 const contexte = (plus = {}) =>
   navigateur.newContext({ ...TELEPHONE, deviceScaleFactor: captures ? 2 : 1, locale: "fr-FR", colorScheme: "light", reducedMotion: "reduce", ...plus });
 const problemes = [];
+// Pour une photo, Playwright ajoute son propre style à la page ; WebKit le refuse, et le dit : ce refus-là n'est pas au portail.
+let enPhoto = false;
+const photo = async (p, chemin) => {
+  enPhoto = true;
+  await p.screenshot({ path: `${captures}${chemin}.png`, fullPage: true });
+  enPhoto = false;
+};
 const ouvrirPage = async (c) => {
   const p = await c.newPage();
   p.on("pageerror", (e) => problemes.push(`erreur : ${e.message}`));
   // Un refus de la politique de sécurité se lit dans la console.
-  p.on("console", (m) => /Content.Security|Refused/i.test(m.text()) && problemes.push(`console : ${m.text()}`));
+  p.on("console", (m) => /Content.Security|Refused/i.test(m.text()) && !(enPhoto && iphone && /stylesheet/.test(m.text())) && problemes.push(`console : ${m.text()}`));
   // Rien ne vient d'ailleurs, et rien ne part ailleurs.
   p.on("request", (r) => r.url().startsWith(url) || r.url().startsWith("data:") || problemes.push(`demande au dehors : ${r.url()}`));
   return p;
+};
+/** La demande arrive au cloud, sans passer par le navigateur : à l'essai de dire ce que devient la réponse. */
+const faireSuivre = (r) => {
+  const d = r.request();
+  const { host: _, ...headers } = d.headers();
+  return fetch(process.env.PIGMENT_CLOUD + new URL(d.url()).pathname, { method: d.method(), headers, body: d.postData() ?? undefined });
 };
 const sql = (texte) => execFileSync("psql", [process.env.PIGMENT_BASE_CLOUD, "-qtAX", "-v", "ON_ERROR_STOP=1", "-c", texte], { encoding: "utf8" }).trim();
 /** Ce que fait l'école pendant ce temps (crates/synchro/tests/famille_d_essai.rs). */
@@ -64,7 +78,7 @@ const capture = async (page, nom) => {
     if (trop > 0) problemes.push(`${nom} à ${largeur} px déborde de ${trop} px`);
     for (const t of await page.evaluate(boitesTropPleines)) problemes.push(`${nom} à ${largeur} px : ${t}`);
     await page.evaluate(() => scrollTo(0, 0)); // La barre du haut, à sa place sur l'image.
-    if (dossier !== null && captures) await page.screenshot({ path: `${captures}${dossier}/${nom}.png`, fullPage: true });
+    if (dossier !== null && captures) await photo(page, `${dossier}/${nom}`);
   }
   // Une cible se touche du doigt : 44 pixels de haut au moins.
   const petites = await page.evaluate(() =>
@@ -76,7 +90,7 @@ const capture = async (page, nom) => {
     await page.waitForFunction((s) => document.documentElement.classList.contains("sombre") === s, sombre);
     await page.evaluate(() => new Promise((fini) => requestAnimationFrame(() => requestAnimationFrame(fini))));
     for (const t of await page.evaluate(textesIllisibles)) problemes.push(`${nom} (${sombre ? "sombre" : "clair"}) : ${t}`);
-    if (sombre && captures) await page.screenshot({ path: `${captures}/sombre/${nom}.png`, fullPage: true });
+    if (sombre && captures) await photo(page, `/sombre/${nom}`);
   }
   const texte = await page.locator("body").innerText();
   assert.doesNotMatch(texte, /[0-9a-f]{8}-[0-9a-f]{4}-|\/portail\/|undefined|null|NaN/, `${nom} : rien de technique`);
@@ -292,7 +306,7 @@ try {
   // Le réseau coupe juste après l'arrivée : on renvoie, et l'école ne la reçoit qu'une fois.
   const envoyerSansReponse = async () => {
     await page.route("**/portail/demandes", async (r) => {
-      await r.fetch();
+      assert.equal((await faireSuivre(r)).status, 200);
       await r.abort();
     });
     await envoyer.click();
@@ -567,9 +581,9 @@ try {
   await connecter(page, nomPapier, "mangue-verte");
   await carteDe(page, "Aïssatou BAH");
   await page.route("**/portail/accueil", async (r) => {
-    const reponse = await r.fetch();
+    const json = await (await faireSuivre(r)).json();
     await retenue;
-    await r.fulfill({ response: reponse }).catch(() => undefined);
+    await r.fulfill({ json }).catch(() => undefined);
   });
   await page.getByRole("button", { name: /Relier un autre enfant/ }).click();
   await titre(page, "Mon code pour l'école");
@@ -622,7 +636,7 @@ try {
   assert.deepEqual(problemes, [], "aucun débordement, texte illisible, cible trop petite ni demande au dehors");
   console.log("PORTAIL : parcours réussi");
 } catch (e) {
-  if (captures) await page?.screenshot({ path: `${captures}/echec.png`, fullPage: true }).catch(() => undefined);
+  if (captures) await photo(page, "/echec").catch(() => undefined);
   console.error("Écran :", await page?.locator("body").innerText().catch(() => "?"));
   if (problemes.length) console.error("Problèmes :", problemes);
   throw e;

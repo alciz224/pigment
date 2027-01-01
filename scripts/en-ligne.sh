@@ -9,12 +9,23 @@
 # relais HTTPS, certificat. Relancer la même commande met à jour (après `git pull`).
 #   --essai : ajoute une école **inventée** et ses familles, et donne le papier d'un parent : de quoi
 #             ouvrir le portail sur un vrai téléphone. Jamais sur un cloud qui sert de vraies écoles.
+#   auto --essai : sans avoir de nom. L'adresse se tire du numéro de la machine, par sslip.io, un service
+#             gratuit qui fait mener 51-75-1-2.sslip.io à 51.75.1.2. Pour un essai seulement.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 adresse="${1:-}"
 essai="${2:-}"
 if [ -z "$adresse" ] || { [ -n "$essai" ] && [ "$essai" != --essai ]; }; then
   echo "Usage : sudo $0 <adresse, comme familles.exemple.gn> [--essai]" >&2; exit 2
+fi
+if [ "$adresse" = auto ]; then
+  [ -n "$essai" ] || { echo "« auto » ne sert qu'aux essais : une école a besoin d'un nom à elle." >&2; exit 2; }
+  numero=$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+  case "$numero" in
+    ""|10.*|127.*|192.168.*|100.6[4-9].*|100.[7-9]?.*|100.1[01]?.*|100.12[0-7].*|172.1[6-9].*|172.2?.*|172.3[01].*)
+      echo "Cette machine ne connaît pas son numéro public (${numero:-aucun}) : donner l'adresse." >&2; exit 2 ;;
+  esac
+  adresse="${numero//./-}.sslip.io"
 fi
 [ "$(id -u)" = 0 ] || { echo "À lancer en administrateur : sudo $0 $*" >&2; exit 2; }
 command -v apt-get >/dev/null || { echo "Il faut Ubuntu 24.04." >&2; exit 2; }
@@ -58,7 +69,10 @@ etape "Construction du cloud (le plus long)"
 export SQLX_OFFLINE=true
 cibles=(-p serveur-cloud --bin serveur-cloud)
 [ -z "$essai" ] || cibles+=(-p synchro --test famille_d_essai)
-cargo build --release --locked "${cibles[@]}"
+# Cargo dit lui-même où il range le programme de l'école d'essai : cela change d'une version à l'autre.
+construit=$(cargo build --release --locked --message-format=json-render-diagnostics "${cibles[@]}")
+ecole_essai=$(sed -n 's/.*"executable":"\([^"]*famille_d_essai[^"]*\)".*/\1/p' <<< "$construit" | tail -1)
+[ -z "$essai" ] || [ -x "$ecole_essai" ] || { echo "Le programme de l'école d'essai manque." >&2; exit 1; }
 etape "Construction du portail"
 (cd portail && npm ci --no-audit --no-fund --silent && npm run --silent build >/dev/null)
 
@@ -76,9 +90,8 @@ if [ -n "$essai" ] && [ ! -s "$papiers" ]; then
   for ordre in "DROP DATABASE IF EXISTS $base WITH (FORCE)" "CREATE DATABASE $base OWNER pigment ENCODING 'UTF8' TEMPLATE template0"; do
     su postgres -c "psql -q -v ON_ERROR_STOP=1 -c \"$ordre\"" 2>/dev/null
   done
-  essayer=$(ls -t target/release/deps/famille_d_essai-* | grep -v '\.d$' | head -1)
   dit=$(PIGMENT_BASE_ESSAI="${DATABASE_URL%/*}/$base" PIGMENT_CLOUD="https://$adresse" PIGMENT_CLOUD_CLE="$cle" \
-    "$essayer" --ignored --nocapture les_familles) || { echo "$dit" >&2; exit 1; }
+    "$ecole_essai" --ignored --nocapture les_familles) || { echo "$dit" >&2; exit 1; }
   read -r nom code <<< "$(sed -n 's/.*papier: //p' <<< "$dit")"
   umask 077
   cat > "$papiers" <<EOF
@@ -93,6 +106,8 @@ fi
 etape "En ligne : https://$adresse"
 if [ -n "$essai" ]; then
   cat "$papiers"
+  # L'écran de la machine, que l'hébergeur montre dans le navigateur.
+  { cat "$papiers" > /dev/tty1; } 2>/dev/null || true
 else
   echo "Relier une école : sudo serveur-cloud --config /etc/pigment/cloud.env declarer-ecole \"<nom de l'école>\""
 fi

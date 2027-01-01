@@ -1357,36 +1357,31 @@ async fn demander_un_code_ne_dit_pas_si_le_compte_existe(pool: PgPool) {
     b.cloud.fermer().await;
 }
 
-/// Dix demandes en même temps, cinq places : cinq passent, pas six.
+/// Douze demandes en même temps, cinq places : cinq passent, pas six. Plusieurs réseaux de suite :
+/// au premier, les connexions à la base s'ouvrent encore et les demandes se suivent d'elles-mêmes.
 #[sqlx::test(migrations = false)]
-async fn dix_demandes_en_meme_temps(pool: PgPool) {
-    let b = ouvrir(&pool).await;
-    deja_demandes(&b, 55, "41.77.1.1").await;
-    let b = Arc::new(b);
-    let mut demandes = tokio::task::JoinSet::new();
-    for n in 0..10 {
-        let b = b.clone();
-        demandes.spawn(async move {
-            b.poster_de("/portail/mot-de-passe/code", oubli(n), "41.77.1.1")
-                .await
-                .0
-        });
+async fn douze_demandes_en_meme_temps(pool: PgPool) {
+    let b = Arc::new(ouvrir(&pool).await);
+    for reseau in ["41.77.1.1", "41.77.1.2", "41.77.1.3", "41.77.1.4"] {
+        deja_demandes(&b, 55, reseau).await;
+        let mut demandes = tokio::task::JoinSet::new();
+        for n in 0..12 {
+            let b = b.clone();
+            let qui = json!({ "identifiant": format!("6229{}00{n:02}", &reseau[8..]) });
+            demandes.spawn(async move {
+                b.poster_de("/portail/mot-de-passe/code", qui, reseau)
+                    .await
+                    .0
+            });
+        }
+        let mut statuts = demandes.join_all().await;
+        statuts.sort_unstable();
+        assert_eq!(
+            statuts,
+            [[200; 5].as_slice(), &[429; 7]].concat(),
+            "{reseau}"
+        );
     }
-    let statuts = demandes.join_all().await;
-    assert_eq!(
-        statuts.iter().filter(|s| **s == 200).count(),
-        5,
-        "{statuts:?}"
-    );
-    assert_eq!(
-        statuts.iter().filter(|s| **s == 429).count(),
-        5,
-        "{statuts:?}"
-    );
-    assert_eq!(
-        compter(&b.cloud.pool, "SELECT count(*) FROM demande_de_code").await,
-        60
-    );
     let b = Arc::into_inner(b).expect("plus personne ne s'en sert");
     b.cloud.fermer().await;
 }
