@@ -1443,3 +1443,19 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   réussis. Ensuite, seuls des scripts et des essais ont changé ; leurs essais ont été refaits.
   **Pas essayé** : un vrai téléphone dans une main, Safari lui-même (seulement son moteur), la location chez un vrai hébergeur et le vrai Let's Encrypt,
   l'adresse `auto`, un vrai fournisseur de SMS.
+
+### Phase 11, l'application des enseignants : faire l'appel sans réseau (2027-01-01, D-119)
+- `coeur/tests/carnet.rs` (5 tests) : le carnet dit la même chose que les lectures du bureau, pour chaque classe, chaque jour et chaque moment ;
+  exclus, arrivés plus tard, mode journée, remplaçant du jour, téléphone en avance. `synchro/tests/appareils.rs` : le carnet par les routes.
+- `telephone/test/` (42 essais, sans serveur ni Android) : chaque page touchée et lue, avec un faux serveur sur de vraies prises réseau ; petits écrans,
+  téléphone couché, lettres doublées, nuit ; couleurs comparées à celles du bureau.
+- `scripts/essai-application.sh` : le parcours entier contre un **vrai serveur d'école**. Code refusé, mot de passe faux, appel lu ensuite par la
+  direction au bureau, réseau coupé, application fermée puis rouverte, un seul envoi, téléphone retiré et noms effacés.
+- `.github/workflows/telephone.yml`, à chaque changement, sur un Android 7 et un Android 14 simulés : le même parcours, l'image à scanner lue pour de
+  vrai, le coffre d'Android (fichier abîmé, vide), puis le fichier à installer, réduit : posé, ouvert, appareil photo atteint.
+  **Réussi le 2027-01-01 sur les deux** (passage 53137674917). À installer : 26 Mo (22 Mo pour les vieux téléphones 32 bits).
+- Contre-épreuves : 6 protections du moteur et 13 de l'application retirées une à une, toutes vues.
+- Grosse école (3 000 élèves) : le carnet de la direction, toutes les classes et deux semaines, 90 ms et 958 Ko.
+- Ensemble : 869 tests du moteur et 42 de l'application, 0 échec ; format, clippy, essais Windows et Linux du serveur, parcours du bureau, du portail et de la
+  première installation réussis.
+  **Pas essayé** : un vrai téléphone dans une main, le Wi-Fi et la box d'une vraie école, un téléphone très lent.

@@ -37,6 +37,7 @@ couper_internet() {
   if [ "$(adb shell getprop ro.kernel.qemu)$(adb shell getprop ro.boot.qemu)" = "" ] \
     || ! adb shell ip -o -4 addr show wlan0 2>/dev/null | grep -q inet; then
     echo "Pas de Wi-Fi simulé dans ce téléphone : l'école hors ligne n'est PAS essayée ici."
+    adb shell "getprop ro.kernel.qemu; getprop ro.boot.qemu; ip -o -4 addr; ip rule" || true
     return 0
   fi
   adb root >/dev/null; adb wait-for-device
@@ -87,7 +88,15 @@ if [ "${PIGMENT_ANDROID:-}" = oui ]; then
   echo "--- parcours sur le téléphone Android"
   couper_internet
   # 10.0.2.2 : cette machine, vue d'un téléphone simulé.
-  flutter test integration_test --no-pub -d "$(adb devices | sed -n 's/\tdevice$//p' | head -1)" --dart-define=PIGMENT_SERVEUR=10.0.2.2:$port --dart-define=PIGMENT_CLE="$cle"
+  # Une fin certaine : une application qui ne démarre pas laisse `flutter test` attendre sans fin.
+  adb logcat -c
+  timeout --kill-after=10 400 flutter test integration_test --no-pub -d "$(adb devices | sed -n 's/\tdevice$//p' | head -1)" \
+    --dart-define=PIGMENT_SERVEUR=10.0.2.2:$port --dart-define=PIGMENT_CLE="$cle" || {
+    echo "ÉCHEC du parcours ; ce que le téléphone en dit :"
+    adb logcat -d | grep -iE "flutter|AndroidRuntime|FATAL|gn.pigment|ActivityManager.*pigment| DEBUG " | cut -c1-260 | tail -90
+    adb shell "ip -o -4 addr; ip rule" || true
+    exit 1
+  }
 else
   echo "--- parcours"
   PIGMENT_CAPTURES="$captures" flutter test essais/parcours_test.dart --no-pub \

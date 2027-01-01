@@ -66,7 +66,9 @@ class _OuvertureState extends State<_Ouverture> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    canalWifi.setMethodCallHandler((_) async => unawaited(_t?.synchroniser()));
+    canalWifi.setMethodCallHandler((_) async {
+      if (mounted) unawaited(_t?.synchroniser());
+    });
     _ouvrir();
   }
 
@@ -86,7 +88,6 @@ class _OuvertureState extends State<_Ouverture> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    canalWifi.setMethodCallHandler(null);
     _minuteur?.cancel();
     _t
       ?..removeListener(_change)
