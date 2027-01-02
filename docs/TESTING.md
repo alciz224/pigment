@@ -1490,11 +1490,12 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - `coeur/tests/carnet_notes.rs` (4 tests) : les notes du carnet comparées ligne à ligne à « Saisir des notes » du bureau (période close, rouverte, examens blancs,
   élève changé de classe, justifié, dispensé, exclu) ; chaque choix proposé envoyé au moteur, qui les accepte tous ; chacun ne reçoit que ses cours.
   `synchro/tests/appareils.rs` : une évaluation et ses notes envoyées comme le fait l'application ; la même note des deux côtés n'est pas un conflit.
-- `telephone/test/` (26 essais de plus, 76 en tout) : `notes_test` sans écran (file d'attente, corrections en chaîne, panne au milieu, conflit et choix de la
+- `telephone/test/` (27 essais de plus, 77 en tout) : `notes_test` sans écran (file d'attente, corrections en chaîne, panne au milieu, conflit et choix de la
   direction, refus et reprise, brouillon), `notes_ecrans_test` et `notes_ecole_test` en touchant l'écran, `grande_classe_test` (soixante notes au clavier),
-  et les nouveaux écrans sur petit téléphone, couché, lettres doublées.
+  les nouveaux écrans sur petit téléphone, couché, lettres doublées ; `essai_installer_test` (les phrases qu'attend l'essai d'installation existent, E-314).
 - `scripts/essai-application.sh` : contre un vrai serveur d'école, une note ajoutée à un devoir, puis sans réseau une composition créée et notée, et une note que
   la directrice change en même temps ; application fermée, réseau revenu, tout est au bureau ; la directrice choisit, le téléphone le dit. Réussi.
 - Contre-épreuves : 25 protections de l'application et 10 du serveur retirées une à une. Cinq n'étaient vues par aucun essai : essais ajoutés, et un vrai défaut
   trouvé (E-309). Toutes vues ensuite.
 - Grosse école (3 000 élèves, 48 000 notes) : le carnet d'un enseignant de 20 cours, 127 ms et 222 Ko, dont 62 Ko de notes.
+- Ensemble : 881 tests du moteur, 0 échec ; format, clippy, parcours du bureau, du portail, exploitation sous Linux et sous Windows, première installation réussis.

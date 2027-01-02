@@ -30,6 +30,17 @@ const essayer = (commande) => {
     return "";
   }
 };
+/** Par câble : l'outil `adb` se fige parfois (E-313). Lui seul a une seconde chance ; un refus d'Android arrête l'essai. */
+const poserParCable = (fichier) => {
+  const poser = () => execFileSync("adb", ["install", "-r", "--no-streaming", fichier], { encoding: "utf8", timeout: 60_000, killSignal: "SIGKILL", stdio: ["ignore", "pipe", "pipe"] });
+  try {
+    poser();
+  } catch (e) {
+    if (e.code !== "ETIMEDOUT") throw e;
+    console.log("    adb figé pendant l'installation : une seconde fois");
+    poser();
+  }
+};
 const android = Number(sh("getprop ro.build.version.sdk"));
 
 // --- Ce que l'écran dit, comme l'entend une personne qui ne voit pas.
@@ -192,7 +203,7 @@ async function parcours() {
     sh("svc data enable");
     etape("installée depuis la page de l'école, avec Chrome et les questions d'Android");
   } else {
-    adb("install", versions[0].fichier);
+    poserParCable(versions[0].fichier);
     sh(`am start -W -n ${APPLI}/gn.pigment.telephone.MainActivity >/dev/null`);
     etape("installée par câble (ce téléphone simulé n'a pas de vrai navigateur)");
   }
@@ -244,11 +255,11 @@ async function parcours() {
   await toucher("Absent, BAH Aïssatou");
   await voir("1 absent");
   await toucher("Enregistrer l'appel");
-  await voir("Un appel attend le réseau");
+  await voir("Un envoi attend le réseau");
   await repondre(INSTALLER, ["Mettre à jour", "Recommencer"]);
   await repondre(/^(Open|OPEN)$/, [INSTALLER, "Install without scanning", "More details", "Install anyway"]);
   taper(await voir(/^(Open|OPEN)$/));
-  await voir("Un appel attend le réseau");
+  await voir("Un envoi attend le réseau");
   assert.ok(ecran().some(porte("CM2 A")), "les classes sont toujours là");
   assert.equal(versionLa(), versions[1].numero);
   photo("mise-a-jour-faite");
@@ -273,7 +284,6 @@ async function parcours() {
 
 try {
   await parcours();
-  essayer(`pm uninstall ${APPLI}`); // le parcours qui suit pose la sienne, d'un numéro plus petit
   console.log("APPLICATION INSTALLÉE ET MISE À JOUR DEPUIS L'ÉCOLE");
 } catch (e) {
   console.log(`ÉCHEC : ${e.message}`);
@@ -282,4 +292,9 @@ try {
   console.log(`  devant : ${essayer("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'")}`);
   console.log(essayer("logcat -d | grep -iE 'flutter|AndroidRuntime|FATAL|gn.pigment|PackageInstaller|ActivityManager: (Kill|Force)' | grep -vE ' [DI] AndroidRuntime' | cut -c1-240 | tail -50"));
   process.exitCode = 1;
+} finally {
+  // Le parcours qui suit tourne même après un échec : il pose son application, d'un numéro plus
+  // petit, et trouve le réseau comme avant (E-307).
+  essayer(`pm uninstall ${APPLI}`);
+  essayer(`iptables -D OUTPUT -d ${la.split(":")[0]} -p tcp --dport ${la.split(":")[1]} -j REJECT; svc data enable`);
 }

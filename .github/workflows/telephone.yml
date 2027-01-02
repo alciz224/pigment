@@ -81,7 +81,8 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Le parcours d'un enseignant, puis l'application installée
+      # Le parcours tourne même quand l'installation échoue : un passage dit tout (E-314).
+      - name: L'application installée, puis le parcours d'un enseignant
         uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 35
         with:
@@ -94,8 +95,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           script: |
-            PIGMENT_APK="$(echo target/telephone-10[01]/*.apk)" ./scripts/essai-application.sh target/debug/serveur-ecole captures
-            PIGMENT_ANDROID=oui ./scripts/essai-application.sh
+            PIGMENT_APK="$(echo target/telephone-10[01]/*.apk)" ./scripts/essai-application.sh target/debug/serveur-ecole captures; installee=$?; PIGMENT_ANDROID=oui ./scripts/essai-application.sh && exit $installee
       - uses: actions/upload-artifact@v4
         if: always()
         with:

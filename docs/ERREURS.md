@@ -358,6 +358,8 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 221. Une longue feuille à remplir se mesure pleine (soixante lignes) : taper dans une case ne redessine que sa ligne. (E-310)
 222. « La même chose des deux côtés » comprend aussi « plus rien des deux côtés ». (E-311)
 223. Un message qui passe (« enregistré ») ne recouvre jamais le bouton de la page suivante : elle le retire en s'ouvrant. (E-312)
+224. Une seconde chance, dans un essai, va à l'outil qui se fige, jamais à ce qu'on essaie : un refus reste un échec. (E-313)
+225. Changer une phrase de l'application : la chercher partout, y compris dans les essais qui ne tournent que sur GitHub. (E-314)
 
 ## Journal
 
@@ -2326,3 +2328,14 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 ### E-312 · 2027-01-02 · Téléphone · « Notes enregistrées » cachait le bouton « Enregistrer » de la feuille suivante
 - Symptôme : vu sur les images : le message reste quatre secondes en bas, sur le bouton de la page qu'on vient d'ouvrir. La feuille d'appel avait le même défaut.
 - Correction : chaque feuille retire le message précédent en s'ouvrant ; « une note est à corriger » s'écrit dans la barre, pas par-dessus. Parade : règle 223.
+
+### E-313 · 2027-01-02 · Essais · `adb install` figé deux minutes sur l'Android 7 simulé
+- Symptôme : l'essai sur GitHub s'arrête à la pose de l'application, avant tout écran. La veille, la même commande prenait deux secondes.
+- Cause : l'outil `adb` ne répond plus ; pourquoi, on ne le sait pas. Ni l'application ni le serveur n'avaient encore servi.
+- Correction : copie puis installation, et une seconde fois seulement si l'outil se fige ; un refus d'Android arrête toujours l'essai. Parade : règle 224.
+
+### E-314 · 2027-01-02 · Essais · Une phrase changée dans l'application, et l'essai d'installation l'attendait encore
+- Symptôme : sur Android 14, « Un appel attend le réseau » n'est jamais venu : avec les notes, l'accueil dit « Un envoi attend le réseau » (D-121).
+- Cause : cet essai ne tourne que sur GitHub ; les autres avaient été mis à jour, pas lui.
+- Correction : phrase corrigée ; un essai rapide vérifie que tout ce qu'il attend existe dans l'application. Le parcours ordinaire tourne aussi quand
+  l'installation échoue : un passage dit tout. Parade : règle 225.
