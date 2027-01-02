@@ -115,13 +115,18 @@ extension Conduire on WidgetTester {
 
   /// L'application passe derrière, puis revient devant : elle repasse à l'école.
   Future<void> reprendre() async {
+    revenir();
+    await calmer();
+  }
+
+  /// [reprendre], sans rien dessiner encore.
+  void revenir() {
     for (final e in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
       binding.handleAppLifecycleStateChanged(e);
     }
     for (final e in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
       binding.handleAppLifecycleStateChanged(e);
     }
-    await calmer();
   }
 
   /// Attendre pour de vrai (réseau, fichiers) que quelque chose paraisse.

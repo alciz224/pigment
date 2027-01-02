@@ -1490,7 +1490,7 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
 - `coeur/tests/carnet_notes.rs` (4 tests) : les notes du carnet comparées ligne à ligne à « Saisir des notes » du bureau (période close, rouverte, examens blancs,
   élève changé de classe, justifié, dispensé, exclu) ; chaque choix proposé envoyé au moteur, qui les accepte tous ; chacun ne reçoit que ses cours.
   `synchro/tests/appareils.rs` : une évaluation et ses notes envoyées comme le fait l'application ; la même note des deux côtés n'est pas un conflit.
-- `telephone/test/` (27 essais de plus, 77 en tout) : `notes_test` sans écran (file d'attente, corrections en chaîne, panne au milieu, conflit et choix de la
+- `telephone/test/` (28 essais de plus, 78 en tout) : `notes_test` sans écran (file d'attente, corrections en chaîne, panne au milieu, conflit et choix de la
   direction, refus et reprise, brouillon), `notes_ecrans_test` et `notes_ecole_test` en touchant l'écran, `grande_classe_test` (soixante notes au clavier),
   les nouveaux écrans sur petit téléphone, couché, lettres doublées ; `essai_installer_test` (les phrases qu'attend l'essai d'installation existent, E-314).
 - `scripts/essai-application.sh` : contre un vrai serveur d'école, une note ajoutée à un devoir, puis sans réseau une composition créée et notée, et une note que

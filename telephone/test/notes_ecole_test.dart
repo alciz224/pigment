@@ -1,6 +1,8 @@
 /// D-121, avec les écrans : l'école a changé entre-temps, refuse, ou le téléphone s'éteint.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:material_ui/material_ui.dart';
 import 'package:telephone/modele.dart';
@@ -87,6 +89,40 @@ void main() {
     s.trancher(appareil: true);
     await t.reprendre();
     await t.voir('votre saisie est gardée');
+  });
+
+  testWidgets("la direction a choisi : la phrase et la note changent ensemble, même sur un écran lent", (
+    t,
+  ) async {
+    await t.taille(360, 740);
+    final (s, _) = await entrer(t);
+    await t.toucher('Notes');
+    await t.ouvrirLesMaths();
+    await t.toucher('Devoir du 19/10/2026');
+    await t.noter('BAH Aïssatou', '16');
+    s.auBureau('devoir-1', 'bah', '18');
+    await t.toucher('Enregistrer');
+    await t.voir('Une note attend le choix de la direction');
+    await t.toucher('Devoir du 19/10/2026');
+    final phrase = find.textContaining('la direction choisit');
+    await t.attendre(phrase);
+
+    // L'école répond, et rend le carnet plus tard ; l'écran, lui, n'a encore rien dessiné (E-315).
+    final carnet = Completer<void>();
+    s.retenues['GET /appareil/carnet'] = carnet.future;
+    s.trancher(appareil: true);
+    final deja = s.chemins.where((c) => c == 'GET /appareil/carnet').length;
+    t.revenir();
+    while (s.chemins.where((c) => c == 'GET /appareil/carnet').length == deja) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 20));
+      if (phrase.evaluate().isEmpty) expect(t.noteTapee('BAH Aïssatou'), '16');
+    }
+    carnet.complete();
+    await t.perdre(phrase);
+    expect(t.noteTapee('BAH Aïssatou'), '16');
   });
 
   testWidgets('une saisie refusée se relit, puis se reprend quand la période rouvre', (t) async {

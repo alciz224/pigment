@@ -36,6 +36,10 @@ class _PageNotesState extends State<PageNotes> with WidgetsBindingObserver {
   bool _aCreer = false;
   Map<String, Touche> _touches = {};
   Map<String, Note> _sues = {};
+
+  /// Les notes que la direction doit choisir, lues au même instant que [_sues] : la phrase et la note
+  /// d'une ligne changent ensemble, même si l'écran se dessine plus tard (E-315).
+  Map<String, Conflit> _conflits = {};
   final _champs = <String, TextEditingController>{};
   final _foyers = <String, FocusNode>{};
 
@@ -117,6 +121,7 @@ class _PageNotesState extends State<PageNotes> with WidgetsBindingObserver {
       _aCreer = false;
     }
     _sues = t.notesSues(_fiche);
+    _conflits = {for (final e in _eleves) e.inscription: ?t.conflitDe(_fiche.id, e.inscription)};
     for (final e in _eleves) {
       if (_touches.containsKey(e.inscription)) continue;
       final texte = _note(e).valeur == null ? '' : nombre(_note(e).valeur!);
@@ -204,7 +209,7 @@ class _PageNotesState extends State<PageNotes> with WidgetsBindingObserver {
 
   Future<void> _enregistrer() async {
     final messager = ScaffoldMessenger.of(context)..clearSnackBars();
-    final eleves = _eleves.where((e) => t.conflitDe(_fiche.id, e.inscription) == null).toList();
+    final eleves = _eleves.where((e) => !_conflits.containsKey(e.inscription)).toList();
     final fautes = eleves.where((e) => _faute(e) != null).toList();
     if (fautes.isNotEmpty) {
       _foyer(fautes.first).requestFocus();
@@ -421,7 +426,7 @@ class _PageNotesState extends State<PageNotes> with WidgetsBindingObserver {
   final _lignes = <String, (Object, Widget)>{};
 
   Widget _ligne(EleveNote e, EleveNote? suivant, bool lecture) {
-    final conflit = t.conflitDe(_fiche.id, e.inscription);
+    final conflit = _conflits[e.inscription];
     final faute = conflit == null ? _faute(e) : null;
     final foyer = _foyer(e);
     final statut = _statut(e);

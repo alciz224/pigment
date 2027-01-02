@@ -360,6 +360,7 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 223. Un message qui passe (« enregistré ») ne recouvre jamais le bouton de la page suivante : elle le retire en s'ouvrant. (E-312)
 224. Une seconde chance, dans un essai, va à l'outil qui se fige, jamais à ce qu'on essaie : un refus reste un échec. (E-313)
 225. Changer une phrase de l'application : la chercher partout, y compris dans les essais qui ne tournent que sur GitHub. (E-314)
+226. Un écran montre un seul instant : ce qu'il a gardé et ce qu'il relit en dessinant ne se mélangent pas. (E-315)
 
 ## Journal
 
@@ -2339,3 +2340,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Cause : cet essai ne tourne que sur GitHub ; les autres avaient été mis à jour, pas lui.
 - Correction : phrase corrigée ; un essai rapide vérifie que tout ce qu'il attend existe dans l'application. Le parcours ordinaire tourne aussi quand
   l'installation échoue : un passage dit tout. Parade : règle 225.
+
+### E-315 · 2027-01-02 · Téléphone · La direction avait choisi, et la feuille montrait un instant l'autre note
+- Symptôme : sur les deux Android simulés, « la direction choisit » a disparu et la case dit encore 17, alors que 16 a été choisi. Jamais vu ici, où l'écran va vite.
+- Cause : la feuille gardait les notes lues à la dernière nouvelle, mais relisait le choix de la direction au moment de dessiner. Écran lent, réseau rapide : la
+  phrase partait avant que la note ne change, et la case se laissait modifier : une note tapée là faisait un nouveau désaccord.
+- Correction : les deux se lisent au même instant. Un essai retient la réponse de l'école et dessine entre les deux : il échoue sur l'ancien code. Parade : règle 226.

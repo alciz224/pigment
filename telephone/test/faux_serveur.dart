@@ -253,6 +253,9 @@ class FauxServeur {
   /// Le serveur reçoit, puis la ligne se coupe avant la réponse.
   final Set<String> coupes = {};
   Duration lenteur = Duration.zero;
+
+  /// Une réponse que l'essai retient, par chemin, jusqu'à ce qu'il la laisse partir.
+  final Map<String, Future<void>> retenues = {};
   String? conseil;
 
   /// L'application que l'école donne (D-120) : son numéro, son contenu ; et, pour un essai, après
@@ -290,6 +293,7 @@ class FauxServeur {
     assert(q.headers.value('x-heure-appareil')!.endsWith('Z'));
     recus.add((chemin: chemin, jeton: jeton, corps: corps));
     if (lenteur > Duration.zero) await Future<void>.delayed(lenteur);
+    await retenues[chemin];
     final illisible =
         chemin == 'POST /appareil/gestes' &&
         (corps as List).any((g) => (g as Json)['appel']?['classe'] == 'illisible');
