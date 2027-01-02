@@ -2334,6 +2334,9 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 - Symptôme : l'essai sur GitHub s'arrête à la pose de l'application, avant tout écran. La veille, la même commande prenait deux secondes.
 - Cause : l'outil `adb` ne répond plus ; pourquoi, on ne le sait pas. Ni l'application ni le serveur n'avaient encore servi.
 - Correction : copie puis installation, et une seconde fois seulement si l'outil se fige ; un refus d'Android arrête toujours l'essai. Parade : règle 224.
+- Revu le même jour : figé de nouveau, dans la commande de Flutter cette fois, alors que tout était construit d'avance (la cause probable d'E-301 n'explique donc
+  pas tout). Même règle : une seconde fois si Flutter dit que `adb` a été arrêté pendant la pose ; un essai raté, ou une application qui ne démarre pas, reste un
+  échec. Essayé avec de faux outils, dans les cinq cas. Piège évité : dans `a || { b; c; }`, bash ne s'arrête pas quand `b` échoue, même avec `set -e`.
 
 ### E-314 · 2027-01-02 · Essais · Une phrase changée dans l'application, et l'essai d'installation l'attendait encore
 - Symptôme : sur Android 14, « Un appel attend le réseau » n'est jamais venu : avec les notes, l'accueil dit « Un envoi attend le réseau » (D-121).

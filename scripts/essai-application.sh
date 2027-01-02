@@ -114,9 +114,20 @@ if [ "${PIGMENT_ANDROID:-}" = oui ]; then
   couper_internet
   # 10.0.2.2 : cette machine, vue d'un téléphone simulé.
   # Une fin certaine : une application qui ne démarre pas laisse `flutter test` attendre sans fin.
-  adb logcat -c
-  timeout --kill-after=10 600 flutter test integration_test --no-pub -d "$(adb devices | sed -n 's/\tdevice$//p' | head -1)" \
-    --dart-define=PIGMENT_SERVEUR=10.0.2.2:$port --dart-define=PIGMENT_CLE="$cle" || {
+  essayer_parcours() {
+    adb logcat -c
+    timeout --kill-after=10 300 flutter test integration_test --no-pub -d "$(adb devices | sed -n 's/\tdevice$//p' | head -1)" \
+      --dart-define=PIGMENT_SERVEUR=10.0.2.2:$port --dart-define=PIGMENT_CLE="$cle" 2>&1 | tee "$racine/parcours.log"
+  }
+  # Une seconde fois si c'est l'outil `adb` qui s'est figé en posant l'application, arrêté avec elle
+  # (-15) : rien n'a encore été essayé (E-313). Tout autre échec reste un échec.
+  seconde_fois() {
+    grep -q "ADB exited with exit code -15" "$racine/parcours.log" || return 1
+    echo "    adb figé pendant l'installation : une seconde fois"
+    adb kill-server; adb start-server; adb wait-for-device
+    essayer_parcours
+  }
+  essayer_parcours || seconde_fois || {
     echo "ÉCHEC du parcours ; ce que le téléphone en dit :"
     timeout 30 adb logcat -d | grep -iE "flutter|AndroidRuntime|FATAL|gn.pigment|ActivityManager.*pigment| DEBUG " | cut -c1-260 | tail -90
     timeout 20 adb shell "ip -o -4 addr; ip rule" || true
