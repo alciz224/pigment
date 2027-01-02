@@ -1,9 +1,11 @@
 /// Ce que le moteur donne au téléphone (D-119) : le carnet. Aucune règle ici : on lit, on range.
 library;
 
+import 'notes.dart';
+
 typedef Json = Map<String, dynamic>;
 
-List<T> _liste<T>(dynamic v, T Function(Json) lire) => [
+List<T> liste<T>(dynamic v, T Function(Json) lire) => [
   for (final x in (v as List? ?? const [])) lire(x as Json),
 ];
 
@@ -22,8 +24,9 @@ class Carnet {
       prepareLe = DateTime.parse(j['prepare_le'] as String).toUtc(),
       minutes = [for (final n in j['minutes_proposees'] as List) n as int],
       rien = j['rien'] as String?,
-      classes = {for (final c in _liste(j['classes'], Classe.new)) c.id: c},
-      jours = _liste(j['jours'], Jour.new);
+      classes = {for (final c in liste(j['classes'], Classe.new)) c.id: c},
+      jours = liste(j['jours'], Jour.new),
+      notes = j['notes'] is Json ? NotesDuCarnet(j['notes'] as Json) : null;
 
   final String ecole;
   final String personne;
@@ -32,6 +35,9 @@ class Carnet {
   final String? rien;
   final Map<String, Classe> classes;
   final List<Jour> jours;
+
+  /// Rien pour qui ne note pas, ou quand l'école n'a pas encore cette version (D-121).
+  final NotesDuCarnet? notes;
 
   Jour? jour(DateTime t) {
     final date = t.toIso8601String().substring(0, 10);
@@ -43,7 +49,7 @@ class Classe {
   Classe(Json j)
     : id = j['classe'] as String,
       nom = j['nom'] as String,
-      eleves = _liste(j['eleves'], Eleve.new);
+      eleves = liste(j['eleves'], Eleve.new);
   final String id;
   final String nom;
   final List<Eleve> eleves;
@@ -60,7 +66,7 @@ class Jour {
     : date = j['date'] as String,
       titre = j['titre'] as String,
       rien = j['rien'] as String?,
-      groupes = _liste(j['groupes'], Groupe.new);
+      groupes = liste(j['groupes'], Groupe.new);
   final String date;
   final String titre;
   final String? rien;
@@ -68,7 +74,7 @@ class Jour {
 }
 
 class Groupe {
-  Groupe(Json j) : titre = j['titre'] as String?, feuilles = _liste(j['feuilles'], Feuille.new);
+  Groupe(Json j) : titre = j['titre'] as String?, feuilles = liste(j['feuilles'], Feuille.new);
   final String? titre;
   final List<Feuille> feuilles;
 }
@@ -81,7 +87,7 @@ class Feuille {
       choix = [for (final c in j['choix'] as List) c as String],
       pasInscrits = _ids(j['pas_inscrits']),
       exclus = _ids(j['exclus']),
-      moments = _liste(j['moments'], Moment.new);
+      moments = liste(j['moments'], Moment.new);
   final String classe;
   final String? matiere;
   final String? heures;
@@ -117,7 +123,7 @@ class Moment {
       ferme = j['ferme'] as String?,
       fait = j['fait'] as String?,
       envoi = j['envoi'] as Json?,
-      signales = {for (final s in _liste(j['signales'], Signale.new)) s.inscription: s};
+      signales = {for (final s in liste(j['signales'], Signale.new)) s.inscription: s};
   final String cle;
   final String nom;
   final int des;
@@ -148,21 +154,14 @@ class Signale {
   final bool justifiee;
 }
 
-/// Un appel enregistré sur le téléphone : il part vers l'école dès qu'elle est à portée.
-class Envoi {
+/// Ce qui a été enregistré sur le téléphone : il part vers l'école dès qu'elle est à portée.
+abstract class Envoi {
   Envoi({
     required this.cle,
     required this.faitLe,
     required this.auteur,
     required this.auteurNom,
-    required this.moment,
     required this.titre,
-    required this.appel,
-    this.etat = attente,
-    this.tente = false,
-    this.dansLeCarnet = false,
-    this.message,
-    this.lignes = const [],
   });
 
   Envoi.lu(Json j)
@@ -170,63 +169,115 @@ class Envoi {
       faitLe = DateTime.parse(j['fait_le'] as String).toUtc(),
       auteur = j['auteur'] as String,
       auteurNom = j['auteur_nom'] as String,
-      moment = j['moment'] as String,
       titre = j['titre'] as String,
-      appel = j['appel'] as Json,
       etat = j['etat'] as String,
       tente = j['tente'] as bool,
       dansLeCarnet = j['dans_le_carnet'] as bool,
       message = j['message'] as String?,
       lignes = [for (final l in j['lignes'] as List) l as String];
 
+  static Envoi lire(Json j) => j.containsKey('saisies') ? EnvoiNotes.lu(j) : EnvoiAppel.lu(j);
+
   static const attente = 'attente';
   static const envoye = 'envoye';
   static const refuse = 'refuse';
+
+  /// Reçu, mais une note avait changé à l'école : la direction choisit.
+  static const conflit = 'conflit';
 
   final String cle;
   final DateTime faitLe;
   final String auteur;
   final String auteurNom;
 
-  /// Le moment du carnet qu'il remplit.
-  final String moment;
-
   /// « CM2 A · Mathématiques, matin ».
   final String titre;
-  final Json appel;
-  String etat;
+  String etat = attente;
 
   /// Parti au moins une fois : l'école l'a peut-être reçu, il ne se remplace plus.
-  bool tente;
+  bool tente = false;
 
   /// Le carnet a été relu depuis : c'est lui qui dit ce que l'école a gardé.
-  bool dansLeCarnet;
+  bool dansLeCarnet = false;
   String? message;
 
   /// Les élèves que l'école n'a pas pris en compte, et pourquoi.
-  List<String> lignes;
+  List<String> lignes = const [];
 
-  Json get geste => {
-    'cle': cle,
-    'fait_le': faitLe.toIso8601String(),
-    'nature': 'faire_l_appel',
-    'appel': appel,
-  };
+  /// La personne a quelque chose à refaire.
+  bool get aVoir => etat == refuse;
+
+  /// Dans l'ordre où l'école doit les recevoir.
+  List<Json> get gestes;
+
+  /// Ce que l'école a répondu, par clé. Vrai quand cet envoi est réglé.
+  bool ranger(Map<String, Json> accuses, Carnet? carnet);
+
+  void relu() => dansLeCarnet = true;
 
   Json get json => {
     'cle': cle,
     'fait_le': faitLe.toIso8601String(),
     'auteur': auteur,
     'auteur_nom': auteurNom,
-    'moment': moment,
     'titre': titre,
-    'appel': appel,
     'etat': etat,
     'tente': tente,
     'dans_le_carnet': dansLeCarnet,
     'message': message,
     'lignes': lignes,
   };
+}
+
+class EnvoiAppel extends Envoi {
+  EnvoiAppel({
+    required super.cle,
+    required super.faitLe,
+    required super.auteur,
+    required super.auteurNom,
+    required super.titre,
+    required this.moment,
+    required this.appel,
+  });
+
+  EnvoiAppel.lu(super.j) : moment = j['moment'] as String, appel = j['appel'] as Json, super.lu();
+
+  /// Le moment du carnet qu'il remplit.
+  final String moment;
+  final Json appel;
+
+  @override
+  List<Json> get gestes => [
+    {'cle': cle, 'fait_le': faitLe.toIso8601String(), 'nature': 'faire_l_appel', 'appel': appel},
+  ];
+
+  @override
+  bool ranger(Map<String, Json> accuses, Carnet? carnet) {
+    final a = accuses[cle];
+    switch (a?['statut']) {
+      case 'applique' || 'force':
+        etat = Envoi.envoye;
+        lignes = _lignes(a!['resultat'], carnet);
+      case null || 'a_reessayer': // une panne n'est pas un refus.
+        return false;
+      default:
+        etat = Envoi.refuse;
+    }
+    message = a!['message'] as String?;
+    return true;
+  }
+
+  /// « DIALLO Aïssatou : cet élève est exclu ce jour-là. »
+  List<String> _lignes(dynamic bilan, Carnet? carnet) {
+    final eleves = carnet?.classes[appel['classe']]?.eleves ?? const <Eleve>[];
+    return [
+      for (final r in liste(bilan is Json ? bilan['refus'] : null, (r) => r))
+        '${eleves.where((i) => i.inscription == r['inscription']).firstOrNull?.nom ?? 'Un élève'} : ${r['message']}',
+    ];
+  }
+
+  @override
+  Json get json => {...super.json, 'moment': moment, 'appel': appel};
 }
 
 /// Une école reliée à ce téléphone. Chacune a sa clé, son carnet et ses envois (D173).
@@ -242,7 +293,8 @@ class EcoleReliee {
       personne = j['personne'] as String?,
       identifiant = j['identifiant'] as String?,
       message = j['message'] as String?,
-      envois = _liste(j['envois'], Envoi.lu);
+      envois = liste(j['envois'], Envoi.lire),
+      brouillons = liste(j['brouillons'], Brouillon.lu);
 
   final String id;
   String nom;
@@ -259,6 +311,7 @@ class EcoleReliee {
   /// Pourquoi il faut se relier ou entrer de nouveau, tel que l'école l'a dit.
   String? message;
   List<Envoi> envois = [];
+  List<Brouillon> brouillons = [];
   Carnet? carnet;
 
   Json get json => {
@@ -271,5 +324,6 @@ class EcoleReliee {
     'identifiant': identifiant,
     'message': message,
     'envois': [for (final e in envois) e.json],
+    'brouillons': [for (final b in brouillons) b.json],
   };
 }

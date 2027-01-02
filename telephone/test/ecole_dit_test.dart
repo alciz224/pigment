@@ -23,7 +23,7 @@ void main() {
     };
     await t.toucher('CM2 A');
     await t.toucher('Tout le monde est là');
-    await t.voir("L'école n'a pas pris un de vos appels.");
+    await t.voir("L'école n'a pas pris un de vos envois.");
     await t.toucher('Voir pourquoi');
     await t.voir('refaire l\'appel');
     await t.toucher("J'ai vu, retirer");
@@ -43,7 +43,7 @@ void main() {
     await t.toucher('Entrer de nouveau');
     await t.taper('Mot de passe', 'secret');
     await t.toucher('Entrer');
-    await t.attendre(find.text('Matin : fait par fanta à 08:05'));
+    await t.attendre(dit('Matin : fait par fanta à 08:05'));
     expect(s.gestes, hasLength(1));
   });
 
@@ -148,9 +148,9 @@ void main() {
     await t.voir('à envoyer');
     await t.tap(find.byTooltip('Menu'));
     await t.toucher('Sortir');
-    await t.voir("Un appel n'est pas parti");
+    await t.voir("Un envoi n'est pas parti");
     await t.toucher('Sortir quand même');
-    await t.voir('Des appels de fanta attendent sur ce téléphone.');
+    await t.voir('Des envois de fanta attendent sur ce téléphone.');
     expect(find.text('CM2 A'), findsNothing);
   });
 

@@ -40,6 +40,10 @@ class _PageFeuilleState extends State<PageFeuille> {
     super.initState();
     _relire();
     widget.t.addListener(_change);
+    // « Appel de CM2 A enregistré » d'avant ne reste pas sur le bouton de cette feuille.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ScaffoldMessenger.of(context).clearSnackBars();
+    });
   }
 
   @override
@@ -122,7 +126,7 @@ class _PageFeuilleState extends State<PageFeuille> {
 
   /// Le second appel d'une même journée part de ce qui a été dit au premier, comme à l'école une
   /// fois le premier reçu : ici il attend encore de partir.
-  Envoi? _dAvant() {
+  EnvoiAppel? _dAvant() {
     if (_moment.fait != null) return null;
     final avant = _feuille.moments
         .takeWhile((m) => m.cle != _moment.cle)
@@ -219,24 +223,7 @@ class _PageFeuilleState extends State<PageFeuille> {
         appBar: AppBar(
           titleSpacing: 0,
           toolbarHeight: 64,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _classe.nom,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-              ),
-              if (_feuille.matiere != null || _feuille.heures != null)
-                Text(
-                  [?_feuille.matiere, ?_feuille.heures].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: c.doux),
-                ),
-            ],
-          ),
+          title: TitreDeBarre(_classe.nom, [?_feuille.matiere, ?_feuille.heures].join(' · ').nonVide),
         ),
         body: SafeArea(
           child: Align(
@@ -506,9 +493,9 @@ class _LigneEleve extends StatelessWidget {
                     for (final (i, n) in minutes.indexed) ...[
                       if (i > 0) const SizedBox(width: 8),
                       Expanded(
-                        child: _Bouton(
+                        child: Choix(
                           '$n min',
-                          eleve: eleve.nom,
+                          qui: eleve.nom,
                           choisi: n == dit.minutes,
                           couleurs: (c.attentionClair, c.attentionTrait, c.attention),
                           geste: () => dire((etat: 'retard', minutes: n)),
@@ -528,9 +515,9 @@ class _LigneEleve extends StatelessWidget {
   /// Appuyer signale ; appuyer de nouveau remet « présent ».
   Widget _etat(Couleurs c, String e, double largeur) => SizedBox(
     width: largeur,
-    child: _Bouton(
+    child: Choix(
       _noms[e] ?? e,
-      eleve: eleve.nom,
+      qui: eleve.nom,
       choisi: dit.etat == e,
       couleurs: e == 'retard'
           ? (c.attentionClair, c.attentionTrait, c.attention)
@@ -540,58 +527,4 @@ class _LigneEleve extends StatelessWidget {
   );
 
   static const _noms = {'absent': 'Absent', 'retard': 'Retard'};
-}
-
-/// Un choix : plein de sa couleur quand il est pris.
-class _Bouton extends StatelessWidget {
-  const _Bouton(
-    this.nom, {
-    required this.eleve,
-    required this.choisi,
-    required this.couleurs,
-    required this.geste,
-  });
-  final String nom;
-  final String eleve;
-  final bool choisi;
-  final (Color, Color, Color) couleurs;
-  final VoidCallback geste;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Couleurs.de(context);
-    final (fond, trait, encre) = choisi ? couleurs : (c.surface, c.trait, c.doux);
-    return Semantics(
-      button: true,
-      selected: choisi,
-      label: '$nom, $eleve',
-      excludeSemantics: true,
-      onTap: geste,
-      child: Material(
-        color: fond,
-        shape: RoundedRectangleBorder(
-          borderRadius: rayon,
-          side: BorderSide(color: trait),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: geste,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-            child: Text(
-              nom,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: choisi ? FontWeight.w700 : FontWeight.w500,
-                color: encre,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

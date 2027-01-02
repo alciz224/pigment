@@ -3,46 +3,58 @@ import 'package:material_ui/material_ui.dart';
 
 import '../composants.dart';
 import '../modele.dart';
+import '../notes.dart';
 import '../telephone.dart';
 import '../theme.dart';
 import 'connexion.dart';
 import 'ecoles.dart';
 import 'envois.dart';
 import 'feuille.dart';
+import 'notes.dart';
+import 'saisie.dart';
 
-/// Aujourd'hui : les classes à appeler, et où en est l'école (à portée ou non).
-class Accueil extends StatelessWidget {
+/// Aujourd'hui : les classes à appeler, les cours à noter, et où en est l'école (à portée ou non).
+class Accueil extends StatefulWidget {
   const Accueil(this.t, {super.key});
   final Telephone t;
+
+  @override
+  State<Accueil> createState() => _AccueilState();
+}
+
+class _AccueilState extends State<Accueil> {
+  Telephone get t => widget.t;
+  bool _notes = false;
 
   @override
   Widget build(BuildContext context) {
     final c = Couleurs.de(context);
     final carnet = t.ecole?.carnet;
+    // Une seule chose à faire : pas d'onglet à choisir.
+    final lesDeux = carnet?.notes != null && carnet!.rien == null;
+    final notes = lesDeux ? _notes : carnet?.notes != null;
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 18,
         toolbarHeight: 64,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              t.ecole?.nom ?? '',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            if (carnet != null)
-              Text(
-                carnet.personne,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: c.doux),
-              ),
-          ],
-        ),
+        title: TitreDeBarre(t.ecole?.nom ?? '', carnet?.personne),
         actions: [_Menu(t), const SizedBox(width: 6)],
       ),
+      bottomNavigationBar: !lesDeux
+          ? null
+          : Container(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: c.trait)),
+              ),
+              child: NavigationBar(
+                selectedIndex: _notes ? 1 : 0,
+                onDestinationSelected: (i) => setState(() => _notes = i == 1),
+                destinations: const [
+                  NavigationDestination(icon: Icon(LucideIcons.clipboardCheck), label: 'Appel'),
+                  NavigationDestination(icon: Icon(LucideIcons.notebookPen), label: 'Notes'),
+                ],
+              ),
+            ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: t.synchroniser,
@@ -51,11 +63,12 @@ class Accueil extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
               child: ListView(
+                key: ValueKey(notes),
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                 children: [
                   for (final b in _bandeaux(context)) ...[b, const SizedBox(height: 12)],
-                  ..._jour(context, carnet),
+                  if (notes) ...lesCours(context, t, carnet!) else ..._jour(context, carnet),
                 ],
               ),
             ),
@@ -77,7 +90,7 @@ class Accueil extends StatelessWidget {
           Ton.attention,
           n == 0
               ? "L'école demande de vous reconnaître. Vos classes restent là."
-              : "L'école demande de vous reconnaître. Rien n'est perdu : vos appels partiront ensuite.",
+              : "L'école demande de vous reconnaître. Rien n'est perdu : vos envois partiront ensuite.",
           icone: LucideIcons.userCheck,
           action: 'Entrer de nouveau',
           geste: () =>
@@ -89,18 +102,30 @@ class Accueil extends StatelessWidget {
         Bandeau(
           Ton.info,
           n == 1
-              ? "Un appel attend le réseau de l'école. Il partira tout seul, l'application ouverte."
-              : "$n appels attendent le réseau de l'école. Ils partiront tout seuls, l'application ouverte.",
+              ? "Un envoi attend le réseau de l'école. Il partira tout seul, l'application ouverte."
+              : "$n envois attendent le réseau de l'école. Ils partiront tout seuls, l'application ouverte.",
           icone: LucideIcons.cloudOff,
         ),
-      if (t.refuses > 0)
+      if (t.aVoir > 0)
         Bandeau(
           Ton.alerte,
-          t.refuses == 1
-              ? "L'école n'a pas pris un de vos appels."
-              : "L'école n'a pas pris ${t.refuses} de vos appels.",
+          switch (t.envois.where((x) => x.aVoir).toList()) {
+            [Envoi(etat: Envoi.refuse)] => "L'école n'a pas pris un de vos envois.",
+            [_] => "L'école n'a pas pris toutes les notes d'un de vos envois.",
+            _ => "L'école n'a pas pris ${t.aVoir} de vos envois en entier.",
+          },
           action: 'Voir pourquoi',
           geste: envois,
+        ),
+      for (final b in t.brouillons)
+        Bandeau(
+          Ton.attention,
+          'Notes commencées et pas enregistrées : ${b.fiche.titre}, ${b.fiche.type.toLowerCase()} du '
+          '${dateCourte(b.fiche.date)}, ${b.fiche.periode}.',
+          icone: LucideIcons.pencil,
+          action: 'Reprendre',
+          geste: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PageNotes(t, b.fiche))),
         ),
       if (t.refusInstaller != null) Bandeau(Ton.attention, t.refusInstaller!),
       if (t.avancement case final a?)
@@ -164,7 +189,7 @@ class Accueil extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 2),
-      _Fraicheur(t, carnet),
+      Fraicheur(t, carnet),
       const SizedBox(height: 14),
       if (jour.rien != null) Vide(LucideIcons.calendarOff, jour.rien!),
       for (final g in jour.groupes) ...[
@@ -189,8 +214,8 @@ class Accueil extends StatelessWidget {
 }
 
 /// « Reçu de l'école aujourd'hui à 08:12 » : de quand datent les noms affichés.
-class _Fraicheur extends StatelessWidget {
-  const _Fraicheur(this.t, this.carnet);
+class Fraicheur extends StatelessWidget {
+  const Fraicheur(this.t, this.carnet, {super.key});
   final Telephone t;
   final Carnet carnet;
 
@@ -199,7 +224,7 @@ class _Fraicheur extends StatelessWidget {
     final c = Couleurs.de(context);
     final (icone, texte) = switch (t.reseau) {
       Reseau.enCours => (LucideIcons.refreshCw, "Échange avec l'école…"),
-      // Un appel qui attend a déjà son bandeau : ne pas le dire deux fois.
+      // Un envoi qui attend a déjà son bandeau : ne pas le dire deux fois.
       Reseau.horsDePortee when t.enAttente == 0 => (
         LucideIcons.cloudOff,
         "École hors de portée. Classes reçues ${quand(carnet.prepareLe, t.maintenant())}.",
@@ -247,43 +272,36 @@ class _Classe extends StatelessWidget {
     if (classe == null) return const SizedBox.shrink();
     return Semantics(
       button: true,
-      child: Material(
-        color: c.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: rayonGrand,
-          side: BorderSide(color: c.trait),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => Navigator.of(context)
-              .push(MaterialPageRoute<void>(builder: (_) => PageFeuille(t, jour, feuille, classe, m.cle))),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(classe.nom, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                      if (feuille.matiere != null || feuille.heures != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            [?feuille.matiere, ?feuille.heures].join(' · '),
-                            style: TextStyle(fontSize: 15, color: c.doux),
-                          ),
+      child: Carte(
+        geste: () =>
+            Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => PageFeuille(t, jour, feuille, classe, m.cle))),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(classe.nom, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    if (feuille.matiere != null || feuille.heures != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          [?feuille.matiere, ?feuille.heures].join(' · '),
+                          style: TextStyle(fontSize: 15, color: c.doux),
                         ),
-                      for (final x in feuille.commences(maintenant)) ...[
-                        const SizedBox(height: 8),
-                        EtatDuMoment(t, x),
-                      ],
+                      ),
+                    for (final x in feuille.commences(maintenant)) ...[
+                      const SizedBox(height: 8),
+                      EtatDuMoment(t, x),
                     ],
-                  ),
+                  ],
                 ),
-                Icon(LucideIcons.chevronRight, size: 20, color: c.doux),
-              ],
-            ),
+              ),
+              Icon(LucideIcons.chevronRight, size: 20, color: c.doux),
+            ],
           ),
         ),
       ),
@@ -291,7 +309,7 @@ class _Classe extends StatelessWidget {
   }
 }
 
-/// Où en est l'appel d'un moment, en une ligne : sa couleur et son icône disent la même chose.
+/// Où en est l'appel d'un moment.
 class EtatDuMoment extends StatelessWidget {
   const EtatDuMoment(this.t, this.m, {super.key});
   final Telephone t;
@@ -310,22 +328,7 @@ class EtatDuMoment extends StatelessWidget {
       _ when m.facultatif => (LucideIcons.clock, c.doux, '${m.nom} : facultatif'),
       _ => (LucideIcons.clock, c.attention, '${m.nom} : appel à faire'),
     };
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Icon(icone, size: 16, color: encre),
-        ),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Text(
-            texte,
-            style: TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w600, color: encre),
-          ),
-        ),
-      ],
-    );
+    return Etat(icone, encre, texte);
   }
 
   /// « Fait par… » devient « fait par… » au milieu d'une phrase.
@@ -375,13 +378,20 @@ class _Menu extends StatelessWidget {
 
   Future<void> _sortir(BuildContext context) async {
     final n = t.enAttente;
-    if (n > 0) {
+    final commencees = t.brouillons.isNotEmpty;
+    if (n > 0 || commencees) {
       final oui = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(n == 1 ? "Un appel n'est pas parti" : '$n appels ne sont pas partis'),
+          title: Text(switch (n) {
+            0 => 'Des notes ne sont pas enregistrées',
+            1 => "Un envoi n'est pas parti",
+            _ => '$n envois ne sont pas partis',
+          }),
           content: Text(
-            n == 1
+            n == 0
+                ? 'Elles restent sur ce téléphone : vous les reprendrez en entrant de nouveau.'
+                : n == 1
                 ? 'Il reste sur ce téléphone et partira quand vous entrerez de nouveau.'
                 : 'Ils restent sur ce téléphone et partiront quand vous entrerez de nouveau.',
           ),

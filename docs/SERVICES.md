@@ -2608,7 +2608,7 @@ vide : un autre enfant).
 - `controler_transferts` (cloud) : reprend l'accusé d'une réception retirée (`retires`).
 - `accueil` : la carte `dossiers_a_verifier`, « Dossiers à vérifier ».
 
-## Phase 11 — le téléphone de l'enseignant (`vues::carnet`, `synchro::{appareil, http}`, D-119)
+## Phase 11 — le téléphone de l'enseignant (`vues::{carnet, carnet_notes}`, `synchro::{appareil, http}`, D-119 à D-121)
 Le téléphone montre et renvoie, il ne décide rien (D-008) : tout ce qu'il affiche sans réseau est écrit d'avance par le moteur.
 
 | Route du serveur d'école | Ce qu'elle fait |
@@ -2624,7 +2624,7 @@ Le téléphone montre et renvoie, il ne décide rien (D-008) : tout ce qu'il aff
 - Contenu : `ecole`, `personne`, `prepare_le`, `minutes_proposees`, `classes` (nom, élèves dans l'ordre de la feuille), `jours` (`titre`,
   `rien`, `groupes` : « Vos cours du jour » avec leurs heures si un emploi du temps est publié **[AMÉLIORATION]**, puis « Vos autres classes »).
   Chaque feuille : `choix`, `exclus` (D122), `pas_inscrits`, `moments` (`nom`, `des`, `ferme`, `fait`, `facultatif`, `envoi` prêt, `signales`).
-- Jamais dedans : tuteur, téléphone, date de naissance, note, identifiant de l'école.
+- Jamais dedans : tuteur, téléphone, date de naissance, moyenne, motif d'absence, identifiant de l'école.
 - `classes_a_appeler` et `feuille_d_appel` restent la référence : un essai compare chaque classe, chaque jour et chaque moment.
 
 **Corrigé en même temps, pour le bureau aussi** :
@@ -2632,6 +2632,19 @@ Le téléphone montre et renvoie, il ne décide rien (D-008) : tout ce qu'il aff
 - `feuille_d_appel(…, moment)` : en mode journée, deux moments (« Premier appel », « Fin de journée », facultatif) ; `choix` = présent ou
   absent (les retards et départs se déduisent, D59) ; l'état montré suit le moment ; `detail` dit le reste ; `a_renvoyer` = la ligne à redire.
 - `faire_l_appel` d'un appareil : `DATE_FUTURE` quand son horloge date l'appel d'un jour à venir (D-028, point 4).
+
+**Les notes du carnet** (`vues::carnet_notes`, D-121) : `notes`, absent pour qui ne note pas, et pour une direction qui n'enseigne pas. Permission
+`evaluation.gerer_siennes` ou `gerer_toutes` ; dans les deux cas, **ses** cours seulement (enseignant actuel de l'attribution, D30) **[HYPOTHÈSE]**. Un enseignant
+sans cours lit pourquoi dans `resume`.
+- `resume`, puis `cours` : `nom`, `phrase` et `a_jour` (ceux de `cours_a_noter`), `evaluations` des périodes ouvertes ou rouvertes pour la classe **[HYPOTHÈSE]**,
+  `closes` (les autres, dites en une phrase), `types` pondérés, `periodes` avec leurs bornes, `note_sur`, `creation_impossible`.
+- `examens` : les feuilles d'examen blanc dont la personne est correctrice (D134) ; publiées, elles se lisent avec la raison (`fermee`).
+- `classes` : les élèves dans l'ordre de la feuille, `du` / `au` dans la classe, les jours où « absent justifié » est permis (D53), les dispenses par matière (D54).
+- Une évaluation : `type_evaluation`, `periode`, `date`, `libelle`, `note_sur`, `compte` (« 18 notes sur 32 »), et chaque note avec sa `version`.
+- `notes_du_cours`, `cours_a_noter` et `feuille_de_notes` restent la référence : un essai compare ligne à ligne, et propose au moteur chaque choix du carnet.
+
+**`saisir_notes` d'un appareil** : une note écrite pareil des deux côtés (16 et 16,00) n'est plus un conflit ; elle est rendue dans `enregistrees` avec la version de
+l'école **[AMÉLIORATION]**. Les autres conflits attendent la direction, comme avant (D-026, point 5).
 
 **Donner l'application et sa mise à jour** (`synchro::application`, D-120). Le dossier est dit par `TELEPHONE_DOSSIER` ; relu à chaque demande, le fichier
 `pigment-telephone-<numéro>.apk` au plus grand numéro est donné ; tout autre nom (à moitié copié, d'essai, renommé) est ignoré.
@@ -2649,6 +2662,9 @@ est là. Un poste n'en a pas.
 |---|---|
 | Une saisie enregistrée | Un geste avec sa clé ; remplacé tant qu'il n'a jamais été envoyé, sinon un nouveau geste suit. |
 | Ordre | Les gestes partent **avant** la lecture du carnet ; celui d'une personne ne part que sous son compte. |
+| Une évaluation créée ici | `creer_evaluation` puis `saisir_notes`, deux clés ; la création passée ne se redit pas. |
+| Deux saisies d'une même évaluation | Jamais dans le même paquet : la seconde porte la version rendue par la première. |
+| `conflit` | Redemandé à chaque passage avec la même clé : la réponse change quand la direction a choisi. |
 | `SESSION_EXPIREE` | Rien n'est perdu : on se reconnecte, les gestes partent ensuite. |
 | `APPAREIL_NON_AUTORISE`, `CLE_APPAREIL_INCONNUE` | Le carnet est effacé du téléphone ; les appels non partis sont montrés, pas envoyés. |
 | Une autre école répond à l'adresse | Rien n'est envoyé. |

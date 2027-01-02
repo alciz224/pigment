@@ -200,6 +200,31 @@ ThemeData theme(Brightness clarte) {
       focusedBorder: bord(c.primaire, 2),
       border: bord(c.trait),
     ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 66,
+      elevation: 0,
+      backgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: c.primairePale,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (e) => IconThemeData(size: 22, color: e.contains(WidgetState.selected) ? c.lien : c.doux),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (e) => TextStyle(
+          fontFamily: _lettres,
+          fontSize: 14,
+          fontWeight: e.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+          color: e.contains(WidgetState.selected) ? c.lien : c.doux,
+        ),
+      ),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: c.surface,
+      headerBackgroundColor: c.surface,
+      headerForegroundColor: c.texte,
+      dividerColor: c.trait,
+      shape: const RoundedRectangleBorder(borderRadius: rayonGrand),
+    ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.surface,
       shape: const RoundedRectangleBorder(borderRadius: rayonGrand),

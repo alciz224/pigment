@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:telephone/classeur.dart';
 import 'package:telephone/composants.dart';
 import 'package:telephone/modele.dart';
@@ -92,6 +93,29 @@ class Direction {
         if (e['etat'] != 'present') '${e['nom_affiche']}': '${e['etat']}${e['minutes_retard'] ?? ''}',
     };
   }
+
+  /// L'évaluation de ce type dans les maths du CM2 A.
+  Future<String> evaluation(String type) async {
+    final cours = ((await demander('/bureau/cours_a_noter'))['lignes'] as List).cast<Json>();
+    final maths = [
+      for (final x in cours)
+        if (x['classe_nom'] == 'CM2 A' && x['matiere'] == 'Mathématiques') x['attribution'],
+    ].single;
+    final vues = (await demander('/bureau/notes_du_cours', {'attribution': maths}))['evaluations'] as List;
+    return [
+      for (final v in vues.cast<Json>())
+        if (v['type_evaluation'] == type) v['evaluation'] as String,
+    ].single;
+  }
+
+  /// Une évaluation au bureau : la feuille que la direction y lit.
+  Future<Json> notes(String evaluation) => demander('/bureau/feuille_de_notes', {'evaluation': evaluation});
+
+  /// Ce que la feuille dit de cet élève.
+  Future<Json> note(String evaluation, String eleve) async => [
+    for (final e in ((await notes(evaluation))['lignes'] as List).cast<Json>())
+      if (e['nom_affiche'] == eleve) e,
+  ].single;
 }
 
 void parcours({
@@ -153,7 +177,7 @@ void parcours({
     expect(find.text('1 absent, 1 retard sur 24 élèves.'), findsOneWidget);
     await t.photo('05-feuille');
     await t.toucher("Enregistrer l'appel");
-    await t.attendre(find.textContaining(RegExp('^Matin : fait par Fanta S')));
+    await t.voir('Matin : fait par Fanta S');
     await t.photo('06-fait');
     final classes = (await direction.demander('/bureau/classes_a_appeler'))['lignes'] as List;
     final cm2a = [
@@ -170,10 +194,10 @@ void parcours({
     await t.dire('BAH Aïssatou', 'Absent'); // appuyer de nouveau : présente
     await t.dire('CAMARA Mamadou Lamarana', 'Absent');
     await t.toucher("Corriger l'appel");
-    await t.voir("Un appel attend le réseau de l'école.");
+    await t.voir("Un envoi attend le réseau de l'école.");
     await t.photo('07-hors-reseau');
     await t.ouvrir(c);
-    await t.voir("Un appel attend le réseau de l'école.");
+    await t.voir("Un envoi attend le réseau de l'école.");
     await t.tap(find.byTooltip('Menu'));
     await t.calmer();
     await t.toucher('Mes envois');
@@ -191,6 +215,88 @@ void parcours({
     await t.tap(find.byTooltip('Retour'));
     await t.calmer();
 
+    // --- Ses notes (D-121) : un devoir où il en manque une.
+    await t.toucher('Notes');
+    await t.voir('1 cours sur 2 attend des notes.');
+    await t.photo('09-vos-notes');
+    await t.ouvrirLesMaths();
+    await t.photo('10-un-cours');
+    await t.toucher('Devoir du 12/11/2026');
+    expect(t.noteTapee('BALDÉ Alpha Oumar'), '12');
+    expect(t.noteTapee('BAH Aïssatou'), '');
+    await t.noter('BAH Aïssatou', '15');
+    await t.photo('11-la-feuille');
+    await t.toucher('Enregistrer');
+    await t.attendre(find.text('24 notes sur 24'));
+
+    // --- Sans réseau : une composition créée et notée ; et une note que la direction change aussi.
+    await reseau.couper();
+    await t.toucher('Nouvelle évaluation');
+    await t.toucher('Composition');
+    await t.toucher('1er trimestre');
+    await t.tap(find.byIcon(LucideIcons.calendarDays));
+    await t.calmer();
+    await t.toucher('15');
+    await t.toucher('OK');
+    await t.voir('mardi 15 décembre 2026');
+    await t.taper('Titre (facultatif)', 'Problèmes');
+    await t.photo('12-nouvelle');
+    await t.toucher('Saisir les notes');
+    await t.voir('Composition · 1er trimestre');
+    await t.noter('BAH Aïssatou', '13,5');
+    await t.noter('BALDÉ Alpha Oumar', '8');
+    await t.dire('BARRY Fatoumata Binta', 'Absent');
+    await t.toucher('Enregistrer');
+    await t.voir('3 notes à envoyer');
+    await t.toucher('Devoir du 12/11/2026');
+    await t.noter('BAH Aïssatou', '16');
+    await t.toucher('Enregistrer');
+    await t.voir('1 note à envoyer');
+    await t.photo('13-notes-en-attente');
+    final devoir = await direction.evaluation('Devoir');
+    final lue = await direction.note(devoir, 'BAH Aïssatou');
+    expect(lue['valeur'], '15', reason: "l'école ne sait encore rien");
+    await direction.demander('/bureau/evaluation/saisir_notes', {
+      'evaluation': devoir,
+      'lignes': [
+        {'inscription': lue['inscription'], 'statut': 'notee', 'valeur': '17', 'version': lue['version']},
+      ],
+    });
+    await t.ouvrir(c);
+    await t.voir("2 envois attendent le réseau de l'école.");
+
+    // --- Le réseau revient : la composition y est ; la note changée deux fois attend la direction.
+    await reseau.retablir();
+    await t.perdre(find.textContaining("attendent le réseau de l'école"), secondes: 40);
+    await t.toucher('Notes');
+    await t.ouvrirLesMaths();
+    await t.voir('3 notes sur 24');
+    await t.voir('Une note attend le choix de la direction');
+    final composition = await direction.evaluation('Composition');
+    final f = await direction.notes(composition);
+    expect(
+      (f['type_evaluation'], f['periode'], f['date'], f['libelle'], f['compte']),
+      ('Composition', '1er trimestre', '15/12/2026', 'Problèmes', '3 notes sur 24'),
+    );
+    expect((await direction.note(composition, 'BAH Aïssatou'))['valeur'], '13,5');
+    expect((await direction.note(composition, 'BARRY Fatoumata Binta'))['statut'], 'absent');
+    expect((await direction.note(devoir, 'BAH Aïssatou'))['valeur'], '17');
+    await t.toucher('Devoir du 12/11/2026');
+    await t.voir("Vous avez mis 16, l'école a 17 : la direction choisit.");
+    await t.photo('14-la-direction-choisit');
+    final choix = ((await direction.demander('/bureau/appareils'))['conflits'] as List).cast<Json>().single;
+    await direction.demander('/bureau/appareils/trancher', {
+      'saisie': choix['saisie'],
+      'choix': 'appliquer_appareil',
+      'vu': choix['vu'],
+    });
+    expect((await direction.note(devoir, 'BAH Aïssatou'))['valeur'], '16');
+    await t.reprendre();
+    await t.perdre(find.textContaining('la direction choisit'), secondes: 40);
+    expect(t.noteTapee('BAH Aïssatou'), '16');
+    await t.retour();
+    await t.retour();
+
     // --- Retiré par l'école : les noms quittent le téléphone.
     final ecran = await direction.demander('/bureau/appareils');
     final code = [
@@ -201,7 +307,7 @@ void parcours({
     await t.reprendre();
     await t.voir('Relier de nouveau à');
     expect(find.text('CM2 A'), findsNothing);
-    await t.photo('09-retire');
+    await t.photo('15-retire');
     await reseau.couper();
   });
 }

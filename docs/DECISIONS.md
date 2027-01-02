@@ -2843,7 +2843,7 @@ D-080, D-097, D-104.
     de passe compris. Une parade existe (l'empreinte du serveur dans l'image à scanner), à faire avec les postes.
 11. **Pas fait** : envoyer l'application fermée, l'installer depuis l'école, la clé de signature, l'iPhone, un vrai téléphone dans une vraie main.
 
-## D-120 · 2027-01-01 · PROPOSÉE — l'application des enseignants s'installe depuis l'école et s'y met à jour
+## D-120 · 2027-01-01 · VALIDÉE (2027-01-02) — l'application des enseignants s'installe depuis l'école et s'y met à jour
 Règles préalables (fiche écrite avant le code) : T11, T12, T13, T17, D173 de la référence ; D-008, D-053, D-097, D-104, D-117, D-119.
 1. **L'école donne elle-même l'application**, sans magasin ni Internet (T11). Le serveur d'école sert une page, `/telephone`, et le fichier à installer.
 2. **Une seule image pour tout** **[AMÉLIORATION]** de D-097 : lue par l'appareil photo, elle ouvre la page qui donne l'application ; lue par l'application,
@@ -2864,3 +2864,26 @@ Règles préalables (fiche écrite avant le code) : T11, T12, T13, T17, D173 de 
 9. **À savoir** : la première installation passe en http sur le Wi-Fi de l'école, comme le reste (D-119, point 10) ; seules les mises à jour sont protégées par
    la clé.
 10. **Pas fait** : l'iPhone ; une liste, au bureau, des téléphones restés sur une ancienne version ; un vrai téléphone dans une vraie main.
+
+## D-121 · 2027-01-02 · PROPOSÉE — les notes sur le téléphone des enseignants
+Règles préalables (fiche écrite avant le code) : D30, D31, D32, D38, D43, D53, D54, D110, D134, T12, T13, T17 de la référence ; D-008, D-026, D-061, D-104,
+D-105, D-119, D-120.
+1. **L'enseignant crée une évaluation et tape ses notes, avec ou sans réseau.** Mêmes choix qu'au bureau (D-061) : la période d'abord, puis le type, la date dans
+   la période, sur combien. **Le type et la période se voient partout** : liste, feuille, envois (D-061, point 6).
+2. **La feuille** : une case par élève, « suivant » passe au prochain, « Absent » en un geste. « Absent justifié » et « Dispensé » n'apparaissent que
+   pour qui l'école le sait déjà (D53, D54). Une note impossible se voit tout de suite et s'arrête avant l'envoi.
+3. **Changement, signalé, de D-119 (point 7)** : le carnet du téléphone porte maintenant des notes. Le moins possible : celles de **ses** cours et des examens
+   blancs qu'on lui a donnés à corriger (D-026, point 3), chiffrées comme le reste, effacées quand l'école retire le téléphone. Ni moyenne, ni motif d'absence,
+   ni parent.
+4. **Ses cours seulement, même pour la direction** **[HYPOTHÈSE]** : au bureau, elle note partout ; son téléphone n'emporte pas les notes de toute l'école.
+5. **Les périodes ouvertes seulement** **[HYPOTHÈSE]**, ou rouvertes pour la classe (D43). Une phrase dit que les autres se lisent au bureau.
+6. **Une note changée des deux côtés n'écrase personne** : la direction choisit, sur « Postes et téléphones » (D-026, point 5). En attendant, la feuille montre
+   les deux notes et ne laisse pas l'auteur trancher. Le téléphone apprend ensuite ce qui a été choisi **[AMÉLIORATION]**. Jamais de conflit avec soi-même, même
+   quand on corrige trois fois sans réseau.
+7. **La même note écrite des deux côtés n'est plus un conflit** **[AMÉLIORATION]**, pour tous les téléphones : il n'y a rien à choisir.
+8. **Rien de tapé ne se perd** **[AMÉLIORATION]** : les notes commencées se gardent à mesure, et « Aujourd'hui » propose de les reprendre ; un envoi refusé (période
+   clôturée entre-temps) se relit, et se renvoie si la direction rouvre la période.
+9. **L'évaluation part avec ses premières notes** **[ADAPTATION]** : au bureau, elle se crée tout de suite. Elle peut aussi partir seule. Tant qu'elle n'est pas
+   partie, elle se corrige ; après, c'est au bureau.
+10. **Aucune dépendance de plus**, aucune table de plus : les deux gestes existaient au serveur depuis D-026.
+11. **Pas fait** : modifier ou retirer une évaluation déjà partie (au bureau) ; les moyennes et les appréciations sur le téléphone ; envoyer l'application fermée.

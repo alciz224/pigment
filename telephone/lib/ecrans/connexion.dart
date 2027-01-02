@@ -88,7 +88,7 @@ class _ConnexionState extends State<Connexion> {
         if (autres.isNotEmpty && !widget.retour)
           Bandeau(
             Ton.info,
-            'Des appels de ${autres.join(', ')} attendent sur ce téléphone. Ils partiront à son '
+            'Des envois de ${autres.join(', ')} attendent sur ce téléphone. Ils partiront à son '
             'prochain passage.',
           ),
         Champ(

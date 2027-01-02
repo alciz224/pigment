@@ -815,4 +815,48 @@ async fn l_ecole_des_telephones() {
     .execute(&pool)
     .await
     .expect("nom du compte");
+    les_notes_de_fanta(&pool, &m).await;
+}
+
+/// D-121 : Fanta a les maths des deux CM2, et un devoir déjà rendu où il manque une note.
+async fn les_notes_de_fanta(pool: &sqlx::PgPool, m: &commun::notes::Monde) {
+    use domaine::enums::StatutNote;
+    let programme: uuid::Uuid =
+        sqlx::query_scalar("SELECT programme_id FROM attribution WHERE id = $1")
+            .bind(m.maths.0)
+            .fetch_one(pool)
+            .await
+            .expect("programme des maths");
+    coeur::annee::classes::attribuer(
+        pool,
+        &m.ctx,
+        m.cm2b,
+        domaine::id::ProgrammeId(programme),
+        m.fiche_prof,
+    )
+    .await
+    .expect("maths du CM2 B");
+    let jour = time::macros::date!(2026 - 11 - 12);
+    let devoir = commun::notes::evaluation(pool, &m.ctx, m.maths, "DEVOIR", jour).await;
+    let classe: Vec<uuid::Uuid> = sqlx::query_scalar(
+        "SELECT i.id FROM inscription i JOIN eleve e ON e.id = i.eleve_id
+          WHERE i.classe_id = $1 ORDER BY e.nom",
+    )
+    .bind(m.cm2a.0)
+    .fetch_all(pool)
+    .await
+    .expect("élèves du CM2 A");
+    let lignes: Vec<_> = classe
+        .iter()
+        .skip(1)
+        .enumerate()
+        .map(|(i, e)| {
+            let e = domaine::id::InscriptionId(*e);
+            match i {
+                5 => commun::notes::statut(e, StatutNote::Absent),
+                _ => commun::notes::notee(e, ["12", "9,5", "14", "16", "7", "11", "13,5"][i % 7]),
+            }
+        })
+        .collect();
+    commun::notes::noter(pool, &m.ctx, devoir, &lignes).await;
 }

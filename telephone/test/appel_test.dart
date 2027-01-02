@@ -19,7 +19,7 @@ void main() {
     final (s, c) = await entrer(t);
     expect(find.text('Vos cours du jour'), findsOneWidget);
     expect(find.text('08:00 à 10:00'), findsOneWidget);
-    expect(find.text('Matin : appel à faire'), findsNWidgets(2));
+    expect(dit('Matin : appel à faire'), findsNWidgets(2));
     await t.toucher('CM2 A');
     await t.voir('Personne à signaler sur 3 élèves.');
     expect(find.text('SOW Ibrahima'), findsNothing, reason: 'pas inscrit ce jour-là');
@@ -29,7 +29,7 @@ void main() {
     expect(find.text('1 absent, 1 retard sur 3 élèves.'), findsOneWidget);
     await t.toucher("Enregistrer l'appel");
     await t.voir('Appel de CM2 A enregistré.');
-    await t.attendre(find.text('Matin : fait par fanta à 08:05'));
+    await t.attendre(dit('Matin : fait par fanta à 08:05'));
     expect(s.gestes.single['appel']['manquants'], [
       {'inscription': 'bah', 'type': 'absence', 'commentaire': null},
       {'inscription': 'camara', 'type': 'retard', 'minutes_retard': 10, 'commentaire': null},
@@ -52,7 +52,7 @@ void main() {
     await t.toucher('CM2 B');
     await t.toucher('Tout le monde est là');
     await t.voir('à envoyer');
-    await t.voir("Un appel attend le réseau de l'école.");
+    await t.voir("Un envoi attend le réseau de l'école.");
     // Rouvrir la feuille montre ce qui a été dit, pas le carnet.
     await t.toucher('CM2 B');
     await t.voir("Corriger l'appel");
@@ -62,7 +62,7 @@ void main() {
     final s2 = (await t.runAsync(() => FauxServeur.ouvrir(port: port)))!;
     addTearDown(s2.fermer);
     // Au passage suivant, tout seul.
-    await t.attendre(find.text('Matin : fait par fanta à 08:05'));
+    await t.attendre(dit('Matin : fait par fanta à 08:05'));
     expect(s2.gestes, hasLength(1), reason: 'le premier, jamais parti, est remplacé');
     expect((s2.gestes.single['appel']['manquants'] as List), hasLength(1));
   });
@@ -74,7 +74,7 @@ void main() {
     await t.runAsync(s.fermer);
     await t.toucher('CM2 B');
     await t.toucher('Tout le monde est là');
-    await t.voir("Un appel attend le réseau de l'école.");
+    await t.voir("Un envoi attend le réseau de l'école.");
     final s2 = (await t.runAsync(() => FauxServeur.ouvrir(port: port)))!;
     addTearDown(s2.fermer);
     // Ce que `MainActivity.kt` dit quand Android trouve un Wi-Fi.
@@ -83,7 +83,7 @@ void main() {
       canalWifi.codec.encodeMethodCall(const MethodCall('la')),
       (_) {},
     );
-    await t.attendre(find.text('Matin : fait par fanta à 08:05'));
+    await t.attendre(dit('Matin : fait par fanta à 08:05'));
     expect(s2.gestes, hasLength(1));
   });
 
@@ -185,7 +185,7 @@ void main() {
     expect(find.text('Justifiée'), findsOneWidget);
     expect(find.bySemanticsLabel('Absent, BAH Aïssatou'), findsNothing);
     await t.toucher("Enregistrer l'appel");
-    await t.attendre(find.text('Matin : fait par fanta à 08:05'));
+    await t.attendre(dit('Matin : fait par fanta à 08:05'));
     expect(s.gestes.single['appel']['manquants'], [
       {'inscription': 'camara', 'type': 'absence', 'commentaire': 'Vu au marché'},
       redire,

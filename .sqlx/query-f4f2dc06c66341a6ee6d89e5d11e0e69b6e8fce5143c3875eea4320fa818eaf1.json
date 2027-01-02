@@ -1,0 +1,113 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, c.id AS classe, c.nom AS classe_nom, e.nom, e.prenom, i.suffixe_homonyme,\n                  i.date_entree, i.date_sortie\n             FROM classe c\n             JOIN inscription i ON i.classe_id = c.id AND i.deleted_at IS NULL\n             JOIN eleve e ON e.id = i.eleve_id\n            WHERE c.id = ANY($1) AND (i.date_sortie IS NULL OR i.date_sortie >= $2)\n            ORDER BY c.nom, c.id, e.nom_recherche, i.suffixe_homonyme NULLS FIRST, i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "classe",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "classe_nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "classe",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "nom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "nom"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "prenom",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "eleve",
+            "name": "prenom"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "suffixe_homonyme",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "suffixe_homonyme"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "date_entree",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "date_entree"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "date_sortie",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "inscription",
+            "name": "date_sortie"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "f4f2dc06c66341a6ee6d89e5d11e0e69b6e8fce5143c3875eea4320fa818eaf1"
+}

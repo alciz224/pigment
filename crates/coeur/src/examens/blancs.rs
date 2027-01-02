@@ -984,6 +984,13 @@ pub(crate) struct DroitDeFeuille {
     pub(crate) correcteur: Option<String>,
 }
 
+/// Le droit de noter une épreuve, sans compter celui de l'enseignant de la classe.
+pub(crate) fn note_cette_epreuve(d: &droits::Droits, est_le_correcteur: bool) -> bool {
+    d.exiger(GERER).is_ok()
+        || d.exiger("evaluation.gerer_toutes").is_ok()
+        || (est_le_correcteur && d.exiger(NOTER_SIENNES).is_ok())
+}
+
 /// `examen_blanc.gerer` ou `evaluation.gerer_toutes` note tout ; sinon le correcteur désigné
 /// avec `examen_blanc.noter_siennes` ; sans correcteur, l'enseignant de la classe comme pour une
 /// évaluation ordinaire. L'enseignant de la classe lit toujours les notes de ses élèves, même
@@ -1008,10 +1015,7 @@ pub(crate) async fn droit_de_feuille(
     .await?;
     let statut = e.statut.parse()?;
     let d = droits::de(&mut *cx, ctx).await?;
-    let peut_noter = if d.exiger(GERER).is_ok()
-        || d.exiger("evaluation.gerer_toutes").is_ok()
-        || (e.lui && d.exiger(NOTER_SIENNES).is_ok())
-    {
+    let peut_noter = if note_cette_epreuve(&d, e.lui) {
         true
     } else {
         crate::evaluation::exiger_droit_sur(&mut *cx, ctx, enseignant_actuel).await?;

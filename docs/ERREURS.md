@@ -354,6 +354,10 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
 217. PowerShell 5.1 : `$PSScriptRoot` est vide dans `param()` ; le lire dans le corps du script. Un essai sous Linux ne le voit pas. (E-306)
 218. Un essai qui dérègle une machine (réseau, réglages) la rend comme il l'a trouvée, ou le suivant la remet d'aplomb : les essayer l'un après l'autre. (E-307)
 219. Dans un essai d'écran, rien ne se dessine entre « je vois le bouton » et « je le touche » : le clavier du téléphone va à son rythme. (E-308)
+220. Un geste qui range une ligne (« vu », « retirer ») n'efface que ce qui est réglé : ce qui attend encore quelqu'un d'autre reste suivi. (E-309)
+221. Une longue feuille à remplir se mesure pleine (soixante lignes) : taper dans une case ne redessine que sa ligne. (E-310)
+222. « La même chose des deux côtés » comprend aussi « plus rien des deux côtés ». (E-311)
+223. Un message qui passe (« enregistré ») ne recouvre jamais le bouton de la page suivante : elle le retire en s'ouvrant. (E-312)
 
 ## Journal
 
@@ -2303,3 +2307,22 @@ Tenu par le skill `/registre-erreurs`. **À relire avant de coder : « Règles t
   l'essai : une personne, elle, attend que le clavier ait fini.
 - Correction : vérifier et toucher au même instant. Reproduit avec un bouton recouvert toutes les 45 ms : l'ancien tombe au premier passage, le nouveau touche 40
   fois sur 40, cinq fois de suite. Parade : règle 219.
+
+### E-309 · 2027-01-02 · Téléphone · « J'ai vu, retirer » oubliait une note que la direction devait choisir
+- Symptôme : trouvé par une contre-épreuve que rien n'arrêtait. Un même envoi peut avoir une note refusée et une autre en conflit ; ranger la première effaçait
+  tout l'envoi, et le téléphone ne demandait plus ce que la direction avait choisi. L'école, elle, n'y perdait rien.
+- Correction : tant que la direction n'a pas choisi, seule la raison lue s'efface. Des notes refusées ne s'oublient plus d'un seul doigt non plus : une question
+  d'abord. Parade : règle 220.
+
+### E-310 · 2027-01-02 · Téléphone · Chaque chiffre tapé redessinait toute la classe
+- Symptôme : vu en essayant une classe de soixante : chaque frappe refaisait les soixante lignes. Sur un petit téléphone, les chiffres auraient traîné.
+- Correction : une ligne qui n'a pas changé se reprend telle quelle ; un essai tape soixante notes et le vérifie à chaque chiffre. Parade : règle 221.
+
+### E-311 · 2027-01-02 · Synchronisation · La même note effacée au bureau et au téléphone faisait un conflit
+- Symptôme : trouvé en relisant. La règle « la même note des deux côtés n'est pas un conflit » ne reconnaissait pas une note effacée des deux côtés : la
+  direction aurait eu à choisir entre rien et rien.
+- Correction : une note absente se lit « non saisie ». Parade : règle 222.
+
+### E-312 · 2027-01-02 · Téléphone · « Notes enregistrées » cachait le bouton « Enregistrer » de la feuille suivante
+- Symptôme : vu sur les images : le message reste quatre secondes en bas, sur le bouton de la page qu'on vient d'ouvrir. La feuille d'appel avait le même défaut.
+- Correction : chaque feuille retire le message précédent en s'ouvrant ; « une note est à corriger » s'écrit dans la barre, pas par-dessus. Parade : règle 223.

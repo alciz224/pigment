@@ -795,6 +795,38 @@ async fn une_grosse_ecole_reste_rapide() {
     mesurer_tout(&pool, &ecole).await;
 }
 
+/// L'enseignant qui a le plus de cours, et combien ; la base se garde : son compte aussi.
+async fn le_plus_charge(pool: &PgPool, ctx: &Contexte) -> (Contexte, usize) {
+    let (enseignant, compte, cours): (Uuid, Option<Uuid>, i64) = sqlx::query_as(
+        "SELECT e.id, e.utilisateur_id, count(*)
+           FROM enseignant e JOIN attribution a ON a.enseignant_id = e.id AND a.deleted_at IS NULL
+          GROUP BY e.id ORDER BY count(*) DESC, e.id LIMIT 1",
+    )
+    .fetch_one(pool)
+    .await
+    .expect("enseignant");
+    let compte = match compte {
+        Some(c) => domaine::id::UtilisateurId(c),
+        None => {
+            let c = commun::membre(pool, ctx, "enseignant.mesure", "enseignant")
+                .await
+                .utilisateur_id;
+            sqlx::query("UPDATE enseignant SET utilisateur_id = $2 WHERE id = $1")
+                .bind(enseignant)
+                .bind(c.0)
+                .execute(pool)
+                .await
+                .expect("son compte");
+            c
+        }
+    };
+    let prof = Contexte {
+        utilisateur_id: compte,
+        ..*ctx
+    };
+    (prof, cours as usize)
+}
+
 async fn mesurer_tout(pool: &PgPool, e: &Ecole) {
     use coeur::assiduite::lecture as assiduite;
     use coeur::evaluation::{bulletins, decisions, lecture as evaluation, periodes};
@@ -999,6 +1031,24 @@ async fn mesurer_tout(pool: &PgPool, e: &Ecole) {
     println!(
         "carnet de toute l'école : {} Ko",
         serde_json::to_vec(&carnet).expect("json").len() / 1024
+    );
+    // D-121 : le téléphone de l'enseignant qui a le plus de cours, avec toutes ses notes.
+    let (prof, cours) = le_plus_charge(pool, &ctx).await;
+    mesurer!(
+        m,
+        "carnet d'un enseignant et ses notes (D-121)",
+        1_500,
+        coeur::vues::carnet::carnet(pool, &prof, jour)
+    );
+    let carnet = coeur::vues::carnet::carnet(pool, &prof, jour)
+        .await
+        .expect("carnet");
+    let notes = carnet.notes.as_ref().expect("ses notes");
+    assert_eq!(notes.cours.len(), cours);
+    println!(
+        "carnet d'un enseignant de {cours} cours : {} Ko, dont {} Ko de notes",
+        serde_json::to_vec(&carnet).expect("json").len() / 1024,
+        serde_json::to_vec(notes).expect("json").len() / 1024
     );
     let eleve_une: Uuid = sqlx::query_scalar("SELECT eleve_id FROM inscription WHERE id = $1")
         .bind(une.0)

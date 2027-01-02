@@ -20,6 +20,13 @@ enum Ton { info, succes, attention, alerte }
 String insecable(String s) =>
     s.replaceAllMapped(RegExp(' ([:;!?»])'), (m) => '\u00a0${m[1]}').replaceAll('« ', '«\u00a0');
 
+extension Mots on String {
+  String? get nonVide => isEmpty ? null : this;
+
+  /// Au début d'une phrase.
+  String get enTete => isEmpty ? this : this[0].toUpperCase() + substring(1);
+}
+
 /// Une phrase qui compte, avec sa couleur, son icône, et au plus un geste.
 class Bandeau extends StatelessWidget {
   const Bandeau(this.ton, this.texte, {super.key, this.icone, this.action, this.geste});
@@ -298,6 +305,141 @@ class Ligne extends StatelessWidget {
                 ),
                 if (bout != null) ...[const SizedBox(width: 10), bout!],
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Où en est une chose, en une ligne : sa couleur et son icône disent la même chose.
+class Etat extends StatelessWidget {
+  const Etat(this.icone, this.encre, this.texte, {super.key});
+  final IconData icone;
+  final Color encre;
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Icon(icone, size: 16, color: encre),
+      ),
+      const SizedBox(width: 7),
+      Expanded(
+        child: Text(
+          insecable(texte),
+          style: TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w600, color: encre),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Un fond blanc bordé : ce qui va ensemble.
+class Carte extends StatelessWidget {
+  const Carte({super.key, required this.child, this.geste});
+  final Widget child;
+  final VoidCallback? geste;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Couleurs.de(context);
+    return Material(
+      color: c.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: rayonGrand,
+        side: BorderSide(color: c.trait),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: geste == null ? child : InkWell(onTap: geste, child: child),
+    );
+  }
+}
+
+/// Le titre d'une barre : où l'on est, et la précision en dessous.
+class TitreDeBarre extends StatelessWidget {
+  const TitreDeBarre(this.titre, this.detail, {super.key});
+  final String titre;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        titre,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+      ),
+      if (detail != null)
+        Text(
+          detail!,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: Couleurs.de(context).doux),
+        ),
+    ],
+  );
+}
+
+/// Un choix : plein de sa couleur quand il est pris.
+class Choix extends StatelessWidget {
+  const Choix(
+    this.nom, {
+    super.key,
+    this.qui,
+    required this.choisi,
+    required this.couleurs,
+    required this.geste,
+    this.marge = 4,
+  });
+  final String nom;
+
+  /// De chaque côté du nom : étroite dans une liste d'élèves, large ailleurs.
+  final double marge;
+
+  /// L'élève dont on parle, pour qui écoute l'écran.
+  final String? qui;
+  final bool choisi;
+  final (Color fond, Color trait, Color encre) couleurs;
+  final VoidCallback geste;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Couleurs.de(context);
+    final (fond, trait, encre) = choisi ? couleurs : (c.surface, c.trait, c.doux);
+    return Semantics(
+      button: true,
+      selected: choisi,
+      label: [nom, ?qui].join(', '),
+      excludeSemantics: true,
+      onTap: geste,
+      child: Material(
+        color: fond,
+        shape: RoundedRectangleBorder(
+          borderRadius: rayon,
+          side: BorderSide(color: trait),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: geste,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            alignment: Alignment.center,
+            padding: EdgeInsets.symmetric(horizontal: marge, vertical: 6),
+            child: Text(
+              nom,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: choisi ? FontWeight.w700 : FontWeight.w500,
+                color: encre,
+              ),
             ),
           ),
         ),

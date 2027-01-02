@@ -1,5 +1,5 @@
 name: telephone
-description: "Pigment pour les enseignants : l'appel sur le téléphone, même sans réseau (D-119)."
+description: "Pigment pour les enseignants : l'appel et les notes sur le téléphone, même sans réseau (D-119, D-121)."
 publish_to: 'none'
 version: 0.1.0+1
 

@@ -1,6 +1,6 @@
-# L'application des enseignants (`telephone/`, D-119, D-120)
+# L'application des enseignants (`telephone/`, D-119 à D-121)
 
-Flutter, Android 7 et plus. Première tranche : **faire l'appel, avec ou sans réseau**. Elle parle au **serveur de l'école**, sur le réseau de
+Flutter, Android 7 et plus. **Faire l'appel et saisir ses notes, avec ou sans réseau.** Elle parle au **serveur de l'école**, sur le réseau de
 l'école, jamais au cloud (D-035). Les parents, eux, ont le portail web (`docs/PORTAIL.md`).
 
 ## Ce que la personne voit
@@ -10,7 +10,11 @@ l'école, jamais au cloud (D-035). Les parents, eux, ont le portail web (`docs/P
 | Entrer | Le même compte qu'au bureau ; première fois : « J'ai un code de l'école », puis un mot de passe choisi. |
 | Aujourd'hui | Ses cours du jour dans l'ordre des heures, puis ses autres classes ; où en est chaque appel. |
 | La feuille | Tout le monde est présent ; on touche « Absent » ou « Retard ». Exclus et partis ne se touchent pas. |
-| Mes envois | Chaque appel fait ici : reçu par l'école, en attente du réseau, ou refusé et pourquoi. |
+| Notes | Ses cours par classe, et les examens blancs qu'on lui a donnés à corriger ; où en est chacun. |
+| Un cours | Ses évaluations par période, le type et la date en titre ; « Nouvelle évaluation ». |
+| Nouvelle évaluation | La période, le type, la date, sur combien ; un titre si l'on veut. Elle part avec ses notes. |
+| La feuille de notes | Une case par élève, « Absent » en un geste ; « Absent justifié » et « Dispensé » seulement pour qui l'école le sait. |
+| Mes envois | Chaque appel, chaque saisie faite ici : reçu par l'école, en attente du réseau, refusé et pourquoi, ou « la direction choisit ». |
 | Écoles | Plusieurs écoles sur un téléphone, une seule ouverte (D173) ; corriger l'adresse du serveur ; la version de l'application. |
 
 ## L'installer et la mettre à jour (D-120)
@@ -51,16 +55,27 @@ est refusé.
 - Session finie (30 jours) : on continue l'appel, il part une fois entré de nouveau. Un appel ne part que sous le compte de son auteur (D174).
 - Téléphone retiré par l'école : les noms s'effacent au prochain passage ; les appels non partis restent, pour leur auteur.
 
+## Les notes, quand l'école a changé entre-temps (D-121)
+- **Une note changée au bureau, puis ici** : la direction choisit, sur « Postes et téléphones ». La feuille montre les deux notes et fige la ligne. À chaque passage, le
+  téléphone redemande ; il dit ensuite ce qui a été choisi.
+- **La même note des deux côtés** : rien à choisir, elle est prise.
+- **La période clôturée entre-temps** : la saisie est refusée, et gardée. « Reprendre » la relit ; si la direction rouvre la période, elle se renvoie.
+- **Corrigée plusieurs fois sans réseau** : les saisies partent l'une après l'autre, chacune avec ce que l'école a répondu à la précédente. Jamais encore partie,
+  une saisie se complète au lieu de s'ajouter.
+- **Le téléphone s'éteint en pleine saisie** : ce qui est tapé est gardé (chiffré) moins d'une seconde après ; « Aujourd'hui » propose de reprendre.
+
 ## Ce qui reste sur le téléphone
 Un fichier pour les écoles reliées et les envois, un par école pour le carnet. Chiffrés (AES-GCM) par une clé au hasard, elle-même chiffrée par le
 Keystore d'Android, qui ne sort jamais du téléphone ; exclus des copies de sauvegarde. Un fichier se remplace d'un coup : une batterie vide en pleine
 écriture laisse le précédent. Si Android perd sa clé, on relie de nouveau le téléphone.
-Le carnet n'a ni parent, ni numéro, ni date de naissance, ni note, ni identifiant de l'école.
+Le carnet n'a ni parent, ni numéro, ni date de naissance, ni motif d'absence, ni moyenne, ni identifiant de l'école. Il porte les notes de la personne : ses cours,
+dans les périodes ouvertes, et les examens blancs qu'elle corrige. Celles d'un envoi s'effacent une fois relues dans le carnet.
 
 ## Le code
 | Fichier | Rôle |
 |---|---|
 | `lib/modele.dart` | Ce que l'école envoie, et les appels faits ici |
+| `lib/notes.dart` | La même chose pour les notes, et ce qui est tapé sans être enregistré |
 | `lib/serveur.dart` | Les demandes au serveur : délais, refus, hors de portée |
 | `lib/classeur.dart` | Les fichiers gardés |
 | `MainActivity.kt` | Ce que seul Android fait : le coffre qui chiffre, et le choix du Wi-Fi |
@@ -68,7 +83,8 @@ Le carnet n'a ni parent, ni numéro, ni date de naissance, ni note, ni identifia
 | `lib/theme.dart`, `lib/composants.dart`, `lib/ecrans/` | Ce qui se voit. Les couleurs sont celles de `bureau/src/theme.css` (un essai les compare) |
 
 **Aucune règle métier** : les moments, leurs noms, ce qu'on peut dire d'un élève, ce qui est fermé et pourquoi, ce qu'il faut redire, tout vient du
-carnet (`docs/SERVICES.md`, phase 11). L'application n'ajoute que le résumé « 1 absent, 1 retard sur 24 élèves ».
+carnet (`docs/SERVICES.md`, phase 11). L'application n'ajoute que les résumés (« 1 absent, 1 retard sur 24 élèves ») et prévient d'une note plus grande que le
+maximum ; l'école relit tout.
 
 ## Construire et essayer
 Flutter 3.50.4 (la version essayée, aussi dans `.github/workflows/telephone.yml`).

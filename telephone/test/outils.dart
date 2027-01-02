@@ -55,6 +55,7 @@ Future<(FauxServeur, CoffreDEssai)> entrer(
   FauxServeur? serveur,
   Installateur? installateur,
   Duration rythme = const Duration(seconds: 1),
+  String accueil = 'Lundi 2 novembre 2026',
 }) async {
   final s = serveur ?? (await t.runAsync(FauxServeur.ouvrir))!;
   addTearDown(s.fermer);
@@ -68,9 +69,15 @@ Future<(FauxServeur, CoffreDEssai)> entrer(
   await t.taper('Téléphone ou nom de connexion', 'fanta');
   await t.taper('Mot de passe', 'secret');
   await t.toucher('Entrer');
-  await t.voir('Lundi 2 novembre 2026');
+  await t.voir(accueil);
   return (s, c);
 }
+
+/// Ce texte tel quel ; une espace insécable compte comme une espace.
+Finder dit(String texte) =>
+    find.byWidgetPredicate((w) => w is Text && _ordinaire(w) == texte, description: '« $texte »');
+
+String _ordinaire(Text t) => (t.data ?? '').replaceAll('\u00a0', ' ');
 
 extension Conduire on WidgetTester {
   /// Un téléphone de `largeur` × `hauteur` points.
@@ -140,7 +147,8 @@ extension Conduire on WidgetTester {
     await calmer();
   }
 
-  Future<void> voir(String texte) => attendre(find.textContaining(texte));
+  Future<void> voir(String texte) =>
+      attendre(find.byWidgetPredicate((w) => w is Text && _ordinaire(w).contains(texte)));
 
   /// Laisser finir les mouvements, sans attendre une roue qui tourne sans fin.
   Future<void> calmer() async {
@@ -204,5 +212,60 @@ extension Conduire on WidgetTester {
       final o = await image.toByteData(format: ui.ImageByteFormat.png);
       await File('$ou/$nom.png').writeAsBytes(Uint8List.sublistView(o!));
     });
+  }
+}
+
+/// La feuille de notes : la case d'un élève, et le clavier.
+extension Noter on WidgetTester {
+  /// Les maths du CM2 A, la première classe de la page.
+  Future<void> ouvrirLesMaths() async {
+    final maths = find.text('Mathématiques');
+    for (final fin = DateTime.now().add(const Duration(seconds: 15)); ;) {
+      await calmer();
+      if (maths.evaluate().isEmpty && find.byType(ListView).evaluate().isNotEmpty) {
+        await drag(find.byType(ListView).last, const Offset(0, -150));
+      } else if (maths.evaluate().isNotEmpty) {
+        await ensureVisible(maths.first);
+        await calmer();
+        if (maths.first.hitTestable().evaluate().isNotEmpty) break;
+      }
+      if (DateTime.now().isAfter(fin)) await attendre(maths.first.hitTestable(), secondes: 0);
+    }
+    await tap(maths.first);
+    await calmer();
+  }
+
+  Finder caseDe(String eleve) => find.descendant(
+    of: find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'Note, $eleve'),
+    matching: find.byType(TextField),
+  );
+
+  String noteTapee(String eleve) => widget<TextField>(caseDe(eleve)).controller!.text;
+
+  Future<void> noter(String eleve, String note) async {
+    await montrer(caseDe(eleve));
+    await enterText(caseDe(eleve), note);
+    await calmer();
+  }
+
+  /// Dans la case où est le curseur.
+  Future<void> ecrire(String note) async {
+    await enterText(find.byWidgetPredicate((w) => w is TextField && w.focusNode?.hasFocus == true), note);
+    await calmer();
+  }
+
+  Future<void> suivant() async {
+    await testTextInput.receiveAction(TextInputAction.next);
+    await calmer();
+  }
+
+  Future<void> fermerLeClavier() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await calmer();
+  }
+
+  Future<void> retour() async {
+    await binding.handlePopRoute();
+    await calmer();
   }
 }

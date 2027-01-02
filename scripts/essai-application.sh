@@ -115,7 +115,7 @@ if [ "${PIGMENT_ANDROID:-}" = oui ]; then
   # 10.0.2.2 : cette machine, vue d'un téléphone simulé.
   # Une fin certaine : une application qui ne démarre pas laisse `flutter test` attendre sans fin.
   adb logcat -c
-  timeout --kill-after=10 400 flutter test integration_test --no-pub -d "$(adb devices | sed -n 's/\tdevice$//p' | head -1)" \
+  timeout --kill-after=10 600 flutter test integration_test --no-pub -d "$(adb devices | sed -n 's/\tdevice$//p' | head -1)" \
     --dart-define=PIGMENT_SERVEUR=10.0.2.2:$port --dart-define=PIGMENT_CLE="$cle" || {
     echo "ÉCHEC du parcours ; ce que le téléphone en dit :"
     timeout 30 adb logcat -d | grep -iE "flutter|AndroidRuntime|FATAL|gn.pigment|ActivityManager.*pigment| DEBUG " | cut -c1-260 | tail -90

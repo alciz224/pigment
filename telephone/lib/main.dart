@@ -96,7 +96,7 @@ class _OuvertureState extends State<_Ouverture> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// L'application est devant : on passe à l'école, puis toutes les 30 secondes tant qu'un appel
+  /// L'application est devant : on passe à l'école, puis toutes les 30 secondes tant qu'un envoi
   /// attend (ou toutes les 5 minutes, pour un carnet frais).
   void _reprendre() {
     _minuteur?.cancel();

@@ -121,7 +121,7 @@ void main() {
     await _appeler(t, [_absent('bah')]);
     await _appeler(t, [_absent('diallo')]);
     expect(t.envois, hasLength(1), reason: "jamais parti : l'école était hors de portée");
-    expect((t.envois.single.appel['manquants'] as List).single, _absent('diallo'));
+    expect(((t.envois.single as EnvoiAppel).appel['manquants'] as List).single, _absent('diallo'));
     // Cette fois l'école reçoit, mais la réponse se perd.
     final s2 = await FauxServeur.ouvrir(port: port)
       ..coupes.add('POST /appareil/gestes');
@@ -150,7 +150,7 @@ void main() {
       'resultat': null,
     };
     await _appeler(t);
-    expect(t.refuses, 1);
+    expect(t.aVoir, 1);
     expect(t.envois.single.message, 'Un appel plus récent existe déjà.');
     expect(t.fait(_matin(t)), isFalse);
     // Relu après le carnet, le refus se voit toujours.
@@ -183,7 +183,7 @@ void main() {
     final s2 = await FauxServeur.ouvrir(port: port);
     addTearDown(s2.fermer);
     await t.synchroniser();
-    expect((t.enAttente, t.refuses), (0, 1));
+    expect((t.enAttente, t.aVoir), (0, 1));
     expect(s2.vus, hasLength(90));
     expect(t.envois.last.message, 'Le corps de la demande ne convient pas.');
   });

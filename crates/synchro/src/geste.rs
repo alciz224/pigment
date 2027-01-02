@@ -11,9 +11,11 @@ use std::collections::BTreeMap;
 
 use coeur::assiduite::appel::{DemandeAppel, Quand, faire_l_appel};
 use coeur::contexte::Contexte;
-use coeur::evaluation::notes::{BilanSaisie, LigneNote, saisir_notes};
+use coeur::evaluation::notes::{BilanSaisie, LigneNote, NoteEnregistree, saisir_notes};
 use coeur::evaluation::{DemandeEvaluation, creer_evaluation_identifiee};
 use coeur::{Erreur, Famille};
+use domaine::annee::Centiemes;
+use domaine::enums::StatutNote;
 use domaine::id::{EvaluationId, InscriptionId, UtilisateurId};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -159,31 +161,51 @@ async fn notes_du_serveur(
     .collect())
 }
 
+/// La même note des deux côtés : deux personnes ont écrit 14, ou l'ont effacée ; il n'y a rien
+/// à choisir.
+fn pareilles(appareil: &LigneNote, serveur: &Value) -> bool {
+    let lue = |v: Option<&str>| v.and_then(|v| Centiemes::lire("note", v).ok());
+    let statut = serveur["statut"]
+        .as_str()
+        .unwrap_or(StatutNote::NonSaisie.as_str());
+    statut == appareil.statut.as_str()
+        && lue(appareil.valeur.as_deref()) == lue(serveur["valeur"].as_str())
+}
+
 /// Le bilan d'une saisie, et ses lignes en conflit (valeur de l'appareil, valeur du serveur).
 async fn bilan_de_saisie(
     pool: &PgPool,
     evaluation: EvaluationId,
     lignes: &[LigneNote],
-    bilan: &BilanSaisie,
+    mut bilan: BilanSaisie,
 ) -> Result<(Statut, Value), Erreur> {
-    let en_conflit: Vec<Uuid> = bilan
+    let changees: Vec<Uuid> = bilan
         .refus
         .iter()
         .filter(|r| r.code == CONFLIT)
         .map(|r| r.inscription.0)
         .collect();
-    let serveur = notes_du_serveur(pool, evaluation, &en_conflit).await?;
-    let conflits: Vec<Value> = lignes
+    let serveur = notes_du_serveur(pool, evaluation, &changees).await?;
+    let mut conflits: Vec<Value> = Vec::new();
+    for l in lignes
         .iter()
-        .filter(|l| en_conflit.contains(&l.inscription.0))
-        .map(|l| {
-            json!({
+        .filter(|l| changees.contains(&l.inscription.0))
+    {
+        let ici = serveur.get(&l.inscription.0).unwrap_or(&Value::Null);
+        if pareilles(l, ici) {
+            bilan.refus.retain(|r| r.inscription != l.inscription);
+            bilan.enregistrees.push(NoteEnregistree {
+                inscription: l.inscription,
+                version: ici["version"].as_i64(),
+            });
+        } else {
+            conflits.push(json!({
                 "inscription": l.inscription,
                 "appareil": l,
-                "serveur": serveur.get(&l.inscription.0).cloned().unwrap_or(Value::Null),
-            })
-        })
-        .collect();
+                "serveur": ici,
+            }));
+        }
+    }
     let statut = if conflits.is_empty() {
         Statut::Applique
     } else {
@@ -217,7 +239,7 @@ async fn rejouer_geste(
         }
         Action::SaisirNotes { evaluation, lignes } => {
             let bilan = saisir_notes(pool, ctx, *evaluation, lignes).await?;
-            bilan_de_saisie(pool, *evaluation, lignes, &bilan).await
+            bilan_de_saisie(pool, *evaluation, lignes, bilan).await
         }
         Action::FaireLAppel { appel } => {
             let quand = Quand::Appareil {
@@ -510,7 +532,7 @@ pub(crate) async fn trancher_geste_vu(
                 })
                 .collect();
             let bilan = saisir_notes(pool, ctx, evaluation, &a_ecrire).await?;
-            let (s, r) = bilan_de_saisie(pool, evaluation, &a_ecrire, &bilan).await?;
+            let (s, r) = bilan_de_saisie(pool, evaluation, &a_ecrire, bilan).await?;
             if s == Statut::Conflit {
                 sqlx::query!("UPDATE geste_recu SET resultat = $2 WHERE cle = $1", cle, r)
                     .execute(&mut *tx)

@@ -1,6 +1,6 @@
 /// L'état de l'application : les écoles reliées, la personne entrée, le carnet, les envois ; et
 /// la synchronisation avec l'école. Aucune règle métier : le moteur les a déjà appliquées au
-/// carnet, et les appliquera de nouveau aux appels reçus.
+/// carnet, et les appliquera de nouveau à ce qu'il reçoit.
 library;
 
 import 'dart:async';
@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'classeur.dart';
 import 'mise_a_jour.dart';
 import 'modele.dart';
+import 'notes.dart';
 import 'serveur.dart';
 
 /// Ce que le dernier passage à l'école a donné.
@@ -193,7 +194,7 @@ class Telephone extends ChangeNotifier {
     }
   }
 
-  /// Le carnet s'efface ; les appels pas encore partis restent, pour le retour de la personne.
+  /// Le carnet s'efface ; ce qui n'est pas encore parti reste, pour le retour de la personne.
   Future<void> sortir() async {
     final e = ecole!;
     final jeton = e.jeton;
@@ -236,17 +237,39 @@ class Telephone extends ChangeNotifier {
     return true;
   }
 
-  // --- Les appels ------------------------------------------------------------------------------
+  // --- Les envois ------------------------------------------------------------------------------
 
   /// Les envois de la personne entrée, du plus récent au plus ancien.
   List<Envoi> get envois =>
       (ecole?.envois.where((x) => x.auteur == ecole!.personne).toList() ?? []).reversed.toList();
 
   int get enAttente => envois.where((x) => x.etat == Envoi.attente).length;
-  int get refuses => envois.where((x) => x.etat == Envoi.refuse).length;
+  int get aVoir => envois.where((x) => x.aVoir).length;
+
+  /// Vu : il quitte la liste. Si la direction doit encore choisir une note, il y reste : seule la
+  /// raison lue s'efface.
+  Future<void> retirer(Envoi x) async {
+    if (x.etat == Envoi.conflit) {
+      x.lignes = const [];
+    } else {
+      ecole!.envois.remove(x);
+    }
+    await _garder();
+    notifyListeners();
+  }
+
+  Future<void> _ajouter(EcoleReliee e, Envoi x) async {
+    e.envois.add(x);
+    await _garder();
+    notifyListeners();
+    unawaited(synchroniser());
+  }
+
+  // --- Les appels ------------------------------------------------------------------------------
 
   /// Le dernier appel de la personne pour ce moment, tant que le carnet ne le contient pas.
-  Envoi? envoiDe(Moment m) => envois.where((x) => x.moment == m.cle && !x.dansLeCarnet).firstOrNull;
+  EnvoiAppel? envoiDe(Moment m) =>
+      envois.whereType<EnvoiAppel>().where((x) => x.moment == m.cle && !x.dansLeCarnet).firstOrNull;
 
   bool fait(Moment m) => switch (envoiDe(m)?.etat) {
     Envoi.refuse => false,
@@ -254,35 +277,138 @@ class Telephone extends ChangeNotifier {
     _ => true,
   };
 
-  Future<void> enregistrer(Moment m, String titre, List<Json> manquants) async {
+  Future<void> enregistrer(Moment m, String titre, List<Json> manquants) {
     final e = ecole!;
     // Jamais parti : remplacé. Refusé : refait. Déjà parti : un second appel suit, l'école garde
     // le plus récent.
-    e.envois
-      ..removeWhere(
-        (x) =>
-            x.auteur == e.personne &&
-            x.moment == m.cle &&
-            (x.etat == Envoi.refuse || (x.etat == Envoi.attente && !x.tente)),
-      )
-      ..add(
-        Envoi(
-          cle: _uuid(),
-          faitLe: maintenant().toUtc(),
-          auteur: e.personne!,
-          auteurNom: e.carnet?.personne ?? '',
-          moment: m.cle,
-          titre: titre,
-          appel: {...m.envoi!, 'manquants': manquants},
-        ),
-      );
-    await _garder();
-    notifyListeners();
-    unawaited(synchroniser());
+    e.envois.removeWhere(
+      (x) => x is EnvoiAppel && x.auteur == e.personne && x.moment == m.cle && _seRemplace(x),
+    );
+    return _ajouter(
+      e,
+      EnvoiAppel(
+        cle: uuid(),
+        faitLe: maintenant().toUtc(),
+        auteur: e.personne!,
+        auteurNom: e.carnet?.personne ?? '',
+        moment: m.cle,
+        titre: titre,
+        appel: {...m.envoi!, 'manquants': manquants},
+      ),
+    );
   }
 
-  Future<void> retirer(Envoi x) async {
-    ecole!.envois.remove(x);
+  static bool _seRemplace(Envoi x) => x.etat == Envoi.refuse || (x.etat == Envoi.attente && !x.tente);
+
+  // --- Les notes (D-121) -------------------------------------------------------------------------
+
+  NotesDuCarnet? get notes => ecole?.carnet?.notes;
+
+  /// Ce que la personne a envoyé pour cette évaluation, du plus ancien au plus récent.
+  Iterable<EnvoiNotes> envoisNotes(String evaluation) =>
+      envois.reversed.whereType<EnvoiNotes>().where((x) => x.evaluation.id == evaluation);
+
+  /// L'évaluation telle que l'école la donne ; à défaut, telle que la personne vient de la créer.
+  /// Rien quand l'école ne la donne plus (retirée, ou période close).
+  Evaluation? evaluation(String id) =>
+      notes?.evaluation(id) ??
+      envoisNotes(id).where((x) => x.demande != null && !x.dansLeCarnet).firstOrNull?.evaluation;
+
+  /// Celles d'un cours, avec celles que l'école n'a pas encore, la plus récente en haut.
+  List<Evaluation> evaluationsDe(Cours c) {
+    final connues = {for (final v in c.evaluations) v.id};
+    final neuves = {
+      for (final x in envois.whereType<EnvoiNotes>())
+        if (x.demande?['attribution'] == c.attribution &&
+            !x.dansLeCarnet &&
+            !connues.contains(x.evaluation.id))
+          x.evaluation.id: x.evaluation,
+    };
+    // Un tri qui garde l'ordre de l'école pour deux évaluations du même jour.
+    final toutes = [...neuves.values, ...c.evaluations].indexed.toList()
+      ..sort((a, b) {
+        final n = b.$2.date.compareTo(a.$2.date);
+        return n != 0 ? n : a.$1 - b.$1;
+      });
+    return [for (final (_, v) in toutes) v];
+  }
+
+  /// Ce que la personne sait de chaque note : ce que l'école a donné, puis ce qu'elle a elle-même
+  /// saisi depuis.
+  Map<String, Note> notesSues(Evaluation v) {
+    final sues = {...v.notes};
+    for (final x in envoisNotes(v.id)) {
+      if (x.dansLeCarnet || x.etat == Envoi.refuse) continue;
+      for (final MapEntry(key: i, value: n) in x.saisies.entries) {
+        if (x.refusees.contains(i)) continue;
+        sues[i] =
+            x.conflits.where((c) => c.inscription == i).firstOrNull?.ecole ??
+            Note(n.statut, n.valeur, x.etat == Envoi.attente ? n.version : x.versions[i]);
+      }
+    }
+    return sues;
+  }
+
+  /// La note que la direction doit choisir pour cet élève, s'il y en a une.
+  Conflit? conflitDe(String evaluation, String inscription) =>
+      envoisNotes(evaluation)
+          .where((x) => x.etat == Envoi.conflit)
+          .expand((x) => x.conflits)
+          .where((c) => c.inscription == inscription)
+          .lastOrNull;
+
+  /// L'école a cette évaluation, ou est en train de la recevoir.
+  bool dejaPartie(String evaluation) =>
+      notes?.evaluation(evaluation) != null ||
+      envoisNotes(evaluation).any((x) => x.demande != null && (x.creee || !_seRemplace(x)));
+
+  Future<void> enregistrerNotes(Evaluation v, Json? demande, Map<String, Note> saisies) {
+    final e = ecole!;
+    final remplaces = envoisNotes(v.id).where(_seRemplace).toList();
+    e.brouillons.removeWhere((b) => _sien(b, v.id));
+    final creation = dejaPartie(v.id)
+        ? null
+        : demande ?? remplaces.where((x) => x.aCreer).firstOrNull?.demande;
+    e.envois.removeWhere(remplaces.contains);
+    // Les notes que l'école n'avait pas prises ont été revues sur la feuille.
+    for (final x in envoisNotes(v.id)) {
+      x.lignes = const [];
+    }
+    return _ajouter(
+      e,
+      EnvoiNotes(
+        cle: uuid(),
+        faitLe: maintenant().toUtc(),
+        auteur: e.personne!,
+        auteurNom: e.carnet?.personne ?? '',
+        evaluation: v,
+        demande: creation,
+        cleCreation: creation == null ? null : uuid(),
+        // Un envoi refusé a déjà été repris sur la feuille ; un envoi pas encore parti se complète.
+        saisies: {
+          for (final x in remplaces)
+            if (x.etat == Envoi.attente) ...x.saisies,
+          ...saisies,
+        },
+      ),
+    );
+  }
+
+  bool _sien(Brouillon b, String evaluation) => b.auteur == ecole?.personne && b.fiche.id == evaluation;
+
+  /// Les notes commencées et pas enregistrées de la personne entrée.
+  List<Brouillon> get brouillons =>
+      ecole?.brouillons.where((b) => b.auteur == ecole!.personne).toList() ?? const [];
+  Brouillon? brouillon(String evaluation) => brouillons.where((b) => b.fiche.id == evaluation).firstOrNull;
+
+  /// Garde ce qui est tapé, ou l'oublie (`null`).
+  Future<void> garderBrouillon(Evaluation v, Json? demande, Map<String, Touche>? touches) async {
+    final e = ecole;
+    if (e == null || e.personne == null) return;
+    e.brouillons.removeWhere((b) => _sien(b, v.id));
+    if (touches != null && touches.isNotEmpty) {
+      e.brouillons.add(Brouillon(auteur: e.personne!, fiche: v, demande: demande, touches: {...touches}));
+    }
     await _garder();
     notifyListeners();
   }
@@ -408,23 +534,28 @@ class Telephone extends ChangeNotifier {
         );
       }
       if (ecole == e && !telecharge) neuve = ici.neuve;
-      // Les appels avant le carnet (T17) : il revient avec ce que l'école a gardé.
-      final file = e.envois.where((x) => x.auteur == e.personne && x.etat == Envoi.attente).toList();
+      // Les envois avant le carnet (T17) : il revient avec ce que l'école a gardé.
       var complet = true;
-      if (file.isNotEmpty && encoreLa()) {
-        for (final x in file) {
+      while (encoreLa()) {
+        final lot = _lot(e);
+        if (lot.isEmpty) break;
+        for (final x in lot) {
           x.tente = true;
         }
         await _garder();
-        for (var i = 0; i < file.length; i += _parEnvoi) {
-          final lot = file.skip(i).take(_parEnvoi).toList();
-          if (await _envoyer(e, jeton, lot) != lot.length) complet = false;
-          await _garder();
-        }
+        complet = await _envoyer(e, jeton, lot) == lot.length;
+        await _garder();
         notifyListeners();
+        // La suite peut dépendre de ce qui n'est pas passé : elle attend.
+        if (!complet) break;
       }
+      // Ce que la direction a choisi depuis : la même clé rend la réponse du jour (D-026).
+      final disputes = e.envois.where((x) => x.auteur == e.personne && x.etat == Envoi.conflit).toList();
+      if (disputes.isNotEmpty && encoreLa()) await _envoyer(e, jeton, disputes);
       if (!encoreLa()) return;
-      final ranges = e.envois.where((x) => x.auteur == e.personne && x.etat == Envoi.envoye).toList();
+      final ranges = e.envois
+          .where((x) => x.auteur == e.personne && (x.etat == Envoi.envoye || x.etat == Envoi.conflit))
+          .toList();
       final lu = await serveur.lire(e.adresse, '/appareil/carnet', jeton: jeton) as Json;
       if (!encoreLa()) return;
       e.carnet = Carnet(lu);
@@ -432,12 +563,14 @@ class Telephone extends ChangeNotifier {
       if (ecole == e) conseil = lu['conseil'] as String?;
       final limite = maintenant().toUtc().subtract(_garde);
       for (final x in ranges) {
-        x.dansLeCarnet = true;
+        x.relu();
       }
-      e.envois.removeWhere((x) => x.etat == Envoi.envoye && x.dansLeCarnet && x.faitLe.isBefore(limite));
+      e.envois.removeWhere(
+        (x) => x.etat == Envoi.envoye && !x.aVoir && x.dansLeCarnet && x.faitLe.isBefore(limite),
+      );
       await _classeur.ecrire('carnet-${e.id}', lu);
       await _garder();
-      // Un appel que l'école n'a pas pu ranger (panne) repartira au prochain passage.
+      // Ce que l'école n'a pas pu ranger (panne) repartira au prochain passage.
       dire(complet ? Reseau.aJour : Reseau.refus, complet ? null : _aReessayer);
     } on HorsDePortee {
       dire(Reseau.horsDePortee);
@@ -451,16 +584,32 @@ class Telephone extends ChangeNotifier {
   static const _parEnvoi = 40;
 
   static const _aReessayer =
-      "L'école n'a pas encore pu ranger tous les appels. Ils repartiront au prochain passage.";
+      "L'école n'a pas encore pu ranger tous vos envois. Ils repartiront au prochain passage.";
 
-  /// Rend le nombre d'envois réglés. Un appel que l'école ne sait pas lire est refusé, seul : il ne
+  /// Les prochains à partir, dans l'ordre. Deux saisies d'une même évaluation ne partent jamais
+  /// ensemble : la seconde porte ce que l'école répond à la première.
+  List<Envoi> _lot(EcoleReliee e) {
+    final lot = <Envoi>[];
+    final evaluations = <String>{};
+    var gestes = 0;
+    for (final x in e.envois) {
+      if (x.auteur != e.personne || x.etat != Envoi.attente) continue;
+      gestes += x.gestes.length;
+      if (lot.isNotEmpty && gestes > _parEnvoi) break;
+      if (x is EnvoiNotes && !evaluations.add(x.evaluation.id)) break;
+      lot.add(x);
+    }
+    return lot;
+  }
+
+  /// Rend le nombre d'envois réglés. Un envoi que l'école ne sait pas lire est refusé, seul : il ne
   /// retient pas les autres.
   Future<int> _envoyer(EcoleReliee e, String jeton, List<Envoi> lot) async {
     try {
       final r = await serveur.envoyer(e.adresse, '/appareil/gestes', [
-        for (final x in lot) x.geste,
+        for (final x in lot) ...x.gestes,
       ], jeton: jeton);
-      return _ranger(e, (r as Json)['accuses'] as List);
+      return _ranger(e, lot, (r as Json)['accuses']);
     } on Refus catch (r) {
       if (r.code != 'CORPS_INVALIDE') rethrow;
       if (lot.length == 1) {
@@ -478,41 +627,39 @@ class Telephone extends ChangeNotifier {
   }
 
   /// Chaque accusé à son envoi. Rend le nombre d'envois réglés.
-  int _ranger(EcoleReliee e, List accuses) {
+  int _ranger(EcoleReliee e, List<Envoi> lot, dynamic accuses) {
+    final par = {for (final a in liste(accuses, (a) => a)) a['cle'] as String: a};
     var regles = 0;
-    for (final a in accuses.cast<Json>()) {
-      final x = e.envois.where((x) => x.cle == a['cle']).firstOrNull;
-      if (x == null) continue;
-      switch (a['statut']) {
-        case 'applique' || 'force':
-          x.etat = Envoi.envoye;
-          x.lignes = _lignes(e, x, a['resultat']);
-        case 'refuse' || 'abandonne' || 'conflit':
-          x.etat = Envoi.refuse;
-        default: // a_reessayer : une panne n'est pas un refus.
-          continue;
-      }
-      x.message = a['message'] as String?;
+    for (final x in lot) {
+      if (!x.ranger(par, e.carnet)) continue;
       regles++;
+      if (x is EnvoiNotes) _suite(e, x);
     }
     return regles;
   }
 
-  /// « DIALLO Aïssatou : cet élève est exclu ce jour-là. »
-  List<String> _lignes(EcoleReliee e, Envoi x, dynamic bilan) {
-    final refuses = (bilan is Json ? bilan['refus'] : null) as List? ?? const [];
-    final eleves = e.carnet?.classes[x.appel['classe']]?.eleves ?? const <Eleve>[];
-    return [
-      for (final r in refuses.cast<Json>())
-        '${eleves.where((i) => i.inscription == r['inscription']).firstOrNull?.nom ?? 'Un élève'} : ${r['message']}',
-    ];
+  /// Ce qui a été tapé ensuite pour la même évaluation, et attend encore.
+  void _suite(EcoleReliee e, EnvoiNotes x) {
+    final apres = e.envois
+        .skip(e.envois.indexOf(x) + 1)
+        .whereType<EnvoiNotes>()
+        .where((y) => y.auteur == x.auteur && y.evaluation.id == x.evaluation.id && y.etat == Envoi.attente)
+        .toList();
+    for (final y in apres) {
+      if (x.etat == Envoi.refuse) {
+        x.avaler(y);
+        e.envois.remove(y);
+      } else {
+        y.suivre(x);
+      }
+    }
   }
 }
 
 final _hasard = Random.secure();
 
-/// Une clé au hasard (UUID version 4) : l'école reconnaît un appel déjà reçu.
-String _uuid() {
+/// Une clé au hasard (UUID version 4) : l'école reconnaît ce qu'elle a déjà reçu.
+String uuid() {
   final o = [for (var i = 0; i < 16; i++) _hasard.nextInt(256)];
   o[6] = (o[6] & 0x0f) | 0x40;
   o[8] = (o[8] & 0x3f) | 0x80;

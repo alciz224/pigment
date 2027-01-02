@@ -40,18 +40,123 @@ Json moment(
   if (signales.isNotEmpty) 'signales': signales,
 };
 
+Json evaluationDEssai(
+  String id, {
+  String classe = 'cm2a',
+  String matiere = 'math',
+  String titre = 'CM2 A · Mathématiques',
+  String type = 'Devoir',
+  String date = '2026-10-19',
+  String? libelle = 'Fractions',
+  String compte = '2 notes sur 3',
+  String? fermee,
+  List<Json> notes = const [
+    {'inscription': 'bah', 'statut': 'notee', 'valeur': '12', 'version': 1},
+    {'inscription': 'camara', 'statut': 'absent', 'version': 2},
+  ],
+}) => {
+  'evaluation': id,
+  'classe': classe,
+  'matiere': matiere,
+  'titre': titre,
+  'type_evaluation': type,
+  'periode': '1er trimestre',
+  'date': date,
+  'libelle': libelle,
+  'note_sur': '20',
+  'compte_dans_moyenne': true,
+  'compte': compte,
+  'complete': false,
+  'fermee': fermee,
+  'notes': notes,
+};
+
+Json coursDEssai(String attribution, String classe, String matiere, String nom, List<Json> evaluations) => {
+  'attribution': attribution,
+  'classe': classe,
+  'matiere': matiere,
+  'nom': nom,
+  'phrase': evaluations.isEmpty ? 'À jour' : '1 évaluation attend ses notes',
+  'a_jour': evaluations.isEmpty,
+  'evaluations': evaluations,
+  'closes': null,
+  'types': [
+    {'code': 'DEVOIR', 'libelle': 'Devoir'},
+    {'code': 'COMPO', 'libelle': 'Composition'},
+  ],
+  'periodes': [
+    {
+      'libelle': '1er trimestre',
+      'du': '2026-10-01',
+      'au': '2026-12-20',
+      'dates': 'du 01/10/2026 au 20/12/2026',
+    },
+    {
+      'libelle': '2e trimestre',
+      'du': '2027-01-04',
+      'au': '2027-03-20',
+      'dates': 'du 04/01/2027 au 20/03/2027',
+    },
+  ],
+  'note_sur': '20',
+  'creation_impossible': null,
+};
+
+/// Fanta Sylla note les maths du CM2 A et du CM2 B, et le français du CM2 A. DIALLO est justifiée
+/// le 2 novembre, dispensée de maths cette semaine-là ; SOW est arrivé le 2 novembre.
+Json notesDEssai({List<Json>? maths, List<Json> examens = const []}) => {
+  'resume': '1 cours sur 3 attend des notes.',
+  'classes': [
+    {
+      'classe': 'cm2a',
+      'nom': 'CM2 A',
+      'eleves': [
+        {'inscription': 'bah', 'nom': 'BAH Aïssatou', 'du': '2026-10-01'},
+        {'inscription': 'camara', 'nom': 'CAMARA Mamadou Lamarana', 'du': '2026-10-01'},
+        {
+          'inscription': 'diallo',
+          'nom': 'DIALLO Kadiatou',
+          'du': '2026-10-01',
+          'justifie': ['2026-11-02'],
+          'dispenses': [
+            {'matiere': 'math', 'du': '2026-11-02', 'au': '2026-11-07'},
+          ],
+        },
+        {'inscription': 'sow', 'nom': 'SOW Ibrahima', 'du': '2026-11-02'},
+        {'inscription': 'zoumana', 'nom': 'ZOUMANIGUI Paul', 'du': '2026-10-01', 'au': '2026-10-12'},
+      ],
+    },
+    {
+      'classe': 'cm2b',
+      'nom': 'CM2 B',
+      'eleves': [
+        {'inscription': 'kaba', 'nom': 'KABA Sékou', 'du': '2026-10-01'},
+        {'inscription': 'toure', 'nom': 'TOURÉ Mariama', 'du': '2026-10-01'},
+      ],
+    },
+  ],
+  'cours': [
+    coursDEssai('a-fr', 'cm2a', 'fr', 'Français', []),
+    coursDEssai('a-math', 'cm2a', 'math', 'Mathématiques', maths ?? [evaluationDEssai('devoir-1')]),
+    coursDEssai('b-math', 'cm2b', 'math', 'Mathématiques', []),
+  ],
+  'examens': examens,
+};
+
 /// CM2 A et CM2 B, du lundi 2 au mardi 3 novembre 2026.
 Json carnetDEssai({
   String personne = 'Fanta Sylla',
   List<Json>? momentsA,
   List<String> exclus = const [],
   List<String> choix = const ['present', 'absent', 'retard'],
+  Json? notes,
 }) => {
   'ecole': 'Groupe scolaire Kaloum',
   'personne': personne,
   'prepare_le': '2026-11-02T07:30:00Z',
   'minutes_proposees': [5, 10, 15, 30],
   'rien': null,
+  'notes': notes ?? notesDEssai(),
   'classes': [
     {
       'classe': 'cm2a',
@@ -139,8 +244,8 @@ class FauxServeur {
   /// Ce que le carnet contiendra, selon la personne.
   Json Function(String personne) carnet = (p) => carnetDEssai(personne: p);
 
-  /// Un accusé par geste ; par défaut, tout est appliqué.
-  Json Function(Json geste)? accuse;
+  /// Un accusé par geste ; sans lui (ou s'il ne rend rien), la règle ordinaire.
+  Json? Function(Json geste)? accuse;
 
   /// Un refus à rendre à la place de la réponse, par chemin.
   final Map<String, (int, String, String)> refus = {};
@@ -187,7 +292,7 @@ class FauxServeur {
     if (lenteur > Duration.zero) await Future<void>.delayed(lenteur);
     final illisible =
         chemin == 'POST /appareil/gestes' &&
-        (corps as List).any((g) => (g as Json)['appel']['classe'] == 'illisible');
+        (corps as List).any((g) => (g as Json)['appel']?['classe'] == 'illisible');
     final (int, Object?) r = illisible
         ? (422, {'code': 'CORPS_INVALIDE', 'message': 'Le corps de la demande ne convient pas.'})
         : refus[chemin] != null
@@ -236,7 +341,7 @@ class FauxServeur {
 
   /// Le carnet rendu contient les appels appliqués, comme celui du moteur.
   Json _avecLesAppels(Json c) {
-    for (final g in gestes.where((g) => vus[g['cle']]?['statut'] == 'applique')) {
+    for (final g in gestes.where((g) => g['appel'] != null && vus[g['cle']]?['statut'] == 'applique')) {
       final a = g['appel'] as Json;
       for (final j in (c['jours'] as List).cast<Json>()) {
         for (final f in [
@@ -266,6 +371,148 @@ class FauxServeur {
     return c;
   }
 
+  // --- Les notes --------------------------------------------------------------------------------
+
+  /// Ce que les téléphones ont créé, et chaque note changée depuis le carnet de départ.
+  final Map<String, Json> creees = {};
+  final Map<String, Map<String, Json>> ecrites = {};
+
+  Json? noteDe(String evaluation, String inscription) {
+    final e = ecrites[evaluation]?[inscription];
+    if (e != null) return e['statut'] == 'non_saisie' ? null : e;
+    for (final v in _evaluations((carnet('fanta')['notes'] as Json?) ?? const {})) {
+      if (v['evaluation'] != evaluation) continue;
+      return (v['notes'] as List).cast<Json>().where((n) => n['inscription'] == inscription).firstOrNull;
+    }
+    return null;
+  }
+
+  static Iterable<Json> _evaluations(Json n) => [
+    for (final c in (n['cours'] as List? ?? const []).cast<Json>())
+      ...(c['evaluations'] as List).cast<Json>(),
+    ...(n['examens'] as List? ?? const []).cast<Json>(),
+  ];
+
+  /// Quelqu'un écrit cette note au bureau.
+  void auBureau(String evaluation, String inscription, String? valeur, {String statut = 'notee'}) {
+    final version = ((noteDe(evaluation, inscription)?['version'] ?? 0) as int) + 1;
+    (ecrites[evaluation] ??= {})[inscription] = {
+      'inscription': inscription,
+      'statut': statut,
+      'valeur': valeur,
+      'version': version,
+    };
+  }
+
+  /// Comme `synchro::geste` : une note changée depuis sa lecture ne s'écrase pas.
+  Json _noter(Json g) {
+    final e = g['evaluation'] as String;
+    final enregistrees = <Json>[], conflits = <Json>[];
+    for (final l in (g['lignes'] as List).cast<Json>()) {
+      final i = l['inscription'] as String;
+      final ici = noteDe(e, i);
+      if (ici?['version'] != l['version']) {
+        conflits.add({'inscription': i, 'appareil': l, 'serveur': ici});
+        continue;
+      }
+      auBureau(e, i, l['valeur'] as String?, statut: l['statut'] as String);
+      enregistrees.add({'inscription': i, 'version': noteDe(e, i)?['version']});
+    }
+    return {
+      'cle': g['cle'],
+      'statut': conflits.isEmpty ? 'applique' : 'conflit',
+      'deja_recu': false,
+      'code': null,
+      'message': null,
+      'resultat': {
+        'evaluation': e,
+        'enregistrees': enregistrees,
+        'refus': [
+          for (final c in conflits)
+            {
+              'inscription': c['inscription'],
+              'code': 'MODIFIEE_ENTRE_TEMPS',
+              'message': 'Cette note a changé entre-temps.',
+            },
+        ],
+        'conflits': conflits,
+      },
+    };
+  }
+
+  /// La direction choisit, sur « Postes et téléphones ».
+  void trancher({required bool appareil}) {
+    for (final MapEntry(key: cle, value: a) in vus.entries.toList()) {
+      if (a['statut'] != 'conflit') continue;
+      final r = a['resultat'] as Json;
+      final forcees = <Json>[];
+      if (appareil) {
+        for (final c in (r['conflits'] as List).cast<Json>()) {
+          final l = c['appareil'] as Json;
+          final (e, i) = (r['evaluation'] as String, c['inscription'] as String);
+          auBureau(e, i, l['valeur'] as String?, statut: l['statut'] as String);
+          forcees.add({'inscription': i, 'version': noteDe(e, i)?['version']});
+        }
+      }
+      vus[cle] = {
+        ...a,
+        'statut': appareil ? 'force' : 'abandonne',
+        'resultat': appareil
+            ? {
+                'avant': r,
+                'force': {'enregistrees': forcees, 'refus': <Json>[], 'conflits': <Json>[]},
+              }
+            : r,
+      };
+    }
+  }
+
+  Json _avecLesNotes(Json c) {
+    final n = c['notes'] as Json?;
+    if (n == null) return c;
+    for (final v in creees.values) {
+      final d = v['demande'] as Json;
+      final cours = (n['cours'] as List).cast<Json>().firstWhere((x) => x['attribution'] == d['attribution']);
+      final type = (cours['types'] as List).cast<Json>().firstWhere((t) => t['code'] == d['type_evaluation']);
+      final classe = (n['classes'] as List).cast<Json>().firstWhere((k) => k['classe'] == cours['classe']);
+      cours['evaluations'] = [
+        evaluationDEssai(
+          v['evaluation'] as String,
+          classe: cours['classe'] as String,
+          matiere: cours['matiere'] as String,
+          titre: '${classe['nom']} · ${cours['nom']}',
+          type: type['libelle'] as String,
+          date: d['date'] as String,
+          libelle: d['libelle'] == type['libelle'] ? null : d['libelle'] as String,
+          notes: const [],
+        ),
+        ...(cours['evaluations'] as List).cast<Json>(),
+      ];
+    }
+    for (final v in _evaluations(n)) {
+      final notes = {
+        for (final x in (v['notes'] as List).cast<Json>()) x['inscription']: x,
+        ...?ecrites[v['evaluation']],
+      }..removeWhere((_, x) => x['statut'] == 'non_saisie');
+      v['notes'] = notes.values.toList();
+      if (ecrites.containsKey(v['evaluation'])) v['compte'] = '${notes.length} notes sur 4';
+    }
+    return c;
+  }
+
+  Json _applique(Json g) {
+    if (g['nature'] == 'saisir_notes') return _noter(g);
+    if (g['nature'] == 'creer_evaluation') creees[g['evaluation'] as String] = g;
+    return {
+      'cle': g['cle'],
+      'statut': 'applique',
+      'deja_recu': false,
+      'code': null,
+      'message': null,
+      'resultat': {'refus': <Json>[]},
+    };
+  }
+
   Object? _reponse(String chemin, String? jeton, dynamic corps) => switch (chemin) {
     'GET /appareil/ecole' => {
       'ecole': id,
@@ -289,26 +536,14 @@ class FauxServeur {
     },
     'POST /bureau/compte/activer' => 'u',
     'GET /appareil/carnet' => {
-      ..._avecLesAppels(carnet(jeton!.split('-')[1])),
+      ..._avecLesNotes(_avecLesAppels(carnet(jeton!.split('-')[1]))),
       'horloge': {'ecart_secondes': 0, 'a_regler': false},
       'conseil': conseil,
     },
     'POST /appareil/gestes' => {
       'accuses': [
         for (final g in (corps as List).cast<Json>())
-          vus.putIfAbsent(
-            g['cle'] as String,
-            () =>
-                accuse?.call(g) ??
-                {
-                  'cle': g['cle'],
-                  'statut': 'applique',
-                  'deja_recu': false,
-                  'code': null,
-                  'message': null,
-                  'resultat': {'refus': <Json>[]},
-                },
-          ),
+          vus.putIfAbsent(g['cle'] as String, () => accuse?.call(g) ?? _applique(g)),
       ],
       'horloge': {'ecart_secondes': 0, 'a_regler': false},
       'conseil': conseil,

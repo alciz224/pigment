@@ -1,12 +1,14 @@
 //! Le carnet d'un téléphone (D-119) : tout ce qu'il faut pour faire l'appel **sans réseau**,
-//! aujourd'hui et les jours qui suivent, préparé d'avance par le moteur.
+//! aujourd'hui et les jours qui suivent, préparé d'avance par le moteur ; et pour saisir les
+//! notes de ses cours (`notes`, D-121).
 //!
 //! Le téléphone n'a aucune règle : il montre les jours, les classes et les moments du carnet,
 //! et renvoie l'`envoi` du moment avec les seuls manquants, en geste (D-026, point 4). Mêmes
 //! classes et mêmes moments que « Faire l'appel » au bureau (`classes_a_appeler`,
 //! `feuille_d_appel`) ; un essai compare les deux.
 //!
-//! Il ne porte que ce que l'appel montre : des noms d'élèves. Ni tuteur, ni téléphone, ni note.
+//! Il ne porte que ce que l'appel et les notes montrent : des noms d'élèves, et leurs notes dans
+//! les cours de la personne. Ni tuteur, ni téléphone, ni motif d'absence, ni moyenne.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -17,6 +19,7 @@ use sqlx::{PgConnection, PgPool};
 use time::{Date, Duration, OffsetDateTime, Time};
 use uuid::Uuid;
 
+use super::carnet_notes::{NotesDuCarnet, les_notes};
 use super::{
     EnvoiAppel, Etat, MomentDAppel, Notee, choix, fait_dit, moments, nom_affiche, vu_du_moment,
 };
@@ -44,6 +47,9 @@ pub struct Carnet {
     pub jours: Vec<JourDuCarnet>,
     /// Ce compte ne fait pas d'appel : pourquoi, en une phrase.
     pub rien: Option<String>,
+    /// De quoi saisir les notes de ses cours ; rien pour qui n'en a aucun à noter.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notes: Option<NotesDuCarnet>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -191,6 +197,7 @@ async fn lire(cx: &mut PgConnection, ctx: &Contexte, le: Date) -> Result<Carnet,
         classes: Vec::new(),
         jours: Vec::new(),
         rien: None,
+        notes: les_notes(cx, ctx, &d, le).await?,
     };
     if !partout && !siennes {
         carnet.rien = Some(

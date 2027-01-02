@@ -91,8 +91,8 @@ class _RelierState extends State<Relier> {
           Bandeau(
             Ton.info,
             gardes == 1
-                ? "Un appel n'est pas encore parti. Il partira quand son auteur sera de nouveau entré."
-                : "$gardes appels ne sont pas encore partis. Ils partiront quand leur auteur sera de nouveau entré.",
+                ? "Un envoi n'est pas encore parti. Il partira quand son auteur sera de nouveau entré."
+                : "$gardes envois ne sont pas encore partis. Ils partiront quand leur auteur sera de nouveau entré.",
           ),
         if (_refus != null) Bandeau(Ton.alerte, _refus!),
         if (!_taper) ...[

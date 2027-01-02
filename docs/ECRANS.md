@@ -350,6 +350,8 @@ l'évaluation, ordre alphabétique, note et version.
 - `saisir_notes` rend les refus ligne à ligne : la ligne refusée reste en rouge avec sa phrase
   (« La note dépasse 20. »), les autres sont enregistrées.
 - Période clôturée : la feuille se lit, sans champ ni bouton (« Période clôturée. »).
+- **Sur le téléphone** (D-121, `docs/TELEPHONE.md`) : les mêmes cours, limités à ceux de la personne ; une case par élève et « Absent » ; l'évaluation se crée avec
+  ses premières notes. Tout vient de `carnet.notes`, préparé par le moteur.
 
 ### 5.3 Encaisser (`argent.encaisser`) — chercher, taper, imprimer
 

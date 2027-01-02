@@ -94,7 +94,7 @@ pub fn mise_a_jour(version: Option<&str>, offerte: Option<&Application>) -> Opti
         numero: a.numero,
         taille: a.taille,
         phrase: format!(
-            "Une nouvelle version de l'application est prête à l'école ({}). Vos appels restent là.",
+            "Une nouvelle version de l'application est prête à l'école ({}). Ce que vous avez saisi reste là.",
             a.poids()
         ),
     })

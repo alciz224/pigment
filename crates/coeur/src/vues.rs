@@ -11,6 +11,7 @@ pub mod arrivees;
 pub mod bulletins;
 pub mod caisse;
 pub mod carnet;
+mod carnet_notes;
 pub mod changements;
 pub mod classes;
 pub mod cloture;
@@ -1154,7 +1155,17 @@ pub async fn cours_a_noter(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Co
         d.exiger("evaluation.gerer_siennes")
             .map_err(|_| Erreur::interdit("evaluation.gerer_toutes"))?;
     }
-    let Some((annee, _, _)) = annee_de_travail(&mut cx, ctx.ecole_id).await? else {
+    les_cours_a_noter(&mut cx, ctx, le, toutes).await
+}
+
+/// [`cours_a_noter`], droits déjà vérifiés ; aussi pour le carnet d'un téléphone (D-121).
+async fn les_cours_a_noter(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    le: Date,
+    toutes: bool,
+) -> Result<CoursDuJour, Erreur> {
+    let Some((annee, _, _)) = annee_de_travail(cx, ctx.ecole_id).await? else {
         return Ok(CoursDuJour {
             lignes: Vec::new(),
             examens: Vec::new(),
@@ -1214,7 +1225,7 @@ pub async fn cours_a_noter(pool: &PgPool, ctx: &Contexte, le: Date) -> Result<Co
             },
         })
         .collect();
-    let examens = feuilles_a_corriger(&mut cx, ctx, annee.0, le).await?;
+    let examens = feuilles_a_corriger(cx, ctx, annee.0, le).await?;
     let a_faire = lignes.iter().filter(|l| l.notes_a_saisir > 0).count();
     let a_corriger = examens.iter().filter(|f| !f.complete).count();
     let resume = match (lignes.len(), a_faire, a_corriger) {
@@ -1307,6 +1318,14 @@ async fn feuilles_a_corriger(
     .collect())
 }
 
+/// Le libellé donné, s'il dit autre chose que le type.
+fn libelle_dit(libelle: &str, le_type: &str) -> Option<String> {
+    (!libelle.trim().is_empty() && libelle != le_type).then(|| libelle.to_owned())
+}
+
+/// Une évaluation dont la période est clôturée, et pas rouverte pour la classe.
+const PERIODE_CLOSE: &str = "période clôturée";
+
 /// Une évaluation du cours, telle que la liste la montre.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct EvaluationDuCours {
@@ -1362,6 +1381,8 @@ pub struct TypePropose {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct NotesDuCours {
     pub attribution: AttributionId,
+    #[serde(skip)]
+    pub(crate) matiere: uuid::Uuid,
     /// « CM2 A · Mathématiques ».
     pub titre: String,
     /// La plus récente en haut.
@@ -1389,10 +1410,18 @@ pub async fn notes_du_cours(
     attribution: AttributionId,
     le: Date,
 ) -> Result<NotesDuCours, Erreur> {
-    let mut cx = pool.acquire().await?;
+    le_cours(&mut *pool.acquire().await?, ctx, attribution, le).await
+}
+
+async fn le_cours(
+    cx: &mut PgConnection,
+    ctx: &Contexte,
+    attribution: AttributionId,
+    le: Date,
+) -> Result<NotesDuCours, Erreur> {
     let a = sqlx::query!(
         r#"SELECT t.enseignant_id, c.id AS classe, c.nom AS classe_nom, ma.libelle AS matiere,
-                  k.id AS "calendrier?", (k.base_notation * 100)::int8 AS "base?"
+                  ma.id AS matiere_id, k.id AS "calendrier?", (k.base_notation * 100)::int8 AS "base?"
              FROM attribution t
              JOIN classe c ON c.id = t.classe_id
              JOIN programme p ON p.id = t.programme_id
@@ -1408,7 +1437,7 @@ pub async fn notes_du_cours(
     .ok_or(Erreur::Introuvable {
         entite: "attribution",
     })?;
-    crate::evaluation::exiger_droit_sur(&mut cx, ctx, a.enseignant_id).await?;
+    crate::evaluation::exiger_droit_sur(cx, ctx, a.enseignant_id).await?;
     let evaluations = sqlx::query!(
         r#"SELECT e.id, te.libelle AS type_libelle, e.libelle, e.date,
                   (e.note_sur * 100)::int8 AS "note_sur!", e.compte_dans_moyenne,
@@ -1451,7 +1480,7 @@ pub async fn notes_du_cours(
         };
         let fermee = match (r.rouverte, r.cloturee, r.publiee) {
             (true, _, _) | (_, false, false) => None,
-            (_, true, _) => Some("période clôturée"),
+            (_, true, _) => Some(PERIODE_CLOSE),
             (_, _, true) => Some("résultats publiés"),
         };
         EvaluationDuCours {
@@ -1459,8 +1488,7 @@ pub async fn notes_du_cours(
             type_evaluation: r.type_libelle.clone(),
             periode: r.periode.clone(),
             date: date_fr(r.date),
-            libelle: (!r.libelle.trim().is_empty() && r.libelle != r.type_libelle)
-                .then(|| r.libelle.clone()),
+            libelle: libelle_dit(&r.libelle, &r.type_libelle),
             note_sur: sur.to_string(),
             compte_dans_moyenne: r.compte_dans_moyenne,
             titre,
@@ -1552,6 +1580,7 @@ pub async fn notes_du_cours(
     };
     Ok(NotesDuCours {
         attribution,
+        matiere: a.matiere_id,
         titre: format!("{} · {}", a.classe_nom, a.matiere),
         evaluations,
         types,
@@ -1606,6 +1635,32 @@ pub struct FeuilleDeNotes {
     pub fermee: Option<String>,
 }
 
+/// Pourquoi une feuille se lit seulement : les mêmes conditions que le refus de la saisie.
+/// `close` : sa période est clôturée, et pas rouverte pour la classe.
+fn lue_seulement(
+    close: bool,
+    rouverte: bool,
+    epreuve: Option<&crate::examens::blancs::DroitDeFeuille>,
+) -> Option<String> {
+    use domaine::enums::StatutSessionExamen;
+    if close {
+        return Some(
+            "Période clôturée : les bulletins sont faits. La feuille se lit seulement.".into(),
+        );
+    }
+    let f = epreuve?;
+    if f.statut == StatutSessionExamen::Publiee && !rouverte {
+        Some("Résultats publiés : pour corriger une note, rouvrir d'abord l'examen blanc.".into())
+    } else if !f.peut_noter {
+        Some(format!(
+            "{} corrige cette épreuve. La feuille se lit seulement.",
+            f.correcteur.as_deref().unwrap_or("Un autre enseignant")
+        ))
+    } else {
+        None
+    }
+}
+
 /// La feuille de notes d'une évaluation, prête à montrer (D-061) ; mêmes droits que
 /// `evaluation::lecture::feuille_de_notes`, dont elle reprend les lignes.
 pub async fn feuille_de_notes(
@@ -1636,28 +1691,13 @@ pub async fn feuille_de_notes(
     .fetch_one(&mut *cx)
     .await?;
     let rouverte = crate::evaluation::reouverture_en_cours(&mut cx, e.periode, e.classe_id).await?;
-    // Pourquoi la feuille se lit seulement : les mêmes conditions que le refus de la saisie.
-    let mut fermee = (e.cloturee && !rouverte).then(|| {
-        "Période clôturée : les bulletins sont faits. La feuille se lit seulement.".to_owned()
-    });
-    if let (None, Some(epreuve)) = (&fermee, e.epreuve_examen_blanc_id) {
-        use domaine::enums::StatutSessionExamen;
-        let f = crate::examens::blancs::droit_de_feuille(&mut cx, ctx, epreuve, e.enseignant_id)
-            .await?;
-        fermee = if f.statut == StatutSessionExamen::Publiee && !rouverte {
-            Some(
-                "Résultats publiés : pour corriger une note, rouvrir d'abord l'examen blanc."
-                    .into(),
-            )
-        } else if !f.peut_noter {
-            Some(format!(
-                "{} corrige cette épreuve. La feuille se lit seulement.",
-                f.correcteur.as_deref().unwrap_or("Un autre enseignant")
-            ))
-        } else {
-            None
-        };
-    }
+    let epreuve = match e.epreuve_examen_blanc_id {
+        None => None,
+        Some(x) => {
+            Some(crate::examens::blancs::droit_de_feuille(&mut cx, ctx, x, e.enseignant_id).await?)
+        }
+    };
+    let fermee = lue_seulement(e.cloturee && !rouverte, rouverte, epreuve.as_ref());
     let ouverte = fermee.is_none();
     let ids: Vec<uuid::Uuid> = brutes.iter().map(|l| l.inscription.0).collect();
     let appuis = crate::evaluation::notes::appuis(&mut cx, evaluation.0, &ids).await?;
@@ -1693,8 +1733,7 @@ pub async fn feuille_de_notes(
         type_evaluation: e.type_libelle.clone(),
         periode: e.periode_libelle,
         date: date_fr(e.date),
-        libelle: (!e.libelle.trim().is_empty() && e.libelle != e.type_libelle)
-            .then(|| e.libelle.clone()),
+        libelle: libelle_dit(&e.libelle, &e.type_libelle),
         compte_dans_moyenne: e.compte_dans_moyenne,
         lignes,
         compte: format!("{} sur {n}", pluriel(saisies, "note", "notes")),

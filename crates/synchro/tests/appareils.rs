@@ -958,6 +958,113 @@ async fn les_routes_des_appareils(pool: PgPool) {
     assert_eq!(r.status(), 401, "session fermée");
 }
 
+/// D-121 : le téléphone crée une évaluation et la note, hors réseau, avec ce que dit son carnet ;
+/// le carnet suivant la contient. Deux personnes qui ont écrit la même note ne se disputent pas.
+#[sqlx::test(migrations = false)]
+async fn les_notes_saisies_d_apres_le_carnet(pool: PgPool) {
+    use coeur::vues::carnet::carnet;
+    let m = notes::preparer(&pool).await;
+    let prof = sur_appareil(&pool, &m, "T02", PROF).await;
+    let le = date!(2026 - 11 - 12);
+    let lu = async || {
+        let c = carnet(&pool, &prof, le).await.expect("carnet");
+        serde_json::to_value(c.notes).expect("json")
+    };
+    let c = lu().await;
+    let (cours, eleves) = (&c["cours"][0], &c["classes"][0]["eleves"]);
+    let id = Uuid::now_v7();
+    // Ce que l'application envoie, à la lettre.
+    let gestes: Vec<Geste> = serde_json::from_value(serde_json::json!([{
+        "cle": Uuid::now_v7(),
+        "fait_le": "2026-11-12T19:05:00.000Z",
+        "nature": "creer_evaluation",
+        "evaluation": id,
+        "demande": {
+            "attribution": cours["attribution"],
+            "type_evaluation": cours["types"][0]["code"],
+            "libelle": cours["types"][0]["libelle"],
+            "date": "2026-11-12",
+            "note_sur": cours["note_sur"],
+            "compte_dans_moyenne": true,
+        },
+    }, {
+        "cle": Uuid::now_v7(),
+        "fait_le": "2026-11-12T19:05:00.000Z",
+        "nature": "saisir_notes",
+        "evaluation": id,
+        "lignes": [
+            {"inscription": eleves[0]["inscription"], "statut": "notee", "valeur": "14,5", "version": null},
+            {"inscription": eleves[1]["inscription"], "statut": "absent", "valeur": null, "version": null},
+        ],
+    }]))
+    .expect("gestes");
+    let acc = recevoir(&pool, &prof, &gestes).await;
+    assert!(acc.iter().all(|a| a.statut == Statut::Applique), "{acc:?}");
+    let c = lu().await;
+    let e = &c["cours"][0]["evaluations"][0];
+    assert_eq!(e["evaluation"], serde_json::json!(id));
+    assert_eq!(e["compte"], "2 notes sur 3");
+    assert_eq!(e["libelle"], serde_json::Value::Null);
+    let bah = e["notes"]
+        .as_array()
+        .expect("notes")
+        .iter()
+        .find(|n| n["inscription"] == c["classes"][0]["eleves"][0]["inscription"])
+        .expect("Bah")
+        .clone();
+    assert_eq!(
+        (&bah["statut"], &bah["valeur"]),
+        (&"notee".into(), &"14,5".into())
+    );
+
+    // La direction a écrit 16 au bureau ; le téléphone, qui ne le sait pas, envoie 16 aussi.
+    let e = EvaluationId(id);
+    let v = bah["version"].as_i64().expect("version");
+    notes::noter(
+        &pool,
+        &m.ctx,
+        e,
+        &[version(notes::notee(m.eleves[0], "16"), v)],
+    )
+    .await;
+    let acc = recevoir(
+        &pool,
+        &prof,
+        &[saisie(
+            e,
+            vec![version(notes::notee(m.eleves[0], "16,00"), v)],
+        )],
+    )
+    .await;
+    assert_eq!(acc[0].statut, Statut::Applique, "{acc:?}");
+    let r = acc[0].resultat.as_ref().expect("bilan");
+    assert!(r["refus"].as_array().expect("refus").is_empty());
+    assert_eq!(
+        r["enregistrees"][0]["version"],
+        v + 1,
+        "la version d'ici, pour la suite"
+    );
+    // 15 au lieu de 16 : là, il faut choisir. Et l'absence d'une note n'est pas une note pareille.
+    let acc = recevoir(
+        &pool,
+        &prof,
+        &[saisie(e, vec![version(notes::notee(m.eleves[0], "15"), v)])],
+    )
+    .await;
+    assert_eq!(acc[0].statut, Statut::Conflit);
+    let acc = recevoir(
+        &pool,
+        &prof,
+        &[saisie(e, vec![version(notes::notee(m.eleves[2], "9"), 4)])],
+    )
+    .await;
+    assert_eq!(acc[0].statut, Statut::Conflit, "la note lue n'existe plus");
+    // Effacée des deux côtés : rien à choisir non plus.
+    let effacee = notes::statut(m.eleves[2], domaine::enums::StatutNote::NonSaisie);
+    let acc = recevoir(&pool, &prof, &[saisie(e, vec![version(effacee, 4)])]).await;
+    assert_eq!(acc[0].statut, Statut::Applique, "{acc:?}");
+}
+
 /// D-119 : le téléphone demande d'abord quelle école répond, lit son carnet, renvoie l'`envoi`
 /// d'un moment tel quel ; un téléphone mal réglé reçoit la phrase à montrer.
 #[sqlx::test(migrations = false)]
