@@ -2865,7 +2865,7 @@ Règles préalables (fiche écrite avant le code) : T11, T12, T13, T17, D173 de 
    la clé.
 10. **Pas fait** : l'iPhone ; une liste, au bureau, des téléphones restés sur une ancienne version ; un vrai téléphone dans une vraie main.
 
-## D-121 · 2027-01-02 · PROPOSÉE — les notes sur le téléphone des enseignants
+## D-121 · 2027-01-02 · VALIDÉE (porteur du projet, avec ses deux hypothèses) — les notes sur le téléphone des enseignants
 Règles préalables (fiche écrite avant le code) : D30, D31, D32, D38, D43, D53, D54, D110, D134, T12, T13, T17 de la référence ; D-008, D-026, D-061, D-104,
 D-105, D-119, D-120.
 1. **L'enseignant crée une évaluation et tape ses notes, avec ou sans réseau.** Mêmes choix qu'au bureau (D-061) : la période d'abord, puis le type, la date dans
@@ -2875,8 +2875,8 @@ D-105, D-119, D-120.
 3. **Changement, signalé, de D-119 (point 7)** : le carnet du téléphone porte maintenant des notes. Le moins possible : celles de **ses** cours et des examens
    blancs qu'on lui a donnés à corriger (D-026, point 3), chiffrées comme le reste, effacées quand l'école retire le téléphone. Ni moyenne, ni motif d'absence,
    ni parent.
-4. **Ses cours seulement, même pour la direction** **[HYPOTHÈSE]** : au bureau, elle note partout ; son téléphone n'emporte pas les notes de toute l'école.
-5. **Les périodes ouvertes seulement** **[HYPOTHÈSE]**, ou rouvertes pour la classe (D43). Une phrase dit que les autres se lisent au bureau.
+4. **Ses cours seulement, même pour la direction** (hypothèse validée) : au bureau, elle note partout ; son téléphone n'emporte pas les notes de toute l'école.
+5. **Les périodes ouvertes seulement** (hypothèse validée), ou rouvertes pour la classe (D43). Une phrase dit que les autres se lisent au bureau.
 6. **Une note changée des deux côtés n'écrase personne** : la direction choisit, sur « Postes et téléphones » (D-026, point 5). En attendant, la feuille montre
    les deux notes et ne laisse pas l'auteur trancher. Le téléphone apprend ensuite ce qui a été choisi **[AMÉLIORATION]**. Jamais de conflit avec soi-même, même
    quand on corrige trois fois sans réseau.

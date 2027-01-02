@@ -2634,9 +2634,9 @@ Le téléphone montre et renvoie, il ne décide rien (D-008) : tout ce qu'il aff
 - `faire_l_appel` d'un appareil : `DATE_FUTURE` quand son horloge date l'appel d'un jour à venir (D-028, point 4).
 
 **Les notes du carnet** (`vues::carnet_notes`, D-121) : `notes`, absent pour qui ne note pas, et pour une direction qui n'enseigne pas. Permission
-`evaluation.gerer_siennes` ou `gerer_toutes` ; dans les deux cas, **ses** cours seulement (enseignant actuel de l'attribution, D30) **[HYPOTHÈSE]**. Un enseignant
+`evaluation.gerer_siennes` ou `gerer_toutes` ; dans les deux cas, **ses** cours seulement (enseignant actuel de l'attribution, D30 ; D-121, point 4). Un enseignant
 sans cours lit pourquoi dans `resume`.
-- `resume`, puis `cours` : `nom`, `phrase` et `a_jour` (ceux de `cours_a_noter`), `evaluations` des périodes ouvertes ou rouvertes pour la classe **[HYPOTHÈSE]**,
+- `resume`, puis `cours` : `nom`, `phrase` et `a_jour` (ceux de `cours_a_noter`), `evaluations` des périodes ouvertes ou rouvertes pour la classe (D-121, point 5),
   `closes` (les autres, dites en une phrase), `types` pondérés, `periodes` avec leurs bornes, `note_sur`, `creation_impossible`.
 - `examens` : les feuilles d'examen blanc dont la personne est correctrice (D134) ; publiées, elles se lisent avec la raison (`fermee`).
 - `classes` : les élèves dans l'ordre de la feuille, `du` / `au` dans la classe, les jours où « absent justifié » est permis (D53), les dispenses par matière (D54).
