@@ -701,7 +701,7 @@ téléphone, entrer, faire l'appel sans réseau, l'envoi qui part seul (`vues/ca
 E-291 à E-301). Deuxième tranche faite, **D-120 validée** : l'installer depuis l'école et l'y mettre à jour, et de quoi la signer (`synchro/application.rs`,
 `telephone/lib/mise_a_jour.dart`, `scripts/construire-telephone.sh`, `scripts/cle-telephone.sh` ; E-302 à E-308). **Avant de la donner à une école** : créer
 la clé et l'inscrire chez Google (décision du porteur du projet, `docs/TELEPHONE.md`). Troisième tranche faite, **D-121 proposée** : les notes, avec ou sans
-réseau (`vues/carnet_notes.rs`, `telephone/lib/notes.dart`, `lib/ecrans/{notes,creation,saisie}.dart` ; E-309 à E-312).
+réseau (`vues/carnet_notes.rs`, `telephone/lib/notes.dart`, `lib/ecrans/{notes,creation,saisie}.dart` ; E-309 à E-315).
 Ensuite : ouvrir le portail sur le téléphone du porteur du projet. Il faut une petite machine louée (Ubuntu 24.04, 2 processeurs, 4 Go) ; la
 commande est prête (`docs/EXPLOITATION.md`, « En ligne en une commande »). Avant de brancher un fournisseur de SMS : le choisir, et revoir les limites
 par réseau avec les adresses partagées des opérateurs mobiles (D-118, point 4). À essayer sur l'ordinateur d'une école : Windows 10 ou 11,

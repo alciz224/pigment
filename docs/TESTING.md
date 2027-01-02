@@ -1499,3 +1499,8 @@ français ; un corps sans `Content-Type` est lu. Test unitaire des traductions d
   trouvé (E-309). Toutes vues ensuite.
 - Grosse école (3 000 élèves, 48 000 notes) : le carnet d'un enseignant de 20 cours, 127 ms et 222 Ko, dont 62 Ko de notes.
 - Ensemble : 881 tests du moteur, 0 échec ; format, clippy, parcours du bureau, du portail, exploitation sous Linux et sous Windows, première installation réussis.
+- Sur GitHub, deux téléphones simulés, Android 7 et Android 14 (passage 53281770295) : installée et mise à jour depuis l'école, puis le parcours complet, appel et notes,
+  avec et sans réseau. Réussi sur les deux. Trois passages avant lui ont échoué : une phrase que l'essai attendait encore sous son ancien nom (E-314) ; un **vrai défaut** de la
+  feuille de notes sur un écran lent (E-315) ; l'outil `adb` figé avant que l'application soit posée, deux fois, sur Android 7 (E-313). Au dernier passage, la seconde
+  chance donnée à cet outil n'a pas servi.
+  **Pas essayé** : un vrai téléphone ; une vraie classe avec un vrai enseignant.
